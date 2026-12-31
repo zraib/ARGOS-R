@@ -31,6 +31,7 @@ export class CareChainService {
     const incident = this.means.incident(fiche, reader);
     const toll = tollOf(incident.type, incident.casualties);
     const open = (await this.missions.list({ incidentId, openOnly: true })).filter((m) => !reader.civil || civilReads(m, reader.sees));
+    const soldiers = this.domain.militaryRecordIds();
     const deployed = this.domain.listMorgues().filter((m) => m.deployment?.incidentId === incidentId).map((m) => m.id);
 
     return reader.mask(
@@ -56,7 +57,8 @@ export class CareChainService {
             capacity: m.capacity,
             free: Math.max(0, m.capacity - this.domain.listMortuaryRecords(m.id).filter((r) => r.status !== "released").length),
           })),
-        bodies: this.domain.listMortuaryRegistry(incidentId).map((r) => ({
+        // Un civil ne compte pas les pertes militaires : le corps d'un militaire ne lui est pas dit.
+        bodies: this.domain.listMortuaryRegistry(incidentId).filter((r) => !reader.civil || !soldiers.has(r.id)).map((r) => ({
           mid: r.mid,
           expected: r.pendingReceipt === true,
           identified: r.status === "identified" || r.status === "released",

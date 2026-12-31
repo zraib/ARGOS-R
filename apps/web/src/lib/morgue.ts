@@ -8,7 +8,7 @@
 // reflète pour ne pas proposer l'impossible.
 // ============================================================================
 
-import type { CustodyEvent, IdMethod, MorgueSite, MortuaryRecord, PersonIdentity } from "@/lib/types";
+import type { CustodyEvent, DviStatus, IdAuthority, IdMethod, MorgueSite, MortuaryRecord, PersonIdentity } from "@/lib/types";
 import { fromLocalInput, identityBody, type IdentityDraft } from "@/lib/victims";
 
 /** Corps présents ou annoncés sur un site — restitués exclus. */
@@ -72,6 +72,48 @@ export function nearestSites(
     .sort((a, b) => groupe(a.site) - groupe(b.site) || (a.km ?? Infinity) - (b.km ?? Infinity));
 }
 
+export type SiteChoice = ReturnType<typeof nearestSites>[number];
+
+/**
+ * Les destinations d'un corps : les morgues qui ont de la place. Au départ d'une
+ * morgue mobile, les fixes d'abord : c'est là que l'identité s'établit.
+ */
+export function destinations(choices: readonly SiteChoice[], from?: MorgueSite): SiteChoice[] {
+  const open = choices.filter((c) => c.free > 0 && c.site.id !== from?.id);
+  return from && levelOf(from) === "mobile" ? [...open.filter((c) => levelOf(c.site) !== "mobile"), ...open.filter((c) => levelOf(c.site) === "mobile")] : open;
+}
+
+/** Étapes de l'identification qu'un compte peut choisir — miroir de `dvi.rules.ts` ; la remise a sa propre fenêtre. */
+export function identificationSteps(status: DviStatus, validates: boolean): DviStatus[] {
+  const next: Record<DviStatus, readonly DviStatus[]> = {
+    unidentified: ["unidentified", "in_progress", "identified"],
+    in_progress: ["unidentified", "in_progress", "identified"],
+    identified: ["in_progress", "identified"],
+    released: ["released"],
+  };
+  return next[status].filter((s) => s !== "identified" || validates || status === "identified");
+}
+
+/** Un geste sur un dossier de corps, dans l'ordre où la morgue les fait. */
+export type BodyGesture = "receive" | "identify" | "samples" | "release" | "transfer";
+
+/**
+ * Les gestes possibles sur un dossier, le plus attendu d'abord. Une morgue
+ * mobile reçoit, prélève et transfère (réponse 71) ; valider et remettre
+ * reviennent au responsable de la morgue fixe (réponse 72, `validates` du serveur).
+ */
+export function bodyGestures(r: Pick<MortuaryRecord, "status" | "pendingReceipt" | "namesHidden">, site: MorgueSite | undefined, keeps: boolean): BodyGesture[] {
+  if (!keeps || !site || r.status === "released") return [];
+  if (r.pendingReceipt) return ["receive"];
+  const reads = !r.namesHidden;
+  if (levelOf(site) === "mobile") return [...(reads ? (["samples"] as const) : []), "transfer"];
+  return [
+    ...(reads && r.status === "identified" && site.validates ? (["release"] as const) : []),
+    ...(reads ? (["identify", "samples"] as const) : []),
+    "transfer",
+  ];
+}
+
 /** Les morgues rattachées à un établissement (sa chambre mortuaire, l'institut qu'il abrite). */
 export function sitesOfHospital(hospitalId: string, sites: readonly MorgueSite[]): MorgueSite[] {
   return sortSites(sites.filter((s) => s.hospitalId === hospitalId && !(s.kind === "mobile" && !s.deployment)));
@@ -99,8 +141,10 @@ export interface RecordDraft {
   method: IdMethod | "";
   identifiedBy: string;
   note: string;
-  /** Changement de statut demandé ; absent = inchangé. */
-  status?: "in_progress" | "identified";
+  authority: IdAuthority | "";
+  authorityRef: string;
+  /** L'étape choisie ; celle du dossier = inchangée. */
+  status: DviStatus;
 }
 
 /** Ce que le formulaire peut envoyer (sans la signature). */
@@ -110,7 +154,9 @@ export type RecordPatch = Partial<PersonIdentity> & {
   idMethod?: IdMethod;
   identifiedBy?: string;
   note?: string;
-  status?: "in_progress" | "identified";
+  idAuthority?: IdAuthority;
+  idAuthorityRef?: string;
+  status?: DviStatus;
 };
 
 const sameInstant = (a: string | undefined, b: string | undefined): boolean => {
@@ -140,7 +186,9 @@ export function recordPatch(record: MortuaryRecord, d: RecordDraft): RecordPatch
   if ((d.method || undefined) !== record.idMethod) out.idMethod = d.method || undefined;
   if (d.identifiedBy.trim() !== (record.identifiedBy ?? "")) out.identifiedBy = d.identifiedBy.trim();
   if (d.note.trim() !== (record.note ?? "")) out.note = d.note.trim();
-  if (d.status && d.status !== record.status) out.status = d.status;
+  if (d.authority && d.authority !== record.idAuthority) out.idAuthority = d.authority;
+  if (d.authorityRef.trim() !== (record.idAuthorityRef ?? "")) out.idAuthorityRef = d.authorityRef.trim();
+  if (d.status !== record.status) out.status = d.status;
   // Les clés posées à `undefined` (effacement d'un mode) n'ont rien à dire au serveur.
   for (const k of Object.keys(out) as (keyof RecordPatch)[]) if (out[k] === undefined) delete out[k];
   return out;

@@ -28,6 +28,7 @@ import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
 import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
 import { EVACUATION_FR } from "@/lib/i18n/areas/evacuation.fr";
 import { CHAINE_FR } from "@/lib/i18n/areas/chaine.fr";
+import { PERTES_FR } from "@/lib/i18n/areas/pertes.fr";
 import { ORDRES_FR } from "@/lib/i18n/areas/ordres.fr";
 import { CARTE_FR } from "@/lib/i18n/areas/carte.fr";
 
@@ -48,7 +49,7 @@ export const FR_MODULES: ModulesDict = {
     hero_incidents: "Incidents", hero_ongoing: "En cours", hero_closed: "Clôturés", hero_high: "Haute gravité", lbl_response: "Réponse", lbl_closure: "Clôture", lbl_means: "Moyens",
     kpi_remaining: "Restants : {n}", section_charts: "Graphiques", section_notes: "Notes de situation",
     ch_today: "Aujourd'hui : {n}", ch_yesterday: "Hier : {n}", ch_day_today: "Auj.",
-    ch_peak: "Pic à {p} % · {n} établissements", 
+    ch_peak: "Pic à {p} % · {n} établissements",
     ch_ref: "{n} incidents référencés", ch_high_found: "Gravité haute détectée", ch_no_critical: "Pas d'incident critique",
     note_hosp: "Réseau hospitalier", note_above: "Les établissements suivants dépassent le seuil de 85 % d'occupation :", note_none: "Aucun établissement ne dépasse le seuil de 85 %. Le pic du réseau est observé à {p} %.", note_peak: "Pic du réseau", note_sites: "Sites au-dessus du seuil",
     note_posture: "Posture opérationnelle", note_fop: "FOP active", note_watch: "Surveillance", note_posture_high: "Incidents de haute gravité ouverts : {h}. En cours de traitement : {p} ; clôturés : {c}.", note_posture_ok: "Aucun incident de haute gravité n'est ouvert. {p} incidents sont en cours et {c} ont été clôturés. Taux de clôture de {r} %.", lbl_open: "Ouverts", lbl_ongoing: "En cours", lbl_closed: "Clos", kpi_response_sub: "Arrivées sur site : {n} · {d} j", kpi_evac_sub: "Admissions : {n} · {d} j", kpi_no_measure: "Aucune mesure sur {d} jours", ch_steps: "Moyenne par étape · {d} derniers jours", ch_triage_records: "Fiches de triage : {n}", step_samples: "Mesures : {n}",
@@ -61,7 +62,7 @@ export const FR_MODULES: ModulesDict = {
     llm_temp: "Température", llm_temp_hint: "0 : réponses stables ; 1,5 : plus variées. Valeur conseillée en opération : 0,2.",
     llm_sysprompt: "Prompt système", llm_sysprompt_hint: "Instructions permanentes du Copilot, pour tous les postes. Vide = consigne IRIS par défaut (règles de sécurité incluses).",
     llm_sysprompt_reset: "Revenir au prompt par défaut",
-    
+
     llm_model_manual: "Aucun modèle détecté. Saisissez le tag, puis « Détecter ».", flags_hint: "Activez ou désactivez les modules globalement. Un module désactivé disparaît de la navigation et sa page est verrouillée.", types_title: "Types d'incident", types_hint: "Ajoutez de nouveaux types ; ils apparaissent aussitôt dans l'assistant de déclaration avec l'icône choisie.", type_id: "Identifiant", type_id_ph: "ex. tempete_sable", type_icon: "Icône", label_fr: "Libellé FR", label_ar: "Libellé AR", label_en: "Libellé EN", type_add: "Ajouter le type", type_added: "Type d'incident ajouté", type_exists: "Ce type existe déjà.", type_builtin: "Fourni", types_search: "Rechercher un type…", types_empty: "Aucun type ne correspond.", audit_title: "Journal d'audit", audit_intact: "chaîne intègre", audit_broken: "chaîne rompue", audit_refresh: "Actualiser", audit_empty: "Aucune entrée. Activer ou désactiver un module en ajoute une.", seis_title: "Alertes sismiques", seis_hint: "Un séisme sur le territoire national ≥ seuil national déclenche une alerte rouge dans l'app ET l'envoi SMS + e-mail aux autorités ci-dessous (surveillance côté serveur). Un séisme mondial ≥ seuil mondial ne déclenche qu'une notification dans l'app.", seis_ma_lbl: "Seuil national (SMS + e-mail)", seis_ma_hint: "magnitude min. d'un séisme au Maroc", seis_world_lbl: "Seuil mondial (notification app)", seis_world_hint: "magnitude min. d'un séisme hors Maroc", seis_contacts: "Autorités notifiées", seis_c_name: "Nom / fonction", seis_c_phone: "Téléphone (SMS)", seis_c_email: "E-mail", seis_add: "Ajouter une autorité", seis_save: "Enregistrer", seis_saved: "Configuration des alertes enregistrée", seis_log: "Derniers envois", seis_log_empty: "Aucun envoi pour l'instant.", },
   sup: { title: "Supervision des responsabilités", subtitle: "Consulter le tableau de bord de chaque responsable", back: "Retour à la liste", empty: "Aucune entité de cette nature." },
   resp: {
@@ -94,41 +95,41 @@ export const FR_MODULES: ModulesDict = {
     dvi_status: { unidentified: "Non identifié", in_progress: "En cours", identified: "Identifié", released: "Restitué" },
     dvi_sample: { dna: "ADN", dental: "Dentaire", fingerprint: "Empreintes" },
     dvi_sex: { m: "Masculin", f: "Féminin", unknown: "Indéterminé" },
-    
+
     supply: { ok: "Suffisant", low: "Faible", critical: "Critique" },
     ward_status: { open: "Ouvert", saturated: "Saturé", closed: "Fermé" },
   },
   morgue: {
     title: "Service morgue", refresh: "Actualiser",
-    sites: "Sites", site_fixed: "Site fixe", site_mobile: "Morgue mobile", places_free: "Emplacements libres", present: "Corps présents", pending: "Réceptions en attente", unidentified: "Non identifiés",
-    deploy: "Déployer une morgue mobile", deploy_btn: "Déployer", deploy_hint: "Conteneur réfrigéré installé sur le site de l'incident. Chaque mouvement de corps y est tracé.", d_name: "Désignation de l'unité", d_name_ph: "ex. Morgue mobile n° 2 — conteneur 40 pieds", d_capacity: "Emplacements réfrigérés", d_staff: "Effectif affecté", d_site: "Lieu de déploiement", d_site_ph: "ex. Stade municipal d'Amizmiz",
-    d_incident: "Incident servi", d_incident_none: "— Aucun —", d_city: "Position : ville la plus proche", d_position_incident: "Position : l'emplacement de l'incident.", d_err: "Renseignez la désignation, le lieu et une position.", deployed: "Morgue mobile déployée.",
+    sites: "Sites", site_fixed: "Site fixe", site_mobile: "Morgue mobile", present: "Corps présents", pending: "Réceptions en attente", unidentified: "Non identifiés",
+    deploy: "Déployer une morgue mobile", deploy_btn: "Déployer", d_name: "Désignation de l'unité", d_name_ph: "ex. Morgue mobile n° 2 — conteneur 40 pieds", d_capacity: "Emplacements réfrigérés", d_staff: "Effectif affecté", d_site: "Lieu de déploiement", d_site_ph: "ex. Stade municipal d'Amizmiz",
+    d_incident: "Incident servi", deployed: "Morgue mobile déployée.",
     recall: "Replier", recalled: "Unité repliée.", recall_confirm: "Replier cette morgue mobile ? Elle doit être vide de tout corps.",
     registry: "Registre des corps", filter_site: "Tous les sites", filter_incident: "Tous les incidents", filter_pending: "Réceptions en attente", search_ph: "Référence, identité, origine…", no_record: "Aucun dossier.",
     col_ref: "Référence", col_site: "Site", col_status: "Statut", col_identity: "Identité", col_origin: "Origine", col_last: "Dernière étape", col_actions: "Actions",
     origin_field: "Terrain", origin_hospital: "Hôpital", unknown: "Identité inconnue",
-    receive: "Réceptionner", received: "Réception confirmée.", transfer: "Transférer", transferred: "Transfert annoncé. Le site de destination confirmera la réception.", transfer_title: "Transférer le corps", t_to: "Site de destination", t_note: "Motif / remarque", t_note_ph: "ex. Rapprochement des familles", t_free: "libres",
-    detail: "Chaîne de garde", custody_none: "Dossier antérieur au registre de garde, admission le", by: "par", pending_badge: "Réception à confirmer", map: "Voir sur la carte",     h_death: "Déclarer un décès", h_death_title: "Décès en établissement : transfert vers un site mortuaire", h_hint: "Le corps part vers le site choisi (le plus proche d'abord, avec ses places libres) ; sa réception y sera confirmée. Chaque étape est datée et signée.", h_to: "Site mortuaire de destination", h_identity: "Identité du patient", h_incident: "Incident lié", h_note: "Circonstances, service", h_declared: "Décès déclaré, transfert annoncé vers", h_pending: "En attente de réception par", h_none: "Aucun transfert en attente depuis cet établissement.",
+    receive: "Réceptionner", received: "Réception confirmée.", transfer: "Transférer", transferred: "Transfert annoncé. Le site de destination confirmera la réception.", transfer_title: "Transférer le corps", t_note: "Motif / remarque", t_note_ph: "ex. Rapprochement des familles",
+    detail: "Chaîne de garde", custody_none: "Dossier antérieur au registre de garde, admission le", by: "par", pending_badge: "Réception à confirmer", map: "Voir sur la carte",     h_death: "Déclarer un décès", h_death_title: "Décès en établissement : transfert vers un site mortuaire", h_incident: "Incident lié", h_note: "Circonstances, service", h_declared: "Décès déclaré, transfert annoncé vers", h_pending: "En attente de réception par", h_none: "Aucun transfert en attente depuis cet établissement.",
     err_denied: "Action refusée : hors de votre périmètre.", err_conflict: "Refusé par le registre :",
-    level_regional: "Morgue régionale", level_city: "Morgue de ville", level_mobile: "Morgue mobile", filter_level_all: "Tous les échelons", filter_region_all: "Toutes les régions", region_none: "Sans région", no_site: "Aucun site ne correspond.",
-    attached: "Rattachée à", attached_short: "rattachée", not_attached: "Site de circonstance, sans établissement de rattachement", hosp_block: "Morgue de l'établissement", hosp_none: "Aucune morgue rattachée à cet établissement", hosp_nearest: "site indiqué :", open_service: "Ouvrir le service morgue",
-    add: "Ajouter un site mortuaire", add_btn: "Créer le site", add_title: "Nouveau site mortuaire", a_name: "Désignation du site", a_name_ph: "ex. Chambre mortuaire — Hôpital Militaire Moulay Ismaïl", a_level: "Échelon", a_level_hint: "Régionale : l'institut médico-légal de la région, grand et équipé. De ville : la chambre mortuaire d'un établissement.", a_hospital: "Établissement de rattachement", a_hospital_none: "— Aucun (site de circonstance) —", a_hospital_hint: "La morgue suit la logique de son hôpital : sa position, sa région, son responsable.", added: "Site mortuaire créé.",
+    level_regional: "Morgue régionale", level_city: "Morgue de ville", level_mobile: "Morgue mobile", region_none: "Sans région",
+    attached: "Rattachée à", not_attached: "Site de circonstance, sans établissement de rattachement", hosp_block: "Morgue de l'établissement", hosp_none: "Aucune morgue rattachée à cet établissement", hosp_nearest: "site indiqué :", open_service: "Ouvrir le service morgue",
+    add: "Ajouter un site mortuaire", add_btn: "Créer le site", add_title: "Nouveau site mortuaire", a_name: "Désignation du site", a_name_ph: "ex. Chambre mortuaire — Hôpital Militaire Moulay Ismaïl", a_level: "Échelon", a_hospital: "Établissement de rattachement", a_hospital_none: "— Aucun (site de circonstance) —", a_hospital_hint: "La morgue suit la logique de son hôpital : sa position, sa région, son responsable.", added: "Site mortuaire créé.",
     custody: { recovered: "Relevé sur le terrain", hospital: "Décès en établissement", transferred: "Transfert", received: "Réception confirmée", released: "Restitution" },
     types: { field: "Champ mortuaire", temporary: "Morgue temporaire", hospital: "Morgue hospitalière", truck: "Camion réfrigéré" },
-    f_type: "Type", f_capacity: "Capacité totale", f_present: "présents", f_location: "Localisation", f_position: "Position", f_code: "Code des références", full_hint: "Capacité atteinte : site déclaré plein. Déployez une morgue mobile ou transférez.", bodies: "Corps présents et attendus", open_detail: "Ouvrir la fiche",
-    a_type: "Type de site", a_map_hint: "Cliquez sur la carte pour poser la position exacte", a_map_full: "Plein écran", a_map_exit: "Quitter le plein écran",
-    identify: "Identifier", id_prelim: "Identification préliminaire reçue", id_to_confirm: "À confirmer :", id_method: "Mode d'identification", id_methods: { dna: "ADN", fingerprint: "Empreinte digitale", dental: "Dentaire", body_mark: "Signe corporel" },
-    id_death_at: "Heure du décès (corrigée)", id_at: "Date d'identification", id_by: "Identifié par", id_confirm: "Confirmer l'identité", id_done: "Identité confirmée.", id_none: "Non identifié", id_err_required: "Nom ou prénom, sexe, mode d'identification et identifiant sont requis pour confirmer.", id_sex_hint: "À la morgue, le sexe se constate : féminin ou masculin.",
-    tab_sites: "Sites", tab_bodies: "Décédés", search_bodies_ph: "Référence, nom, CNI, incident, site…", sugg_none: "Aucune correspondance", sugg_hint: "↑ ↓ pour parcourir, Entrée pour choisir", status_all: "Tous les statuts",
-    edit: "Modifier", edit_title: "Modifier le dossier", id_partial_hint: "Aucun champ n'est obligatoire. Complétez au fur et à mesure ; chaque enregistrement est signé.", id_status: "Statut du dossier", id_keep: "Inchangé", id_mark_progress: "En cours d'identification", id_mark_identified: "Identifié", id_mark_identified_hint: "Déclarer « identifié » demande au moins un nom ou un prénom.", id_no_change: "Aucune modification à enregistrer.", id_saved: "Dossier enregistré.",
-    pw_label: "Votre mot de passe", pw_hint: "Identifier ou modifier un dossier engage : le geste est signé par votre mot de passe et chaque modification est tracée.", pw_required: "Votre mot de passe est requis pour signer.", pw_wrong: "Mot de passe incorrect : rien n'a été enregistré.",
+    f_type: "Type", full_hint: "Capacité atteinte : site déclaré plein. Déployez une morgue mobile ou transférez.", bodies: "Corps présents et attendus",
+    a_type: "Type de site",
+    identify: "Identifier", id_to_confirm: "À confirmer :", id_method: "Mode d'identification", id_methods: { dna: "ADN", fingerprint: "Empreinte digitale", dental: "Dentaire", body_mark: "Signe corporel" },
+    id_death_at: "Heure du décès (corrigée)", id_at: "Date d'identification", id_by: "Identifié par", id_none: "Non identifié",
+    tab_bodies: "Décédés", search_bodies_ph: "Référence, nom, CNI, incident, site…", sugg_none: "Aucune correspondance", sugg_hint: "↑ ↓ pour parcourir, Entrée pour choisir", status_all: "Tous les statuts",
+    edit: "Modifier", edit_title: "Modifier le dossier", id_saved: "Dossier enregistré.",
+    pw_label: "Votre mot de passe", pw_hint: "Identifier ou modifier un dossier engage : le geste est signé par votre mot de passe et chaque modification est tracée.", pw_wrong: "Mot de passe incorrect : rien n'a été enregistré.",
     history: "Historique des modifications", history_none: "Aucune modification depuis l'admission.", h_field_status: "Statut", h_field_identity: "Identité", h_field_released: "Remis à", h_field_samples: "Prélèvements", h_field_found: "Lieu de découverte", h_field_age_range: "Tranche d'âge", h_empty: "non renseigné",
   },
   victims: {
-    title: "Bilan des victimes", hint: "Saisissez les nombres, et les noms quand ils sont connus. Un décédé est affecté à une morgue, qui confirme la réception et l'identité.", refine: "Affiner le bilan", counts_saved: "Bilan mis à jour.", save_counts: "Enregistrer le bilan", add: "Ajouter", added: "Victime ajoutée.", saved: "Victime mise à jour.", none: "Aucune personne nommée.", remove_confirm: "Retirer cette victime du bilan nommé ?",
-    dead_hint: "identification préliminaire, à confirmer par la morgue", prelim_hint: "Identification préliminaire sur le terrain. La morgue la confirmera.", fields_hint: "Renseignez seulement ce qui est connu.", unidentified: "Personne non identifiée", reserved: "Nom réservé", reserved_hint: "Les noms se lisent au commandement, aux cellules opérations et sur le site qui a la charge de la personne.", age_unknown: "âge non identifié", years: "ans", time_unknown: "non connue", death_at: "Heure du décès", death_at_hint: "Laissez vide si elle n'est pas connue.",
+    title: "Bilan des victimes", hint: "Saisissez les nombres, et les noms quand ils sont connus. Un décédé est affecté à une morgue, qui confirme la réception et l'identité.", refine: "Affiner le bilan", counts_saved: "Bilan mis à jour.", save_counts: "Enregistrer le bilan", add: "Ajouter", added: "Victime ajoutée.", saved: "Victime mise à jour.", none: "Aucune personne nommée.",
+    unidentified: "Personne non identifiée", reserved: "Nom réservé", reserved_hint: "Les noms se lisent au commandement, aux cellules opérations et sur le site qui a la charge de la personne.", age_unknown: "âge non identifié", years: "ans", time_unknown: "non connue", death_at: "Heure du décès",
     f_name: "Nom / prénom", f_last: "Nom", f_first: "Prénom", f_cni: "CNI", f_cni_ph: "si elle existe", f_age: "Âge", f_age_ph: "non identifié", f_hospital: "Établissement d'évacuation", f_hospital_none: "— Non évacué / inconnu —", last_seen: "Dernier signalement",
-    assign: "Affecter à une morgue", assign_hint: "La morgue rattachée à la déclaration est proposée en premier (★), puis les sites de la région et les plus proches, avec leurs places libres.", assigned: "Décédé affecté : dossier ouvert à", no_morgue: "Sans morgue", at_morgue: "À la morgue", confirmed: "Identité confirmée", no_site: "Aucun site mortuaire ouvert.",
+    assign: "Affecter à une morgue", assigned: "Décédé affecté : dossier ouvert à", no_morgue: "Sans morgue", at_morgue: "À la morgue", confirmed: "Identité confirmée",
   },
   roles: { superadmin: "Super Administrateur", admin: "Administrateur", coia: "COIA · Centre opérationnel interarmées", strategic: "État-major général", place_arme: "Place d'Armes", interieur: "Ministère de l'Intérieur", wali: "Wali", pco_secretariat: "PC opérationnel · Secrétariat et synthèse", pco_operations: "PC opérationnel · Cellule opérations", pco_logistique: "PC opérationnel · Cellule logistique", pco_technique: "PC opérationnel · Cellule technique", pco_communication: "PC opérationnel · Cellule communication et information", pct_chef: "PC tactique · Chef PC", pct_securite: "PC tactique · Équipe sécurité", pct_operations: "PC tactique · Équipe opérations", pct_logistique: "PC tactique · Équipe logistique", far_chef: "PC FAR · Chef PC", far_planification: "PC FAR · Cellule planification et renseignement", far_operations: "PC FAR · Cellule opérations et synthèse", far_logistique: "PC FAR · Cellule logistique", resp_hospital: "Responsable Hôpital", resp_field_hospital: "Responsable Hôpital de campagne", resp_shelter: "Responsable Abri", resp_morgue: "Responsable Morgue", resp_mobile_morgue: "Responsable Morgue mobile", resp_unit: "Responsable Unité", resp_equipment: "Responsable Équipement" },
   users: {
@@ -176,7 +177,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     reset_pw_confirm: "Générer le code", reset_pw_done_title: "Code provisoire régénéré",
     reset_pw_done_hint: "Remettez ce code à l'utilisateur par un canal sûr. Il devra définir un nouveau mot de passe à sa prochaine connexion.",
     reset_requested: "Réinitialisation demandée", reset_requested_hint: "L'utilisateur a signalé avoir oublié son mot de passe depuis l'écran de connexion.",
-    
+
   },
   copilot: {
     model: "Modèle",
@@ -303,7 +304,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     delta_hint: "positif = empiré · négatif = amélioré",
     affected_suffix: " · Affectés {a}",
     type_sev: "{type} · Sévérité {sev}",
-    
+
     no_quake: "Aucun séisme significatif",
     dur_recent: "récent (score risque faible)",
     dur_deploying: "en cours de déploiement",
@@ -320,13 +321,13 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     slider_casualties: "Victimes additionnelles (blessés + disparus)",
     slider_affected: "Personnes affectées / évacuées en plus",
     unit_pts: " pts",
-    
-    
+
+
     unit_times: " ×",
-    
+
     unit_mw: " Mw",
-    
-    
+
+
     title: "Scénario « Et si »",
     choose_incident: "Choisir un incident",
     whatif: "What If",
@@ -338,7 +339,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     baseline: "Situation base",
     reset: "Reset",
     presets: "Scénarios prédéfinis",
-    
+
     apply_view: "Appliquer & voir",
     select_hint: "Sélectionnez un incident avec le bouton du haut pour lancer le scénario.",
     risk_evolution: "Évolution du risque",
@@ -373,7 +374,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     permanent_field_line: "{h} éta. permanents · {f} hôpitaux de campagne",
     free_of_beds: "{l} · {f} libres / {b} lits ({p})",
     pct_beds: "{p} · {n} lits",
-    
+
     beds_occ_line: "{n} lits · {p} occ.",
     occ_saturated: "saturé",
     occ_tight: "tendu",
@@ -477,4 +478,5 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   points: POINTS_FR,
   evacuation: EVACUATION_FR,
   chaine: CHAINE_FR,
+  pertes: PERTES_FR,
 };

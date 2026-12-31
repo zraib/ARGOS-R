@@ -17,7 +17,7 @@ import { SERIE } from "@/components/charts/palette";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dispoLabel, occBarClass, sevBadge, typeLabel } from "@/lib/helpers";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
-import { TOLL_KEYS } from "@/lib/casualties";
+import { TOLL_KEYS, sumLosses } from "@/lib/casualties";
 import { aggregateCasualties, filterActiveIncidents, incidentColor } from "@/lib/derive";
 import { freeBeds, isReported } from "@/lib/hospitals";
 import { labelValue, tpl } from "@/lib/i18n/format";
@@ -26,6 +26,7 @@ import type { HospitalKind, Incident, Lang, UnitReadiness } from "@/lib/types";
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
+import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
 import { tollFigures } from "@/components/incidents/incidentView";
 import { EventTime } from "@/components/ui/EventTime";
 
@@ -152,6 +153,8 @@ export default function DashboardPage() {
       totals: somme,
     };
   }, [incidents]);
+  // Jamais dans la somme : les civils ne les reçoivent pas (ADR 0050).
+  const losses = useMemo(() => sumLosses(incidents.filter((i) => !i.archived)), [incidents]);
   // Cinq natures et leur somme, dans l'ordre de lecture commun : un zéro se lit en retrait.
   const tollKpis = [
     ...TOLL_KEYS.map((key) => ({ key, label: m.wizard[key], value: totals[key] })),
@@ -245,6 +248,7 @@ export default function DashboardPage() {
                 </div>
               ))}
             </dl>
+            <MilitaryLosses losses={losses} className="shrink-0" />
 
             {/* ==== Répartition par catégorie + incidents les plus lourds (2 colonnes) ==== */}
             <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2", detail && "min-h-0 flex-1")}>

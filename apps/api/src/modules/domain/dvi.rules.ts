@@ -53,6 +53,11 @@ export function checkRecordUpdate(
     return "Passage à « identifié » impossible : l'identité confirmée est obligatoire.";
   }
 
+  // Le responsable de la morgue valide, une autorité signe (réponse 72) : sans elle, l'identité reste à confirmer.
+  if ((next === "identified" || next === "released") && next !== current.status && !(patch.idAuthority ?? current.idAuthority)) {
+    return "Identité non signée : indiquez l'autorité qui l'a signée, le procureur ou la police technique.";
+  }
+
   // La restitution exige de tracer à qui le corps a été remis.
   const releasedTo = patch.releasedTo ?? current.releasedTo;
   if (next === "released" && !releasedTo?.trim()) {

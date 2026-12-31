@@ -593,7 +593,7 @@ export interface paths {
         };
         /**
          * Victimes nommées d'un incident — dans son périmètre de visibilité
-         * @description Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue.
+         * @description Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue. Un compte civil ne reçoit pas les militaires (`military`), comptés à part.
          */
         get: operations["IncidentsController_victims"];
         put?: never;
@@ -1416,7 +1416,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Faire évoluer un dossier d'identification — dans SON site uniquement, mot de passe exigé (step-up) */
+        /**
+         * Faire évoluer un dossier d'identification — dans SON site uniquement, mot de passe exigé (step-up)
+         * @description Valider l'identité et remettre le corps reviennent au responsable de la morgue fixe, qui note l'autorité signataire (procureur, police technique). Une morgue mobile reçoit, prélève et transfère.
+         */
         patch: operations["ResourcesController_updateMortuaryRecord"];
         trace?: never;
     };
@@ -4735,6 +4738,11 @@ export interface components {
             /** @description Volet NRBC (incidents de type nrbc) */
             nrbc?: components["schemas"]["NrbcDto"];
         };
+        MilitaryLossesDto: {
+            dead: number;
+            injured: number;
+            missing: number;
+        };
         UpdateIncidentDto: {
             titre?: string;
             type?: string;
@@ -4742,6 +4750,8 @@ export interface components {
             region?: "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Dakhla-Oued Ed-Dahab" | "Drâa-Tafilalet" | "Fès-Meknès" | "Guelmim-Oued Noun" | "L'Oriental" | "Laâyoune-Sakia El Hamra" | "Marrakech-Safi" | "Rabat-Salé-Kénitra" | "Souss-Massa" | "Tanger-Tétouan-Al Hoceïma";
             /** @description Description libre de la situation. */
             desc?: string;
+            /** @description Pertes militaires, comptées à part du bilan ; refusé à un compte civil */
+            militaryLosses?: components["schemas"]["MilitaryLossesDto"];
             /** @enum {string} */
             sev?: "high" | "medium" | "low";
             /** @enum {string} */
@@ -4769,6 +4779,8 @@ export interface components {
             deathAt?: string;
             /** @enum {string} */
             kind: "dead" | "injured" | "missing";
+            /** @description Un militaire, compté à part du bilan ; refusé à un compte civil */
+            military?: boolean;
             note?: string;
             /** @description Blessé : établissement d'évacuation */
             hospitalId?: string;
@@ -4788,6 +4800,8 @@ export interface components {
             deathAt?: string;
             /** @enum {string} */
             kind?: "dead" | "injured" | "missing";
+            /** @description Un militaire, compté à part du bilan ; refusé à un compte civil */
+            military?: boolean;
             note?: string;
             hospitalId?: string;
             lastSeen?: string;
@@ -5213,6 +5227,13 @@ export interface components {
             identifiedAt?: string;
             /** @description Identifié par (nom ou matricule) */
             identifiedBy?: string;
+            /**
+             * @description Autorité qui a signé l'identité : procureur ou police technique ; obligatoire dès « identifié »
+             * @enum {string}
+             */
+            idAuthority?: "prosecutor" | "forensic_police";
+            /** @description Nom du signataire ou numéro du procès-verbal */
+            idAuthorityRef?: string;
             note?: string;
             samples?: ("dna" | "dental" | "fingerprint")[];
             /** @description Identité confirmée — obligatoire dès « identifié » */
@@ -8257,6 +8278,8 @@ export interface components {
                 injured: number;
                 missing: number;
             };
+            militaryLosses?: components["schemas"]["MilitaryLosses"];
+            declaredMilitary?: components["schemas"]["MilitaryLosses"];
             /** @description Premiers intervenants rattachés : unités, hôpitaux — et sites mortuaires dès qu'un décès est déclaré. */
             responders?: {
                 units: string[];
@@ -8445,6 +8468,8 @@ export interface components {
             incidentId: string;
             /** @enum {string} */
             kind: "dead" | "injured" | "missing";
+            /** @description Un militaire : compté dans `Incident.militaryLosses`, pas dans le bilan ; un compte civil ne reçoit pas cette fiche. */
+            military?: boolean;
             note?: string;
             /** @description Décédé : heure du décès si connue. */
             deathAt?: string;
@@ -8679,6 +8704,12 @@ export interface components {
             at: string;
             by: string;
         };
+        /** @description Les pertes militaires d'une opération, comptées à part du bilan (réponse 70, ADR 0050). */
+        MilitaryLosses: {
+            dead: number;
+            injured: number;
+            missing: number;
+        };
         /** @description Entité en retard de compte rendu. */
         MissingSitrep: {
             /** @enum {string} */
@@ -8833,6 +8864,8 @@ export interface components {
                 number
             ];
             lead?: components["schemas"]["EntityLead"];
+            /** @description Le compte qui lit valide-t-il l'identité et la remise des corps de ce site ? Posé à la lecture, jamais enregistré. */
+            validates?: boolean;
             /** @description Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée. */
             deployment?: {
                 site: string;
@@ -8895,6 +8928,12 @@ export interface components {
             idMethod?: "body_mark" | "dental" | "dna" | "fingerprint";
             identifiedAt?: string;
             identifiedBy?: string;
+            /**
+             * @description L'autorité qui a signé l'identité, et la référence de son acte (nom du signataire, numéro du procès-verbal).
+             * @enum {string}
+             */
+            idAuthority?: "forensic_police" | "prosecutor";
+            idAuthorityRef?: string;
             note?: string;
             /** @description La victime de l'incident dont ce dossier est issu, s'il vient du terrain. */
             victimId?: string;
@@ -13601,8 +13640,15 @@ export interface operations {
                     "application/json": components["schemas"]["MortuaryRecord"];
                 };
             };
-            /** @description Mot de passe absent ou incorrect : le geste n'est pas signé. */
+            /** @description Mot de passe absent ou incorrect, ou validation par un compte qui n'est pas le responsable de la morgue. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Règle du parcours d'identification : identité, autorité signataire ou destinataire manquant, morgue mobile, dossier clos. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

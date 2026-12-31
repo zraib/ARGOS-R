@@ -25,7 +25,7 @@ export function demoPointsState(now: Date): PointsState {
         situation: "Trois douars restent inaccessibles par la route. L'HMC d'Amizmiz approche de sa capacité, les abris d'Amizmiz et de Talat N'Yaaqoub sont presque pleins.",
         actions: "Le génie rouvre la piste d'Aghbar, les évacuations se font par air.",
         asks: "Un second hôpital de campagne et un détachement de sauvetage lourd.",
-        nextAt: at(80), figures: { dead: 34, injured: 187, missing: 12, sheltered: 1907, units: 2 },
+        nextAt: at(80), figures: { dead: 34, injured: 187, missing: 12, sheltered: 1907, military_dead: 1, military_injured: 4, units: 2 },
         by: "b.haddad", byName: "Commandant Bilal Haddad", byRole: "far_operations", at: at(-40),
       },
     ],

@@ -15,7 +15,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
-import type { Incident, Sitrep, SitrepKind, SitrepView } from "@/modules/domain/domain.types";
+import type { Incident, IncidentVictim, Sitrep, SitrepKind, SitrepView } from "@/modules/domain/domain.types";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { readsVictim, victimFor } from "@/modules/domain/names";
 import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
@@ -269,6 +269,7 @@ export class IncidentsController {
     const before = this.domain.findIncident(id)?.responders;
     const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, before, this.means.readerOf(user)) } : dto;
     this.assertMayAssign(user, before?.units ?? [], patch.responders?.units);
+    if (dto.militaryLosses) this.assertCountsSoldiers(user);
     const inc = this.domain.updateIncident(id, patch);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     return this.forReader(inc, user);
@@ -286,11 +287,13 @@ export class IncidentsController {
   @RequirePermission("victims:view")
   @ApiOperation({
     summary: "Victimes nommées d'un incident — dans son périmètre de visibilité",
-    description: "Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue.",
+    description:
+      "Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue. " +
+      "Un compte civil ne reçoit pas les militaires (`military`), comptés à part.",
   })
   victims(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
-    return this.domain.listVictims(id).map((v) => victimFor(v, user));
+    return this.victimsRead(id, user).map((v) => victimFor(v, user));
   }
 
   @Post("incidents/:id/victims")
@@ -299,6 +302,7 @@ export class IncidentsController {
   @ApiOperation({ summary: "Ajouter une victime nommée (décédé, blessé, disparu) — dans son périmètre" })
   addVictim(@Param("id") id: string, @Body() dto: CreateVictimDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
+    if (dto.military !== undefined) this.assertCountsSoldiers(user);
     const v = this.domain.addVictim(id, dto, user.username);
     if (!v) throw new NotFoundException(`Incident inconnu : ${id}`);
     return v;
@@ -311,6 +315,7 @@ export class IncidentsController {
   updateVictim(@Param("id") id: string, @Param("vid") vid: string, @Body() dto: UpdateVictimDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     this.assertReadsVictim(id, vid, user);
+    if (dto.military !== undefined) this.assertCountsSoldiers(user);
     const res = this.domain.updateVictim(id, vid, dto, user.username);
     if (res.error) throw new ConflictException(res.error);
     if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
@@ -336,6 +341,7 @@ export class IncidentsController {
   @ApiOperation({ summary: "Affecter un décédé à une morgue : le dossier s'ouvre là-bas, réception à confirmer — dans son périmètre" })
   assignVictimMorgue(@Param("id") id: string, @Param("vid") vid: string, @Body() dto: AssignMorgueDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
+    this.victimRead(id, vid, user);
     const res = this.domain.assignVictimMorgue(id, vid, dto.mid, user.username);
     if (res.error) throw new ConflictException(res.error);
     if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
@@ -551,8 +557,24 @@ export class IncidentsController {
 
   /** On ne corrige ni ne retire une fiche dont on ne lit pas le nom : on l'effacerait sans le savoir. */
   private assertReadsVictim(id: string, vid: string, user: AuthUser): void {
-    const v = this.domain.listVictims(id).find((x) => x.id === vid);
-    if (v && !readsVictim(v, user)) throw new ForbiddenException("Cette fiche porte un nom que votre fonction ne lit pas : demandez la correction à ceux qui le lisent.");
+    if (!readsVictim(this.victimRead(id, vid, user), user)) throw new ForbiddenException("Cette fiche porte un nom que votre fonction ne lit pas : demandez la correction à ceux qui le lisent.");
+  }
+
+  /** Les victimes nommées que ce compte lit : un civil ne reçoit pas les militaires, comptés à part (ADR 0050). */
+  private victimsRead(id: string, user: AuthUser): IncidentVictim[] {
+    const all = this.domain.listVictims(id);
+    return this.means.isCivil(user) ? all.filter((v) => !v.military) : all;
+  }
+
+  private victimRead(id: string, vid: string, user: AuthUser): IncidentVictim {
+    const v = this.victimsRead(id, user).find((x) => x.id === vid);
+    if (!v) throw new NotFoundException(`Victime introuvable : ${vid}`);
+    return v;
+  }
+
+  /** Les pertes militaires se comptent du côté militaire. */
+  private assertCountsSoldiers(user: AuthUser): void {
+    if (this.means.isCivil(user)) throw new ForbiddenException("Les pertes militaires se comptent du côté militaire.");
   }
 
   /** Partager est un geste militaire : le PC opérationnel affecte ses unités, il ne montre pas celles des autres. */

@@ -15,6 +15,7 @@ import { awaitingFar } from "@/lib/command";
 import { incidentHref } from "@/lib/nav";
 import type { Incident } from "@/lib/types";
 import { ageLabel } from "@/components/incidents/incidentView";
+import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
 import { TollFigures } from "@/components/incidents/TollFigures";
 import { unitsOn } from "@/lib/engagements";
 
@@ -96,6 +97,7 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
       </div>
 
       <TollFigures incident={i} dense />
+      <MilitaryLosses losses={i.militaryLosses} dense />
 
       <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
         <Badge type={st.type} label={st.label} />

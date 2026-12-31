@@ -4,14 +4,13 @@
 // IRIS — les corps d'une morgue : une fiche de présentation par dossier
 //
 // Ceux que les hôpitaux et le terrain annoncent se réceptionnent ; les autres
-// s'enregistrent ici. Puis, selon la morgue : identifier, suivre le dossier
-// (prélèvements, remise à la famille), transférer. Une morgue mobile reçoit,
-// prélève et transfère ; le reste se fait dans une morgue fixe.
+// s'enregistrent ici. Puis, selon la morgue : identifier, prélever, remettre à
+// la famille, transférer. Une morgue mobile reçoit, prélève et transfère ; le
+// reste se fait dans une morgue fixe (ADR 0050).
 // ============================================================================
 
 import { useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pill } from "@/components/ui/Pill";
@@ -20,14 +19,9 @@ import { levelOf } from "@/lib/morgue";
 import { namedAs, personName, whenShort } from "@/lib/victims";
 import { DVI_TONES, IconButton } from "@/components/responsibility/Shared";
 import { AdmitBodyModal } from "@/components/morgue/AdmitBodyModal";
-import { FollowBodyModal } from "@/components/morgue/FollowBodyModal";
-import { IdentifyModal } from "@/components/morgue/IdentifyModal";
-import { RecordDetailModal } from "@/components/morgue/RecordDetailModal";
-import { TransferModal } from "@/components/morgue/TransferModal";
+import { RecordDetailModal, authorityLine } from "@/components/morgue/RecordDetailModal";
+import { GestureButtons, useBodyGestures } from "@/components/morgue/useBodyGestures";
 import type { MorgueSite, MortuaryRecord } from "@/lib/types";
-
-/** Action d'une ligne : compacte au bureau, 44 px au doigt. */
-const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";
 
 export function BodiesPanel({
   site,
@@ -47,24 +41,10 @@ export function BodiesPanel({
   const m = useModules();
   const b = m.poste.body;
   const morgues = useArgos((s) => s.morgues);
-  const showToast = useArgos((s) => s.showToast);
   const [admitting, setAdmitting] = useState(false);
   const [detail, setDetail] = useState<MortuaryRecord | null>(null);
-  const [identifying, setIdentifying] = useState<MortuaryRecord | null>(null);
-  const [following, setFollowing] = useState<MortuaryRecord | null>(null);
-  const [transferring, setTransferring] = useState<MortuaryRecord | null>(null);
+  const gestures = useBodyGestures({ keeps: (mid) => canWrite && mid === site.id, records, onChanged });
   const mobile = levelOf(site) === "mobile";
-
-  const receptionner = async (r: MortuaryRecord) => {
-    const res = await api.receiveBody(site.id, r.id);
-    const code = res.response?.status;
-    if (res.error || (code !== undefined && code >= 400)) {
-      showToast(code === 409 ? `${m.morgue.err_conflict} ${(res.error as { message?: string } | undefined)?.message ?? ""}` : m.morgue.err_denied);
-      return;
-    }
-    showToast(m.morgue.received);
-    onChanged();
-  };
 
   const fait = (label: string, value: string, mono = false) => (
     <div className="min-w-0">
@@ -112,28 +92,20 @@ export function BodiesPanel({
                     </div>
                     <div className="col-span-2 min-w-0">
                       <dt className="text-fg-3">{m.morgue.id_method}</dt>
-                      <dd className="break-words text-fg">{r.idMethod ? `${m.morgue.id_methods[r.idMethod]} · ${whenShort(r.identifiedAt) ?? ""} · ${r.identifiedBy ?? ""}` : m.morgue.id_none}</dd>
+                      <dd dir="auto" className="break-words text-fg [text-align:match-parent]">{r.idMethod ? `${m.morgue.id_methods[r.idMethod]} · ${whenShort(r.identifiedAt) ?? ""} · ${r.identifiedBy ?? ""}` : m.morgue.id_none}</dd>
                     </div>
+                    {r.idAuthority && (
+                      <div className="col-span-2 min-w-0">
+                        <dt className="text-fg-3">{m.pertes.body.authority}</dt>
+                        <dd dir="auto" className="break-words text-fg [text-align:match-parent]">{authorityLine(m, r)}</dd>
+                      </div>
+                    )}
                   </dl>
                   {r.note && <p className="mt-2 text-xs leading-relaxed text-fg-2">{r.note}</p>}
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1">
                   <IconButton icon={UI_ICONS.info} label={`${m.morgue.detail} — ${r.reference}`} onClick={() => setDetail(r)} />
-                  {canWrite && r.pendingReceipt && (
-                    <button type="button" onClick={() => void receptionner(r)} className={`btn-secondaire ${ROW_BTN}`}>
-                      <Icon path={UI_ICONS.check} size={13} />
-                      {m.morgue.receive}
-                    </button>
-                  )}
-                  {canWrite && !r.namesHidden && !mobile && !r.pendingReceipt && r.status !== "released" && (
-                    <button type="button" onClick={() => setIdentifying(r)} className={`btn-secondaire ${ROW_BTN}`}>{m.morgue.identify}</button>
-                  )}
-                  {canWrite && !r.namesHidden && !r.pendingReceipt && r.status !== "released" && (
-                    <button type="button" onClick={() => setFollowing(r)} className={`btn-secondaire ${ROW_BTN}`}>{mobile ? b.step_samples : b.follow}</button>
-                  )}
-                  {canWrite && !r.pendingReceipt && r.status !== "released" && (
-                    <button type="button" onClick={() => setTransferring(r)} className={`btn-discret ${ROW_BTN}`}>{m.morgue.transfer}</button>
-                  )}
+                  <GestureButtons gestures={gestures} record={r} />
                 </div>
               </li>
             );
@@ -142,10 +114,8 @@ export function BodiesPanel({
       )}
 
       {admitting && <AdmitBodyModal site={site} onClose={() => setAdmitting(false)} onDone={() => { setAdmitting(false); onChanged(); }} />}
-      {detail && <RecordDetailModal record={detail} sites={morgues} onClose={() => setDetail(null)} />}
-      {identifying && <IdentifyModal record={identifying} onClose={() => setIdentifying(null)} onDone={() => { setIdentifying(null); onChanged(); }} />}
-      {following && <FollowBodyModal record={following} mobile={mobile} onClose={() => setFollowing(null)} onDone={() => { setFollowing(null); onChanged(); }} />}
-      {transferring && <TransferModal record={transferring} sites={morgues} records={records} onClose={() => setTransferring(null)} onDone={() => { setTransferring(null); onChanged(); }} />}
+      {detail && <RecordDetailModal record={detail} sites={morgues} gestures={gestures} onClose={() => setDetail(null)} />}
+      {gestures.windows}
     </>
   );
 }

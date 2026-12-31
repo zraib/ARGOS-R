@@ -21,6 +21,7 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import type { FeedItem, Incident, SubIncident } from "@/modules/domain/domain.types";
+import { readsNames } from "@/modules/domain/names";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { UsersService } from "@/modules/iam/users.service";
@@ -139,6 +140,19 @@ export class MeansViewService {
     }
   }
 
+  /**
+   * Qui valide l'identité d'un corps et le remet à la famille : le responsable de
+   * la morgue (réponse 72), l'Administration, et, tant que le site n'a pas de
+   * responsable, ceux qui tiennent sa fiche et lisent les noms.
+   */
+  validatesBodies(user: AuthUser, mid: string): boolean {
+    if (user.role === "admin" || user.role === "superadmin") return true;
+    const kind = responsibilityOfRole(user.role);
+    if (kind) return kind === "morgue" && user.scope?.morgue === mid;
+    const writes = user.permissions === "*" || user.permissions.includes("morgue:update");
+    return writes && readsNames(user) && this.maintains(user, this.domain.sideOf("morgue", mid)) && this.users.holdersOf("morgue", mid).length === 0;
+  }
+
   /** Un responsable tient SON entité : en ouvrir une autre revient à ceux qui tiennent le réseau. */
   assertOpensSites(user: AuthUser): void {
     if (responsibilityOfRole(user.role)) {
@@ -159,7 +173,7 @@ export class MeansViewService {
   /** L'incident tel que le lecteur le reçoit : sans les moyens qu'il ne voit pas, ni la liste des partages. */
   incident(inc: Incident, reader: MeansReader): Incident {
     if (!reader.civil) return inc;
-    const { shares: _tu, ...rest } = inc;
+    const { shares: _tu, militaryLosses: _pertes, declaredMilitary: _declarees, ...rest } = inc;
     return {
       ...rest,
       ...(inc.responders ? { responders: this.responders(inc.responders, reader) } : {}),

@@ -46,6 +46,13 @@ export class CasualtiesDto {
   @IsOptional() @IsInt() @Min(0) contaminated?: number;
 }
 
+/** Pertes militaires d'une opération, comptées à part du bilan. */
+export class MilitaryLossesDto {
+  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) dead!: number;
+  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) injured!: number;
+  @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) missing!: number;
+}
+
 /** Premiers intervenants rattachés (identifiants d'unités / d'hôpitaux). */
 export class RespondersDto {
   @ApiProperty({ type: [String], example: ["U2"] }) @IsArray() @IsString({ each: true }) units!: string[];
@@ -171,6 +178,9 @@ export class UpdateIncidentDto {
   @ApiPropertyOptional({ enum: REGIONS_MA }) @IsOptional() @IsIn(REGIONS_MA) region?: string;
   @ApiPropertyOptional({ description: "Description libre de la situation." })
   @IsOptional() @IsString() desc?: string;
+  @ApiPropertyOptional({ type: MilitaryLossesDto, description: "Pertes militaires, comptées à part du bilan ; refusé à un compte civil" })
+  @IsOptional() @ValidateNested() @Type(() => MilitaryLossesDto)
+  militaryLosses?: MilitaryLossesDto;
   @ApiPropertyOptional({ enum: SEV }) @IsOptional() @IsIn(SEV as unknown as string[]) sev?: (typeof SEV)[number];
   @ApiPropertyOptional({ enum: ST }) @IsOptional() @IsIn(ST as unknown as string[]) st?: (typeof ST)[number];
   @ApiPropertyOptional() @IsOptional() @IsString() adresse?: string;
@@ -865,6 +875,7 @@ export const MORGUE_TYPE_VALUES = ["field", "temporary", "hospital", "truck"] as
 export const ID_METHOD_VALUES = ["dna", "fingerprint", "dental", "body_mark"] as const;
 export const VICTIM_KIND_VALUES = ["dead", "injured", "missing"] as const;
 
+export const ID_AUTHORITY_VALUES = ["prosecutor", "forensic_police"] as const;
 export const DVI_STATUS_VALUES = ["unidentified", "in_progress", "identified", "released"] as const;
 export const DVI_SAMPLE_VALUES = ["dna", "dental", "fingerprint"] as const;
 export const DVI_SEX_VALUES = ["m", "f", "unknown"] as const;
@@ -1049,6 +1060,10 @@ export class UpdateMortuaryRecordDto extends IdentityDto {
   idMethod?: (typeof ID_METHOD_VALUES)[number];
   @ApiPropertyOptional({ description: "Date d'identification (ISO 8601)" }) @IsOptional() @IsString() identifiedAt?: string;
   @ApiPropertyOptional({ description: "Identifié par (nom ou matricule)", maxLength: 120 }) @IsOptional() @IsString() @MaxLength(120) identifiedBy?: string;
+  @ApiPropertyOptional({ enum: ID_AUTHORITY_VALUES, description: "Autorité qui a signé l'identité : procureur ou police technique ; obligatoire dès « identifié »" })
+  @IsOptional() @IsIn(ID_AUTHORITY_VALUES as unknown as string[])
+  idAuthority?: (typeof ID_AUTHORITY_VALUES)[number];
+  @ApiPropertyOptional({ description: "Nom du signataire ou numéro du procès-verbal", maxLength: 160 }) @IsOptional() @IsString() @MaxLength(160) idAuthorityRef?: string;
   @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @MaxLength(500) note?: string;
 
   @ApiPropertyOptional({ enum: DVI_SAMPLE_VALUES, isArray: true })
@@ -1192,12 +1207,14 @@ export class UpdatePostDto {
 /** Une victime nommée : décédé (identification préliminaire), blessé, disparu. */
 export class CreateVictimDto extends IdentityDto {
   @ApiProperty({ enum: VICTIM_KIND_VALUES }) @IsIn(VICTIM_KIND_VALUES as unknown as string[]) kind!: (typeof VICTIM_KIND_VALUES)[number];
+  @ApiPropertyOptional({ description: "Un militaire, compté à part du bilan ; refusé à un compte civil" }) @IsOptional() @IsBoolean() military?: boolean;
   @ApiPropertyOptional({ maxLength: 300 }) @IsOptional() @IsString() @MaxLength(300) note?: string;
   @ApiPropertyOptional({ description: "Blessé : établissement d'évacuation" }) @IsOptional() @IsString() hospitalId?: string;
   @ApiPropertyOptional({ description: "Disparu : dernier lieu où la personne a été vue", maxLength: 160 }) @IsOptional() @IsString() @MaxLength(160) lastSeen?: string;
 }
 export class UpdateVictimDto extends IdentityDto {
   @ApiPropertyOptional({ enum: VICTIM_KIND_VALUES }) @IsOptional() @IsIn(VICTIM_KIND_VALUES as unknown as string[]) kind?: (typeof VICTIM_KIND_VALUES)[number];
+  @ApiPropertyOptional({ description: "Un militaire, compté à part du bilan ; refusé à un compte civil" }) @IsOptional() @IsBoolean() military?: boolean;
   @ApiPropertyOptional({ maxLength: 300 }) @IsOptional() @IsString() @MaxLength(300) note?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() hospitalId?: string;
   @ApiPropertyOptional({ maxLength: 160 }) @IsOptional() @IsString() @MaxLength(160) lastSeen?: string;

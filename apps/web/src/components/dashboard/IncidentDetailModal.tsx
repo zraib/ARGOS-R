@@ -23,6 +23,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
 import { tollOf } from "@/lib/casualties";
 import { formatIncidentTime } from "@/lib/derive";
+import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
 import { tollFigures, tollLine } from "@/components/incidents/incidentView";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -142,6 +143,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             ))}
             <Kpi label={m.operations.toll.total} value={n(toll.total)} />
           </dl>
+          <MilitaryLosses losses={incident.militaryLosses} className="mt-2" />
         </section>
 
         {/* ==== Deux colonnes : localisation | intervenants ==== */}

@@ -17,6 +17,8 @@ import type { Incident, WeatherForecast } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
 import { DispositifSummary } from "@/components/command/DispositifSummary";
+import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
+import { TollButton } from "@/components/incidents/victims/TollButton";
 import { TollFigures } from "@/components/incidents/TollFigures";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
@@ -118,7 +120,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
           <div className="ms-auto flex flex-wrap items-center gap-2">
             <button type="button" className={second} onClick={() => onMap(incident.id)}><Icon path={UI_ICONS.map} size={14} /> {t.to_map}</button>
             {onVictims && (
-              <button type="button" className={second} onClick={() => onVictims(incident)}><Icon path={UI_ICONS.users} size={14} /> {m.victims.refine}</button>
+              <TollButton className={second} onClick={() => onVictims(incident)} />
             )}
             {onEdit && (
               <button type="button" className={second} onClick={() => onEdit(incident)}><Icon path={UI_ICONS.edit} size={14} /> {t.act_edit}</button>
@@ -135,10 +137,11 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
           <Detail label={t.f_coords} value={<bdi dir="ltr" className="font-mono text-xs">{llTxt(incident.ll)}</bdi>} />
         </dl>
 
-        {incident.casualties && (
+        {(incident.casualties || incident.militaryLosses) && (
           <section>
             <h3 className={`mb-1.5 ${MICRO}`}>{t.wz_casualties}</h3>
             <TollFigures incident={incident} />
+            <MilitaryLosses losses={incident.militaryLosses} className="mt-1.5" />
           </section>
         )}
 

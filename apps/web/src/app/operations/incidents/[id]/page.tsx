@@ -28,6 +28,9 @@ import { mayEmploy, pressingGesture, unitChains } from "@/lib/command";
 import { ageLabel } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
+import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
+import { TollButton } from "@/components/incidents/victims/TollButton";
+import { VictimsModal } from "@/components/incidents/victims/VictimsModal";
 import { primaryKey } from "@/lib/casualties";
 import { formatIncidentTime, getIncidentDate } from "@/lib/derive";
 import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
@@ -127,6 +130,7 @@ export default function IncidentDashboardPage() {
   // l'agrégat est relu à ce moment, pour que titre, bilan et gravité suivent.
   const wizOpen = useArgos((s) => s.wizOpen);
   const [relecture, setRelecture] = useState(0);
+  const [bilan, setBilan] = useState(false);
   const assistantVu = useRef(false);
   useEffect(() => {
     if (wizOpen) assistantVu.current = true;
@@ -353,6 +357,11 @@ export default function IncidentDashboardPage() {
       <IncidentPoints incidentId={i.id} />
 
       {/* --- les chiffres qui décident : deux de front sur téléphone, trois ensuite, cinq sur grand écran --- */}
+      <div className="flex flex-wrap items-center gap-2">
+        {stored && <TollButton onClick={() => setBilan(true)} />}
+        {/* À part du bilan, et seulement pour un compte militaire (ADR 0050). */}
+        <MilitaryLosses losses={i.militaryLosses} />
+      </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={t.wz_dead} value={n(dash.casualties.dead)} icon={UI_ICONS.alert} tint="danger" />
         {/* Le chiffre central suit la nature de l'incident ; les blessés d'un incident chimique s'ajoutent en complément. */}
@@ -564,6 +573,15 @@ export default function IncidentDashboardPage() {
             })}
           </ul>
         </Panel>
+      )}
+      {bilan && stored && (
+        <VictimsModal
+          incident={stored}
+          onClose={() => {
+            setBilan(false);
+            setRelecture((x) => x + 1);
+          }}
+        />
       )}
     </div>
   );

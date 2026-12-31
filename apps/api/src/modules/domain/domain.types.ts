@@ -31,6 +31,13 @@ export interface Casualties {
   contaminated?: number;
 }
 
+/** Les pertes militaires d'une opération, comptées à part du bilan (réponse 70, ADR 0050). */
+export interface MilitaryLosses {
+  dead: number;
+  injured: number;
+  missing: number;
+}
+
 /** Un geste de commandement : qui, quand, et pourquoi. */
 export interface CommandAct {
   /** Matricule. */
@@ -126,6 +133,14 @@ export interface Incident {
    * recalculée à chaque changement — pas un cliquet qui ne redescend jamais.
    */
   declaredCasualties?: { dead: number; injured: number; missing: number };
+  /**
+   * Les pertes militaires : jamais additionnées à `casualties`, et absentes de
+   * tout ce que lit un compte civil (`MeansViewService`). Même lecture que le
+   * bilan : jamais moins que les militaires nommés de chaque nature.
+   */
+  militaryLosses?: MilitaryLosses;
+  /** Les pertes militaires telles qu'elles ont été déclarées ou corrigées. */
+  declaredMilitary?: MilitaryLosses;
   /** Premiers intervenants rattachés : unités, hôpitaux — et sites mortuaires dès qu'un décès est déclaré. */
   responders?: { units: string[]; hospitals: string[]; morgues?: string[] };
   /** Sous-incidents (aléas secondaires rattachés après la déclaration). */
@@ -464,6 +479,8 @@ export interface MorgueSite {
   ll?: [number, number];
   /** Responsable désigné, un compte de la plateforme (ADR 0035). */
   lead?: EntityLead;
+  /** Le compte qui lit valide-t-il l'identité et la remise des corps de ce site ? Posé à la lecture, jamais enregistré. */
+  validates?: boolean;
   /** Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée. */
   deployment?: { site: string; ll: [number, number]; incidentId?: string; at: string; by: string } | null;
   /**
@@ -504,6 +521,10 @@ export type DviSample = (typeof DVI_SAMPLES)[number];
 /** Mode d'identification retenu : ADN, empreinte digitale, dentaire, signe corporel. */
 export const ID_METHODS = ["dna", "fingerprint", "dental", "body_mark"] as const;
 export type IdMethod = (typeof ID_METHODS)[number];
+
+/** L'autorité qui signe l'identité d'un corps : procureur, police technique et scientifique (réponse 72). */
+export const ID_AUTHORITIES = ["prosecutor", "forensic_police"] as const;
+export type IdAuthority = (typeof ID_AUTHORITIES)[number];
 
 export type Sex = "m" | "f" | "unknown";
 
@@ -555,6 +576,9 @@ export interface MortuaryRecord {
   idMethod?: IdMethod;
   identifiedAt?: string;
   identifiedBy?: string;
+  /** L'autorité qui a signé l'identité, et la référence de son acte (nom du signataire, numéro du procès-verbal). */
+  idAuthority?: IdAuthority;
+  idAuthorityRef?: string;
   note?: string;
   /** La victime de l'incident dont ce dossier est issu, s'il vient du terrain. */
   victimId?: string;
@@ -607,6 +631,8 @@ export interface IncidentVictim extends PersonIdentity {
   id: string;
   incidentId: string;
   kind: VictimKind;
+  /** Un militaire : compté dans `Incident.militaryLosses`, pas dans le bilan ; un compte civil ne reçoit pas cette fiche. */
+  military?: true;
   note?: string;
   /** Décédé : heure du décès si connue. */
   deathAt?: string;

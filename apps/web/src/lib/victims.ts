@@ -7,6 +7,7 @@
 // L'API reste l'autorité sur les invariants ; ici on ne fait que lire.
 // ============================================================================
 
+import type { CreateVictimBody, UpdateVictimBody } from "@/lib/api-client";
 import type { IdMethod, IncidentVictim, MortuaryRecord, PersonIdentity, Sex, VictimKind } from "@/lib/types";
 import { formatDayTime } from "@/lib/i18n/format";
 
@@ -96,3 +97,37 @@ export function identityBody(d: IdentityDraft): PersonIdentity {
   };
 }
 export const ID_METHOD_ORDER: readonly IdMethod[] = ["fingerprint", "dna", "dental", "body_mark"];
+
+// --- une personne du bilan : la saisie, et ce qui part au serveur --------------
+
+export type VictimDraft = IdentityDraft & { kind: VictimKind; military: boolean; note: string; /** Valeur d'un champ `datetime-local`. */ deathAt: string; hospitalId: string; lastSeen: string };
+
+export function victimDraftOf(v: IncidentVictim | undefined, kind: VictimKind): VictimDraft {
+  return { ...identityDraftOf(v ?? {}), kind: v?.kind ?? kind, military: !!v?.military, note: v?.note ?? "", deathAt: toLocalInput(v?.deathAt), hospitalId: v?.hospitalId ?? "", lastSeen: v?.lastSeen ?? "" };
+}
+
+/** Une personne ajoutée : seulement ce que sa situation demande (l'heure d'un décès, l'hôpital d'un blessé). */
+export function victimBody(d: VictimDraft): CreateVictimBody {
+  return {
+    ...identityBody(d),
+    kind: d.kind,
+    ...(d.military ? { military: true } : {}),
+    note: d.note.trim() || undefined,
+    deathAt: d.kind === "dead" ? fromLocalInput(d.deathAt) : undefined,
+    hospitalId: d.kind === "injured" ? d.hospitalId || undefined : undefined,
+    lastSeen: d.kind === "missing" ? d.lastSeen.trim() || undefined : undefined,
+  };
+}
+
+/** Une fiche corrigée : ce qui a changé, et rien d'autre ; un champ vidé part vide, le serveur l'efface. */
+export function victimPatch(v: IncidentVictim, d: VictimDraft): UpdateVictimBody {
+  const before = victimBody(victimDraftOf(v, v.kind));
+  const after = victimBody(d);
+  const out: UpdateVictimBody = {};
+  for (const k of ["lastName", "firstName", "cni", "note", "deathAt", "hospitalId", "lastSeen"] as const) if (after[k] !== before[k]) out[k] = after[k] ?? "";
+  if (after.sex !== before.sex) out.sex = after.sex;
+  if (after.age !== before.age && after.age !== undefined) out.age = after.age;
+  if (after.kind !== before.kind) out.kind = after.kind;
+  if (d.military !== !!v.military) out.military = d.military;
+  return out;
+}

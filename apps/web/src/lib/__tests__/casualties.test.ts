@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sumTolls, tollKeysOf, tollOf } from "@/lib/casualties";
+import { sumLosses, sumTolls, tollKeysOf, tollOf } from "@/lib/casualties";
 import { aggregateCasualties } from "@/lib/derive";
 import { tollLine } from "@/components/incidents/incidentView";
 import { FR_MODULES } from "@/lib/i18n/modules.fr";
@@ -63,5 +63,18 @@ describe("situation nationale — les chiffres s'additionnent", () => {
 
   it("un incident archivé ne compte plus, un incident sans bilan n'est pas classé", () => {
     expect(agg.topImpact.map((x) => x.incident.id)).toEqual(["A", "B", "C", "D"]);
+  });
+});
+
+// Réponse 70 : « Oui, et les civils ne voient pas ce chiffre » (ADR 0050).
+describe("pertes militaires, à part du bilan", () => {
+  it("s'additionnent entre elles, jamais au bilan", () => {
+    const inc = { type: "flood", casualties: { dead: 2, injured: 0, missing: 0 }, militaryLosses: { dead: 1, injured: 4, missing: 0 } };
+    expect(sumLosses([inc, { militaryLosses: { dead: 0, injured: 1, missing: 2 } }, {}])).toEqual({ dead: 1, injured: 5, missing: 2 });
+    expect(sumTolls([inc]).total).toBe(2);
+  });
+
+  it("aucune reçue : rien, pas un zéro", () => {
+    expect(sumLosses([{}, {}])).toBeNull();
   });
 });

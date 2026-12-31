@@ -18,7 +18,7 @@ import { tollOf } from "@/lib/casualties";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
-import { FIGURES, NEXT_DELAYS, POINT_AUDIENCES, POINT_LIMITS, POINT_STATES, latestReports, type PointAudience, type PointView } from "@/lib/points";
+import { FIGURES, NEXT_DELAYS, POINT_AUDIENCES, POINT_LIMITS, POINT_STATES, latestReports, type FigureKey, type PointAudience, type PointView } from "@/lib/points";
 import type { Sitrep } from "@/lib/sitreps";
 import { useArgos, useModules } from "@/lib/store";
 
@@ -71,7 +71,10 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
   const text = situation.trim();
   const nextAt = Number(delay) > 0 ? new Date(Date.now() + Number(delay) * 60_000).toISOString() : undefined;
   const toll = tollOf(incident?.type, incident?.casualties);
-  const facts = FIGURES.flatMap((k) => (k in toll && toll[k as keyof typeof toll] > 0 ? [{ label: p.figure[k], value: f.n(toll[k as keyof typeof toll]) }] : []));
+  // La synthèse au COIA porte aussi les pertes militaires ; le point aux civils, jamais.
+  const losses = audience === "coia" ? incident?.militaryLosses : undefined;
+  const now: Partial<Record<FigureKey, number>> = { ...toll, military_dead: losses?.dead, military_injured: losses?.injured, military_missing: losses?.missing };
+  const facts = FIGURES.flatMap((k) => (now[k] ? [{ label: p.figure[k], value: f.n(now[k]) }] : []));
 
   const send = async () => {
     if (!audience || !state || !text) return;

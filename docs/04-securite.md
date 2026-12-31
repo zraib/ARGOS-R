@@ -220,6 +220,15 @@ le nom, la carte d'identité, les notes ni les valeurs de l'historique, avec
 ce qu'il a saisi. La règle tient dans `modules/domain/names.ts` ; toute lecture nouvelle
 qui sert une victime ou un dossier mortuaire passe par `victimFor` ou `recordFor`.
 
+### Les pertes militaires
+
+Un compte civil ne reçoit ni le compteur (`militaryLosses`, même à zéro), ni la personne, ni
+son dossier mortuaire, sauf dans la morgue dont il répond ; en envoyer lui vaut un 403
+([ADR 0050](adr/0050-qui-signe-une-identite-et-les-pertes-militaires.md)). `MeansViewService.incident`
+retire le compteur, `victimsRead` et `recordsFor` retirent les fiches : toute lecture nouvelle
+d'un incident ou d'une victime passe par eux. Gardé par `domain/http/losses.authz.spec.ts` et par
+le balayage de `means-privacy.authz.spec.ts`.
+
 ### Visibilité du registre des comptes
 
 Un compte **Super Administrateur est invisible** à tout autre rôle. Le filtrage
@@ -432,6 +441,8 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   modification d'un dossier (`PATCH morgues/:id/records/:rid`) est **signée**
   par le mot de passe du compte (step-up vérifié côté API, 403 sinon) et
   **tracée** dans `history[]` (qui, quand, avant → après) — ADR 0012 (ter).
+  Valider une identité ou remettre un corps revient au responsable de la
+  morgue fixe, avec l'autorité qui a signé (`validatesBodies`, ADR 0050).
 - Partage de position par l'application (ADR 0008, révision) : deux routes
   `@SelfService` (`GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`)
   dont le service vérifie que le partage est celui du compte appelant — un

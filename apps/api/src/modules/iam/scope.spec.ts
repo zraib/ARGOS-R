@@ -170,8 +170,11 @@ describe("ABAC — cantonnement des responsables à leur entité", () => {
 
     // Parcours complet : prélèvements → identifié → restitué.
     await base().patch(`/api/morgues/M3/records/${rid}`).set("Authorization", `Bearer ${tok}`).send({ status: "in_progress", samples: ["dna"], password: mdp }).expect(200);
-    const identifie = await base().patch(`/api/morgues/M3/records/${rid}`).set("Authorization", `Bearer ${tok}`).send({ status: "identified", identifiedAs: "Mme K. Ait Bella", password: mdp }).expect(200);
-    expect(identifie.body.history.at(-1)).toMatchObject({ fields: ["status", "identifiedAs"], before: { status: "in_progress" }, after: { status: "identified", identifiedAs: "Mme K. Ait Bella" } });
+    // Sans l'autorité qui a signé, l'identité ne se valide pas (ADR 0050).
+    await base().patch(`/api/morgues/M3/records/${rid}`).set("Authorization", `Bearer ${tok}`).send({ status: "identified", identifiedAs: "Mme K. Ait Bella", password: mdp }).expect(409);
+    const identifie = await base().patch(`/api/morgues/M3/records/${rid}`).set("Authorization", `Bearer ${tok}`).send({ status: "identified", identifiedAs: "Mme K. Ait Bella", idAuthority: "prosecutor", password: mdp }).expect(200);
+    expect(identifie.body.history.at(-1).fields).toEqual(expect.arrayContaining(["status", "identifiedAs", "idAuthority", "identifiedBy", "identifiedAt"]));
+    expect(identifie.body.history.at(-1)).toMatchObject({ before: { status: "in_progress" }, after: { status: "identified", identifiedAs: "Mme K. Ait Bella", identifiedBy: "resp.m3" } });
     // Le mot de passe ne se retrouve jamais dans le dossier ni dans sa trace.
     expect(JSON.stringify(identifie.body)).not.toContain(mdp);
     const released = await base()
