@@ -6,8 +6,8 @@
 //
 // Ce qui vit ici est l'état d'AFFICHAGE des conversations « à chaud » : le dock
 // est-il déroulé, quelles fenêtres sont ouvertes. Les conversations elles-mêmes
-// (canaux directs, messages, non-lus) restent dans les tranches domaine et
-// temps réel — une fenêtre n'est qu'une autre vue d'un canal.
+// (directes et privées, messages, non-lus) sont dans la tranche `comms` : une
+// fenêtre n'est qu'une autre vue d'un canal.
 // ============================================================================
 
 import type { StateCreator } from "zustand";
@@ -17,7 +17,7 @@ import { maxOpenWindows, withOpened } from "@/lib/chat";
 export interface ChatSlice {
   /** Le dock est déroulé : les têtes des conversations directes sont visibles. */
   chatDockOpen: boolean;
-  /** Fenêtres ouvertes (identifiants de canaux directs), la plus récente en tête. */
+  /** Fenêtres ouvertes (identifiants de conversations directes ou privées), la plus récente en tête. */
   chatOpen: string[];
   toggleChatDock: () => void;
   /**
@@ -43,14 +43,15 @@ export const createChatSlice: StateCreator<ArgosState, [], [], ChatSlice> = (set
     const largeur = typeof window === "undefined" ? 1280 : window.innerWidth;
     const bornee = limit ?? maxOpenWindows(largeur, get().flags["assistant"] !== false);
     set((s) => ({ chatDockOpen: true, chatOpen: withOpened(s.chatOpen, id, bornee) }));
-    get().rtClearUnread(id);
     // Ouverte, la conversation est sous les yeux : le correspondant voit « lu ».
-    get().rtMarkRead(id);
+    get().markRead(id);
+    if (!get().comThreads[id]) void get().openThread(id);
   },
   closeChat: (id) => set((s) => ({ chatOpen: s.chatOpen.filter((x) => x !== id) })),
   closeAllChats: () => set({ chatDockOpen: false, chatOpen: [] }),
   startChatWith: async (matricule, limit) => {
-    const id = await get().openDirect(matricule, { select: false });
-    get().openChat(id, limit);
+    const opened = await get().openDirect(matricule);
+    if (!opened.ok) throw new Error(opened.message);
+    get().openChat(opened.data, limit);
   },
 });

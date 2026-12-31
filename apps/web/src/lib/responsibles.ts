@@ -44,8 +44,3 @@ export function isOnlineAs(online: readonly PresenceUser[], matricule: string, r
   const m = matricule.toLowerCase();
   return online.some((p) => p.matricule.toLowerCase() === m && p.role === role);
 }
-
-/** Identifiant du canal d'un incident — la convention du serveur (`c-<référence>`). */
-export function incidentChannelId(incidentId: string): string {
-  return `c-${incidentId.toLowerCase()}`;
-}

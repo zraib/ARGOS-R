@@ -8,19 +8,11 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { openRealtimeStream } from "@/lib/realtime/stream";
-import type {
-  CommMessage,
-  Notice,
-  PresenceUser,
-  } from "@/lib/types";
+import type { ChannelMessage, Notice, PresenceUser } from "@/lib/types";
 import { mergeNotice, noticeText } from "@/lib/notices";
-import { directChannels } from "@/lib/chat";
-import { applyReceipt, lastForeignId } from "@/lib/comms/receipts";
 import { playMessageTone, playNotificationTone } from "@/lib/sound";
 import { api } from "@/lib/api";
-import {
-  rtHandleRef,
-  } from "@/lib/store/shared";
+import { rtHandleRef } from "@/lib/store/shared";
 import { throttledReload } from "@/lib/realtime/throttle";
 import type { VoiceParticipant, VoiceSignalEvent } from "@/lib/voice";
 import { voiceCall } from "@/lib/voice-call";
@@ -48,8 +40,6 @@ export interface RealtimeSlice {
   /** Comptes RÉELLEMENT connectés : la présence est la connexion, pas un drapeau. */
   rtOnline: PresenceUser[];
   rtStatus: "connecting" | "open" | "closed";
-  /** Non-lus par canal — remis à zéro quand le canal est ouvert à l'écran. */
-  rtUnread: Record<string, number>;
   /** Canal actuellement affiché ; ses messages ne comptent jamais comme non lus. */
   rtActiveChannel: string | null;
   /** Alertes adressées au compte (incident déclaré dans sa région…), la plus récente d'abord. */
@@ -66,16 +56,12 @@ export interface RealtimeSlice {
   /** Ouvre le flux. Idempotent : appelée à chaque montage de la coquille. */
   rtConnect: () => void;
   rtDisconnect: () => void;
-  /** Marque le canal ouvert à l'écran et solde ses non-lus. */
+  /** Marque le canal ouvert au centre de communication : ses messages sont lus à mesure. */
   rtSetActiveChannel: (id: string | null) => void;
-  /** Solde les non-lus d'un canal sans en faire le canal affiché (fenêtre flottante ouverte). */
-  rtClearUnread: (id: string) => void;
   rtMarkNoticeSeen: (id: string) => void;
   /** Note (ou éteint, `null`) le signal de frappe d'un canal. */
   rtNoteTyping: (channelId: string, who: { matricule: string; nom: string } | null) => void;
-  /** Accuse lecture des messages du correspondant — la conversation directe est sous les yeux. */
-  rtMarkRead: (channelId: string) => void;
-  /** Dit au correspondant qu'on écrit, sans marteler le serveur. */
+  /** Dit aux autres qu'on écrit (conversation directe, canal privé), sans marteler le serveur. */
   rtSendTyping: (channelId: string) => void;
 }
 
@@ -85,7 +71,6 @@ const CARE_EVENTS: ReadonlySet<string> = new Set(["domain", "triage", "missions"
 export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice> = (set, get) => ({
   rtOnline: [],
   rtStatus: "closed",
-  rtUnread: {},
   rtNotices: [],
   rtNoticesSeen: [],
   rtTyping: {},
@@ -106,50 +91,32 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           return;
         }
         if (e.kind === "message") {
-          const d = e.data as { channelId: string; message: CommMessage };
+          const d = e.data as { channelId: string; message: ChannelMessage };
           if (!d?.channelId || !d.message) return;
-          // L'appartenance se décide ICI, sur le MATRICULE de l'auteur : le
-          // même message part vers tous les postes, et le nom affiché ne
-          // suffit pas à distinguer son auteur.
-          const matricule = s.sessionUser?.matricule;
-          const message: CommMessage = { ...d.message, mine: !!matricule && d.message.author === matricule };
-          const liste = s.comMsgs[d.channelId] ?? [];
-          // Le message peut déjà être là : l'auteur l'a inséré à l'envoi et le
-          // reçoit ensuite par le flux. Dédoublonner sur l'identifiant évite
-          // qu'il s'affiche deux fois.
-          if (liste.some((m) => m.id === message.id)) return;
-          // Un canal se lit à deux endroits : le centre de communication, et
-          // une fenêtre flottante. Ni l'un ni l'autre ne compte de non-lu.
-          const sousLesYeux = d.channelId === s.rtActiveChannel || s.chatOpen.includes(d.channelId);
-          const directe = directChannels(s.comCats).some((ch) => ch.id === d.channelId);
-          set({
-            comMsgs: { ...s.comMsgs, [d.channelId]: [...liste, message] },
-            rtUnread:
-              message.mine || sousLesYeux
-                ? s.rtUnread
-                : { ...s.rtUnread, [d.channelId]: (s.rtUnread[d.channelId] ?? 0) + 1 },
-            // Une conversation directe qui reçoit se signale d'elle-même : ses
-            // têtes se déroulent, la fenêtre reste à ouvrir — elle ne saute pas
-            // sur la carte au milieu d'un geste.
-            chatDockOpen: s.chatDockOpen || (directe && !message.mine),
-          });
-          if (!message.mine && s.sounds.messages) playMessageTone();
-          if (!message.mine) {
-            // Accusé au correspondant : « remis » — « lu » si la conversation est
-            // sous les yeux. Et s'il vient de parler, il n'écrit plus.
-            if (directe) void api.sendReceipt(d.channelId, sousLesYeux ? "read" : "delivered", message.id);
-            get().rtNoteTyping(d.channelId, null);
-          }
+          const matricule = s.sessionUser?.matricule.toLowerCase();
+          const mine = !!matricule && d.message.author?.toLowerCase() === matricule;
+          const channel = s.comChannels.find((c) => c.id === d.channelId);
+          s.onMessage(d.channelId, d.message);
+          if (mine) return;
+          // Celui qui vient de parler n'écrit plus.
+          get().rtNoteTyping(d.channelId, null);
+          // Ce qu'on ne lit qu'au titre du contrôle n'appelle pas l'attention.
+          if (channel?.basis === "observer" || d.message.event) return;
+          // Une conversation directe qui reçoit se signale d'elle-même : ses
+          // têtes se déroulent, la fenêtre reste à ouvrir — elle ne saute pas
+          // sur la carte au milieu d'un geste.
+          if (channel?.kind === "direct") set({ chatDockOpen: true });
+          if (s.sounds.messages) playMessageTone();
+          return;
+        }
+        if (e.kind === "messageErased") {
+          const d = e.data as { channelId?: string; messageId?: number; at?: string };
+          if (d.channelId && typeof d.messageId === "number") s.onErased(d.channelId, d.messageId, d.at ?? new Date().toISOString());
           return;
         }
         if (e.kind === "receipt") {
-          // Le correspondant a reçu, ou lu, mes messages jusqu'à `upToId`.
           const r = e.data as { channelId?: string; by?: string; state?: "delivered" | "read"; upToId?: number };
-          if (!r.channelId || !r.by || !r.state || typeof r.upToId !== "number") return;
-          const liste = s.comMsgs[r.channelId];
-          if (!liste) return;
-          const maj = applyReceipt(liste, r.by, r.state, r.upToId);
-          if (maj !== liste) set({ comMsgs: { ...s.comMsgs, [r.channelId]: [...maj] } });
+          if (r.channelId && r.by && r.state && typeof r.upToId === "number") s.onReceipt(r.channelId, r.by, r.state, r.upToId);
           return;
         }
         if (e.kind === "typing") {
@@ -311,19 +278,24 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           return;
         }
         if (e.kind === "channel") {
-          // La structure a changé sous nos pieds : on la recharge plutôt que de
-          // la rejouer à la main, une reconstitution partielle valant pire
-          // qu'un aller-retour. Sans les modèles : un canal renommé ne change
-          // rien au risque ni à la situation.
-          void get().loadDomain({ ai: false });
+          // Une invitation, une arrivée, un départ, un nom : la liste se relit.
+          // Retiré d'un canal privé, on sort aussi de son appel.
+          const id = (e.data as { channelId?: string }).channelId;
+          if (!id) return;
+          void get().onChannelChanged(id).then(() => {
+            if (voiceCall.getSnapshot().channelId === id && !get().comChannels.some((c) => c.id === id)) void get().leaveVoiceRoom();
+          });
         }
       },
       (rtStatus) => {
         const avant = get().rtStatus;
         set({ rtStatus });
-        // Liaison revenue : des listes de salles ont pu changer pendant la
-        // coupure, et le serveur a pu nous faire sortir. On relit.
-        if (rtStatus === "open" && avant !== "open") void get().loadVoice();
+        // Liaison revenue : des messages ont pu arriver pendant la coupure, et
+        // le serveur a pu nous faire sortir d'un appel. On relit.
+        if (rtStatus === "open" && avant !== "open") {
+          void get().loadVoice();
+          if (get().comStatus === "ready") void get().resyncComms();
+        }
       },
     );
   },
@@ -351,34 +323,17 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
     set((s) => ({ rtTyping: { ...s.rtTyping, [channelId]: { ...who, at: Date.now() } } }));
     typingTimers.set(channelId, setTimeout(() => get().rtNoteTyping(channelId, null), TYPING_TTL_MS));
   },
-  rtMarkRead: (channelId) => {
-    const s = get();
-    if (!directChannels(s.comCats).some((ch) => ch.id === channelId)) return;
-    const jusqua = lastForeignId(s.comMsgs[channelId] ?? []);
-    if (jusqua > 0) void api.sendReceipt(channelId, "read", jusqua);
-  },
   rtSendTyping: (channelId) => {
-    const s = get();
-    if (!directChannels(s.comCats).some((ch) => ch.id === channelId)) return;
+    const channel = get().comChannels.find((c) => c.id === channelId);
+    if (!channel || channel.basis !== "member" || (channel.kind !== "direct" && channel.kind !== "private")) return;
     const now = Date.now();
     if (now - (typingSent.get(channelId) ?? 0) < TYPING_THROTTLE_MS) return;
     typingSent.set(channelId, now);
     void api.sendTyping(channelId);
   },
   rtMarkNoticeSeen: (id) => set((s) => (s.rtNoticesSeen.includes(id) ? {} : { rtNoticesSeen: [...s.rtNoticesSeen, id] })),
-  rtClearUnread: (id) =>
-    set((s) => {
-      if (!(id in s.rtUnread)) return {};
-      const { [id]: _solde, ...reste } = s.rtUnread;
-      return { rtUnread: reste };
-    }),
   rtSetActiveChannel: (id) => {
-    set((s) => {
-      if (!id) return { rtActiveChannel: null };
-      const { [id]: _solde, ...reste } = s.rtUnread;
-      return { rtActiveChannel: id, rtUnread: reste };
-    });
-    // Affiché au centre de communication : le correspondant voit « lu ».
-    if (id) get().rtMarkRead(id);
+    set({ rtActiveChannel: id });
+    if (id) get().markRead(id);
   },
 });

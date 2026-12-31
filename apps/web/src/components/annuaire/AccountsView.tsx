@@ -29,10 +29,10 @@ import {
   type ManagedUser,
   type PersonnelRow,
 } from "@/lib/personnel";
-import type { DirectoryEntry } from "@/lib/types";
+import type { Contact } from "@/lib/types";
 import { Champ, Chargement, Compteur, Recherche, useNombre } from "@/components/opsnet/OpsnetParts";
 
-type Source = { kind: "users"; users: ManagedUser[] } | { kind: "directory"; entries: DirectoryEntry[] } | { kind: "none" };
+type Source = { kind: "users"; users: ManagedUser[] } | { kind: "directory"; entries: Contact[] } | { kind: "none" };
 type Filter = "all" | "deployed" | "not_deployed";
 
 /**

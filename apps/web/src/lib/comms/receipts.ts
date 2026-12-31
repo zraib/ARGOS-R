@@ -1,49 +1,36 @@
 // ============================================================================
-// ARGOS — accusés d'une conversation directe : ce que les coches disent
+// IRIS — accusés de lecture : ce que les coches et les « lu par » disent
 //
-// Une coche : envoyé (le serveur l'a). Deux : remis (le poste du correspondant
-// l'a reçu). Deux, colorées : lu (il l'avait sous les yeux). L'état se lit
-// sur les listes `deliveredBy` / `readBy` du message, pour le correspondant
-// d'en face ; pur, pour être testé seul.
+// Le serveur tient, pour chaque lecteur, jusqu'où il a lu (et, dans une
+// conversation directe, jusqu'où les messages sont arrivés sur son poste).
+// Une coche : envoyé. Deux : remis. Deux, colorées : lu. Pur, pour être testé
+// seul.
 // ============================================================================
 
-import type { CommMessage } from "@/lib/types";
+import type { ChannelMember, ChannelThread } from "@/lib/types";
 
 export type ReceiptState = "sent" | "delivered" | "read";
+type Marks = Pick<ChannelThread, "read" | "delivered">;
 
-const porte = (liste: readonly string[] | undefined, matricule: string) =>
-  !!liste?.some((x) => x.toLowerCase() === matricule.toLowerCase());
+const reached = (marks: Record<string, number>, matricule: string, id: number) => (marks[matricule.toLowerCase()] ?? 0) >= id;
 
 /** L'état d'un de MES messages vis-à-vis du correspondant `other`. */
-export function receiptState(m: CommMessage, other: string | undefined): ReceiptState {
+export function receiptState(messageId: number, other: string | undefined, marks: Marks): ReceiptState {
   if (!other) return "sent";
-  if (porte(m.readBy, other)) return "read";
-  if (porte(m.deliveredBy, other)) return "delivered";
-  return "sent";
+  if (reached(marks.read, other, messageId)) return "read";
+  return reached(marks.delivered, other, messageId) ? "delivered" : "sent";
 }
 
-/**
- * Applique un accusé reçu par le flux : `by` a reçu (ou lu) MES messages
- * jusqu'à `upToId`. Lire implique avoir reçu ; un brouillon (identifiant
- * négatif) n'est pas concerné. Rend la même liste si rien ne change — un
- * rendu de moins.
- */
-export function applyReceipt(messages: readonly CommMessage[], by: string, state: "delivered" | "read", upToId: number): readonly CommMessage[] {
-  let changed = false;
-  const out = messages.map((m) => {
-    if (!m.mine || m.id < 0 || m.id > upToId) return m;
-    const deliveredBy = porte(m.deliveredBy, by) ? m.deliveredBy : [...(m.deliveredBy ?? []), by];
-    const readBy = state === "read" && !porte(m.readBy, by) ? [...(m.readBy ?? []), by] : m.readBy;
-    if (deliveredBy === m.deliveredBy && readBy === m.readBy) return m;
-    changed = true;
-    return { ...m, deliveredBy, readBy };
-  });
-  return changed ? out : messages;
+/** Ceux qui ont lu un message, hors de son auteur. */
+export function readersOf(messageId: number, author: string | undefined, members: readonly ChannelMember[], marks: Marks): ChannelMember[] {
+  return members.filter((p) => p.basis === "member" && p.matricule.toLowerCase() !== author?.toLowerCase() && reached(marks.read, p.matricule, messageId));
 }
 
-/** Le dernier message de l'AUTRE (identifiant serveur) — jusqu'où accuser lecture ; 0 s'il n'y en a pas. */
-export function lastForeignId(messages: readonly CommMessage[]): number {
-  let best = 0;
-  for (const m of messages) if (!m.mine && m.id > best) best = m.id;
-  return best;
+/** Un accusé reçu par le flux. Lire, c'est avoir reçu ; un accusé en retard ne fait pas reculer la marque. */
+export function applyReceipt<T extends Marks>(thread: T, by: string, state: "delivered" | "read", upToId: number): T {
+  const who = by.toLowerCase();
+  const forward = (marks: Record<string, number>) => ((marks[who] ?? 0) >= upToId ? marks : { ...marks, [who]: upToId });
+  const delivered = forward(thread.delivered);
+  const read = state === "read" ? forward(thread.read) : thread.read;
+  return delivered === thread.delivered && read === thread.read ? thread : { ...thread, delivered, read };
 }

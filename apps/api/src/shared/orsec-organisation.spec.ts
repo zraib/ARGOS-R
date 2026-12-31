@@ -39,10 +39,10 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
   });
 
   it("les cellules se font face, niveau par niveau ; celle de la communication n'a personne en face", () => {
-    expect(visAVisDe("pco_operations")).toEqual(["pct_operations", "far_operations"]);
-    expect(visAVisDe("pct_chef")).toEqual(["pco_secretariat", "far_chef"]);
+    expect(visAVisDe("pco_operations")).toEqual(["pct_operations", "far_operations", "pct_securite", "far_planification"]);
+    expect(visAVisDe("pct_chef")).toEqual(["pco_secretariat", "far_chef", "far_operations"]);
     expect(visAVisDe("far_logistique")).toEqual(["pco_logistique", "pct_logistique"]);
-    expect(visAVisDe("pct_securite")).toEqual(["pco_technique", "far_planification"]);
+    expect(visAVisDe("pct_securite")).toEqual(["pco_technique", "far_planification", "pco_operations"]);
     expect(visAVisDe("pco_communication")).toEqual([]);
     expect(visAVisDe("resp_unit")).toEqual([]);
   });
@@ -93,7 +93,7 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     expect([...COLLABORATEURS_CIVILS].sort()).toEqual(["interieur", "pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "wali"]);
     for (const role of COLLABORATEURS_CIVILS) {
       expect(isCollaborateurCivil(role)).toBe(true);
-      for (const p of ["dashboard:view", "tracking:view", "units:update", "teams:create", "personnel:create", "comms_admin:create"] as const) {
+      for (const p of ["dashboard:view", "tracking:view", "units:update", "teams:create", "personnel:create"] as const) {
         expect([role, p, roleHasPermission(role, p)]).toEqual([role, p, false]);
       }
       // Les parcs civils sont tenus par la cellule logistique du PC opérationnel, et par elle seule.

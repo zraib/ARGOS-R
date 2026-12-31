@@ -199,7 +199,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/ics` | formulaires ICS 201–214 tenus par le serveur : liste filtrée par état, type et incident, ouverture d'un formulaire sur une opération visible, rédaction par rubrique, circuit brouillon → révision → approuvé, réouverture pour correction, historique de chaque formulaire (ADR 0022) |
 | `/operations/rapports` | points d'opération du PC FAR (synthèse au COIA, point aux autorités civiles), comptes rendus de situation, entités en retard ; la cloche ouvre `?point=` ou `?cr=` (ADR 0047) |
 | `/operations/proches` | recherche d'un proche : demandes des familles, pistes trouvées dans les abris, les hôpitaux, les disparus et les morgues, appels ; la cloche ouvre `?demande=` (ADR 0051) |
-| `/operations/communication` | centre de communication (catégories, canaux, messages) ; salles vocales raccordées : qui est dans la salle, entrer, couper son micro, quitter, qui parle ; l'administration crée une salle vocale comme un canal (ADR 0029) |
+| `/operations/communication` | centre de communication, sur toute l'interface (ADR 0052) : les canaux à gauche, le plan des transmissions ou le fil au centre, le dossier du canal à droite ; canal ouvert dans l'adresse (`?canal=…`) ; canaux privés, partage vers le canal commun, suppression, appels |
 | **Simulation** | |
 | `/simulation` | les simulateurs |
 | `/simulation/nrbc` · `/feux` · `/crues` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, aéronefs) |
@@ -232,7 +232,8 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `points` | synthèses et points de situation, relus sur l'événement temps réel `reports` ; `reportsTurn` fait relire les comptes rendus ouverts à l'écran (ADR 0047) |
 | `missions` | boucle fermée (ADR 0007, 0046) : un geste (`actOnMission`), relue sur l'événement temps réel `missions` ; niveau d'alerte, comptes rendus |
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
-| `realtime` | liaison SSE, présence, non-lus (lot COMMS) ; passe les événements `voice` et `voiceSignal` aux salles vocales, et quitte la salle à la déconnexion |
+| `realtime` | liaison SSE, présence, canal sous les yeux ; passe les messages, accusés et changements de canaux à `comms`, les événements `voice` et `voiceSignal` aux appels, et quitte l'appel à la déconnexion |
+| `comms` | canaux, invitations et fils ouverts (`loadComms`, `openThread`), envoi, suppression, partage, canaux privés, annuaire. Les noms, le rangement et le plan des transmissions se calculent dans `lib/comms/channels.ts`, pur |
 | `ai` | journal du Copilot, état de l'assistant et modèle préféré, prévisions de risque et de situation lues sur l'API |
 | `aviation` | aéronefs inscrits et positions |
 | `chat` | conversations flottantes (têtes et fenêtres) |
@@ -248,7 +249,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `roster` | liste nominative et parc de véhicules de l'unité ouverte (`openRoster`, `loadRoster`, lecture selon `personnel:view` et `equipment:view`) et leurs gestes (inscrire, modifier, muter, retirer) ; une lecture dépassée est ignorée ; relu sur l'événement temps réel `roster` quand l'unité ouverte est concernée (ADR 0026) |
 | `field-hospitals` | hôpitaux de campagne de l'établissement ouvert (`openFieldBoard`, `loadFieldBoard`, lecture selon `hospinet:view`) et leurs gestes (déployer, déclarer l'occupation, modifier, replier, rouvrir, retirer) ; chaque geste relit le réseau ouvert (`fieldHosps`) ; relu sur l'événement temps réel `fieldHospitals` (ADR 0027) |
 | `transport` | mouvements de transport lus sur l'API (`loadTransport`, lecture selon `dispatch:view`) et leurs gestes (inscrire, modifier, départ, point de situation, arrivée, annuler) ; chaque réponse remplace aussi la liste `movements` de la carte et de l'assistant ; relus sur l'événement temps réel `transport`, et chaque minute tant que la vue est ouverte (ADR 0028) |
-| `voice` | salles vocales lues sur l'API (`loadVoice`, selon `comms:view`, relue à chaque reconnexion du flux), mises à jour par l'événement `voice` ; entrer et quitter (`joinVoiceRoom`, `leaveVoiceRoom`). L'appel lui-même (micro, liaisons WebRTC, qui parle) vit hors du magasin, dans `lib/voice-call.ts`, un objet par onglet que les écrans lisent par `useVoiceCall` ; il survit au changement d'écran (ADR 0029) |
+| `voice` | appels en cours, un par canal, lus sur l'API (`loadVoice`, selon `comms:view`, relue à chaque reconnexion du flux), mises à jour par l'événement `voice` ; entrer et quitter (`joinVoiceRoom`, `leaveVoiceRoom`). L'appel lui-même (micro, liaisons WebRTC, qui parle) vit hors du magasin, dans `lib/voice-call.ts`, un objet par onglet que les écrans lisent par `useVoiceCall` ; il survit au changement d'écran (ADR 0029) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client

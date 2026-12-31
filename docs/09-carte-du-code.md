@@ -51,7 +51,7 @@ src/
 | `iam` | `auth.controller` (login, déconnexion, dev-token, profil, rôle actif, mot de passe) · `iam.controller` (me, rôles, permissions, matrice rôle→fonctionnalités) · `users.controller` (comptes) | `iam.service`, `users.service` | authz, authz-coverage, scope, users, role-features-read, password-change, presence, domain-reads |
 | `flags` | `flags.controller` | port + mémoire/Drizzle | flags |
 | `audit` | `audit.controller` | journal chaîné | (couvert par authz) |
-| `domain` | `http/incidents` · `http/comms` · `http/resources` · `http/hospitals` · `http/dashboard` · `http/environment` | `domain.service` (état), `domain.types` (contrat), `domain.analytics` (calculs purs), `catalog`, `deployment`, `visibility`, `risk.*`, `incident-types`, `dvi.rules` | visibility, deployment, governance, sitrep, dvi, seed, risk.engine |
+| `domain` | `http/incidents` · `http/resources` · `http/hospitals` · `http/dashboard` · `http/environment` | `domain.service` (état), `domain.types` (contrat), `domain.analytics` (calculs purs), `catalog`, `deployment`, `visibility`, `risk.*`, `incident-types`, `dvi.rules` | visibility, deployment, governance, sitrep, dvi, seed, risk.engine |
 | `incident-dashboard` | `GET /incidents/{id}/dashboard`, `GET /incidents/{id}/care-chain` | agrégation par opération, chaîne de prise en charge | incident-dashboard |
 | `signals` | `http/signals.controller` | `domain/` règles d'un signalement · `application/` · `infrastructure/` : signaler, confirmer, rattacher, écarter (ADR 0042) |
 | `points` | `http/points.controller` | `domain/` règles d'un point · `application/` · `infrastructure/` : synthèse au COIA, point de situation aux autorités civiles (ADR 0047) | authz, architecture |
@@ -60,7 +60,8 @@ src/
 | `nrbc` | `http/nrbc.controller` (library, substances, plume) | `plume/` moteur ATP-45 · `infrastructure/substance-import` | library, plume.engine |
 | `aviation` | `http/aviation.controller` (states, aircraft) | `ports/feed` · `infrastructure/opensky.feed` · `exercise.feed` | aircraft.matching |
 | `tracking` | `http/tracking.controller` (trackers, positions) | `infrastructure/fmc920.tcp-server` (Codec 8/8E) · `ports/` | codec8, tracking |
-| `realtime` | `realtime.controller` (stream SSE, presence, attachments) | `realtime.service` (présence = connexion) · `attachments.service` (liste blanche + octets) | comms |
+| `comms` | `http/comms.controller` (canaux, messages, canaux privés, annuaire, pièces jointes) | `domain/channels` (qui entre dans quel canal) · `domain/conversations` (messages, membres, lecture) · `application/comms.service` · `ports/` · `infrastructure/` (sièges, instantané, reprise, jeu de démonstration) | 5 suites |
+| `realtime` | `realtime.controller` (stream SSE, presence) | `realtime.service` (présence = connexion) · `attachments.service` (liste blanche + octets) | comms |
 | `capacity-history` | `http/capacity-history.controller` (relevés de capacité) | `domain/readings` (conservation, lecture selon les droits) · `application/capacity-history.service` · `ports/` · `infrastructure/` (sources, horloge, instantané, jeu de démonstration) | 5 suites |
 
 **Règle de dépendance** (vérifiée par `architecture.spec.ts` dans `orders` et

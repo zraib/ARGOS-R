@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deployedOn, incidentChannelId, isOnline, isOnlineAs, responsibleOf } from "@/lib/responsibles";
+import { deployedOn, isOnline, isOnlineAs, responsibleOf } from "@/lib/responsibles";
 import type { PresenceUser, Responsible } from "@/lib/types";
 
 const list: Responsible[] = [
@@ -27,8 +27,5 @@ describe("qui tient quoi", () => {
     expect(isOnlineAs(online, "s.bennani", "pct_chef")).toBe(true);
     expect(isOnlineAs(online, "s.bennani", "pct_operations")).toBe(false);
     expect(isOnlineAs(online, "s.bennani", "resp_unit")).toBe(false);
-  });
-  it("le canal d'un incident suit la convention du serveur", () => {
-    expect(incidentChannelId("INC-2616")).toBe("c-inc-2616");
   });
 });

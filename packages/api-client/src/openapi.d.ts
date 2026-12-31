@@ -575,7 +575,7 @@ export interface paths {
         post?: never;
         /**
          * Supprimer définitivement un incident — SUPERADMIN uniquement.
-         * @description La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les boucles (annulées avec motif puis purgées) et le canal de l'incident.
+         * @description La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les boucles (annulées avec motif puis purgées) et les canaux de l'incident.
          */
         delete: operations["IncidentsController_deleteIncident"];
         options?: never;
@@ -957,118 +957,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/comms/channels/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Supprimer définitivement un canal — SUPERADMIN uniquement.
-         * @description Refusé tant que l'incident porteur est actif : effacer la conversation d'une opération en cours détruirait la trace au moment où elle sert le plus. Archiver l'incident d'abord.
-         */
-        delete: operations["CommsController_deleteChannel"];
-        options?: never;
-        head?: never;
-        /** Renommer un canal / changer son sujet. */
-        patch: operations["CommsController_updateChannel"];
-        trace?: never;
-    };
-    "/api/comms/channels/{id}/receipts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Accuser réception ou lecture des messages d'une conversation directe, jusqu'à `upToId`. */
-        post: operations["CommsController_receipt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/channels/{id}/typing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Signaler qu'on écrit dans une conversation directe (transitoire, non journalisé). */
-        post: operations["CommsController_typing"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/channels/{id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ajouter des membres à un canal.
-         * @description Un canal OUVERT devient restreint dès son premier membre — le geste est explicite.
-         */
-        post: operations["CommsController_addChannelMembers"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/channels/{id}/members/{matricule}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer un membre d'un canal. */
-        delete: operations["CommsController_removeChannelMember"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/directory": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Annuaire des comptes joignables — pour composer un canal
-         * @description Comptes actifs ET déjà connectés au moins une fois. Un compte créé mais jamais utilisé n'y figure pas.
-         */
-        get: operations["CommsController_commsDirectory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/comms/notices": {
         parameters: {
             query?: never;
@@ -1080,24 +968,7 @@ export interface paths {
          * Alertes adressées au compte connecté (incident déclaré dans sa région…)
          * @description Les plus récentes d'abord ; poussées aussi par le flux temps réel à ceux qui sont connectés.
          */
-        get: operations["CommsController_listNotices"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Centre de communication : canaux, messages, présence */
-        get: operations["CommsController_commsAll"];
+        get: operations["ContactsController_listNotices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1117,7 +988,7 @@ export interface paths {
          * Qui tient quoi — titulaire de chaque entité affectée et de chaque poste déployé
          * @description Une ligne par (entité, titulaire) et par (incident, poste déployé). L'état de connexion vient du flux de présence.
          */
-        get: operations["CommsController_responsables"];
+        get: operations["ContactsController_responsables"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1137,83 +1008,9 @@ export interface paths {
          * Comptes qu'on peut désigner responsable d'une capacité (commandant, directeur, responsable)
          * @description Tous les comptes non suspendus visibles du lecteur, par nom. La désignation ne donne aucun droit au compte.
          */
-        get: operations["CommsController_leadCandidates"];
+        get: operations["ContactsController_leadCandidates"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/direct/{matricule}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ouvrir la conversation directe avec un compte (idempotent)
-         * @description Rend le canal restreint aux deux correspondants ; le crée au premier contact.
-         */
-        post: operations["CommsController_openDirect"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Envoyer un message dans un canal (audité) */
-        post: operations["CommsController_sendMessage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Créer un groupe de canaux — ADMINISTRATION (audité) */
-        post: operations["CommsController_createCategory"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/channels": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Créer un canal texte ou une salle vocale dans un groupe — ADMINISTRATION (audité).
-         * @description Créer, renommer et supprimer un canal relèvent de `comms_admin`, ligne séparée de `comms` : participer n'est pas administrer la structure du centre.
-         */
-        post: operations["CommsController_createChannel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1912,6 +1709,350 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les canaux où ce compte entre, et les invitations qui l'attendent
+         * @description Les réseaux de sa fonction, les canaux des opérations qu'il voit, ses conversations directes et ses canaux privés, chacun avec son dernier message et le nombre de non lus. `basis` dit à quel titre il y est : membre, au titre du commandement, ou superadministrateur qui contrôle.
+         */
+        get: operations["CommsController_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Les comptes que l'on peut joindre, avec leur fonction, leur région et leur opération */
+        get: operations["CommsController_directory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chercher un message dans tous les canaux que ce compte lit */
+        get: operations["CommsController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Le fil d'un canal : ses derniers messages, ses membres, jusqu'où chacun a lu */
+        get: operations["CommsController_thread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Écrire dans un canal (audité) */
+        post: operations["CommsController_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/messages/{messageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer un message que l'on a écrit (audité)
+         * @description Il disparaît pour tous et laisse sa trace dans le fil. Le superadministrateur en lit encore le texte.
+         */
+        delete: operations["CommsController_erase"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/messages/{messageId}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Porter un message d'un canal militaire dans le canal commun de l'incident (audité)
+         * @description Tout est militaire par défaut. L'auteur partage le sien ; le COIA, l'état-major et le PC FAR partagent ceux de tous.
+         */
+        post: operations["CommsController_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dire jusqu'où l'on a reçu, ou lu (non journalisé) */
+        post: operations["CommsController_receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signaler qu'on écrit, dans une conversation directe ou un canal privé (transitoire, non journalisé) */
+        post: operations["CommsController_typing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/direct/{matricule}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ouvrir la conversation directe avec un compte, ou la retrouver */
+        post: operations["CommsController_direct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/private": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir un canal privé et y inviter (audité)
+         * @description Chaque invité accepte ou décline. Seuls les membres et le superadministrateur le lisent.
+         */
+        post: operations["CommsController_createPrivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/private/{id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inviter dans un canal privé que l'on tient (audité) */
+        post: operations["CommsController_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/private/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accepter ou décliner une invitation (audité) */
+        post: operations["CommsController_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/private/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quitter un canal privé (audité)
+         * @description Celui qui le tient le laisse au plus ancien membre ; le dernier parti le ferme.
+         */
+        post: operations["CommsController_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/private/{id}/members/{matricule}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un membre d'un canal privé que l'on tient, ou reprendre une invitation (audité) */
+        delete: operations["CommsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/private/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Renommer un canal privé que l'on tient (audité) */
+        patch: operations["CommsController_rename"];
+        trace?: never;
+    };
+    "/api/comms/private/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fermer un canal privé que l'on tient (audité)
+         * @description Ses membres le lisent encore ; plus personne n'y écrit.
+         */
+        post: operations["CommsController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verser un fichier (image, vidéo, document) avant de le joindre à un message
+         * @description Ouvert à tous. Liste BLANCHE de types, jamais une liste noire. Le type déclaré est confronté aux premiers octets du fichier. Le fichier est écrit sous un identifiant tiré au sort : le nom d'origine ne sert qu'à l'affichage.
+         */
+        post: operations["CommsController_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Télécharger un fichier joint à un canal que ce compte lit */
+        get: operations["CommsController_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders": {
         parameters: {
             query?: never;
@@ -2298,46 +2439,9 @@ export interface paths {
         };
         /**
          * Comptes actuellement connectés.
-         * @description Doublon volontaire du flux : un écran qui vient d'ouvrir doit connaître l'état sans attendre le prochain changement. Deux onglets d'un même officier font UN présent, pas deux.
+         * @description Doublon volontaire du flux : un écran qui vient d'ouvrir doit connaître l'état sans attendre le prochain changement. Deux onglets d'un même officier font UN présent, pas deux. Un compte civil n'y lit pas qui tient une unité ou un hôpital militaire.
          */
         get: operations["RealtimeController_presence"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/attachments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verser une pièce jointe (image, vidéo, document).
-         * @description Liste BLANCHE de types, jamais une liste noire. Le type déclaré est confronté aux premiers octets du fichier — seule chose que l'expéditeur ne choisit pas librement. Le fichier est écrit sous un identifiant tiré au sort : le nom d'origine ne sert qu'à l'affichage, jamais de chemin.
-         */
-        post: operations["RealtimeController_upload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/comms/attachments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Télécharger une pièce jointe. */
-        get: operations["RealtimeController_download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4427,7 +4531,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Les salles vocales de la station et qui est dans chacune, avec les serveurs STUN/TURN à utiliser */
+        /** Où l'on parle en ce moment, parmi les canaux que ce compte lit, avec les serveurs STUN/TURN à utiliser */
         get: operations["VoiceController_board"];
         put?: never;
         post?: never;
@@ -4447,7 +4551,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Entrer dans une salle vocale (audité)
+         * Entrer dans la salle vocale d'un canal (audité)
          * @description Le compte quitte toute autre participation (autre salle, autre onglet). Rend les présents : le poste qui entre ouvre une liaison vers chacun d'eux. La place tient tant que l'onglet nommé par `tab` garde son flux temps réel ouvert : sans ce flux pendant 15 s, le participant ressort.
          */
         post: operations["VoiceController_join"];
@@ -4781,7 +4885,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "comms_admin" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -5100,66 +5204,6 @@ export interface components {
             leadId?: string;
             /** @description Installer le PC tactique en même temps */
             tactical?: components["schemas"]["TacticalTeamDto"];
-        };
-        UpdateChannelDto: {
-            /** @example coordination-nord */
-            name?: string;
-            /** @example Coordination secteur nord */
-            topic?: string;
-        };
-        ReceiptDto: {
-            /**
-             * @description « remis » ou « lu » — lire implique avoir reçu.
-             * @enum {string}
-             */
-            state: "delivered" | "read";
-            /** @description Identifiant du dernier message concerné ; les précédents le sont aussi. */
-            upToId: number;
-        };
-        ChannelMembersDto: {
-            /**
-             * @example [
-             *       "i.benfares",
-             *       "n.fassi"
-             *     ]
-             */
-            matricules: string[];
-        };
-        MessageAttachmentDto: {
-            id: string;
-            name: string;
-            mime: string;
-            bytes: number;
-        };
-        SendMessageDto: {
-            /** @example c1 */
-            channelId: string;
-            txt: string;
-            /** @description Pièce jointe déjà versée via POST /comms/attachments. */
-            attachment?: components["schemas"]["MessageAttachmentDto"];
-        };
-        CreateCategoryDto: {
-            /** @example COORDINATION CIVILE */
-            name: string;
-        };
-        CreateChannelDto: {
-            /** @example g1 */
-            categoryId: string;
-            /** @example point-logistique */
-            name: string;
-            /**
-             * @description Membres convoqués à la création. Liste fournie → canal RESTREINT à ces comptes ; absente ou vide → canal ouvert.
-             * @example [
-             *       "i.benfares",
-             *       "n.fassi"
-             *     ]
-             */
-            matricules?: string[];
-            /**
-             * @description Canal texte (par défaut, si absent) ou salle vocale. Une salle vocale garde le nom donné ; un canal texte se nomme à la Discord.
-             * @enum {string}
-             */
-            kind?: "text" | "voice";
         };
         CreateUnitDto: {
             /** @example 6e Bataillon Médical */
@@ -5755,6 +5799,49 @@ export interface components {
             /** @description Seuil mondial (notification dans l'app uniquement) */
             globalMinMag: number;
             contacts: components["schemas"]["AuthorityContactDto"][];
+        };
+        PostMessageDto: {
+            /** @description Le texte ; vide s'il n'accompagne qu'un fichier. */
+            txt: string;
+            /** @description Un fichier déjà versé par ce compte (`POST /comms/attachments`). */
+            attachmentId?: string;
+        };
+        ReceiptDto: {
+            /**
+             * @description Arrivé sur le poste, ou lu. Lire implique avoir reçu.
+             * @enum {string}
+             */
+            state: "delivered" | "read";
+            /** @description Le dernier message concerné ; les précédents le sont aussi. */
+            upToId: number;
+        };
+        CreatePrivateDto: {
+            /** @example Piste d'Aghbar */
+            name: string;
+            /** @description Ouvert aux deux côtés, militaires et collaborateurs civils. Sinon il reste du côté de celui qui l'ouvre. */
+            joint: boolean;
+            /**
+             * @description Matricules invités. Chacun accepte ou décline.
+             * @example [
+             *       "y.sabri"
+             *     ]
+             */
+            invite: string[];
+        };
+        InviteDto: {
+            /**
+             * @example [
+             *       "d.rami"
+             *     ]
+             */
+            matricules: string[];
+        };
+        AnswerInvitationDto: {
+            /** @description `true` : entrer dans le canal ; `false` : décliner. */
+            accept: boolean;
+        };
+        RenameChannelDto: {
+            name: string;
         };
         CreateOrderDto: {
             /** @example Rétablir l'accès RP2010 (déblaiement) */
@@ -7295,6 +7382,11 @@ export interface components {
             by: string;
             at: string;
         };
+        /**
+         * @description À qui un canal est ouvert. `joint` : militaires et collaborateurs civils.
+         * @enum {string}
+         */
+        Audience: "civil" | "joint" | "military";
         /** @description Entrée du journal d'audit, chaînée à la précédente par son hash. */
         AuditEntry: {
             /** @description Rang dans la chaîne (à partir de 1). */
@@ -7355,6 +7447,11 @@ export interface components {
          * @enum {string}
          */
         AvlPriority: "high" | "low" | "panic";
+        /**
+         * @description À quel titre un compte est dans un canal.
+         * @enum {string}
+         */
+        Basis: "command" | "member" | "observer";
         BedNotice: {
             /** @enum {string} */
             kind: "bed";
@@ -7635,35 +7732,78 @@ export interface components {
             shelters: components["schemas"]["Shelter"][];
             reports: components["schemas"]["Report"][];
         };
-        /** @description Canal du centre de communication : thématique, d'incident ou conversation directe. */
-        Channel: {
-            id: string;
-            name: string;
+        /** @description On est invité dans un canal privé : accepter, ou décliner (ADR 0052). */
+        ChannelInviteNotice: {
             /** @enum {string} */
-            kind: "text" | "voice";
-            topic?: string;
+            kind: "channel_invite";
+            channelId: string;
+            name: string;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @enum {string} */
+        ChannelKind: "common" | "direct" | "liaison" | "military" | "network" | "post" | "private";
+        ChannelMember: {
+            /** @enum {string} */
+            basis: "invited" | "member";
+            matricule: string;
+            nom: string;
+            initials: string;
+            grade?: string;
+            role: string;
+            /** @enum {string} */
+            side: "civil" | "military";
+        };
+        /** @description Un canal ouvert : ses messages, ceux qui y sont, et jusqu'où ils ont lu. */
+        ChannelThread: {
+            channel: components["schemas"]["ChannelView"];
+            /** @description Du plus ancien au plus récent. */
+            messages: components["schemas"]["MessageView"][];
+            /** @description D'autres messages précèdent. */
+            more: boolean;
+            members: components["schemas"]["ChannelMember"][];
+            /** @description Matricule → dernier message lu. */
+            read: {
+                [key: string]: number;
+            };
+            /** @description Conversation directe : matricule → dernier message arrivé sur son poste. */
+            delivered: {
+                [key: string]: number;
+            };
+        };
+        ChannelView: {
+            id: string;
+            kind: components["schemas"]["ChannelKind"];
             /**
-             * @description Membres autorisés (matricules).
-             *
-             *     ABSENT = canal OUVERT — c'est le cas des canaux thématiques historiques
-             *     (état-major, logistique…), qui ne changent donc pas de comportement.
-             *     DÉFINI = canal restreint : seuls les membres le voient et y écrivent.
-             *
-             *     Les canaux d'incident naissent restreints et se peuplent au fil des
-             *     engagements (lot G1).
+             * @description Ce qui nomme un canal de conduite.
+             * @enum {string}
              */
-            members?: string[];
-            /** @description Incident porteur, pour les canaux créés à la déclaration. */
+            key?: "civil_authorities" | "command" | "common" | "far" | "liaison_chefs" | "liaison_logistique" | "liaison_operations" | "liaison_planification" | "liaison_securite" | "military" | "pco" | "pct" | "resp_civil" | "resp_military";
+            /** @description Le nom donné à un canal privé. */
+            name?: string;
+            person?: components["schemas"]["Person"];
+            audience: components["schemas"]["Audience"];
+            region?: string;
             incidentId?: string;
-            /** @description Canal archivé avec son incident — conservé, masqué de la liste active. */
-            archived?: boolean;
-            /**
-             * @description Conversation directe entre deux comptes : ne sort du serveur que pour
-             *     ses deux membres, et sa composition ne se modifie pas.
-             */
-            direct?: boolean;
-            /** @description Les deux correspondants d'une conversation directe — pour la nommer du nom de l'AUTRE, chez chacun. */
-            correspondents?: components["schemas"]["Correspondent"][];
+            incidentTitle?: string;
+            zone?: string;
+            /** @description Canal d'un PC ou d'une liaison : les fonctions qui s'y retrouvent. */
+            roles?: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            /** @description Ceux qui tiennent ces fonctions, tels que ce compte les voit : le plan des transmissions les montre. */
+            holders?: components["schemas"]["Person"][];
+            /** @description Qui tient un canal privé. */
+            owner?: string;
+            basis: components["schemas"]["Basis"];
+            /** @description Fermé : l'opération est close, le PC FAR terminé, ou le canal privé fermé. */
+            closed: boolean;
+            canWrite: boolean;
+            /** @description Peut porter un message de ce canal dans le canal commun de l'incident. */
+            canShare: boolean;
+            unread: number;
+            readUpTo: number;
+            last?: components["schemas"]["LastMessage"];
         };
         CityDef: {
             v: string;
@@ -7679,51 +7819,6 @@ export interface components {
                 number,
                 number
             ];
-        };
-        /** @description Pièce jointe d'un message — le contenu vit sur disque, ceci en est la fiche. */
-        CommAttachment: {
-            id: string;
-            name: string;
-            mime: string;
-            bytes: number;
-        };
-        /** @description Groupe de canaux. */
-        CommCategory: {
-            id: string;
-            name: string;
-            chans: components["schemas"]["Channel"][];
-        };
-        /** @description Message d'un canal, tel qu'il est gardé et poussé à tous les postes. */
-        CommMessage: {
-            id: number;
-            who: string;
-            initials: string;
-            av: string;
-            /** @description Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`. */
-            time: string;
-            /** @description Instant de l'envoi (ISO) — absent des messages écrits avant ce champ. */
-            at?: string;
-            txt: string;
-            /**
-             * @description MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est
-             *     l'affichage. C'est le seul champ sur lequel un client peut décider si un
-             *     message est le sien : le nom affiché ne suffit pas (deux homonymes, un
-             *     grade qui change), et `mine` ne peut pas être décidé côté serveur puisque
-             *     le même message part vers tous les postes.
-             */
-            author?: string;
-            /**
-             * @description NE VIENT PLUS DU SERVEUR pour les messages d'opérateur : chaque poste le
-             *     calcule depuis `author`. Reste posé à `false` pour les messages système.
-             */
-            mine?: boolean;
-            attachment?: components["schemas"]["CommAttachment"];
-            /**
-             * @description Accusés d'une conversation DIRECTE : qui a reçu, qui a lu — des matricules,
-             *     jamais celui de l'auteur. Les deux coches de l'écran en découlent.
-             */
-            deliveredBy?: string[];
-            readBy?: string[];
         };
         /** @description Un geste de commandement : qui, quand, et pourquoi. */
         CommandAct: {
@@ -7756,20 +7851,25 @@ export interface components {
             /** @description Rôle tenu (`far_chef`, `pct_operations`…). */
             role: string;
         };
-        /**
-         * @description Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la
-         *     présence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,
-         *     module `voice`) : c'est une liaison ouverte, pas un document du centre.
-         */
+        /** @description Ce que `GET /comms` sert : les canaux où ce compte entre, et les invitations qui l'attendent. */
         CommsView: {
-            categories: components["schemas"]["CommCategory"][];
-            messages: {
-                [key: string]: components["schemas"]["CommMessage"][];
-            };
-            members: {
-                online: components["schemas"]["Member"][];
-                offline: components["schemas"]["Member"][];
-            };
+            channels: components["schemas"]["ChannelView"][];
+            invitations: components["schemas"]["InvitationView"][];
+        };
+        /** @description Un compte joignable, et de quoi le trouver : son rôle, sa région, l'opération où il sert. */
+        Contact: {
+            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            region?: string;
+            incidentId?: string;
+            /** @description N'a encore jamais ouvert de session : il lira à sa première connexion. */
+            neverSeen?: boolean;
+            matricule: string;
+            nom: string;
+            initials: string;
+            grade?: string;
+            role: string;
+            /** @enum {string} */
+            side: "civil" | "military";
         };
         /** @description Les champs structurés d'un message du Copilot, tels que le journal les stocke. */
         CopilotBlocks: {
@@ -7838,11 +7938,6 @@ export interface components {
             /** @enum {string} */
             type: "layer1";
             answer: components["schemas"]["CopilotLayer1"];
-        };
-        /** @description Un correspondant d'une conversation directe : son matricule, son nom affiché. */
-        Correspondent: {
-            matricule: string;
-            nom: string;
         };
         /** @description Un compte créé, et son code provisoire — montré UNE fois à l'administrateur. */
         CreatedAccount: {
@@ -8002,14 +8097,6 @@ export interface components {
             previousIncidentId: string | null;
             /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
             changed: boolean;
-        };
-        /** @description Compte joignable de l'annuaire : le strict nécessaire pour le convoquer dans un canal. */
-        DirectoryEntry: {
-            matricule: string;
-            /** @description « Nom Prénom ». */
-            nom: string;
-            grade?: string;
-            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
         };
         /** @description Ce que l'écran reçoit. */
         DispatchBoardView: {
@@ -9021,6 +9108,26 @@ export interface components {
              */
             parks: components["schemas"]["ParkView"][];
         };
+        InvitationView: {
+            channelId: string;
+            name: string;
+            audience: components["schemas"]["Audience"];
+            by: components["schemas"]["Person"];
+            at: string;
+            members: number;
+        };
+        /** @description Le dernier message d'un canal, pour la liste. */
+        LastMessage: {
+            id: number;
+            at: string;
+            author?: string;
+            who: string;
+            txt: string;
+            attachment: boolean;
+            deleted: boolean;
+            /** @enum {string} */
+            event?: "closed" | "created" | "handed" | "joined" | "left" | "removed" | "renamed";
+        };
         /** @description Un compte qu'on peut désigner : ce que la fenêtre de création en montre. */
         LeadCandidate: {
             matricule: string;
@@ -9158,12 +9265,6 @@ export interface components {
             by: string;
             at: string;
         };
-        Member: {
-            n: string;
-            g: string;
-            av: string;
-            initials: string;
-        };
         /** @description Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration. */
         MemberView: {
             /** @description `PE-n`. */
@@ -9205,6 +9306,32 @@ export interface components {
             canAdd: boolean;
             canEdit: boolean;
             canRemove: boolean;
+        };
+        /** @description La fiche d'une pièce jointe ; le fichier vit sur le disque de la station. */
+        MessageAttachment: {
+            id: string;
+            name: string;
+            mime: string;
+            bytes: number;
+        };
+        MessageHit: {
+            channel: components["schemas"]["ChannelView"];
+            message: components["schemas"]["MessageView"];
+        };
+        /** @description Un message tel qu'un compte le lit. */
+        MessageView: {
+            id: number;
+            at: string;
+            author?: string;
+            who: string;
+            initials: string;
+            txt: string;
+            attachment?: components["schemas"]["MessageAttachment"];
+            sharedFrom?: string;
+            /** @enum {string} */
+            event?: "closed" | "created" | "handed" | "joined" | "left" | "removed" | "renamed";
+            /** @description Supprimé par son auteur. Le texte n'est rendu qu'au superadministrateur. */
+            deletedAt?: string;
         };
         /** @description Jalon franchi, horodaté et attribué. */
         Milestone: {
@@ -9718,7 +9845,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -9922,7 +10049,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -9930,6 +10057,16 @@ export interface components {
             modules: {
                 [key: string]: "memory" | "postgres";
             };
+        };
+        /** @description Un compte tel que l'écran le nomme. */
+        Person: {
+            matricule: string;
+            nom: string;
+            initials: string;
+            grade?: string;
+            role: string;
+            /** @enum {string} */
+            side: "civil" | "military";
         };
         /** @description Une personne de la station (sans son historique). */
         PersonCard: {
@@ -10269,14 +10406,14 @@ export interface components {
             };
             /** @description « RP-<n> », attribué par le serveur. */
             id: string;
-            /** @description ISO 8601. */
-            at: string;
             closed?: components["schemas"]["Signature"] & {
                 at: string;
                 /** @enum {string} */
                 how: "found_by_family" | "informed" | "mistake" | "withdrawn";
                 note?: string;
             };
+            /** @description ISO 8601. */
+            at: string;
             incidentId: string;
             by: string;
             byName: string;
@@ -10708,10 +10845,6 @@ export interface components {
             w?: number;
             d?: number;
         };
-        /**
-         * @description Effet d'un signal de conversation directe (accusé, frappe) : `false` quand
-         *     le canal n'est pas une conversation directe, ou que rien n'a changé.
-         */
         SignalApplied: {
             applied: boolean;
         };
@@ -11680,7 +11813,7 @@ export interface components {
             canEdit: boolean;
             canRemove: boolean;
         };
-        /** @description Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier. */
+        /** @description Ce que `GET /comms/voice` sert : les salles où l'on parle en ce moment et qui y est, et de quoi s'y relier. */
         VoiceBoardView: {
             rooms: components["schemas"]["VoiceRoomView"][];
             /** @description Serveurs d'aide à la traversée du réseau (STUN/TURN) ; vide sur un réseau local. */
@@ -13534,193 +13667,7 @@ export interface operations {
             };
         };
     };
-    CommsController_deleteChannel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Deleted"];
-                };
-            };
-            /** @description L'incident porteur est encore actif. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Réservé au Super Administrateur. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CommsController_updateChannel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateChannelDto"];
-            };
-        };
-        responses: {
-            /** @description Channel */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Channel"];
-                };
-            };
-            /** @description Canal inconnu. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CommsController_receipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReceiptDto"];
-            };
-        };
-        responses: {
-            /** @description SignalApplied */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignalApplied"];
-                };
-            };
-        };
-    };
-    CommsController_typing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description SignalApplied */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignalApplied"];
-                };
-            };
-        };
-    };
-    CommsController_addChannelMembers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChannelMembersDto"];
-            };
-        };
-        responses: {
-            /** @description Channel */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Channel"];
-                };
-            };
-        };
-    };
-    CommsController_removeChannelMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                matricule: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Channel */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Channel"];
-                };
-            };
-        };
-    };
-    CommsController_commsDirectory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste de DirectoryEntry */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DirectoryEntry"][];
-                };
-            };
-        };
-    };
-    CommsController_listNotices: {
+    ContactsController_listNotices: {
         parameters: {
             query?: never;
             header?: never;
@@ -13740,27 +13687,7 @@ export interface operations {
             };
         };
     };
-    CommsController_commsAll: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description CommsView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommsView"];
-                };
-            };
-        };
-    };
-    CommsController_responsables: {
+    ContactsController_responsables: {
         parameters: {
             query?: never;
             header?: never;
@@ -13780,7 +13707,7 @@ export interface operations {
             };
         };
     };
-    CommsController_leadCandidates: {
+    ContactsController_leadCandidates: {
         parameters: {
             query?: never;
             header?: never;
@@ -13796,107 +13723,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadCandidate"][];
-                };
-            };
-        };
-    };
-    CommsController_openDirect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                matricule: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Channel */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Channel"];
-                };
-            };
-            /** @description Compte inconnu ou invisible. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CommsController_sendMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SendMessageDto"];
-            };
-        };
-        responses: {
-            /** @description CommMessage */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommMessage"];
-                };
-            };
-        };
-    };
-    CommsController_createCategory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCategoryDto"];
-            };
-        };
-        responses: {
-            /** @description CommCategory */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommCategory"];
-                };
-            };
-        };
-    };
-    CommsController_createChannel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateChannelDto"];
-            };
-        };
-        responses: {
-            /** @description Channel */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Channel"];
                 };
             };
         };
@@ -15107,6 +14933,494 @@ export interface operations {
             };
         };
     };
+    CommsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CommsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommsView"];
+                };
+            };
+        };
+    };
+    CommsController_directory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de Contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"][];
+                };
+            };
+        };
+    };
+    CommsController_search: {
+        parameters: {
+            query: {
+                /** @description Deux lettres au moins : un mot, un nom d'auteur, un nom de fichier. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de MessageHit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageHit"][];
+                };
+            };
+        };
+    };
+    CommsController_thread: {
+        parameters: {
+            query?: {
+                /** @description Rend les messages qui précèdent celui-ci. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ChannelThread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelThread"];
+                };
+            };
+            /** @description Canal inconnu, ou que ce compte ne voit pas. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostMessageDto"];
+            };
+        };
+        responses: {
+            /** @description MessageView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageView"];
+                };
+            };
+            /** @description Le compte lit ce canal sans y participer. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Canal fermé. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_erase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MessageView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageView"];
+                };
+            };
+            /** @description Le message est d'un autre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MessageView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageView"];
+                };
+            };
+        };
+    };
+    CommsController_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptDto"];
+            };
+        };
+        responses: {
+            /** @description SignalApplied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalApplied"];
+                };
+            };
+        };
+    };
+    CommsController_typing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SignalApplied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalApplied"];
+                };
+            };
+        };
+    };
+    CommsController_direct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matricule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ChannelView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelView"];
+                };
+            };
+            /** @description Compte inconnu, ou que l'on ne peut pas joindre. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_createPrivate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePrivateDto"];
+            };
+        };
+        responses: {
+            /** @description ChannelView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelView"];
+                };
+            };
+            /** @description Sans nom, sans invité, ou un civil invité dans un canal militaire. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteDto"];
+            };
+        };
+        responses: {
+            /** @description ChannelView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelView"];
+                };
+            };
+        };
+    };
+    CommsController_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerInvitationDto"];
+            };
+        };
+        responses: {
+            /** @description CommsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommsView"];
+                };
+            };
+        };
+    };
+    CommsController_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CommsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommsView"];
+                };
+            };
+        };
+    };
+    CommsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                matricule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ChannelView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelView"];
+                };
+            };
+        };
+    };
+    CommsController_rename: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameChannelDto"];
+            };
+        };
+        responses: {
+            /** @description ChannelView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelView"];
+                };
+            };
+        };
+    };
+    CommsController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ChannelView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelView"];
+                };
+            };
+        };
+    };
+    CommsController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attachment */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            /** @description Type refusé, contenu non conforme au type, ou fichier trop volumineux. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier inconnu, supprimé, ou joint à un canal que ce compte ne voit pas. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     OrdersController_list: {
         parameters: {
             query?: {
@@ -15830,53 +16144,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Presence"];
                 };
-            };
-        };
-    };
-    RealtimeController_upload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Attachment */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Attachment"];
-                };
-            };
-            /** @description Type refusé, contenu non conforme au type, ou fichier trop volumineux. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    RealtimeController_download: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Pièce jointe inconnue. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -19886,21 +20153,21 @@ export interface operations {
                     "application/json": components["schemas"]["VoiceJoined"];
                 };
             };
-            /** @description Salle réservée à ses membres. */
+            /** @description Canal lu sans y participer. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Salle vocale inconnue. */
+            /** @description Canal inconnu, ou que ce compte ne voit pas. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Salle pleine ou archivée. */
+            /** @description Salle pleine, ou canal fermé. */
             409: {
                 headers: {
                     [name: string]: unknown;

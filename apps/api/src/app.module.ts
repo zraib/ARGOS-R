@@ -14,6 +14,7 @@ import { HealthModule } from "@/modules/health/health.module";
 import { IamModule } from "@/modules/iam/iam.module";
 import { FlagsModule } from "@/modules/flags/flags.module";
 import { DomainModule } from "@/modules/domain/domain.module";
+import { CommsModule } from "@/modules/comms/comms.module";
 import { OrdersModule } from "@/modules/orders/orders.module";
 import { AviationModule } from "@/modules/aviation/aviation.module";
 import { NrbcModule } from "@/modules/nrbc/nrbc.module";
@@ -57,6 +58,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     IamModule,
     FlagsModule,
     DomainModule,
+    CommsModule,
     OrdersModule,
     AviationModule,
     NrbcModule,

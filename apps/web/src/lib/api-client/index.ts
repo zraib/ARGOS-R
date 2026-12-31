@@ -33,17 +33,7 @@ export type CreatePostBody = Json<NonNullable<paths["/api/incidents/{id}/posts"]
 export type UpdatePostBody = Json<NonNullable<paths["/api/incidents/{id}/posts/{postId}"]["patch"]["requestBody"]>>;
 /** Message de mise en relation d'une salle vocale (ADR 0029). */
 export type VoiceSignalBody = Json<NonNullable<paths["/api/comms/voice/{channelId}/signal"]["post"]["requestBody"]>>;
-/** Fiche d'une pièce jointe versée — le contenu vit côté serveur (lot COMMS). */
-export type CommsAttachment = { id: string; name: string; mime: string; bytes: number };
-/**
- * Ce qu'un message porte d'une pièce jointe : ces quatre champs, et eux seuls.
- * La fiche rendue au versement en a d'autres (empreinte, auteur, date) que
- * l'API refuse dans un message (400 « property sha256 should not exist ») :
- * les recopier tels quels faisait échouer tout envoi avec pièce jointe.
- */
-export function attachmentRef(a: CommsAttachment): CommsAttachment {
-  return { id: a.id, name: a.name, mime: a.mime, bytes: a.bytes };
-}
+export type CreatePrivateChannelBody = Json<NonNullable<paths["/api/comms/private"]["post"]["requestBody"]>>;
 // Traceurs GPS FMC920 (lot N-2). Le type de la RÉPONSE est exporté aussi : la
 // carte et l'écran de gestion lisent la même forme, qui vient du contrat.
 export type DeclareTrackerBody = Json<NonNullable<paths["/api/tracking/trackers"]["post"]["requestBody"]>>;
@@ -230,7 +220,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
 
     // --- centre de communication (lot COMMS) ---
     getPresence: () => client.GET("/api/comms/presence"),
-    /** Annuaire des comptes joignables — pour composer un canal (permission `comms:view`). */
+    /** Les comptes que l'on peut joindre (permission `comms:view`). */
     getCommsDirectory: () => client.GET("/api/comms/directory"),
     /** Qui tient quoi — titulaire de chaque entité et de chaque poste déployé (permission `comms:view`). */
     getResponsables: () => client.GET("/api/comms/responsables"),
@@ -251,23 +241,17 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Ouvre (ou retrouve) la conversation directe avec un compte — rend le canal. */
     openDirectChannel: (matricule: string) =>
       client.POST("/api/comms/direct/{matricule}", { params: { path: { matricule } } }),
-    /**
-     * Crée un canal. `matricules` fournis → canal RESTREINT à ces comptes dès sa
-     * naissance ; absents → canal ouvert, comme les canaux thématiques.
-     */
-    createCommsChannel: (categoryId: string, name: string, matricules?: string[]) =>
-      client.POST("/api/comms/channels", { body: { categoryId, name, ...(matricules?.length ? { matricules } : {}) } }),
-    /** Convoque des comptes dans un canal existant. Un canal OUVERT devient restreint dès le premier. */
-    addChannelMembers: (id: string, matricules: string[]) =>
-      client.POST("/api/comms/channels/{id}/members", { params: { path: { id } }, body: { matricules } }),
-    /** Retire un participant. Le canal reste restreint, même vidé de ses membres. */
-    removeChannelMember: (id: string, matricule: string) =>
-      client.DELETE("/api/comms/channels/{id}/members/{matricule}", { params: { path: { id, matricule } } }),
-    renameCommsChannel: (id: string, name: string) =>
-      client.PATCH("/api/comms/channels/{id}", { params: { path: { id } }, body: { name } }),
-    deleteCommsChannel: (id: string) =>
-      client.DELETE("/api/comms/channels/{id}", { params: { path: { id } } }),
-    createCommsCategory: (name: string) => client.POST("/api/comms/categories", { body: { name } }),
+    /** Ouvre un canal privé et y invite ; chaque invité accepte ou décline. */
+    createPrivateChannel: (body: CreatePrivateChannelBody) => client.POST("/api/comms/private", { body }),
+    inviteToChannel: (id: string, matricules: string[]) =>
+      client.POST("/api/comms/private/{id}/invitations", { params: { path: { id } }, body: { matricules } }),
+    answerInvitation: (id: string, accept: boolean) => client.POST("/api/comms/private/{id}/answer", { params: { path: { id } }, body: { accept } }),
+    leaveChannel: (id: string) => client.POST("/api/comms/private/{id}/leave", { params: { path: { id } } }),
+    /** Retire un membre d'un canal privé que l'on tient, ou reprend une invitation. */
+    removeFromChannel: (id: string, matricule: string) =>
+      client.DELETE("/api/comms/private/{id}/members/{matricule}", { params: { path: { id, matricule } } }),
+    renameChannel: (id: string, name: string) => client.PATCH("/api/comms/private/{id}", { params: { path: { id } }, body: { name } }),
+    closeChannel: (id: string) => client.POST("/api/comms/private/{id}/close", { params: { path: { id } } }),
     /**
      * Suppression DÉFINITIVE d'un incident — `incidents:delete`, que la matrice
      * n'accorde à personne : seul le joker du Super Administrateur la détient.
@@ -430,21 +414,26 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getCatalog: () => client.GET("/api/catalog"),
     /** Analytique de la station : délais sur 30 jours, tendance, utilisation, saturation, issues du triage. */
     getAnalytics: () => client.GET("/api/analytics"),
+    /** Les canaux où ce compte entre par sa fonction, ses canaux privés, ses conversations, et les invitations qui l'attendent. */
     getComms: () => client.GET("/api/comms"),
-    /** Envoie un message, avec ou sans pièce jointe déjà versée. */
-    sendMessage: (channelId: string, txt: string, attachment?: CommsAttachment) =>
-      client.POST("/api/comms/messages", { body: { channelId, txt, ...(attachment ? { attachment: attachmentRef(attachment) } : {}) } }),
-    /** Accusé « remis » / « lu » d'une conversation directe, jusqu'à ce message. */
+    /** Le fil d'un canal ; `before` rend les messages qui précèdent. */
+    getChannel: (id: string, before?: number) =>
+      client.GET("/api/comms/channels/{id}", { params: { path: { id }, query: before === undefined ? {} : { before: String(before) } } }),
+    searchMessages: (q: string) => client.GET("/api/comms/search", { params: { query: { q } } }),
+    /** Envoie un message, avec ou sans fichier déjà versé. */
+    sendMessage: (id: string, txt: string, attachmentId?: string) =>
+      client.POST("/api/comms/channels/{id}/messages", { params: { path: { id } }, body: { txt, ...(attachmentId ? { attachmentId } : {}) } }),
+    eraseMessage: (id: string, messageId: number) =>
+      client.DELETE("/api/comms/channels/{id}/messages/{messageId}", { params: { path: { id, messageId } } }),
+    /** Porte un message du canal militaire au canal commun de l'incident. */
+    shareMessage: (id: string, messageId: number) =>
+      client.POST("/api/comms/channels/{id}/messages/{messageId}/share", { params: { path: { id, messageId } } }),
+    /** Jusqu'où ce compte a reçu, ou lu. */
     sendReceipt: (channelId: string, state: "delivered" | "read", upToId: number) =>
       client.POST("/api/comms/channels/{id}/receipts", { params: { path: { id: channelId } }, body: { state, upToId } }),
     /** « En train d'écrire » — un signal transitoire, jamais gardé. */
     sendTyping: (channelId: string) => client.POST("/api/comms/channels/{id}/typing", { params: { path: { id: channelId } } }),
-    createCommCategory: (name: string) => client.POST("/api/comms/categories", { body: { name } }),
-    createCommChannel: (categoryId: string, name: string, matricules?: string[], kind: "text" | "voice" = "text") =>
-      client.POST("/api/comms/channels", {
-        body: { categoryId, name, ...(matricules?.length ? { matricules } : {}), ...(kind === "voice" ? { kind } : {}) },
-      }),
-    /** Les salles vocales et qui est dans chacune, avec les serveurs STUN/TURN de la station (ADR 0029). */
+    /** Où l'on parle en ce moment, parmi les canaux que ce compte lit, avec les serveurs STUN/TURN de la station (ADR 0029). */
     getVoiceBoard: () => client.GET("/api/comms/voice"),
     /** Entrer dans une salle vocale ; la place tient tant que l'onglet `tab` garde son flux temps réel. Rend les présents. */
     joinVoice: (channelId: string, session: string, tab: string) =>

@@ -133,7 +133,7 @@ déjà persistée quand ils se produisent) :
 
 1. **Le fil du poste de commandement** — une ligne horodatée, colorée selon la
    gravité de la transition, motif de refus compris ;
-2. **Le canal de l'incident** — un message système signé `ARGOS` ;
+2. **Le canal militaire de l'incident** — un message système signé `IRIS` ;
 3. **La posture de l'unité** — dérivée des jalons.
 
 ```
@@ -155,120 +155,69 @@ la main : deux saisies pour un seul fait. La posture suit désormais la boucle.
 Elle **reste modifiable manuellement** — le terrain prime sur le modèle — mais
 un jalon la réaligne.
 
-## 6. Le canal d'incident
+## 6. Les canaux d'une opération
 
-Tout incident **naît avec son canal**, créé à la déclaration dans le groupe
-OPÉRATIONS. Avant, le seul canal d'opération avait été créé à la main : rien ne
-donnait un lieu de conversation aux intervenants d'un incident.
+Personne ne crée les canaux d'une opération : ils se **déduisent** de
+l'organisation ([ADR 0052](adr/0052-les-canaux-suivent-l-organisation.md)). On y
+entre par sa fonction, on en sort quand on la quitte.
 
-Le canal porte le **titre de l'opération**, pas sa référence : « Crues de l'oued
-Ourika » donne `crues-de-l-oued-ourika`. C'est sous ce nom que l'état-major
-désigne l'opération à l'oral ; `inc-2623` obligeait à aller chercher à quoi la
-référence correspondait. Les lettres accentuées sont conservées — l'interface
-est en français, en arabe et en anglais.
-
-| Élément | Valeur | Pourquoi |
+| Quand | Ce qui s'ouvre | Qui y est |
 | --- | --- | --- |
-| nom | `crues-de-l-oued-ourika` | ce que l'opérateur lit dans la liste |
-| sujet | `Coordination — INC-2623 · Crues de l'oued Ourika` | la référence reste, elle n'est pas perdue |
-| identifiant | `c-inc-2623` | dérivé de la référence : la suppression en cascade et les messages système retrouvent le canal par là, quel que soit le titre |
+| L'incident est déclaré | le **canal commun** | tous ceux qui voient l'opération, militaires et civils |
+| | le **canal militaire** | les militaires qui la voient |
+| Un PC FAR est activé | le **réseau du PC FAR**, celui de **chaque PC tactique** | les fonctions de ce PC ; le COIA et l'état-major les lisent |
+| | **cinq liaisons** : chefs, opérations, logistique, planification, sécurité | la même fonction au PC opérationnel, au PC tactique et au PC FAR |
+| L'incident est clos | rien ne se ferme à la lecture | plus personne n'y écrit |
 
-Deux opérations peuvent porter le même titre : la seconde reçoit le numéro de sa
-référence en suffixe (`feu-de-forêt-2702`).
+**Tout est militaire par défaut.** Un compte civil ne voit pas qu'un canal
+militaire existe : son adresse répond 404. Pour lui dire quelque chose, on écrit
+dans le canal commun, ou l'on y **partage** un message du canal militaire.
+L'auteur partage les siens ; le COIA, l'état-major, le chef du PC FAR et sa
+cellule opérations, tous.
 
-La création est **idempotente** : redemander le canal d'un incident déjà pourvu
-rend l'existant plutôt que d'en empiler un second, et sans le renommer.
+**Hors opération**, des réseaux permanents tiennent la liaison : commandement
+militaire, autorités civiles, et, par région, le PC opérationnel, les
+responsables militaires et les responsables civils.
 
-### Membres d'un canal
+**Les messages de la plateforme** (PC FAR activé, jalon d'un ordre) vont au canal
+militaire, signés `IRIS` : ils peuvent nommer une unité.
 
-| `members` | Sens |
-| --- | --- |
-| **absent** | canal **ouvert** — c'est le cas des canaux thématiques historiques (état-major, logistique…), qui ne changent donc pas de comportement |
-| **défini** | canal **restreint** — seuls les membres le voient et y écrivent |
+### Un canal privé, une conversation directe
 
-Un canal ouvert **devient restreint dès son premier membre** : le geste qui le
-referme doit être explicite. Les canaux d'incident, eux, naissent restreints et
-se peuplent au fil des engagements.
-
-**À la création d'un canal de discussion**, les membres se choisissent dans le
-même geste : la boîte « Nouveau canal » porte le nom et l'annuaire des comptes
-joignables. Ouvrir un canal puis penser à y convoquer les intéressés en deux
-temps, c'est laisser une conversation sans destinataires. Aucun membre coché →
-le canal reste ouvert.
-
-**La liste se révise ensuite**, depuis le bouton « Participants » de l'en-tête du
-canal : une unité relevée sort, un renfort arrivé entre. La composition d'une
-conversation suit l'opération, elle n'est pas figée à la déclaration. Ce geste
-relève de la **conduite** (`comms:update`, que tous les rôles opérationnels
-détiennent) et non de l'administration : convoquer un renfort n'est pas du même
-ordre que renommer ou supprimer un canal.
-
-| Geste | Effet |
-| --- | --- |
-| Convoquer le **premier** participant d'un canal ouvert | le canal devient **restreint** |
-| Retirer le **dernier** participant | le canal **reste restreint**, la liste est simplement vide |
-
-Vider un canal ne le rouvre pas : le rendre visible de tous parce que son
-dernier intervenant a été relevé exposerait la conversation au moment précis où
-plus personne ne la surveille. Rouvrir est un geste séparé.
+N'importe qui ouvre un canal privé et y invite ; on y entre en **acceptant**. Il
+est militaire ou ouvert aux civils, et cela se choisit à la création. Celui qui
+l'a ouvert invite, renomme, retire un membre, le ferme ; s'il le quitte, il passe
+au plus ancien membre. Une conversation directe s'ouvre sans invitation.
 
 ### Un message, un auteur, un identifiant
 
 | Champ | Contenu | Pourquoi |
 | --- | --- | --- |
-| `who` | nom affiché (« Commandant Zraib Mohammed ») | ce qu'on lit dans le fil ; un matricule ne se lit pas |
+| `who` | nom affiché (« Colonel Tarik Mansouri ») | ce qu'on lit dans le fil ; un matricule ne se lit pas |
 | `author` | **matricule** | l'identité ; c'est sur elle, et non sur le nom, que chaque poste décide si le message est le sien |
-| `id` | numéro strictement croissant, donné par le serveur | la clé de dédoublonnage du flux temps réel |
+| `id` | numéro strictement croissant, donné par le serveur | la clé de dédoublonnage du flux temps réel, et la marque « lu jusqu'à » |
 
-**`mine` ne vient pas du serveur.** Le même message part vers tous les postes :
-le marquer « à moi » à l'enregistrement revenait à le dire à tout le monde, et
-l'opérateur qui rechargeait le centre voyait la conversation entière du côté de
-ses propres messages. Chaque poste le calcule depuis `author`. Les messages de
-la plateforme (jalons de boucle) n'ont pas d'auteur : ils ne sont à personne.
-
-**L'envoi passe par un brouillon local.** Le message s'affiche immédiatement —
-un poste de commandement n'attend pas le réseau pour voir sa propre phrase —
-sous un identifiant **négatif**, qu'aucun identifiant serveur ne peut prendre.
-La réponse de l'API le remplace par le message réel. Sans ce mécanisme, l'auteur
-voyait son message **deux fois** : une fois en brouillon, une fois revenu par le
-flux temps réel, sous son matricule et du côté des autres. Si l'envoi échoue, le
-brouillon disparaît et l'écran le dit : laisser à l'affichage une phrase que
-personne n'a reçue est le pire des deux.
+Un message part quand le serveur l'a reçu : si l'envoi échoue, le texte reste dans
+la saisie et l'écran le dit. Chacun **supprime ses messages** ; la place reste
+marquée, et le superadministrateur lit encore le texte.
 
 ### L'annuaire des correspondants
 
-`GET /comms/directory`, sous `comms:view` et **non** sous `users:view` :
-convoquer quelqu'un dans une conversation relève de la participation, pas de
-l'administration des comptes. Il ne rend que matricule, nom, grade et rôles —
-rien du cycle de vie du compte (code temporaire, état du mot de passe,
-activation), qui reste derrière l'écran des utilisateurs.
-
-Deux conditions pour y figurer, et **la seconde est celle qui compte** :
-
-1. le compte est actif (ni désactivé, ni en attente d'activation) ;
-2. il a **déjà servi** — une première connexion est enregistrée.
-
-Un compte ouvert par l'administration mais dont personne n'a encore pris
-possession n'est pas un correspondant : le convoquer n'adresse la conversation à
-personne, tout en laissant croire le contraire à qui lit la liste des
-participants. Il apparaît de lui-même à sa première connexion. L'écran
-d'administration des comptes, lui, continue de les montrer tous — c'est là qu'on
-suit ceux qui n'ont pas encore ouvert.
+`GET /comms/directory`, sous `comms:view` et **non** sous `users:view` : joindre
+quelqu'un relève de la participation, pas de l'administration des comptes. Il
+rend le matricule, le nom, le grade, la fonction, la région et l'opération, rien
+du cycle de vie du compte. Un compte qui n'a encore jamais ouvert de session y
+figure et le dit : il lira à sa première connexion. Un civil n'y trouve pas qui
+tient une unité ou un hôpital militaire, ni dans la liste des connectés.
 
 ### Qui fait quoi
 
-| Geste | Système | Conduite | Admin | Superadmin |
-| --- | :---: | :---: | :---: | :---: |
-| Créer le canal d'un incident | ✅ à la déclaration | — | ✅ | ✅ |
-| Renommer, sujet | — | — | ✅ | ✅ |
-| Ajouter / retirer des participants | ✅ convocation | ✅ bouton « Participants » | ✅ | ✅ |
-| Archiver | ✅ avec l'incident | — | ✅ | ✅ |
-| **Supprimer** | — | ❌ | **❌ jamais** | ✅ **seul** |
-
-**Garde-fou.** La suppression d'un canal est refusée tant que l'incident
-porteur est **actif** : effacer la conversation d'une opération en cours
-détruirait la trace au moment où elle sert le plus. Il faut archiver l'incident
-d'abord — et le message d'erreur le dit.
+| Geste | Qui |
+| --- | --- |
+| Lire et écrire | qui y est par sa fonction ; un chef, dans les réseaux de ses cellules |
+| Supprimer un message | son auteur |
+| Partager vers le canal commun | son auteur ; COIA, état-major, chef et cellule opérations du PC FAR |
+| Tout lire, messages supprimés compris | le superadministrateur, sans écrire |
 
 ## 7. Supprimer un incident — le superadmin, et personne d'autre
 
@@ -287,7 +236,7 @@ test.
 | Emporté | Comment |
 | --- | --- |
 | Les boucles de l'incident | **annulées avec motif** (« Incident supprimé »), *puis* purgées |
-| Le canal et ses messages | supprimés avec l'incident |
+| Les canaux de l'incident et leurs messages | supprimés avec l'incident |
 | Une ligne de fil | `INC-… — SUPPRIMÉ par …`, couleur danger |
 
 **Annuler avant de purger** n'est pas un détail : l'annulation trace le motif

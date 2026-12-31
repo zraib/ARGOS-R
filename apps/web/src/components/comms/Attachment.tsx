@@ -5,7 +5,7 @@ import { useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { fetchAttachmentBlob, formatBytes } from "@/lib/comms/attachments";
-import type { CommAttachment } from "@/lib/types";
+import type { ChannelAttachment } from "@/lib/types";
 
 /**
  * Rendu d'une pièce jointe — centre de communication et fenêtres flottantes.
@@ -15,7 +15,7 @@ import type { CommAttachment } from "@/lib/types";
  * télécharge, parce que rendre un document dans la page est une surface
  * d'attaque que rien ne justifie ici. `compact` : dans une bulle, moins haut.
  */
-export function Attachment({ att, compact = false }: { att: CommAttachment; compact?: boolean }) {
+export function Attachment({ att, compact = false }: { att: ChannelAttachment; compact?: boolean }) {
   const t = useDict();
   const [url, setUrl] = useState<string | null>(null);
   const [echec, setEchec] = useState(false);

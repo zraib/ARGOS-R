@@ -134,9 +134,9 @@ describe("chemins", () => {
     expect(screenTitle("/nulle-part", FR_DICT)).toBe(FR_DICT.nav_home);
   });
 
-  it("seuls les écrans posés sur la carte sont en plein cadre", () => {
+  it("seuls les écrans posés sur la carte et le centre de communication sont en plein cadre", () => {
     const bleed = NAV_ITEMS.filter((it) => it.bleed).map((it) => it.key).sort();
-    expect(bleed).toEqual(["map", "simAir", "simFire", "simFlood", "simNrbc"]);
+    expect(bleed).toEqual(["comms", "map", "simAir", "simFire", "simFlood", "simNrbc"]);
   });
 });
 

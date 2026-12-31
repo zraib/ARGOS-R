@@ -56,7 +56,7 @@ rattrape pas.
 1. **Aviation et traceurs** : la déclaration d'un aéronef ou d'un boîtier
    revient-elle bien à la conduite (opcom/tacom), ou à la cellule logistique
    (greencell) qui tient l'inventaire des moyens ?
-2. **Administration des canaux** : réservée à l'Administrateur, ou ouverte au
+2. *(Tranché : il n'y a plus de canal à administrer, [ADR 0052](0052-les-canaux-suivent-l-organisation.md).)* **Administration des canaux** : réservée à l'Administrateur, ou ouverte au
    commandement tactique pour ouvrir un canal d'incident sans attendre ?
 3. **NRBC** : la cellule spécialisée (orangecell ?) doit-elle pouvoir déclarer
    la substance et choisir le référentiel, plutôt que seulement consulter ?

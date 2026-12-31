@@ -1,27 +1,17 @@
 import { RealtimeService } from "@/modules/realtime/realtime.service";
-import { CommsDirectory, RealtimeVoicePresence, initialsOf, voiceConfigFromEnv } from "@/modules/voice/infrastructure/adapters";
+import { CommsVoiceDirectory, RealtimeVoiceEvents, RealtimeVoicePresence, voiceConfigFromEnv } from "@/modules/voice/infrastructure/adapters";
 
 describe("Salles vocales — adaptateurs", () => {
-  it("signe un participant de ses initiales, sans le grade", () => {
-    expect(initialsOf("Cne. Y. Tazi")).toBe("YT");
-    expect(initialsOf("Chraibi Nabil")).toBe("CN");
-    expect(initialsOf("Lt-Col. Amrani Salma")).toBe("AS");
-    expect(initialsOf("Bennani")).toBe("B");
-    expect(initialsOf("...")).toBe("?");
+  it("nomme un participant comme le centre de communication le signe", () => {
+    const dir = new CommsVoiceDirectory({ signatureOf: () => "Commissaire divisionnaire Nabil Chraibi", initialsOf: () => "NC" });
+    expect(dir.identityOf("o.chraibi")).toEqual({ name: "Commissaire divisionnaire Nabil Chraibi", initials: "NC" });
   });
 
-  it("nomme un compte comme le centre de communication : le grade devant l'identité", () => {
-    const users = {
-      list: () =>
-        [
-          { matricule: "o.chraibi", nom: "Chraibi", prenom: "Nabil", grade: "Colonel" },
-          { matricule: "w.casa", nom: "Bennani", prenom: "Karim" },
-        ] as never,
-    };
-    const dir = new CommsDirectory(users);
-    expect(dir.identityOf("o.chraibi")).toEqual({ name: "Colonel Chraibi Nabil", initials: "CN" });
-    expect(dir.identityOf("w.casa")).toEqual({ name: "Bennani Karim", initials: "BK" });
-    expect(dir.identityOf("t-poste")).toEqual({ name: "t-poste", initials: "TP" });
+  it("ne montre qui parle dans un canal qu'à ceux qui le lisent", () => {
+    const sent: unknown[] = [];
+    const events = new RealtimeVoiceEvents({ readers: (id) => (id === "n-commandement" ? ["a.berrami"] : []) }, { emitTo: (to, e) => void sent.push([to, e]) });
+    events.roomChanged("n-commandement", []);
+    expect(sent).toEqual([[["a.berrami"], { kind: "voice", channelId: "n-commandement", participants: [] }]]);
   });
 
   it("lit les réglages de l'environnement et signale ce qui est illisible", () => {

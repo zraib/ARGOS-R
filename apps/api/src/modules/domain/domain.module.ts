@@ -14,7 +14,6 @@ import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { RiskService } from "@/modules/domain/risk.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
-import { CommsService } from "@/modules/domain/comms.service";
 import { IncidentTypesService } from "@/modules/domain/incident-types.service";
 import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.service";
 import { SeismicService } from "@/modules/domain/seismic.service";
@@ -28,7 +27,7 @@ import { DeclarationService } from "@/modules/domain/declaration.service";
 import { CommandController } from "@/modules/domain/http/command.controller";
 import { LeadsService } from "@/modules/domain/leads.service";
 import { IncidentsController } from "@/modules/domain/http/incidents.controller";
-import { CommsController } from "@/modules/domain/http/comms.controller";
+import { ContactsController } from "@/modules/domain/http/contacts.controller";
 import { ResourcesController } from "@/modules/domain/http/resources.controller";
 import { HospitalsController } from "@/modules/domain/http/hospitals.controller";
 import { DashboardController } from "@/modules/domain/http/dashboard.controller";
@@ -41,7 +40,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
   // domaine), donc pas de cycle et pas de `forwardRef`.
   imports: [IamModule],
   controllers: [
-    PostsController, IncidentsController, CommandController, CommsController, ResourcesController, HospitalsController, DashboardController, EnvironmentController],
+    PostsController, IncidentsController, CommandController, ContactsController, ResourcesController, HospitalsController, DashboardController, EnvironmentController],
   providers: [
     // Les alertes adressées (`NoticesService`) viennent du module temps réel,
     // global : l'IAM les émet aussi, et il ne peut pas dépendre du domaine.
@@ -63,7 +62,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
       useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
         config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
-    DomainService, VisibilityService, MeansViewService, DeploymentService, CommandService, ReportNotices, DeclarationService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
-  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, CommandService, DeclarationService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+    DomainService, VisibilityService, MeansViewService, DeploymentService, CommandService, ReportNotices, DeclarationService, LeadsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, CommandService, DeclarationService, LeadsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
 })
 export class DomainModule {}

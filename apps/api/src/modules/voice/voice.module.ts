@@ -3,16 +3,14 @@
 // ============================================================================
 
 import { Logger, Module } from "@nestjs/common";
-import { CommsService } from "@/modules/domain/comms.service";
-import { DomainModule } from "@/modules/domain/domain.module";
-import { IamModule } from "@/modules/iam/iam.module";
-import { UsersService } from "@/modules/iam/users.service";
+import { CommsService } from "@/modules/comms/application/comms.service";
+import { CommsModule } from "@/modules/comms/comms.module";
+import { AccountsDirectory } from "@/modules/comms/infrastructure/seats";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { VoiceService } from "@/modules/voice/application/voice.service";
 import { VoiceController } from "@/modules/voice/http/voice.controller";
 import {
-  CommsDirectory,
-  CommsVoiceChannels,
+  CommsVoiceDirectory,
   RealtimeVoiceEvents,
   RealtimeVoicePresence,
   SystemVoiceClock,
@@ -30,15 +28,15 @@ import {
 const logger = new Logger("Voice");
 
 @Module({
-  imports: [IamModule, DomainModule],
+  imports: [CommsModule],
   controllers: [VoiceController],
   providers: [
-    { provide: VOICE_CHANNELS, useFactory: (comms: CommsService) => new CommsVoiceChannels(comms), inject: [CommsService] },
-    { provide: VOICE_DIRECTORY, useFactory: (users: UsersService) => new CommsDirectory(users), inject: [UsersService] },
+    { provide: VOICE_CHANNELS, useExisting: CommsService },
+    { provide: VOICE_DIRECTORY, useFactory: (accounts: AccountsDirectory) => new CommsVoiceDirectory(accounts), inject: [AccountsDirectory] },
     {
       provide: VOICE_EVENTS,
-      useFactory: (rt?: RealtimeService) => new RealtimeVoiceEvents(rt),
-      inject: [{ token: RealtimeService, optional: true }],
+      useFactory: (comms: CommsService, rt?: RealtimeService) => new RealtimeVoiceEvents(comms, rt),
+      inject: [CommsService, { token: RealtimeService, optional: true }],
     },
     {
       provide: VOICE_PRESENCE,

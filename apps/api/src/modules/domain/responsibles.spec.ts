@@ -5,15 +5,12 @@ import request from "supertest";
 import { AppModule } from "@/app.module";
 
 // ============================================================================
-// Qui tient quoi, et la conversation directe — vus par l'HTTP
-//
-// Deux promesses : la fiche d'une entité peut nommer son titulaire quel que
-// soit le rôle qui la consulte (même exposition que l'annuaire), et une
-// conversation directe ne sort du serveur que pour ses deux correspondants —
-// le tiers ne la voit pas dans le centre, quel que soit son rôle.
+// Qui tient quoi, vu par l'HTTP : la fiche d'une entité peut nommer son
+// titulaire quel que soit le rôle qui la consulte (même exposition que
+// l'annuaire).
 // ============================================================================
 
-describe("Comms — responsables et conversation directe", () => {
+describe("Comms — responsables", () => {
   let app: INestApplication;
   const base = () => request(app.getHttpServer());
 
@@ -62,31 +59,5 @@ describe("Comms — responsables et conversation directe", () => {
     const postes = (res.body as Resp[]).filter((r) => r.kind === "incident" && r.matricule === "s.bennani");
     expect(postes.map((p) => p.role).sort()).toEqual(["pct_chef", "pct_operations"]);
     expect(postes.every((p) => p.entityId === "INC-2616")).toBe(true);
-  });
-
-  it("la conversation directe s'ouvre pour deux, se retrouve, et reste invisible au tiers", async () => {
-    const wali = await token("w.casa", "wali");
-    const first = await base().post("/api/comms/direct/s.bennani").set(auth(wali)).expect(201);
-    expect(first.body).toMatchObject({ direct: true, members: ["w.casa", "s.bennani"] });
-    const again = await base().post("/api/comms/direct/S.BENNANI").set(auth(wali)).expect(201);
-    expect(again.body.id).toBe(first.body.id);
-
-    const ids = async (t: string) =>
-      ((await base().get("/api/comms").set(auth(t)).expect(200)).body.categories as { chans: { id: string }[] }[]).flatMap((c) =>
-        c.chans.map((ch) => ch.id),
-      );
-    expect(await ids(wali)).toContain(first.body.id);
-    expect(await ids(await token("s.bennani", "pct_chef"))).toContain(first.body.id);
-    expect(await ids(await token("p.casa", "place_arme"))).not.toContain(first.body.id);
-    expect(await ids(await token("k.benjelloun", "superadmin"))).not.toContain(first.body.id);
-  });
-
-  it("refuse un correspondant inconnu, et un tiers ne peut ni y écrire ni la recomposer", async () => {
-    const wali = await token("w.casa", "wali");
-    await base().post("/api/comms/direct/inconnu").set(auth(wali)).expect(404);
-    const chan = (await base().post("/api/comms/direct/s.bennani").set(auth(wali)).expect(201)).body as { id: string };
-    const tiers = await token("p.casa", "place_arme");
-    await base().post("/api/comms/messages").set(auth(tiers)).send({ channelId: chan.id, txt: "…" }).expect(403);
-    await base().post(`/api/comms/channels/${chan.id}/members`).set(auth(tiers)).send({ matricules: ["p.casa"] }).expect(400);
   });
 });

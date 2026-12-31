@@ -63,7 +63,6 @@ export interface Dict {
   kpi_inc: string;
   kpi_pers: string;
   kpi_beds: string;
-  
   layoutA: string;
   layoutB: string;
   overview: string;
@@ -158,9 +157,7 @@ export interface Dict {
   pick_map: string;
   prev: string;
   next: string;
-  
   cancel: string;
-  
   not_provided: string;
   roster_not_provided: string;
   vehicles_not_provided: string;
@@ -198,7 +195,6 @@ export interface Dict {
   post_coords: string;
   post_search: string;
   post_available: string;
-  
   post_deployed_on: string;
   post_placed_on: string;
   post_none_kind: string;
@@ -242,14 +238,8 @@ export interface Dict {
   nav_myresp: string;
   nav_supervision: string;
   nav_settings: string;
-  cm_new_cat: string;
-  cm_new_chan: string;
-  cm_new_cat_ph: string;
-  cm_msg_ph: string;
-  cm_members: string;
   cm_online: string;
   cm_offline: string;
-  cm_dm_hint: string;
   resp_title: string;
   resp_none: string;
   resp_contact: string;
@@ -261,7 +251,6 @@ export interface Dict {
   resp_kind_shelter: string;
   resp_kind_morgue: string;
   resp_kind_equipment: string;
-  cm_voice: string;
   lg_welcome: string;
   lg_user: string;
   lg_pass: string;
@@ -291,7 +280,6 @@ export interface Dict {
   pr_name: string;
   pr_photo: string;
   pr_photo_remove: string;
-  
   pr_profile_saved: string;
   pr_pw_submit: string;
   pr_saved: string;
@@ -324,7 +312,6 @@ export interface Dict {
   save: string;
   det_responders: string;
   flt_clear: string;
-  
   tab_archived: string;
   act_unarchive: string;
   confirm: string;
@@ -465,7 +452,6 @@ export interface Dict {
   ms_state_declined: string;
   ms_state_completed: string;
   ms_state_cancelled: string;
-  
   sit_every: string;
   sit_daily: string;
   sit_late: string;
@@ -496,7 +482,6 @@ export interface Dict {
   idash_beds_free: string;
   idash_saturation: string;
   idash_reserved: string;
-  
   idash_units: string;
   idash_hospitals: string;
   idash_loading: string;
@@ -547,25 +532,15 @@ export interface Dict {
   ops_eta: string; ops_distance: string; ops_free: string; ops_cumulative: string;
   ops_score: string; ops_part_travel: string; ops_part_strength: string; ops_part_readiness: string;
   ops_part_capacity: string; ops_part_supplies: string; 
-  
   // Formes du singulier — « 1 écarté », pas « 1 écartés »
-  
-  
   // Centre de communication temps réel (lot COMMS)
   notif_title: string; notif_none: string;
   notif_incident_declared: string;
   notif_alert_one: string;
   notif_alert_many: string;
   notif_open_map: string; notif_unread_one: string; notif_unread_many: string;
-  notif_live: string; notif_connecting: string; notif_offline: string; cm_online_real: string;
-  cm_offline_real: string; cm_since: string; cm_admin: string;
-  cm_rename: string; cm_delete: string; cm_new_channel: string; cm_channel_name: string;
-  cm_chan_members: string; cm_chan_members_count: string; cm_chan_open: string;
-  cm_chan_members_search: string; cm_chan_members_none: string; cm_chan_members_hint: string;
-  cm_participants: string; cm_participants_count: string; cm_participants_add: string;
-  cm_participants_remove: string; cm_participants_saved: string; cm_participants_open: string;
-  cm_send_failed: string;
-  cm_delete_confirm: string; cm_admin_only: string; cm_attach: string; cm_attach_too_big: string;
+  notif_live: string; notif_connecting: string; notif_offline: string; 
+  cm_attach: string; cm_attach_too_big: string;
   cm_attach_refused: string; cm_attach_failed: string; cm_attach_sending: string; cm_download: string;
   cm_stream_down: string;
   // Alerte adressée : un compte demande la réinitialisation de son mot de passe
@@ -573,8 +548,8 @@ export interface Dict {
   // Écran de connexion : mot de passe oublié
   lg_forgot: string; lg_forgot_hint: string; lg_forgot_send: string; lg_forgot_sent: string; lg_forgot_back: string;
   // Conversations flottantes (têtes et fenêtres, façon messagerie instantanée)
-  ch_title: string; ch_open: string; ch_close: string; ch_close_all: string; ch_new: string; ch_none: string;
-  ch_online: string; ch_offline: string; ch_write: string; ch_start: string; ch_search: string;
+  ch_title: string; ch_open: string; ch_close: string; ch_new: string; ch_none: string;
+  ch_online: string; ch_offline: string; ch_start: string; ch_search: string;
   ch_online_now: string; ch_directory: string; ch_nobody: string; ch_more: string; ch_open_center: string;
   ch_typing: string; ch_sent: string; ch_delivered: string; ch_read: string; cm_deployed_on: string;
   // Crues : prévisions Flood Hub (par l'API) et simulateur d'inondation (ADR 0010)
@@ -611,7 +586,6 @@ export interface Dict {
   cl_erg_missing_long: string; cl_sheet_none: string; cl_sheet_failed: string;
   cl_none_hint: string; 
   cl_search: string;
-  
   cl_none: string;
   cl_sheet_unverified: string;
   cl_erg_missing: string;

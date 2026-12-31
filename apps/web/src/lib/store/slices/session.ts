@@ -277,6 +277,9 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       plansRegister: null, plansStatus: "idle", triageBoard: null, triageStatus: "idle",
       icsBoard: null, icsStatus: "idle", signalsBoard: null, pointsBoard: null, commandWindow: null,
     });
+    // Les canaux et les fils sont ceux de la fonction quittée.
+    get().resetComms();
+    set({ chatOpen: [] });
     void get().refreshAccess();
   },
   // Rôle actif choisi (compte multi-rôles) : l'API a émis un nouveau jeton.

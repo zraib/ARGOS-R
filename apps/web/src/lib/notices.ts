@@ -33,7 +33,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points" | "evacuation" | "conduite" | "familles">): NoticeText {
+export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points" | "evacuation" | "conduite" | "familles" | "comms">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -69,6 +69,8 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       return { title: n.titre, what: [m.points.notice.point[n.audience], m.points.state[n.state], n.byName].join(" · "), detail: n.incidentId };
     case "relative":
       return { title: n.sought, what: tpl(m.familles.notice[n.step], { state: m.familles.trace.state[n.state], place: n.place }), detail: n.incidentId };
+    case "channel_invite":
+      return { title: n.name, what: tpl(m.comms.invitation.notice, { name: n.byName }) };
     case "alert_level":
       return { title: tpl(m.dispositif.notice.alert_level, { level: m.dispositif.alert.levels[n.level as 1 | 2 | 3 | 4], name: n.byName }), what: n.note ?? "" };
   }

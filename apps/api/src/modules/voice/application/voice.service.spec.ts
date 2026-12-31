@@ -1,18 +1,11 @@
 import { VoiceService } from "@/modules/voice/application/voice.service";
-import { VOICE_LIMITS, VoiceNotFoundError, VoiceStateError, type VoiceChannelInfo, type VoiceParticipant } from "@/modules/voice/domain/room";
+import { VOICE_LIMITS, VoiceForbiddenError, VoiceNotFoundError, VoiceStateError, type VoiceAccess, type VoiceParticipant } from "@/modules/voice/domain/room";
 import type { VoiceChannels, VoiceClock, VoiceEvents, VoicePresence, VoiceSignalEvent } from "@/modules/voice/ports/voice.ports";
 
-/** Le décor : deux salles, un canal texte, des onglets reliés et une horloge que le test conduit. */
+/** Le décor : deux salles, des onglets reliés et une horloge que le test conduit. */
 function setup(opts: { max?: number } = {}) {
-  const channels = new Map<string, VoiceChannelInfo>([
-    ["c1", { id: "c1", kind: "text" }],
-    ["v1", { id: "v1", kind: "voice" }],
-    ["v2", { id: "v2", kind: "voice", members: ["a.alami"] }],
-  ]);
-  const channelsPort: VoiceChannels = {
-    find: (id) => channels.get(id),
-    voiceRoomIds: () => [...channels.values()].filter((c) => c.kind === "voice").map((c) => c.id),
-  };
+  const closed = new Set<string>();
+  const channelsPort: VoiceChannels = { keeps: (id, who) => ["v1", "v2"].includes(id) && !closed.has(id) && !closed.has(`${id}/${who}`) };
   const rooms: { channelId: string; participants: string[] }[] = [];
   const signals: { to: string; event: VoiceSignalEvent }[] = [];
   const events: VoiceEvents = {
@@ -20,8 +13,8 @@ function setup(opts: { max?: number } = {}) {
     signal: (to, event) => signals.push({ to, event }),
   };
   const tabs = new Set<string>();
-  let closed: (tab: string) => void = () => undefined;
-  const presence: VoicePresence = { isTabOpen: (t) => tabs.has(t), onTabClosed: (l) => (closed = l) };
+  let tabClosed: (tab: string) => void = () => undefined;
+  const presence: VoicePresence = { isTabOpen: (t) => tabs.has(t), onTabClosed: (l) => (tabClosed = l) };
   const timers: { ms: number; fn: () => void; cancelled: boolean }[] = [];
   const clock: VoiceClock = {
     now: () => new Date("2026-12-15T08:00:00.000Z"),
@@ -42,22 +35,26 @@ function setup(opts: { max?: number } = {}) {
   const fire = () => {
     for (const t of timers.splice(0)) if (!t.cancelled) t.fn();
   };
-  return { service, channels, rooms, signals, tabs, closeTab: (t: string) => { tabs.delete(t); closed(t); }, timers, fire };
+  return { service, closed, rooms, signals, tabs, closeTab: (t: string) => { tabs.delete(t); tabClosed(t); }, timers, fire };
 }
 
-const a = { username: "a.alami" };
-const b = { username: "b.bennani" };
+/** `a` lit les deux canaux ; `b` n'a que le premier, et lit le canal `lu` sans y participer. */
+const opens = (ids: string[], reads: string[] = []) => (id: string): VoiceAccess | undefined =>
+  ids.includes(id) ? { canSpeak: true, closed: false } : reads.includes(id) ? { canSpeak: false, closed: false } : undefined;
+const a = { username: "a.alami", access: opens(["v1", "v2"]) };
+const b = { username: "b.bennani", access: opens(["v1"], ["lu"]) };
 
 describe("Salles vocales — cas d'usage", () => {
-  it("sert chaque salle vocale avec ses participants et les réglages de la station", () => {
+  it("ne sert que les salles occupées des canaux que le lecteur lit, avec les réglages de la station", () => {
     const { service, tabs } = setup();
     tabs.add("tabA0001");
     service.join(a, "v1", "sessionA1", "tabA0001");
-    const board = service.board();
-    expect(board.rooms.map((r) => [r.channelId, r.participants.map((p) => p.name)])).toEqual([
-      ["v1", ["Nom de a.alami"]],
-      ["v2", []],
-    ]);
+    const board = service.board(b);
+    expect(board.rooms.map((r) => [r.channelId, r.participants.map((p) => p.name)])).toEqual([["v1", ["Nom de a.alami"]]]);
+    // La salle d'un canal qu'on ne lit pas n'apparaît pas, même occupée.
+    service.join(a, "v2", "sessionA1", "tabA0001");
+    expect(service.board(b).rooms).toEqual([]);
+    expect(service.board(a).rooms.map((r) => r.channelId)).toEqual(["v2"]);
     expect(board.iceServers).toEqual([{ urls: "stun:stun.local:3478" }]);
     expect(board.maxPerRoom).toBe(8);
   });
@@ -81,11 +78,11 @@ describe("Salles vocales — cas d'usage", () => {
     expect(rooms).toHaveLength(3);
   });
 
-  it("refuse un canal texte, une salle inconnue et une salle pleine", () => {
+  it("refuse un canal hors de portée, un canal lu sans y participer et une salle pleine", () => {
     const { service, tabs } = setup({ max: 1 });
     tabs.add("tabA0001").add("tabB0001");
-    expect(() => service.join(a, "c1", "sessionA1", "tabA0001")).toThrow(VoiceNotFoundError);
-    expect(() => service.join(a, "v9", "sessionA1", "tabA0001")).toThrow(VoiceNotFoundError);
+    expect(() => service.join(b, "v2", "sessionB1", "tabB0001")).toThrow(VoiceNotFoundError);
+    expect(() => service.join(b, "lu", "sessionB1", "tabB0001")).toThrow(VoiceForbiddenError);
     service.join(a, "v1", "sessionA1", "tabA0001");
     expect(() => service.join(b, "v1", "sessionB1", "tabB0001")).toThrow(VoiceStateError);
   });
@@ -122,12 +119,12 @@ describe("Salles vocales — cas d'usage", () => {
     // Relié à temps : il reste.
     tabs.add("tabA0001");
     fire();
-    expect(service.board().rooms[0].participants.map((p) => p.matricule)).toEqual(["a.alami", "b.bennani"]);
+    expect(service.board(a).rooms[0].participants.map((p) => p.matricule)).toEqual(["a.alami", "b.bennani"]);
     // Tombé pour de bon : il sort, même si son compte reste ouvert dans un autre onglet.
     tabs.add("tabA0002");
     closeTab("tabA0001");
     fire();
-    expect(service.board().rooms[0].participants.map((p) => p.matricule)).toEqual(["b.bennani"]);
+    expect(service.board(a).rooms[0].participants.map((p) => p.matricule)).toEqual(["b.bennani"]);
     // Un onglet qui ne tient aucune place n'arme rien.
     closeTab("tabC0001");
     closeTab("tabA0002");
@@ -143,7 +140,7 @@ describe("Salles vocales — cas d'usage", () => {
     service.join(a, "v1", "sessionA2", "tabA0002");
     expect(timers.filter((t) => !t.cancelled)).toHaveLength(0);
     fire();
-    expect(service.board().rooms[0].participants.map((p) => p.session)).toEqual(["sessionA2"]);
+    expect(service.board(a).rooms[0].participants.map((p) => p.session)).toEqual(["sessionA2"]);
   });
 
   it("sortir annule le sursis", () => {
@@ -160,17 +157,25 @@ describe("Salles vocales — cas d'usage", () => {
     service.join(a, "v1", "sessionA1", "tabA0001");
     expect(timers).toHaveLength(1);
     fire();
-    expect(service.board().rooms[0].participants).toEqual([]);
+    expect(service.board(a).rooms).toEqual([]);
   });
 
-  it("oublie la salle d'un canal supprimé", () => {
-    const { service, channels, tabs, rooms } = setup();
+  it("oublie la salle d'un canal fermé", () => {
+    const { service, closed, tabs, rooms } = setup();
     tabs.add("tabA0001");
     service.join(a, "v1", "sessionA1", "tabA0001");
-    channels.delete("v1");
-    expect(service.board().rooms.map((r) => r.channelId)).toEqual(["v2"]);
+    closed.add("v1");
+    expect(service.board(a).rooms).toEqual([]);
     expect(rooms.at(-1)).toEqual({ channelId: "v1", participants: [] });
-    expect(() => service.join(a, "v1", "sessionA1", "tabA0001")).toThrow(VoiceNotFoundError);
+  });
+
+  it("retiré d'un canal privé, on sort de sa salle ; les autres y restent", () => {
+    const { service, closed, tabs } = setup();
+    tabs.add("tabA0001").add("tabB0001");
+    service.join(a, "v1", "sessionA1", "tabA0001");
+    service.join(b, "v1", "sessionB1", "tabB0001");
+    closed.add("v1/b.bennani");
+    expect(service.board(a).rooms[0].participants.map((p) => p.matricule)).toEqual(["a.alami"]);
   });
 
   it("micro coupé : la salle le voit ; un compte hors de la salle ne peut pas le dire", () => {

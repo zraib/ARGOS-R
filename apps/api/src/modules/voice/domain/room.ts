@@ -58,13 +58,10 @@ export interface VoiceParticipant {
 /** Les participants de chaque salle, par identifiant de canal. Une salle vide n'a pas d'entrée. */
 export type VoiceRooms = Readonly<Record<string, readonly VoiceParticipant[]>>;
 
-/** Ce que le centre de communication dit d'un canal : sa nature et qui peut y entrer. */
-export interface VoiceChannelInfo {
-  id: string;
-  kind: "text" | "voice";
-  /** Absent : canal ouvert à tous. Présent : seuls ces matricules y entrent. */
-  members?: readonly string[];
-  archived?: boolean;
+/** Ce que le centre de communication dit d'un canal à un compte qui le lit : peut-il y parler ? */
+export interface VoiceAccess {
+  canSpeak: boolean;
+  closed: boolean;
 }
 
 /** Une description de session WebRTC, relayée telle quelle. */
@@ -88,11 +85,11 @@ export interface SignalPayload {
 
 /** Une demande mal formée (400). */
 export class VoiceValidationError extends Error {}
-/** Une salle inconnue, ou un canal qui n'est pas une salle vocale (404). */
+/** Un canal inconnu, ou que ce compte ne lit pas (404). */
 export class VoiceNotFoundError extends Error {}
-/** Une salle restreinte dont le compte n'est pas membre (403). */
+/** Un canal que ce compte lit sans y participer (403). */
 export class VoiceForbiddenError extends Error {}
-/** Une salle pleine, archivée, ou un geste d'un compte qui n'y est pas (409). */
+/** Une salle pleine, un canal fermé, ou un geste d'un compte qui n'y est pas (409). */
 export class VoiceStateError extends Error {}
 
 const SESSION_RE = /^[A-Za-z0-9_-]+$/;
@@ -108,18 +105,11 @@ export function readSession(raw: unknown): string {
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/**
- * Le compte peut-il entrer dans ce canal ? Rend la salle ou lève l'erreur qui
- * dit pourquoi non : inconnue ou pas vocale (404), archivée (409), restreinte
- * et le compte n'en est pas (403).
- */
-export function assertJoinable(channel: VoiceChannelInfo | undefined, matricule: string): VoiceChannelInfo {
-  if (!channel || channel.kind !== "voice") throw new VoiceNotFoundError("Salle vocale inconnue.");
-  if (channel.archived) throw new VoiceStateError("Cette salle vocale est archivée.");
-  if (channel.members && !channel.members.some((m) => same(m, matricule))) {
-    throw new VoiceForbiddenError("Cette salle vocale est réservée à ses membres.");
-  }
-  return channel;
+/** Chaque canal a sa salle : y entre qui peut y écrire (ADR 0052). Lève l'erreur qui dit pourquoi non. */
+export function assertJoinable(access: VoiceAccess | undefined): void {
+  if (!access) throw new VoiceNotFoundError("Canal introuvable.");
+  if (!access.canSpeak) throw new VoiceForbiddenError("Vous lisez ce canal sans y participer : on n'y parle pas non plus.");
+  if (access.closed) throw new VoiceStateError("Ce canal est fermé.");
 }
 
 /** Les salles sans les entrées vides. */
@@ -202,10 +192,15 @@ export function setMuted(
 }
 
 /** Retire les salles dont le canal n'existe plus ou n'est plus une salle vocale. */
-export function pruneRooms(rooms: VoiceRooms, isVoiceRoom: (channelId: string) => boolean): { rooms: VoiceRooms; dropped: string[] } {
-  const dropped = Object.keys(rooms).filter((id) => !isVoiceRoom(id));
-  if (dropped.length === 0) return { rooms, dropped };
-  return { rooms: Object.fromEntries(Object.entries(rooms).filter(([id]) => !dropped.includes(id))), dropped };
+export function pruneRooms(rooms: VoiceRooms, keeps: (channelId: string, matricule: string) => boolean): { rooms: VoiceRooms; changed: string[] } {
+  const changed: string[] = [];
+  const next: Record<string, readonly VoiceParticipant[]> = {};
+  for (const [id, participants] of Object.entries(rooms)) {
+    const kept = participants.filter((p) => keeps(id, p.matricule));
+    if (kept.length < participants.length) changed.push(id);
+    if (kept.length > 0) next[id] = kept.length < participants.length ? kept : participants;
+  }
+  return changed.length === 0 ? { rooms, changed } : { rooms: next, changed };
 }
 
 /**

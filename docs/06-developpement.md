@@ -244,7 +244,7 @@ npm run test:web      # 602 tests, 80 fichiers
 | `nrbc/nrbc-library.spec.ts` · `nrbc/plume/plume.engine.spec.ts` | bibliothèque de substances, moteur de panache |
 | `aviation/aircraft.matching.spec.ts` | appariement des aéronefs |
 | `tracking/codec8.spec.ts` · `tracking/tracking.spec.ts` | décodeur Codec 8/8E (CRC, IMEI, positions), registre et chaîne TCP complète |
-| `realtime/comms.spec.ts` | gardes du centre de communication, présence, pièces jointes |
+| `comms/**/*.spec.ts` · `realtime/presence.spec.ts` | canaux et portée, messages, canaux privés, pièces jointes · présence |
 
 ### Web (vitest)
 

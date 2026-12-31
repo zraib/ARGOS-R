@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filterPersonnel, personnelFromDirectory, personnelFromUsers, type ManagedUser } from "@/lib/personnel";
-import type { DirectoryEntry, Responsible } from "@/lib/types";
+import type { Contact, Responsible } from "@/lib/types";
 
 const user = (matricule: string, nom: string, extra: Partial<ManagedUser> = {}): ManagedUser => ({
   id: matricule, matricule, nom, roles: ["pct_chef"], status: "active", activatedByAdmin: true, hasTempCode: false,
@@ -35,7 +35,7 @@ describe("écran Personnel — comptes réels", () => {
   });
 
   it("depuis l'annuaire : présence lue sur le flux temps réel, statut inconnu", () => {
-    const dir: DirectoryEntry[] = [{ matricule: "B200", nom: "Bennani", roles: ["pct_chef"] }];
+    const dir: Contact[] = [{ matricule: "B200", nom: "Bennani", initials: "BB", role: "pct_chef", side: "military", roles: ["pct_chef"] }];
     const [r] = personnelFromDirectory(dir, responsables, new Set(["B200"]));
     expect(r.deployedOn).toBe("INC-0042");
     expect(r.online).toBe(true);

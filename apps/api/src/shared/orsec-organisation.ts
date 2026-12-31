@@ -11,7 +11,7 @@
 //                          sous la direction du Wali.
 //
 // Les cellules coordonnent « chacune au niveau parallèle correspondant »
-// (`VIS_A_VIS`) : opérations avec opérations, logistique avec logistique.
+// (`LIAISONS`) : opérations avec opérations, logistique avec logistique.
 //
 // Une CELLULE (ou équipe) est un rôle de la plateforme : c'est elle qui porte
 // les droits, et c'est à elle qu'un compte est rattaché. Une SOUS-CELLULE est
@@ -103,19 +103,24 @@ export const CELLULES: readonly Cellule[] = [
 ];
 
 /**
- * Les cellules qui se font face d'un PC à l'autre. La Cellule communication n'a
- * pas de vis-à-vis dans l'organigramme : elle s'adresse aux chefs.
+ * Les liaisons entre cellules parallèles (réponses 14 à 17) : « les cellules de
+ * chaque PC coordonnent à leur niveau ». Le PC tactique est dans chacune
+ * (réponse 21). La Cellule communication n'a personne en face d'elle.
  */
-export const VIS_A_VIS: readonly (readonly Role[])[] = [
-  ["pco_secretariat", "pct_chef", "far_chef"],
-  ["pco_operations", "pct_operations", "far_operations"],
-  ["pco_logistique", "pct_logistique", "far_logistique"],
-  ["pco_technique", "pct_securite", "far_planification"],
-];
+export const LIAISONS = [
+  { id: "chefs", roles: ["pco_secretariat", "pct_chef", "far_chef", "far_operations"] },
+  { id: "operations", roles: ["pco_operations", "pct_operations", "far_operations"] },
+  { id: "logistique", roles: ["pco_logistique", "pct_logistique", "far_logistique"] },
+  { id: "planification", roles: ["pco_technique", "pct_securite", "far_planification"] },
+  { id: "securite", roles: ["pco_operations", "pct_securite", "far_planification"] },
+] as const satisfies readonly { id: string; roles: readonly Role[] }[];
+export type LiaisonId = (typeof LIAISONS)[number]["id"];
 
 /** Les cellules d'en face, dans les autres PC. */
 export function visAVisDe(role: Role): Role[] {
-  return VIS_A_VIS.find((l) => l.includes(role))?.filter((r) => r !== role) ?? [];
+  const mine = echelonOf(role);
+  const facing = LIAISONS.filter((l) => (l.roles as readonly Role[]).includes(role)).flatMap((l) => l.roles as readonly Role[]);
+  return [...new Set(facing)].filter((r) => echelonOf(r) !== mine);
 }
 
 /** La cellule que porte ce rôle, `undefined` pour un rôle hors dispositif. */
