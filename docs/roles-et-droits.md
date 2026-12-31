@@ -203,33 +203,37 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 
 | Fonctionnalité | Ministère de l'Intérieur | Wali / Gouverneur | Secrétariat et synthèse | Cellule opérations | Cellule logistique | Cellule technique | Cellule communication et information |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Tableau de bord général | L | · | · | · | · | · | · |
 | Tableau de bord Incident | L | L | L | L | L | L | L |
 | Tableau de bord Hôpital | L | L | L | L | L | L | L |
 | Tableau de bord Abri | L | L | L | L | L | L | L |
 | Tableau de bord Morgue | L | L | L | L | L | L | L |
+| Tableau de bord Unité | L | L | L | L | L | L | L |
 | Carte | L | L | L | L | L | L | L |
-| Incident | L A | L | L M R | L A | L | L | L |
-| Sous-incidents | L | L | L | L | L | L | L |
-| Bilan des victimes | L | L | L | L A M | L | L | L |
+| Incident | L A | L A M | L M R | L A M | L | L | L |
+| Sous-incidents | L | L A M | L A M | L A M | L | L | L |
+| Bilan des victimes | L | L A M | L A M | L A M | L | L | L |
 | Hospinet | L | L | L | L | L | L | L |
 | Abri | L | L | L | L | L A M | L | L |
 | Morgue | L | L | L | L | L | L | L |
 | Unité | L | L | L | L | L | L | L |
+| Gestion Équipement | · | L | · | L | L | · | · |
+| Unités / Équipes | L | L | L | L | L | L | L |
 | Centre de communication | L M | L M | L M | L M | L M | L M | L M |
 | Rapports d'incidents | L | L A M | L A M R | L A M | L | L | L |
 | Analytique | L | L | L | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
-| Répartiteur | · | L | L | L A | L A | · | · |
+| Répartiteur | · | L A M | L | L A M | L A M | · | · |
+| Affectation des moyens aux incidents | · | L A M | L | L A M | L | · | · |
 | Triage de masse | · | · | · | L | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |
 | Tableau ORSEC | L | L A M | L A M | L A | L A | L A | L A |
 | Plans | L | L | L | L | L | L A M | L |
+| Personnel | · | L | · | L | · | · | · |
 | Sismologie & météo | L | L | L | L | L | L | L |
 | Suivi aérien | L | L | L | L | L | L A M | L |
 | NRBC | L | L | L | L | L | L A M | L |
-| Missions (boucles opérationnelles) | L | L | L A M | L A M | L A M | L | L |
+| Missions (boucles opérationnelles) | L | L A M | L A M | L A M | L A M | L | L |
 
 ### Responsables d'entité
 

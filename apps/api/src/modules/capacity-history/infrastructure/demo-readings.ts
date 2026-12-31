@@ -34,7 +34,14 @@ function routine(now: ReadingSeries): ReadingSeries {
 }
 
 /** Une semaine de relevés finissant sur l'état du moment ; `eventAt` est l'heure du séisme. */
-export function demoReadings(current: ReadingSeries, eventAt: string, now: Date): CapacityReading[] {
+export function demoReadings(current: ReadingSeries & { civil?: ReadingSeries }, eventAt: string, now: Date): CapacityReading[] {
+  const civil = current.civil && demoSeries(current.civil, eventAt, now);
+  return demoSeries(current, eventAt, now).map((r, i) => ({ ...r, ...(civil ? { civil: seriesOf(civil[i]) } : {}), seeded: true }));
+}
+
+const seriesOf = ({ at: _at, ...series }: ReadingSeries & { at: string }): ReadingSeries => series;
+
+function demoSeries(current: ReadingSeries, eventAt: string, now: Date): (ReadingSeries & { at: string })[] {
   const end = now.getTime();
   const event = Math.min(Date.parse(eventAt) || end - 12 * HOUR, end - HOUR);
   const before = routine(current);
@@ -86,6 +93,5 @@ export function demoReadings(current: ReadingSeries, eventAt: string, now: Date)
     units: move(before.units, current.units, progress(t, 0.25), "ready"),
     people: move(before.people, current.people, progress(t, 0.25), "available"),
     vehicles: move(before.vehicles, current.vehicles, progress(t, 0.25), "available"),
-    seeded: true,
   }));
 }

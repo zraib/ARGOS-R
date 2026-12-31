@@ -4,12 +4,15 @@
 
 import type { DomainFacts, OrderFact, TriageFact } from "@/modules/analytics/domain/analytics";
 
-/** Les registres de la station, lus au moment du calcul. */
+/** Le lecteur voit-il ce moyen ? Un civil ne compte que les siens (ADR 0041). */
+export type SeesMeans = (kind: "unit" | "hospital", id: string) => boolean;
+
+/** Les registres de la station, lus au moment du calcul, réduits aux moyens que le lecteur voit. */
 export interface AnalyticsSources {
   /** Incidents, unités, hôpitaux et équipements. */
-  domain(): DomainFacts;
+  domain(sees: SeesMeans): DomainFacts;
   /** Toutes les missions d'engagement d'une unité, quel que soit leur état. */
-  orders(): Promise<OrderFact[]>;
+  orders(sees: SeesMeans): Promise<OrderFact[]>;
   /** Toutes les fiches de triage. */
   triage(): TriageFact[];
 }

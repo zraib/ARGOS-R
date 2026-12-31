@@ -9,12 +9,14 @@
 
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, UpdateIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
+import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, ShareMeansDto, UpdateIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
+import type { Incident } from "@/modules/domain/domain.types";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
 import { CommsService } from "@/modules/domain/comms.service";
@@ -23,6 +25,7 @@ import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.ser
 import { NoticesService } from "@/modules/realtime/notices.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { REGIONAL_ROLES, isDeployableRole } from "@/shared/responsibilities";
+import { MEANS_KINDS, assignRefusal, assignableSides, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
 
@@ -40,6 +43,7 @@ export class IncidentsController {
     private readonly users: UsersService,
     private readonly notices: NoticesService,
     private readonly leads: LeadsService,
+    private readonly means: MeansViewService,
   ) {}
 
   @Get("incident-types")
@@ -66,10 +70,12 @@ export class IncidentsController {
     description:
       "Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de " +
       "l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents " +
-      "servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.",
+      "servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien. Un compte civil ne lit pas " +
+      "sur la fiche les moyens militaires que le PC FAR ne lui a pas partagés.",
   })
   incidents(@CurrentUser() user: AuthUser) {
-    return this.visibility.filterIncidents(this.domain.listIncidents(), this.scopeFor(user), this.entitiesOn);
+    const reader = this.means.readerOf(user);
+    return this.visibility.filterIncidents(this.domain.listIncidents(), this.scopeFor(user), this.entitiesOn).map((i) => this.means.incident(i, reader));
   }
 
   @Get("sitreps")
@@ -81,8 +87,9 @@ export class IncidentsController {
   @ApiReturns("SitrepList")
   @ApiOperation({ summary: "Comptes rendus de situation, du plus récent au plus ancien." })
   @ApiQuery({ name: "entityId", required: false })
-  sitreps(@Query("entityId") entityId?: string) {
-    return { sitreps: this.domain.listSitreps(entityId), cadenceMin: this.domain.sitrepCadence() };
+  sitreps(@CurrentUser() user: AuthUser, @Query("entityId") entityId?: string) {
+    const reader = this.means.readerOf(user);
+    return { sitreps: this.domain.listSitreps(entityId).filter((r) => reader.sees(r.entityKind, r.entityId)), cadenceMin: this.domain.sitrepCadence() };
   }
 
   @Get("sitreps/missing")
@@ -95,8 +102,9 @@ export class IncidentsController {
       "apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). La cadence découle du " +
       "niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.",
   })
-  missingSitreps() {
-    return { missing: this.domain.missingSitreps(), cadenceMin: this.domain.sitrepCadence() };
+  missingSitreps(@CurrentUser() user: AuthUser) {
+    const reader = this.means.readerOf(user);
+    return { missing: this.domain.missingSitreps().filter((r) => reader.sees(r.entityKind, r.entityId)), cadenceMin: this.domain.sitrepCadence() };
   }
 
   @Post("sitreps")
@@ -172,7 +180,7 @@ export class IncidentsController {
     description:
       "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, " +
       "le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : " +
-      "c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR seulement.",
+      "c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.",
   })
   @ApiResponse({ status: 403, description: "PC opérationnel : l'incident est hors de sa région ; ou des unités sont nommées sans le droit d'affecter." })
   @ApiResponse({ status: 409, description: "Chef de PC déjà déployé sur une opération ouverte." })
@@ -208,7 +216,7 @@ export class IncidentsController {
     if (destinataires.length > 0) {
       this.notices.push(destinataires, { kind: "incident_declared", incidentId: inc.id, titre: inc.titre, region: inc.region, ll: inc.ll, sev: inc.sev, type: inc.type });
     }
-    return inc;
+    return this.forReader(inc, user);
   }
 
   @Patch("incidents/:id")
@@ -226,10 +234,14 @@ export class IncidentsController {
     }
     this.assertCanSee(id, user);
     if (dto.region && this.scopeFor(user).kind === "region") this.assertMayDeclare(user, dto.region);
-    this.assertMayAssign(user, this.domain.findIncident(id)?.responders?.units ?? [], dto.responders?.units);
-    const inc = this.domain.updateIncident(id, dto);
+    // Ce que la fiche a tu à un civil n'est pas ce qu'il a retiré : on le remet
+    // avant de comparer et d'écrire.
+    const before = this.domain.findIncident(id)?.responders;
+    const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, before, this.means.readerOf(user)) } : dto;
+    this.assertMayAssign(user, before?.units ?? [], patch.responders?.units);
+    const inc = this.domain.updateIncident(id, patch);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
-    return inc;
+    return this.forReader(inc, user);
   }
 
   // --- bilan des victimes : décédés (identification préliminaire), blessés, disparus ---
@@ -316,7 +328,7 @@ export class IncidentsController {
     this.assertMayAssign(user, current ? unitsNamedOn(current) : [], dto.responders?.units, false);
     const inc = this.domain.addSubIncident(id, dto);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
-    return inc;
+    return this.forReader(inc, user);
   }
 
   @Delete("incidents/:id/sub-incidents/:subId")
@@ -326,6 +338,44 @@ export class IncidentsController {
   removeSubIncident(@Param("id") id: string, @Param("subId") subId: string, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     const inc = this.domain.removeSubIncident(id, subId);
+    if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    return this.forReader(inc, user);
+  }
+
+  // --- PARTAGE DES MOYENS MILITAIRES AVEC LES CIVILS ------------------------
+  // « Rien, sauf ce que le PC FAR lui partage. » Le partage vaut pour un
+  // incident et pour tous les comptes civils qui le voient ; il se retire.
+
+  @Post("incidents/:id/shares")
+  @ApiReturns("Incident", { status: 201 })
+  @RequirePermission("assignments:create")
+  @ApiOperation({
+    summary: "Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)",
+    description: "Sans partage, un compte civil ne voit pas ce moyen : ni sur la fiche, ni sur la carte, ni dans les registres. Sans effet s'il est déjà partagé.",
+  })
+  @ApiResponse({ status: 400, description: "Le moyen est civil : les civils le voient déjà." })
+  @ApiResponse({ status: 403, description: "Un compte civil ne partage pas un moyen militaire." })
+  @ApiResponse({ status: 404, description: "Incident ou moyen inconnu." })
+  shareMeans(@Param("id") id: string, @Body() dto: ShareMeansDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    this.assertMayShare(user);
+    const side = this.domain.sideOf(dto.kind, dto.id);
+    if (!side) throw new NotFoundException(`Moyen inconnu : ${dto.id}`);
+    if (side === "civil") throw new BadRequestException("Ce moyen est civil : les comptes civils le voient déjà.");
+    const inc = this.domain.shareMeans(id, dto.kind, dto.id, user.username);
+    if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    return inc;
+  }
+
+  @Delete("incidents/:id/shares/:kind/:means")
+  @ApiReturns("Incident")
+  @RequirePermission("assignments:update")
+  @ApiOperation({ summary: "Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)" })
+  unshareMeans(@Param("id") id: string, @Param("kind") kind: string, @Param("means") means: string, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    this.assertMayShare(user);
+    if (!(MEANS_KINDS as readonly string[]).includes(kind)) throw new BadRequestException(`Nature de moyen inconnue : ${kind}`);
+    const inc = this.domain.unshareMeans(id, kind as MeansKind, means);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     return inc;
   }
@@ -452,13 +502,28 @@ export class IncidentsController {
 
   /**
    * Nommer une unité sur la fiche d'un incident, c'est l'y AFFECTER : « à partir
-   * du COIA ou PC FAR ». Un autre compte peut déclarer et corriger la fiche, pas
+   * du COIA ou PC FAR » pour une unité militaire, du PC opérationnel pour une
+   * unité civile. Un autre compte peut déclarer et corriger la fiche, pas
    * changer ses unités (`replaces` : la liste envoyée remplace celle de la fiche).
    */
   private assertMayAssign(user: AuthUser, before: readonly string[], after: readonly string[] | undefined, replaces = true): void {
-    if (!after || user.permissions === "*" || user.permissions.includes("assignments:create")) return;
-    const changed = after.some((u) => !before.includes(u)) || (replaces && before.some((u) => !after.includes(u)));
-    if (changed) throw new ForbiddenException("L'affectation d'une unité à un incident revient au COIA et au PC FAR : demandez-leur ce moyen.");
+    if (!after || user.permissions === "*") return;
+    const changed = [...after.filter((u) => !before.includes(u)), ...(replaces ? before.filter((u) => !after.includes(u)) : [])];
+    const holds = user.permissions.includes("assignments:create");
+    for (const unit of changed) {
+      const side = this.domain.sideOf("unit", unit) ?? "military";
+      if (!holds || !assignableSides(user.role).includes(side)) throw new ForbiddenException(assignRefusal(side));
+    }
+  }
+
+  /** Partager est un geste militaire : le PC opérationnel affecte ses unités, il ne montre pas celles des autres. */
+  private assertMayShare(user: AuthUser): void {
+    if (this.means.isCivil(user)) throw new ForbiddenException("Le partage d'un moyen militaire revient au COIA et au PC FAR.");
+  }
+
+  /** La fiche telle que ce compte la lit. */
+  private forReader(inc: Incident, user: AuthUser): Incident {
+    return this.means.incident(inc, this.means.readerOf(user));
   }
 
   /**

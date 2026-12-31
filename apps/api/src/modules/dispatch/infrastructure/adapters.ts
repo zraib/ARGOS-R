@@ -7,14 +7,19 @@ import type { UsersService } from "@/modules/iam/users.service";
 import type { MissionService } from "@/modules/missions/application/mission.service";
 import { MissionActorError, MissionValidationError } from "@/modules/missions/domain/mission-errors";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
-import { NeedValidationError } from "@/modules/dispatch/domain/needs";
+import { NeedValidationError, type DispatchNeed, type NeedSide } from "@/modules/dispatch/domain/needs";
+import type { NoticesService } from "@/modules/realtime/notices.service";
+import type { NoticeInput } from "@/modules/realtime/realtime.service";
+import type { Role } from "@/shared/permissions";
 import type {
   DispatchClock,
   DispatchDirectory,
   DispatchEvents,
   DispatchIncidents,
+  DispatchNotices,
   DispatchOrders,
   DispatchUnits,
+  NeedAnswer,
   NeedIncident,
   OrderRequest,
 } from "@/modules/dispatch/ports/dispatch.ports";
@@ -46,7 +51,15 @@ export class DomainIncidents implements DispatchIncidents {
 
 /** Les unités tenues par le domaine. */
 export class DomainUnits implements DispatchUnits {
-  constructor(private readonly domain: Pick<DomainService, "findUnit">) {}
+  constructor(private readonly domain: Pick<DomainService, "findUnit" | "sideOf" | "shareMeans">) {}
+
+  sideOf(unitId: string): NeedSide | undefined {
+    return this.domain.sideOf("unit", unitId);
+  }
+
+  share(incidentId: string, unitId: string, by: string): void {
+    this.domain.shareMeans(incidentId, "unit", unitId, by);
+  }
 
   nameOf(unitId: string): string | undefined {
     return this.domain.findUnit(unitId)?.nom;
@@ -95,6 +108,56 @@ export class RealtimeDispatchEvents implements DispatchEvents {
 
   changed(): void {
     this.realtime?.emit({ kind: "dispatch" });
+  }
+}
+
+/** Qui sert une demande faite au PC opérationnel, et qui dirige celui-ci. */
+const CIVIL_SERVERS: readonly Role[] = ["pco_operations", "pco_logistique", "wali"];
+/** Au PC FAR, la demande arrive au chef ; son opérations et sa logistique la préparent. */
+const FAR_SERVERS: readonly Role[] = ["far_chef", "far_operations", "far_logistique"];
+
+/**
+ * Qui est prévenu (réponses du commandement, 31 décembre 2026) : une demande de
+ * moyen militaire va au chef du PC FAR, « le COIA est dans la boucle ».
+ */
+export class AccountDispatchNotices implements DispatchNotices {
+  constructor(
+    private readonly domain: Pick<DomainService, "findIncident">,
+    private readonly users: Pick<UsersService, "listByRole" | "listByRegion" | "listDeployedOn">,
+    private readonly notices: Pick<NoticesService, "push">,
+  ) {}
+
+  requested(need: DispatchNeed): void {
+    const incident = this.domain.findIncident(need.incidentId);
+    if (!incident) return;
+    const targets =
+      need.to === "civil"
+        ? this.users.listByRegion(incident.region, CIVIL_SERVERS)
+        : [...this.users.listDeployedOn(incident.id).filter((u) => u.roles.some((r) => FAR_SERVERS.includes(r as Role))), ...this.users.listByRole("coia")];
+    this.push(targets.map((u) => u.matricule).filter((m) => m !== need.by), {
+      kind: "means_requested",
+      needId: need.id,
+      incidentId: need.incidentId,
+      label: need.label,
+      urgency: need.urgency,
+      from: need.from,
+      byName: need.byName || need.by,
+    });
+  }
+
+  answered(need: DispatchNeed, answer: NeedAnswer): void {
+    this.push([need.by], {
+      kind: "means_answered",
+      needId: need.id,
+      incidentId: need.incidentId,
+      label: need.label,
+      outcome: answer.outcome,
+      detail: answer.outcome === "served" ? answer.unitName : answer.note,
+    });
+  }
+
+  private push(matricules: string[], notice: NoticeInput): void {
+    if (matricules.length > 0) this.notices.push([...new Set(matricules.map((m) => m.toLowerCase()))], notice);
   }
 }
 

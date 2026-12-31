@@ -24,6 +24,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { TransportService, type TransportBoardView, type TransportReader } from "@/modules/transport/application/transport.service";
 import { TransportNotFoundError, TransportStateError, TransportValidationError } from "@/modules/transport/domain/movement";
@@ -53,13 +54,17 @@ export class TransportController {
     private readonly transport: TransportService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** Le compte : ses droits ici, et les incidents qu'il voit (portée relue à chaque requête). */
   private readerOf(user: AuthUser): TransportReader {
     const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
     const seen = new Map<string, boolean>();
+    const means = this.means.readerOf(user);
     return {
+      side: means.civil ? "civil" : "military",
+      seesHolder: means.sees,
       username: user.username,
       canCreate: holds(user, "dispatch:create"),
       canEdit: holds(user, "dispatch:update"),

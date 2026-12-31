@@ -4,7 +4,7 @@
 
 import { Injectable } from "@nestjs/common";
 import type { DomainFacts, OrderFact, TriageFact } from "@/modules/analytics/domain/analytics";
-import type { AnalyticsClock, AnalyticsSources } from "@/modules/analytics/ports/analytics.ports";
+import type { AnalyticsClock, AnalyticsSources, SeesMeans } from "@/modules/analytics/ports/analytics.ports";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { TriageService } from "@/modules/triage/application/triage.service";
@@ -19,12 +19,18 @@ export class ModuleSources implements AnalyticsSources {
     private readonly triageService: TriageService,
   ) {}
 
-  domain(): DomainFacts {
-    return this.domainService.analyticsFacts();
+  domain(sees: SeesMeans): DomainFacts {
+    const all = this.domainService.analyticsFacts();
+    return {
+      incidents: all.incidents,
+      units: all.units.filter((u) => sees("unit", u.id)),
+      hospitals: all.hospitals.filter((h) => sees("hospital", h.id)),
+      equipment: all.equipment.filter((e) => sees("unit", e.unitId)),
+    };
   }
 
-  async orders(): Promise<OrderFact[]> {
-    const list = await this.missions.list({ kind: "order" });
+  async orders(sees: SeesMeans): Promise<OrderFact[]> {
+    const list = (await this.missions.list({ kind: "order" })).filter((m) => m.payload.kind !== "order" || sees("unit", m.payload.unitId));
     return list.map((m) => ({ issuedAt: m.issuedAt, acceptedAt: m.acceptedAt, milestones: m.milestones }));
   }
 

@@ -10,7 +10,8 @@
 //  1. `@RequirePermission` — le RBAC dit si ce RÔLE peut toucher aux missions
 //     (default-deny, appliqué côté serveur) ;
 //  2. la doctrine (`mayIssue`) — « l'affectation d'une unité se fait à partir du
-//     COIA ou PC FAR, la mise en œuvre au niveau du PC TACTIQUE » ; un incident
+//     COIA ou PC FAR, la mise en œuvre au niveau du PC TACTIQUE » ; le PC
+//     opérationnel affecte les unités civiles (`shared/sides.ts`) ; un incident
 //     hors de portée est inconnu (404) ;
 //  3. le domaine — la règle de boucle dit si CET ACTEUR peut faire CE geste
 //     sur CETTE mission (seul le destinataire accepte, seul l'émetteur annule).
@@ -38,9 +39,12 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
+import { assignRefusal, assignableSides } from "@/shared/sides";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import { incidentReach } from "@/modules/domain/incident-reach";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
+import { civilReads } from "@/modules/missions/application/mission-means";
 import { MissionService, type MissionList } from "@/modules/missions/application/mission.service";
 import {
   isMissionKind,
@@ -82,6 +86,7 @@ export class MissionsController {
     private readonly missions: MissionService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
   ) {}
 
   @Get()
@@ -112,11 +117,16 @@ export class MissionsController {
     return { missions: found.filter(reads) };
   }
 
-  /** Ce compte lit-il cette mission ? L'incident est dans sa portée, ou la boucle est la sienne. */
+  /**
+   * Ce compte lit-il cette mission ? L'incident est dans sa portée, ou la boucle
+   * est la sienne. Un civil n'y lit pas celles d'un moyen militaire qu'il ne voit pas.
+   */
   private readerOf(user: AuthUser): (m: MissionSnapshot) => boolean {
     const sees = incidentReach(user, this.domain, this.visibility);
     const me = actorOf(user);
-    return (m) => sees(m.incidentId) || this.missions.concerns(m, me);
+    const means = this.means.readerOf(user);
+    const reads = (m: MissionSnapshot) => !means.civil || civilReads(m, (kind, id) => this.domain.sideOf(kind, id), means.sees);
+    return (m) => (sees(m.incidentId) && reads(m)) || this.missions.concerns(m, me);
   }
 
   @Get("inbox")
@@ -158,7 +168,7 @@ export class MissionsController {
     summary: "Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).",
     description:
       "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident " +
-      "(COIA, PC FAR) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. " +
+      "(COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. " +
       "L'émetteur est toujours le compte de la session.",
   })
   @ApiResponse({ status: 400, description: "Corps invalide ou nature de mission inconnue." })
@@ -194,8 +204,10 @@ export class MissionsController {
     if (kind !== "order" && kind !== "task") return;
     if (kind === "order") {
       if (!holds(user, "assignments:create")) {
-        throw new ForbiddenException("L'affectation d'une unité à un incident revient au COIA et au PC FAR : demandez-leur ce moyen.");
+        throw new ForbiddenException(assignRefusal(this.domain.sideOf("unit", unitId ?? "") ?? "military"));
       }
+      const side = this.domain.sideOf("unit", unitId ?? "");
+      if (side && !assignableSides(user.role).includes(side)) throw new ForbiddenException(assignRefusal(side));
       return;
     }
     if (isCollaborateurCivil(user.role) || responsibilityOfRole(user.role)) {
@@ -205,7 +217,7 @@ export class MissionsController {
       unitsNamedOn(incident).includes(unitId ?? "") ||
       (await this.missions.list({ incidentId: incident.id, kind: "order", openOnly: true })).some((m) => m.payload.kind === "order" && m.payload.unitId === unitId);
     if (!assigned) {
-      throw new ConflictException(`${unitId ?? "Cette unité"} n'est pas affectée à ${incident.id} : le COIA ou le PC FAR l'y affecte d'abord.`);
+      throw new ConflictException(`${unitId ?? "Cette unité"} n'est pas affectée à ${incident.id} : le COIA, le PC FAR ou, pour une unité civile, le PC opérationnel l'y affecte d'abord.`);
     }
   }
 

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DEPLOYABLE_ROLES, REGIONAL_ROLES, RESPONSIBILITY_KINDS, ROLE_RESPONSIBILITY, isDeployableRole, type Assignments, type ResponsibilityKind } from "@/shared/responsibilities";
 import type { Role } from "@/shared/permissions";
-import type { Incident, Unit } from "@/modules/domain/domain.service";
+import type { Incident } from "@/modules/domain/domain.service";
 
 // ============================================================================
 // ARGOS — DOCTRINE DE VISIBILITÉ : qui voit quoi (lot V-1)
@@ -18,9 +18,10 @@ import type { Incident, Unit } from "@/modules/domain/domain.service";
 //   global    — admin, superadmin, COIA, état-major général et Ministère de
 //               l'Intérieur : le pays entier, c'est leur fonction.
 //   region    — place d'armes, wali et PC opérationnel : les incidents de LEUR
-//               région administrative. Décision produit : SEULS les incidents
-//               sont filtrés ; le réseau hospitalier et les unités restent
-//               visibles au national, pour demander des renforts extérieurs.
+//               région administrative. SEULS les incidents suivent la région ;
+//               les moyens restent lus au national, pour demander des renforts
+//               extérieurs (`MeansViewService` y tait les moyens militaires
+//               aux comptes civils).
 //   incident  — PC FAR et PC tactique : l'opération pour laquelle le COIA a
 //               activé le PC, et elle seule. Un seul incident à la fois.
 //   entity    — les responsables d'entité : ils servent PLUSIEURS incidents à
@@ -165,15 +166,5 @@ export class VisibilityService {
     entitiesOnIncident: (incidentId: string) => string[],
   ): boolean {
     return this.filterIncidents([incident], scope, entitiesOnIncident).length > 0;
-  }
-
-  /**
-   * Unités visibles : TOUTES, quelle que soit la portée. Le wali et la place
-   * d'armes gardent la vue nationale des moyens (décision produit), et la
-   * conduite déployée a besoin de voir les unités engageables sur son
-   * opération. Une unité n'est pas un secret ; un incident, si.
-   */
-  filterUnits(units: Unit[], _scope: VisibilityScope): Unit[] {
-    return units;
   }
 }

@@ -68,6 +68,8 @@ export interface IcsReader {
   username: string;
   rights: IcsRights;
   sees(incidentId: string): boolean;
+  /** Ce texte cite-t-il un moyen que le compte ne voit pas ? Le formulaire se tait alors tout entier (ADR 0041). */
+  cites(text: string): boolean;
 }
 
 const formId = (n: number) => `FI-${n}`;
@@ -88,7 +90,7 @@ export class IcsService {
 
   view(reader: IcsReader): IcsBoardView {
     const forms = this.state.forms
-      .filter((f) => reader.sees(f.incidentId))
+      .filter((f) => this.reads(f, reader))
       .map(({ seeded: _seeded, ...f }) => ({
         ...f,
         sections: { ...f.sections },
@@ -147,9 +149,14 @@ export class IcsService {
   static readonly limits = ICS_LIMITS;
 
   /** Le formulaire existe et le compte voit son incident ; sinon, introuvable. */
+  /** L'incident est dans la portée du compte, et le formulaire ne cite rien qu'il ne voie pas. */
+  private reads(form: IcsState["forms"][number], reader: IcsReader): boolean {
+    return reader.sees(form.incidentId) && !reader.cites(JSON.stringify(form.sections));
+  }
+
   private visible(id: string, reader: IcsReader): void {
     const form = this.state.forms.find((f) => f.id === id);
-    if (!form || !reader.sees(form.incidentId)) throw new IcsNotFoundError(`Formulaire ${id} introuvable.`);
+    if (!form || !this.reads(form, reader)) throw new IcsNotFoundError(`Formulaire ${id} introuvable.`);
   }
 
   private actor(username: string): IcsActor {

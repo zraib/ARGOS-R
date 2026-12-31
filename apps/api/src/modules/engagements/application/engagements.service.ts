@@ -21,6 +21,7 @@ import { maskEngagement, type CardEvent, type HolderFacts, type PersonCard, type
 import {
   ENGAGEMENT_LIMITS,
   EngagementConflictError,
+  EngagementForbiddenError,
   EngagementNotFoundError,
   closeEngagements,
   compareEngagements,
@@ -142,6 +143,10 @@ export interface EngagementsReader {
   canRelease: boolean;
   /** Les incidents qu'il voit (doctrine de visibilité). */
   sees(incidentId: string): boolean;
+  /** Voit-il les gens et les moyens de cette entité ? (Un civil ne voit pas ceux des militaires.) */
+  seesHolder(kind: EngagementHolderKind, id: string): boolean;
+  /** La raison pour laquelle il n'engage pas ceux de cette entité : chaque côté engage les siens. */
+  mayNotEngage(kind: EngagementHolderKind, id: string): string | null;
   /** Un Responsable Unité ne lit que les personnes de son unité. */
   only?: { kind: EngagementHolderKind; id: string };
 }
@@ -168,7 +173,7 @@ export class EngagementsService {
   // --- lecture ---------------------------------------------------------------------
 
   people(reader: EngagementsReader): PeopleDirectoryView {
-    const people = this.cards.people(reader.only).map((p) => maskEngagement(p, reader.sees, ELSEWHERE));
+    const people = this.cards.people(reader.only).filter((p) => reader.seesHolder(p.holderKind, p.holderId)).map((p) => maskEngagement(p, reader.sees, ELSEWHERE));
     const ids = new Set(people.map((p) => p.id));
     return {
       ...this.common(reader),
@@ -179,22 +184,24 @@ export class EngagementsService {
   }
 
   means(reader: EngagementsReader): MeansDirectoryView {
+    const mine = (e: Engagement) => reader.seesHolder(e.holderKind, e.holderId);
     const engaged = new Map<string, number>();
     for (const e of this.state.engagements) if (e.status === "open" && e.kind === "stock") engaged.set(e.resourceId, (engaged.get(e.resourceId) ?? 0) + e.qty);
     return {
       ...this.common(reader),
-      vehicles: this.cards.vehicles().map((v) => maskEngagement(v, reader.sees, ELSEWHERE)),
+      vehicles: this.cards.vehicles().filter((v) => reader.seesHolder(v.holderKind, v.holderId)).map((v) => maskEngagement(v, reader.sees, ELSEWHERE)),
       stock: this.stock
         .list()
+        .filter((s) => reader.seesHolder("unit", s.unitId))
         .map((s) => ({ ...s, engaged: engaged.get(s.id) ?? 0 }))
         .sort((a, b) => a.desig.localeCompare(b.desig, "fr") || a.unitName.localeCompare(b.unitName, "fr")),
-      open: this.views(this.state.engagements.filter((e) => e.status === "open" && e.kind !== "person"), reader),
+      open: this.views(this.state.engagements.filter((e) => e.status === "open" && e.kind !== "person" && mine(e)), reader),
     };
   }
 
   person(id: string, reader: EngagementsReader): PersonProfileView {
     const p = this.cards.person(id);
-    if (!p || (reader.only && (p.holderKind !== reader.only.kind || p.holderId !== reader.only.id))) throw new EngagementNotFoundError(`Personne ${id} introuvable.`);
+    if (!p || !reader.seesHolder(p.holderKind, p.holderId) || (reader.only && (p.holderKind !== reader.only.kind || p.holderId !== reader.only.id))) throw new EngagementNotFoundError(`Personne ${id} introuvable.`);
     return {
       person: this.maskHistory(maskEngagement(p, reader.sees, ELSEWHERE), reader),
       engagements: this.history("person", id, reader),
@@ -206,7 +213,7 @@ export class EngagementsService {
 
   vehicle(id: string, reader: EngagementsReader): VehicleProfileView {
     const v = this.cards.vehicle(id);
-    if (!v) throw new EngagementNotFoundError(`Véhicule ${id} introuvable.`);
+    if (!v || !reader.seesHolder(v.holderKind, v.holderId)) throw new EngagementNotFoundError(`Véhicule ${id} introuvable.`);
     return {
       vehicle: this.maskHistory(maskEngagement(v, reader.sees, ELSEWHERE), reader),
       engagements: this.history("vehicle", id, reader),
@@ -217,7 +224,7 @@ export class EngagementsService {
   }
 
   board(reader: EngagementsReader, last: string[] = []): EngagementsBoardView {
-    const visible = this.state.engagements.filter((e) => reader.sees(e.incidentId) || !this.incidents.find(e.incidentId));
+    const visible = this.state.engagements.filter((e) => reader.seesHolder(e.holderKind, e.holderId)).filter((e) => reader.sees(e.incidentId) || !this.incidents.find(e.incidentId));
     return {
       ...this.common(reader),
       open: this.views(visible.filter((e) => e.status === "open"), reader),
@@ -242,7 +249,8 @@ export class EngagementsService {
     for (const item of request.items) {
       if (item.kind === "stock") {
         const s = this.stock.find(item.id);
-        if (!s) throw new EngagementNotFoundError(`Article ${item.id} introuvable.`);
+        if (!s || !reader.seesHolder("unit", s.unitId)) throw new EngagementNotFoundError(`Article ${item.id} introuvable.`);
+        this.allow(reader, "unit", s.unitId);
         // Un matériel à réparer ou hors service ne part pas sur le terrain.
         if (s.cond === "repair" || s.cond === "oos") refusals.push(`${s.desig} (${s.unitName}) : ${s.cond === "oos" ? "hors service" : "à réparer"}, il ne part pas.`);
         else if (item.qty > s.stock) refusals.push(`${s.desig} (${s.unitName}) : ${item.qty} demandés, ${s.stock} en stock.`);
@@ -250,10 +258,14 @@ export class EngagementsService {
         continue;
       }
       const ref: CardRef = { kind: item.kind, id: item.id };
+      const d = this.cards.describe(ref);
+      if (d) {
+        if (!reader.seesHolder(d.holderKind, d.holderId)) throw new EngagementNotFoundError(`Fiche ${item.id} introuvable.`);
+        this.allow(reader, d.holderKind, d.holderId);
+      }
       const refusal = this.cards.refusal(ref);
       if (refusal?.missing) throw new EngagementNotFoundError(refusal.reason);
       if (refusal) refusals.push(refusal.reason);
-      const d = this.cards.describe(ref);
       if (d) resolved.push({ ...item, ...d });
     }
     if (refusals.length > 0) throw new EngagementConflictError(refusals.join(" "));
@@ -286,7 +298,8 @@ export class EngagementsService {
     for (const item of request.items) {
       const e = this.state.engagements.find((x) => x.id === item.id);
       // Hors de portée (incident qu'il ne voit pas) : inconnu. Un incident supprimé ne cache rien.
-      if (!e || (this.incidents.find(e.incidentId) && !reader.sees(e.incidentId))) throw new EngagementNotFoundError(`Engagement ${item.id} introuvable.`);
+      if (!e || !reader.seesHolder(e.holderKind, e.holderId) || (this.incidents.find(e.incidentId) && !reader.sees(e.incidentId))) throw new EngagementNotFoundError(`Engagement ${item.id} introuvable.`);
+      this.allow(reader, e.holderKind, e.holderId);
       decisions.set(e.id, decideRelease(e, item));
       targets.push(e);
     }
@@ -368,8 +381,14 @@ export class EngagementsService {
       canRelease: reader.canRelease,
       reliefHours: ENGAGEMENT_LIMITS.reliefHours,
       incidents: this.incidents.open().filter((i) => reader.sees(i.id)),
-      holders: this.cards.holders(),
+      holders: this.cards.holders().filter((h) => reader.seesHolder(h.kind, h.id)),
     };
+  }
+
+  /** Engager ou rendre les gens d'une entité revient à son côté. */
+  private allow(reader: EngagementsReader, kind: EngagementHolderKind, id: string): void {
+    const refusal = reader.mayNotEngage(kind, id);
+    if (refusal) throw new EngagementForbiddenError(refusal);
   }
 
   private views(rows: readonly Engagement[], reader: EngagementsReader): EngagementView[] {

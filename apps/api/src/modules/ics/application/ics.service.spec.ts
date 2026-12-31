@@ -25,6 +25,7 @@ const INCIDENTS = new Set(["INC-2616", "INC-2617"]);
 const reader = (username = "y.tazi", visible?: string[]): IcsReader => ({
   username,
   rights,
+  cites: () => false,
   sees: (id) => (visible ? visible.includes(id) : true),
 });
 

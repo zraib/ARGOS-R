@@ -61,7 +61,7 @@ function setup() {
   return { service, roster, items, moves, saved: () => saved, events: () => events, advance: (h: number) => (now = new Date(now.getTime() + h * 3_600_000)) };
 }
 
-const reader = (over: Partial<EngagementsReader> = {}): EngagementsReader => ({ username: "op.benali", canAssign: true, canRelease: true, sees: () => true, ...over });
+const reader = (over: Partial<EngagementsReader> = {}): EngagementsReader => ({ username: "op.benali", canAssign: true, canRelease: true, sees: () => true, seesHolder: () => true, mayNotEngage: () => null, ...over });
 
 describe("EngagementsService — engager", () => {
   it("engage personnes, véhicules et matériel sur un incident ouvert ; fiches prises, stock sorti par le journal", () => {

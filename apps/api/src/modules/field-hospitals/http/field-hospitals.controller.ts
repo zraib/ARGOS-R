@@ -56,6 +56,7 @@ import {
 import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/modules/field-hospitals/domain/field-hospital";
 import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
 import { LeadsService } from "@/modules/domain/leads.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import type { FieldInput } from "@/modules/field-hospitals/domain/field-hospital";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -81,7 +82,14 @@ export class FieldHospitalsController {
   constructor(
     private readonly fields: FieldHospitalsService,
     private readonly leads: LeadsService,
+    private readonly means: MeansViewService,
   ) {}
+
+  /** Le tableau sans les hôpitaux de campagne militaires qu'un compte civil ne voit pas. */
+  private visible(board: FieldBoardView, user: AuthUser): FieldBoardView {
+    const reader = this.means.readerOf(user);
+    return reader.civil ? { ...board, fieldHospitals: board.fieldHospitals.filter((f) => reader.sees("field_hospital", f.id)) } : board;
+  }
 
   /**
    * La saisie, son directeur lu dans le registre des comptes (ADR 0035) : un
@@ -115,8 +123,9 @@ export class FieldHospitalsController {
     summary: "Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom",
     description: "Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.",
   })
-  network(): FieldHospital[] {
-    return this.fields.network();
+  network(@CurrentUser() user: AuthUser): FieldHospital[] {
+    const reader = this.means.readerOf(user);
+    return this.fields.network().filter((f) => reader.sees("field_hospital", f.id));
   }
 
   /**
@@ -145,7 +154,7 @@ export class FieldHospitalsController {
   @RequirePermission("hospinet:view")
   @ApiOperation({ summary: "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire" })
   standalone(@CurrentUser() user: AuthUser): FieldBoardView {
-    return this.fields.standaloneBoard(this.standaloneReader(user));
+    return this.visible(this.fields.standaloneBoard(this.standaloneReader(user)), user);
   }
 
   /** Le droit de la matrice, et, pour un responsable, seulement sur l'hôpital de campagne qui lui est affecté. */
@@ -163,6 +172,7 @@ export class FieldHospitalsController {
     description: "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
   })
   record(@Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldRecordView {
+    if (!this.means.readerOf(user).sees("field_hospital", fid)) throw new NotFoundException(`Hôpital de campagne introuvable : ${fid}`);
     return run(() => this.fields.record(fid, this.recordReader(user, fid)));
   }
 
@@ -219,7 +229,8 @@ export class FieldHospitalsController {
   @RequirePermission("hospinet:view")
   @ApiOperation({ summary: "Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire" })
   board(@Param("id") id: string, @CurrentUser() user: AuthUser): FieldBoardView {
-    return run(() => this.fields.board(id, this.readerOf(user, id)));
+    if (!this.means.readerOf(user).sees("hospital", id)) throw new NotFoundException(`Établissement introuvable : ${id}`);
+    return run(() => this.visible(this.fields.board(id, this.readerOf(user, id)), user));
   }
 
   @Post("hospitals/:id/field-hospitals")

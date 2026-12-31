@@ -10,6 +10,7 @@ import { LogNotificationGateway } from "@/common/notifications/log-notification.
 import { SmtpNotificationGateway, smtpConfigFromEnv } from "@/common/notifications/smtp-notification.gateway";
 import { IamModule } from "@/modules/iam/iam.module";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { RiskService } from "@/modules/domain/risk.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
@@ -58,7 +59,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
       useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
         config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
-    DomainService, VisibilityService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
-  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+    DomainService, VisibilityService, MeansViewService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
 })
 export class DomainModule {}

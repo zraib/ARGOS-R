@@ -121,9 +121,10 @@ export const SEED_UNITS: Unit[] = [
   { id: "U12", nom: "Compagnie de Montagne du Rif", ville: "Tétouan", cmdt: "Cne. Z. Lahlou", eff: 155, dispo: "deployed", readiness: 79, capabilities: ["sar", "genie"], corps: "gr", x: 252, y: 74, ll: [-5.37, 35.57], seeded: true },
 
   // --- Sûreté nationale (DGSN) : les forces de police engageables ----------
-  // Sans elles, le réseau d'action ne montrait que trois des quatre corps.
+  // Sans elles, le réseau d'action ne montrait que trois des cinq corps.
   { id: "U13", nom: "Corps Mobile d'Intervention — Rabat", ville: "Salé", cmdt: "Comm. div. M. Alaoui", eff: 280, dispo: "ready", readiness: 90, capabilities: ["sar", "transmissions"], corps: "dgsn", x: 198, y: 146, ll: [-6.8, 34.05], seeded: true },
   { id: "U14", nom: "Groupe d'Intervention Rapide — Marrakech", ville: "Marrakech", cmdt: "Comm. pr. H. Kettani", eff: 140, dispo: "standby", readiness: 84, capabilities: ["sar", "medical"], corps: "dgsn", x: 181, y: 260, ll: [-7.99, 31.65], seeded: true },
+  { id: "U15", nom: "Groupement des Forces auxiliaires — Al Haouz", ville: "Tahannaout", cmdt: "Insp. B. Oukacha", eff: 220, dispo: "ready", readiness: 86, capabilities: ["logistique", "sar"], corps: "fa", x: 182, y: 268, ll: [-7.95, 31.35], seeded: true },
 ];
 
 // ---------------------------------------------------------------------------

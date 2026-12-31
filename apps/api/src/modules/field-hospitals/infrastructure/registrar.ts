@@ -23,8 +23,11 @@ export class FieldHospitalsRegistrar implements OnModuleInit {
       const open = this.field.network().filter((f) => f.hid === id).length;
       return open > 0 ? `${open} hôpita${open > 1 ? "ux" : "l"} de campagne ouvert${open > 1 ? "s" : ""} à replier` : undefined;
     });
-    // Où il est : sa région décide des incidents que son responsable voit.
-    this.domain.registerFieldPlaces((id) => this.field.placeOf(id));
+    // Où il est, et comment il se nomme : sa région décide des incidents que son responsable voit.
+    this.domain.registerFieldPlaces(
+      (id) => this.field.placeOf(id),
+      () => this.field.names(),
+    );
     // Les directeurs désignés des hôpitaux de campagne (ADR 0035) : la fiche
     // et la carte les lisent dans « qui tient quoi », avec les autres.
     this.domain.registerLeadSource(() => this.field.leads().map((f) => ({ kind: "field_hospital" as const, entityId: f.id, lead: f.lead })));

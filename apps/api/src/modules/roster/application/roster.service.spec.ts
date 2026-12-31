@@ -142,7 +142,7 @@ describe("RosterService — lecture de toute la station et engagements", () => {
   it("la flotte lue par les mouvements de transport nomme l'entité de chaque véhicule", () => {
     const { service } = setup();
     service.addVehicle("shelter", "AB-01", { plate: "EN-1", kind: "bus", model: "Autocar" }, reader());
-    expect(service.fleet()).toEqual([{ id: "VH-1", plate: "EN-1", kind: "bus", model: "Autocar", status: "available", unitId: "AB-01", unitName: "Abri Amizmiz" }]);
+    expect(service.fleet()).toEqual([{ id: "VH-1", plate: "EN-1", kind: "bus", model: "Autocar", status: "available", holderKind: "shelter", unitId: "AB-01", unitName: "Abri Amizmiz" }]);
     expect(service.findVehicle("VH-1")?.unitName).toBe("Abri Amizmiz");
   });
 });

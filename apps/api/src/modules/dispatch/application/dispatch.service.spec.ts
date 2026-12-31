@@ -31,18 +31,23 @@ function setup(initial: DispatchState = emptyDispatchState()) {
   };
   let hold = false;
   let changes = 0;
+  const shares: string[] = [];
+  const notes: string[] = [];
   const service = new DispatchService(
     store,
     { nameOf: (u) => (u === "y.tazi" ? "Cne. Y. Tazi" : "") },
     { find: (id) => INCIDENTS[id] },
-    { nameOf: (id) => UNITS[id] },
+    { nameOf: (id) => UNITS[id], sideOf: (id) => (UNITS[id] ? (id === "U1" ? "civil" : "military") : undefined), share: (incidentId, unitId, by) => shares.push(`${incidentId} ${unitId} ${by}`) },
     orders,
     { changed: () => (changes += 1) },
+    { requested: (n) => notes.push(`${n.id} → ${n.to}`), answered: (n, a) => notes.push(`${n.id} ${a.outcome} : ${a.outcome === "served" ? a.unitName : a.note}`) },
     { now: () => new Date("2026-12-15T08:00:00.000Z") },
   );
   return {
     service,
     issued,
+    shares,
+    notes,
     engaged,
     saved: () => saved,
     changes: () => changes,
@@ -56,6 +61,9 @@ function setup(initial: DispatchState = emptyDispatchState()) {
 
 const reader = (over: Partial<DispatchReader> = {}): DispatchReader => ({
   username: "y.tazi",
+  side: "military",
+  engages: ["military", "civil"],
+  seesUnit: () => true,
   issuer: { role: "pct_operations", userId: "y.tazi" },
   rights: { canCreate: true, canEdit: true, canEngage: true },
   sees: () => true,

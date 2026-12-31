@@ -38,6 +38,7 @@ import {
   type TransportFields,
   type TransportInput,
   type TransportRecord,
+  type TransportSide,
   type TransportState,
 } from "@/modules/transport/domain/movement";
 import {
@@ -48,6 +49,7 @@ import {
   TRANSPORT_INCIDENTS,
   TRANSPORT_STORE,
   TRANSPORT_TRACKERS,
+  type FleetHolderKind,
   type FleetVehicle,
   type TransportClock,
   type TransportDirectory,
@@ -97,6 +99,10 @@ export interface TransportReader {
   seesFleet: boolean;
   /** L'incident est-il dans la portée du compte ? */
   sees(incidentId: string): boolean;
+  /** Le côté du compte : un civil ne lit que les mouvements civils, et ceux dont il voit toutes les unités. */
+  side: TransportSide;
+  /** Voit-il les véhicules de cette entité ? */
+  seesHolder(kind: FleetHolderKind, id: string): boolean;
 }
 
 const strip = ({ seeded: _seeded, ...m }: TransportRecord): Omit<TransportRecord, "seeded"> => m;
@@ -120,13 +126,13 @@ export class TransportService {
   /** Les mouvements des incidents que le compte voit. */
   async view(reader: TransportReader): Promise<TransportBoardView> {
     const now = this.clock.now();
-    const visible = this.state.movements.filter((m) => reader.sees(m.incidentId)).sort(compareMovements);
-    const movements = await Promise.all(visible.map((m) => this.present(m, now)));
+    const visible = this.state.movements.filter((m) => this.reads(m, reader)).sort(compareMovements);
+    const movements = await Promise.all(visible.map((m) => this.present(m, now, reader)));
     return {
       movements,
       canCreate: reader.canCreate,
       canEdit: reader.canEdit,
-      fleet: reader.seesFleet && (reader.canCreate || reader.canEdit) ? this.fleet.list() : [],
+      fleet: reader.seesFleet && (reader.canCreate || reader.canEdit) ? this.fleet.list().filter((v) => reader.seesHolder(v.holderKind, v.unitId)) : [],
     };
   }
 
@@ -134,16 +140,18 @@ export class TransportService {
   async create(input: TransportInput & { depart?: boolean }, reader: TransportReader): Promise<TransportBoardView> {
     const fields = readTransportInput(input);
     if (fields.incidentId !== undefined) this.incident(fields.incidentId, reader);
-    this.checkVehicles(fields);
-    const { state } = createMovement(this.state, fields, { ...this.context(reader), departNow: input.depart === true });
+    this.checkVehicles(fields, reader);
+    const { state } = createMovement(this.state, fields, { ...this.context(reader), departNow: input.depart === true, side: reader.side });
     this.commit(state);
     return this.view(reader);
   }
 
   async update(id: string, input: TransportInput, reader: TransportReader): Promise<TransportBoardView> {
-    this.movement(id, reader);
+    const before = this.movement(id, reader);
     const fields = readTransportInput(input);
-    this.checkVehicles(fields);
+    this.checkVehicles(fields, reader);
+    // La liste envoyée remplace l'ancienne : les véhicules que le compte ne voit pas y restent.
+    if (fields.vehicleIds) fields.vehicleIds = [...new Set([...fields.vehicleIds, ...before.vehicleIds.filter((v) => !this.seesVehicle(v, reader))])];
     const { state } = updateMovement(this.state, id, fields, this.context(reader));
     if (state !== this.state) this.commit(state);
     return this.view(reader);
@@ -190,13 +198,15 @@ export class TransportService {
 
   // --- interne ---------------------------------------------------------------------
 
-  private async present(m: TransportRecord, now: Date): Promise<TransportMovement> {
+  private async present(m: TransportRecord, now: Date, reader: TransportReader): Promise<TransportMovement> {
+    const vehicleIds = m.vehicleIds.filter((id) => this.seesVehicle(id, reader));
     const fix = m.status === "en_route" && m.vehicleIds.length > 0 ? await this.trackers.lastFix(m.vehicleIds) : null;
     return {
       ...strip(m),
+      vehicleIds,
       ...observeMovement(m, now, fix),
       incidentTitle: this.incidents.titleOf(m.incidentId) ?? m.incidentId,
-      vehicles: m.vehicleIds.map((id) => {
+      vehicles: vehicleIds.map((id) => {
         const v = this.fleet.find(id);
         return v ? { id, plate: v.plate, kind: v.kind, unitName: v.unitName, found: true } : { id, plate: id, kind: "other", unitName: "", found: false };
       }),
@@ -212,13 +222,30 @@ export class TransportService {
 
   private movement(id: string, reader: TransportReader): TransportRecord {
     const m = this.state.movements.find((x) => x.id === id);
-    if (!m || !reader.sees(m.incidentId)) throw new TransportNotFoundError(`Mouvement ${id} introuvable.`);
+    if (!m || !this.reads(m, reader)) throw new TransportNotFoundError(`Mouvement ${id} introuvable.`);
     return m;
   }
 
-  private checkVehicles(fields: TransportFields): void {
+  /**
+   * Un militaire lit tous les mouvements de l'incident ; un civil ceux de son
+   * côté, et les convois militaires dont il voit chaque véhicule (leur unité
+   * lui a été partagée).
+   */
+  private reads(m: TransportRecord, reader: TransportReader): boolean {
+    if (!reader.sees(m.incidentId)) return false;
+    if (reader.side === "military" || m.side === "civil") return true;
+    return m.vehicleIds.length > 0 && m.vehicleIds.every((id) => this.fleet.find(id) !== undefined && this.seesVehicle(id, reader));
+  }
+
+  /** Un véhicule retiré du parc n'est plus à personne : il reste nommé par son numéro. */
+  private seesVehicle(id: string, reader: TransportReader): boolean {
+    const v = this.fleet.find(id);
+    return !v || reader.seesHolder(v.holderKind, v.unitId);
+  }
+
+  private checkVehicles(fields: TransportFields, reader: TransportReader): void {
     for (const id of fields.vehicleIds ?? []) {
-      if (!this.fleet.find(id)) throw new TransportNotFoundError(`Véhicule ${id} inconnu du parc des unités.`);
+      if (!this.fleet.find(id) || !this.seesVehicle(id, reader)) throw new TransportNotFoundError(`Véhicule ${id} inconnu du parc des unités.`);
     }
   }
 

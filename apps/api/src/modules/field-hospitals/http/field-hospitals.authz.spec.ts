@@ -75,15 +75,18 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
   });
 
   it("le réseau : les hôpitaux ouverts de la démonstration, sans historique ni marqueur", async () => {
-    for (const role of ["pco_operations", "pct_chef", "pct_operations", "pct_securite", "strategic", "wali", "place_arme"]) {
+    for (const role of ["pct_chef", "pct_operations", "pct_securite", "strategic", "place_arme"]) {
       const list = await network(await auth(role));
       expect(list.map((f) => f.nom)).toEqual(["HCC Asni", "HCC Ouirgane", "HMC Amizmiz", "HMC Talat N'Yaaqoub", "HMC Taroudant"]);
       expect(list.some((f) => "history" in f || "seeded" in f)).toBe(false);
     }
+    // Les civils n'y lisent que les leurs (ADR 0041).
+    for (const role of ["pco_operations", "wali"]) expect((await network(await auth(role))).map((f) => f.nom)).toEqual(["HCC Asni", "HCC Ouirgane"]);
   });
 
   it("la fiche d'un établissement dit qui peut quoi : l'équipe logistique partout, le directeur chez lui, l'administration retire", async () => {
-    expect(await board(await auth("pco_operations"), "H4")).toMatchObject({ hospitalName: "Hôpital Militaire Avicenne", defaultKind: "mil_field", canDeploy: false, canEdit: false, canRemove: false });
+    await board(await auth("pco_operations"), "H4", 404);
+    expect(await board(await auth("strategic"), "H4")).toMatchObject({ hospitalName: "Hôpital Militaire Avicenne", defaultKind: "mil_field", canDeploy: false, canEdit: false, canRemove: false });
     expect(await board(await auth("pct_logistique"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
     expect(await board(await directeur(), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
     // Le directeur lit la fiche d'un autre établissement, sans pouvoir y agir.
@@ -107,7 +110,8 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     const imlil = created.fieldHospitals.find((f) => f.nom === "HMC Imlil")!;
     expect(imlil).toMatchObject({ kind: "mil_field", statut: "partial", occ: 0, reportedByName: "Sabri" });
     expect(imlil.history).toEqual([expect.objectContaining({ kind: "deployed", by: "resp.hopital.h4" })]);
-    expect((await network(await auth("pco_operations"))).some((f) => f.nom === "HMC Imlil")).toBe(true);
+    expect((await network(await auth("pct_operations"))).some((f) => f.nom === "HMC Imlil")).toBe(true);
+    expect((await network(await auth("pco_operations"))).some((f) => f.nom === "HMC Imlil")).toBe(false);
 
     // Occupation déclarée, puis repli refusé tant qu'il reste des patients.
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 12 }).expect(200);

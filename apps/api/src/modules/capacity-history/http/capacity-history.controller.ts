@@ -15,6 +15,7 @@ import { SelfService } from "@/common/decorators/self-service.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { CapacityHistoryService, type CapacityHistoryView } from "@/modules/capacity-history/application/capacity-history.service";
 import type { ReadingKey } from "@/modules/capacity-history/domain/readings";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { HistoryQuery } from "@/modules/capacity-history/http/dto";
 import type { Permission } from "@/shared/permissions";
 import { responsibilityOfRole } from "@/shared/responsibilities";
@@ -42,13 +43,16 @@ export function openSeries(user: Pick<AuthUser, "role" | "permissions">): (key: 
 @ApiBearerAuth()
 @Controller("capacity")
 export class CapacityHistoryController {
-  constructor(private readonly history: CapacityHistoryService) {}
+  constructor(
+    private readonly history: CapacityHistoryService,
+    private readonly means: MeansViewService,
+  ) {}
 
   @Get("history")
   @ApiReturns("CapacityHistoryView")
   @SelfService()
-  @ApiOperation({ summary: "Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente" })
+  @ApiOperation({ summary: "Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils" })
   view(@Query() query: HistoryQuery, @CurrentUser() user: AuthUser): CapacityHistoryView {
-    return this.history.view(query.hours, openSeries(user));
+    return this.history.view(query.hours, openSeries(user), this.means.isCivil(user));
   }
 }

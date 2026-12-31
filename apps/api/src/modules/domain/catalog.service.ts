@@ -10,6 +10,7 @@ import {
 import { demoDataEnabled } from "@/common/demo-data";
 import type { Shelter } from "@/modules/domain/domain.types";
 import type { Permission } from "@/shared/permissions";
+import type { MeansKind } from "@/shared/sides";
 import { DomainService } from "@/modules/domain/domain.service";
 
 /** Catalogue complet des modules opérationnels (`GET /catalog`). */
@@ -64,14 +65,16 @@ export class CatalogService {
    * général, synthèse nationale qui les lit toutes). Une section fermée garde
    * sa forme, vide — le contrat ne change pas selon le rôle.
    */
-  forReader(holds: (permission: Permission) => boolean, reach?: (incidentId: string) => boolean): Catalog {
+  forReader(holds: (permission: Permission) => boolean, reach?: (incidentId: string) => boolean, sees: (kind: MeansKind, id: string) => boolean = () => true): Catalog {
     const tout = holds("dashboard:view");
     const ouvert = (section: keyof Catalog) => tout || holds(CATALOG_SECTION_PERMISSION[section]);
     const plein = this.all();
-    // L'incident d'un abri rattaché hors de la portée du lecteur se tait (ADR 0036).
-    const abris = reach ? plein.shelters.map((s) => shelterForReader(s, reach)) : plein.shelters;
+    // Un compte civil ne lit ni les abris ni les parcs militaires (ADR 0041) ;
+    // l'incident d'un abri rattaché hors de la portée du lecteur se tait (ADR 0036).
+    const vus = plein.shelters.filter((s) => sees("shelter", s.id));
+    const abris = reach ? vus.map((s) => shelterForReader(s, reach)) : vus;
     return {
-      equipment: ouvert("equipment") ? plein.equipment : [],
+      equipment: ouvert("equipment") ? plein.equipment.filter((e) => sees("unit", e.unitId)) : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
       shelters: ouvert("shelters") ? abris : [],
       reports: ouvert("reports") ? plein.reports : [],

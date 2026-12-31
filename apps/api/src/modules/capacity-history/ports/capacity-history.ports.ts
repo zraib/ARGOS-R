@@ -7,7 +7,8 @@ import type { ReadingSeries, ReadingsState } from "@/modules/capacity-history/do
 
 /** Les registres de Capacité, comptés au moment de l'appel. */
 export interface CapacitySources {
-  current(): ReadingSeries;
+  /** Toute la station, ou la seule part des moyens civils. */
+  current(part?: "civil"): ReadingSeries;
 }
 export const CAPACITY_SOURCES = Symbol("CAPACITY_SOURCES");
 

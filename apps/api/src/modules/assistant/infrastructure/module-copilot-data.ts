@@ -4,7 +4,7 @@
 //
 // Chaque liste suit la règle de la route que le poste lisait :
 //   incidents      incidents:view   doctrine de visibilité (portée du compte)
-//   unités         teams:view       idem `/units`
+//   unités         teams:view       `/units` (un civil : les civiles et celles qu'on lui partage)
 //   hôpitaux       hospinet:view    `/hospitals`
 //   abris          shelters:view    `/shelters`
 //   mouvements     dispatch:view    `/transport/movements` (incidents visibles)
@@ -22,6 +22,7 @@
 import { Logger } from "@nestjs/common";
 import type { AuthUser } from "@/common/types/auth-user";
 import type { DomainService } from "@/modules/domain/domain.service";
+import type { MeansReader, MeansViewService } from "@/modules/domain/means-view.service";
 import type { VisibilityService } from "@/modules/domain/visibility.service";
 import type { CatalogService } from "@/modules/domain/catalog.service";
 import type { SeismicEvent, SeismicService } from "@/modules/domain/seismic.service";
@@ -41,6 +42,7 @@ const QUAKES_WAIT_MS = 1_500;
 export interface CopilotModules {
   domain: DomainService;
   visibility: VisibilityService;
+  means: MeansViewService;
   catalog: CatalogService;
   seismic: SeismicService;
   transport: TransportService;
@@ -64,16 +66,19 @@ export class ModuleCopilotData implements CopilotDataSource {
     const scope = visibility.scopeOfUser(user.role, user.scope, (kind, id) => domain.regionOfEntity(kind, id));
     const entitiesOn = (id: string) => domain.entitiesOnIncident(id);
 
-    const incidents = holds("incidents:view") ? visibility.filterIncidents(domain.listIncidents(), scope, entitiesOn) : [];
-    const units = holds("teams:view") ? visibility.filterUnits(domain.listUnits(), scope) : [];
-    const hospitals = holds("hospinet:view") ? domain.listHospitals() : [];
+    const seen = holds("incidents:view") ? visibility.filterIncidents(domain.listIncidents(), scope, entitiesOn) : [];
+    // Un compte civil n'apprend rien des moyens militaires par la conversation non plus (ADR 0041).
+    const means = this.m.means.readerOf(user);
+    const incidents = seen.map((i) => this.m.means.incident(i, means));
+    const units = holds("teams:view") ? domain.listUnits().filter((u) => means.sees("unit", u.id)) : [];
+    const hospitals = holds("hospinet:view") ? domain.listHospitals().filter((h) => means.sees("hospital", h.id)) : [];
     // L'incident d'un abri rattaché hors de portée se tait, comme à l'écran (ADR 0036).
     const reach = (id: string) => {
       const inc = domain.findIncident(id);
       return inc !== undefined && visibility.canSeeIncident(inc, scope, entitiesOn);
     };
-    const shelters = holds("shelters:view") ? domain.listShelters().map((s) => shelterForReader(s, reach)) : [];
-    const equipment = this.m.catalog.forReader(holds).equipment;
+    const shelters = holds("shelters:view") ? domain.listShelters().filter((s) => means.sees("shelter", s.id)).map((s) => shelterForReader(s, reach)) : [];
+    const equipment = this.m.catalog.forReader(holds, reach, means.sees).equipment;
     const dashStats = holds("dashboard:view") ? domain.stats() : null;
     const alertLevel = holds("missions:view") ? domain.getAlertLevel() : 1;
     const orsecBoard = holds("orsec:view") ? this.m.orsec.view({ canRecord: holds("orsec:create"), canManage: holds("orsec:update") }) : null;
@@ -85,16 +90,16 @@ export class ModuleCopilotData implements CopilotDataSource {
     }
 
     const [movements, quakes, analytics] = await Promise.all([
-      holds("dispatch:view") ? this.movements(viewer, scope) : Promise.resolve([]),
+      holds("dispatch:view") ? this.movements(viewer, scope, means) : Promise.resolve([]),
       holds("seismic:view") ? this.quakes() : Promise.resolve([]),
-      holds("analytics:view") ? this.m.analytics.view().catch(() => null) : Promise.resolve(null),
+      holds("analytics:view") ? this.m.analytics.view(means.sees).catch(() => null) : Promise.resolve(null),
     ]);
 
     return { incidents, units, hospitals, shelters, movements, equipment, quakes, dashStats, alertLevel, orsecBoard, riskPredictions, analytics };
   }
 
   /** Les mouvements des incidents que le compte voit (même lecteur que `/transport/movements`). */
-  private async movements(viewer: CopilotViewer, scope: ReturnType<VisibilityService["scopeOfUser"]>): Promise<CopilotData["movements"]> {
+  private async movements(viewer: CopilotViewer, scope: ReturnType<VisibilityService["scopeOfUser"]>, means: MeansReader): Promise<CopilotData["movements"]> {
     const { domain, visibility } = this.m;
     const holds = (p: Permission) => viewer.permissions === "*" || viewer.permissions.includes(p);
     const seen = new Map<string, boolean>();
@@ -103,6 +108,8 @@ export class ModuleCopilotData implements CopilotDataSource {
       canCreate: holds("dispatch:create"),
       canEdit: holds("dispatch:update"),
       seesFleet: holds("equipment:view"),
+      side: means.civil ? "civil" : "military",
+      seesHolder: means.sees,
       sees: (incidentId) => {
         let ok = seen.get(incidentId);
         if (ok === undefined) {

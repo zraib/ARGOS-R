@@ -13,6 +13,7 @@ import type { NrbcDetails } from "@/modules/nrbc/nrbc.types";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
 import type { EntityLead } from "@/shared/leads";
 import type { ShelterNeed } from "@/shared/shelter-needs";
+import type { MeansKind, MeansShare, Side } from "@/shared/sides";
 
 /**
  * Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
@@ -65,6 +66,12 @@ export interface Incident {
   responders?: { units: string[]; hospitals: string[]; morgues?: string[] };
   /** Sous-incidents (aléas secondaires rattachés après la déclaration). */
   subIncidents?: SubIncident[];
+  /**
+   * Les moyens militaires que le PC FAR laisse voir aux civils de cet incident.
+   * Lu par les seuls militaires : un compte civil reçoit les moyens partagés,
+   * pas la liste des partages (`MeansViewService`).
+   */
+  shares?: MeansShare[];
   /** Volet NRBC (famille, substance, ampleur) — incidents de type `nrbc`. */
   nrbc?: NrbcDetails;
   /** Incident archivé (masqué de la liste active). */
@@ -125,7 +132,7 @@ export interface Unit {
   readiness: number;
   /** Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré. */
   capabilities?: UnitCapability[];
-  /** Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré. */
+  /** Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile, Forces auxiliaires) ; absent tant qu'il n'est pas déclaré. */
   corps?: UnitCorps;
   /** Commandant désigné, un compte de la plateforme (ADR 0035) ; `cmdt` en reprend alors le nom. */
   lead?: EntityLead;
@@ -285,6 +292,8 @@ export interface Shelter {
    * enregistrés avant la typologie — lus comme « en dur, nature inconnue ».
    */
   kind?: "tentes" | "dur";
+  /** Tenu par un militaire ou par un civil ; absent = civil. Un abri militaire se cache aux civils comme tout moyen militaire. */
+  side?: Side;
   building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
   /** Camp de tentes : la capacité en découle (tentes × personnes par tente). */
   tents?: number;
@@ -349,6 +358,11 @@ export interface MorgueSite {
   type?: MorgueType;
   /** Fixe (institut, chambre mortuaire) ou mobile (conteneur réfrigéré déployable) ; absent = fixe. */
   kind?: "fixed" | "mobile";
+  /**
+   * Tenu par un militaire ou par un civil. Absent : celui de l'établissement de
+   * rattachement ; une morgue mobile est militaire, un autre site est civil.
+   */
+  side?: Side;
   /**
    * Échelon d'un site fixe — la morgue suit la logique des hôpitaux : une
    * morgue **de ville** (chambre mortuaire d'un établissement) ou une morgue
@@ -537,6 +551,8 @@ export interface FeedItem {
    * ligne de journal manquante ne se remarque pas.
    */
   incidentId?: string;
+  /** Le moyen dont parle la ligne : elle se tait pour un compte qui ne le voit pas. */
+  about?: { kind: MeansKind; id: string };
 }
 
 // --- postes d'opération sur la carte (lot #12) ---------------------------------

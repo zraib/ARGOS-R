@@ -15,6 +15,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { OrsecService, type OrsecBoardView, type OrsecRights } from "@/modules/orsec/application/orsec.service";
 import { OrsecStateError, OrsecValidationError } from "@/modules/orsec/domain/orsec";
 import { ActivationDto, DecisionDto, PostsDto } from "@/modules/orsec/http/dto";
@@ -49,14 +50,25 @@ function run<T>(fn: () => T): T {
 @ApiBearerAuth()
 @Controller("orsec")
 export class OrsecController {
-  constructor(private readonly orsec: OrsecService) {}
+  constructor(
+    private readonly orsec: OrsecService,
+    private readonly means: MeansViewService,
+  ) {}
+
+  /** La main courante sans les lignes qui citent un moyen militaire que le lecteur, civil, ne voit pas (ADR 0041). */
+  private read(board: OrsecBoardView, user: AuthUser): OrsecBoardView {
+    const means = this.means.readerOf(user);
+    if (!means.civil) return board;
+    const journal = board.journal.filter((e) => !means.cites(e.text));
+    return { ...board, journal, journalTotal: board.journalTotal - (board.journal.length - journal.length) };
+  }
 
   @Get()
   @ApiReturns("OrsecBoardView")
   @RequirePermission("orsec:view")
   @ApiOperation({ summary: "Tableau ORSEC : activation du plan, organisation, permanence, main courante" })
   board(@CurrentUser() user: AuthUser): OrsecBoardView {
-    return this.orsec.view(rightsOf(user));
+    return this.read(this.orsec.view(rightsOf(user)), user);
   }
 
   @Post("activation")
@@ -65,7 +77,7 @@ export class OrsecController {
   @RequirePermission("orsec:update")
   @ApiOperation({ summary: "Déclencher ou lever le plan ORSEC (inscrit dans la main courante) — 409 si l'état est déjà celui demandé" })
   activation(@Body() dto: ActivationDto, @CurrentUser() user: AuthUser): OrsecBoardView {
-    return run(() => this.orsec.setActive(dto.active, user.username, rightsOf(user)));
+    return this.read(run(() => this.orsec.setActive(dto.active, user.username, rightsOf(user))), user);
   }
 
   @Put("organisation")
@@ -73,7 +85,7 @@ export class OrsecController {
   @RequirePermission("orsec:update")
   @ApiOperation({ summary: "Remplacer l'organigramme du commandement (liste complète)" })
   organisation(@Body() dto: PostsDto, @CurrentUser() user: AuthUser): OrsecBoardView {
-    return run(() => this.orsec.setOrganisation(dto.posts, organise(user)));
+    return this.read(run(() => this.orsec.setOrganisation(dto.posts, organise(user))), user);
   }
 
   @Put("duty")
@@ -81,7 +93,7 @@ export class OrsecController {
   @RequirePermission("orsec:update")
   @ApiOperation({ summary: "Remplacer la liste des officiers de permanence (liste complète)" })
   duty(@Body() dto: PostsDto, @CurrentUser() user: AuthUser): OrsecBoardView {
-    return run(() => this.orsec.setDuty(dto.posts, organise(user)));
+    return this.read(run(() => this.orsec.setDuty(dto.posts, organise(user))), user);
   }
 
   @Post("decisions")
@@ -90,6 +102,6 @@ export class OrsecController {
   @RequirePermission("orsec:create")
   @ApiOperation({ summary: "Consigner une décision dans la main courante (ajout seul : ni modification ni suppression)" })
   decision(@Body() dto: DecisionDto, @CurrentUser() user: AuthUser): OrsecBoardView {
-    return run(() => this.orsec.record(dto.text, user.username, rightsOf(user)));
+    return this.read(run(() => this.orsec.record(dto.text, user.username, rightsOf(user))), user);
   }
 }

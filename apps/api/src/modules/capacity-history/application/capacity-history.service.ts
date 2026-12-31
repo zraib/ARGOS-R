@@ -61,18 +61,19 @@ export class CapacityHistoryService {
     this.write(addReading(this.state.readings, this.reading(), this.clock.now()));
   }
 
-  view(hours: number | undefined, open: (key: ReadingKey) => boolean): CapacityHistoryView {
+  /** `civil` : le lecteur est un civil, il ne reçoit que la part des moyens civils. */
+  view(hours: number | undefined, open: (key: ReadingKey) => boolean, civil = false): CapacityHistoryView {
     const span = readableHours(hours);
     return {
       hours: span,
       everyMinutes: READING_RULES.everyMinutes,
-      readings: readableReadings(this.state.readings, this.reading(), span, this.clock.now(), open),
+      readings: readableReadings(this.state.readings, this.reading(), span, this.clock.now(), open, civil),
     };
   }
 
   /** L'état du moment, sous la forme d'un relevé. */
   reading(): CapacityReading {
-    return { at: this.clock.now().toISOString(), ...this.sources.current() };
+    return { at: this.clock.now().toISOString(), ...this.sources.current(), civil: this.sources.current("civil") };
   }
 
   // --- jeu de démonstration -------------------------------------------------

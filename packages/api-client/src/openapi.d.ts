@@ -486,13 +486,13 @@ export interface paths {
         };
         /**
          * Liste des incidents VISIBLES par le compte.
-         * @description Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.
+         * @description Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien. Un compte civil ne lit pas sur la fiche les moyens militaires que le PC FAR ne lui a pas partagés.
          */
         get: operations["IncidentsController_incidents"];
         put?: never;
         /**
          * Déclarer un incident (audité) — type validé contre le catalogue
-         * @description Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR seulement.
+         * @description Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.
          */
         post: operations["IncidentsController_createIncident"];
         delete?: never;
@@ -683,6 +683,43 @@ export interface paths {
         post?: never;
         /** Détacher un sous-incident (audité) */
         delete: operations["IncidentsController_removeSubIncident"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)
+         * @description Sans partage, un compte civil ne voit pas ce moyen : ni sur la fiche, ni sur la carte, ni dans les registres. Sans effet s'il est déjà partagé.
+         */
+        post: operations["IncidentsController_shareMeans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/shares/{kind}/{means}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) */
+        delete: operations["IncidentsController_unshareMeans"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1024,7 +1061,7 @@ export interface paths {
         };
         /**
          * Liste des unités visibles.
-         * @description Seule la place d'armes est restreinte — à sa zone de compétence.
+         * @description Tout le pays, pour demander des renforts extérieurs. Un compte civil n'y lit que les unités civiles, et les militaires que le PC FAR lui partage.
          */
         get: operations["ResourcesController_units"];
         put?: never;
@@ -1301,7 +1338,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Liste des hôpitaux */
+        /**
+         * Liste des hôpitaux
+         * @description Un compte civil n'y lit que le réseau public, et les hôpitaux militaires que le PC FAR lui partage.
+         */
         get: operations["HospitalsController_hospitals"];
         put?: never;
         /** Créer un hôpital (audité) */
@@ -2111,7 +2151,7 @@ export interface paths {
         put?: never;
         /**
          * Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).
-         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA, PC FAR) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.
+         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.
          */
         post: operations["MissionsController_issue"];
         delete?: never;
@@ -3333,7 +3373,10 @@ export interface paths {
         /** Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis */
         get: operations["DispatchController_board"];
         put?: never;
-        /** Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée */
+        /**
+         * Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée
+         * @description `to` dit à qui l'on demande. Une demande aux militaires prévient le chef du PC FAR de l'incident et le COIA ; une demande au PC opérationnel, sa cellule opérations et sa cellule logistique.
+         */
         post: operations["DispatchController_create"];
         delete?: never;
         options?: never;
@@ -3351,8 +3394,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file (COIA, PC FAR)
-         * @description Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.
+         * Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file
+         * @description Le COIA et le PC FAR engagent les unités militaires, le PC opérationnel les unités civiles (403 sinon). Une unité militaire qui sert une demande civile est partagée avec les civils de l'incident. Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.
          */
         post: operations["DispatchController_serve"];
         delete?: never;
@@ -3372,7 +3415,7 @@ export interface paths {
         put?: never;
         /**
          * Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé
-         * @description Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres.
+         * @description Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres, et refuse une demande adressée à son côté : l'auteur est prévenu du motif.
          */
         post: operations["DispatchController_cancel"];
         delete?: never;
@@ -3743,7 +3786,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente */
+        /** Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils */
         get: operations["CapacityHistoryController_view"];
         put?: never;
         post?: never;
@@ -4127,6 +4170,18 @@ export interface components {
             /** @description Intervenants (IDs d'unités et d'hôpitaux) */
             responders?: components["schemas"]["RespondersDto"];
         };
+        ShareMeansDto: {
+            /**
+             * @description Nature du moyen : unité, hôpital, hôpital de campagne, morgue ou abri.
+             * @enum {string}
+             */
+            kind: "unit" | "hospital" | "field_hospital" | "morgue" | "shelter";
+            /**
+             * @description Identifiant du moyen partagé.
+             * @example U2
+             */
+            id: string;
+        };
         DeployPostDto: {
             /**
              * @description Matricule du compte à déployer. Il doit occuper un poste déployable (PC tactique, PC FAR, responsable abri ou équipement). Le déploiement REMPLACE l'opération qu'il servait.
@@ -4211,10 +4266,10 @@ export interface components {
             /** @description Ce que l'unité sait faire — comparé à ce que l'incident demande */
             capabilities?: ("sar" | "genie" | "hydraulique" | "medical" | "logistique" | "nrbc" | "aeroporte" | "eau" | "transmissions")[];
             /**
-             * @description Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)
+             * @description Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile), fa (Forces auxiliaires)
              * @enum {string}
              */
-            corps?: "far" | "gr" | "dgsn" | "pc";
+            corps?: "far" | "gr" | "dgsn" | "pc" | "fa";
             x: number;
             y: number;
             /** @description [lng, lat] */
@@ -4240,10 +4295,10 @@ export interface components {
             /** @description Ce que l'unité sait faire — comparé à ce que l'incident demande */
             capabilities?: ("sar" | "genie" | "hydraulique" | "medical" | "logistique" | "nrbc" | "aeroporte" | "eau" | "transmissions")[];
             /**
-             * @description Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)
+             * @description Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile), fa (Forces auxiliaires)
              * @enum {string}
              */
-            corps?: "far" | "gr" | "dgsn" | "pc";
+            corps?: "far" | "gr" | "dgsn" | "pc" | "fa";
             /**
              * @description Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
              * @example s.bennani
@@ -4271,6 +4326,11 @@ export interface components {
              * @enum {string}
              */
             building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
+            /**
+             * @description Tenu par un militaire (military) ou par un civil (civil). Un abri militaire ne se voit d'un compte civil que si le PC FAR le partage.
+             * @enum {string}
+             */
+            side?: "military" | "civil";
             /** @description Tentes : nombre de tentes. */
             tents?: number;
             /** @description Tentes : personnes par tente (défaut 6, standard Sphère). */
@@ -4314,6 +4374,11 @@ export interface components {
             incidentId?: string;
         };
         UpdateShelterDto: {
+            /**
+             * @description Tenu par un militaire (military) ou par un civil (civil). Un abri militaire ne se voit d'un compte civil que si le PC FAR le partage.
+             * @enum {string}
+             */
+            side?: "military" | "civil";
             /** @description Tentes : nombre de tentes — la capacité est recalculée. */
             tents?: number;
             /** @description Tentes : personnes par tente — la capacité est recalculée. */
@@ -4374,6 +4439,11 @@ export interface components {
             cond?: "ok" | "repair" | "oos";
         };
         UpdateMorgueDto: {
+            /**
+             * @description Tenu par un militaire (military) ou par un civil (civil) ; absent : le côté de l'établissement de rattachement. Un site militaire ne se voit d'un compte civil que si le PC FAR le partage.
+             * @enum {string}
+             */
+            side?: "military" | "civil";
             nom?: string;
             /** @enum {string} */
             type?: "field" | "temporary" | "hospital" | "truck";
@@ -4475,6 +4545,11 @@ export interface components {
              * @enum {string}
              */
             type: "field" | "temporary" | "hospital" | "truck";
+            /**
+             * @description Tenu par un militaire (military) ou par un civil (civil) ; absent : le côté de l'établissement de rattachement. Un site militaire ne se voit d'un compte civil que si le PC FAR le partage.
+             * @enum {string}
+             */
+            side?: "military" | "civil";
             /**
              * @description regional = institut médico-légal de la région ; city = morgue de ville
              * @default city
@@ -5292,6 +5367,12 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * @description À qui l'on demande : au PC FAR et au COIA (military), ou au PC opérationnel (civil).
+             * @default military
+             * @enum {string}
+             */
+            to: "military" | "civil";
         };
         ServeNeedDto: {
             /** @description L'unité engagée (U…). */
@@ -6539,6 +6620,12 @@ export interface components {
              *     ligne de journal manquante ne se remarque pas.
              */
             incidentId?: string;
+            /** @description Le moyen dont parle la ligne : elle se tait pour un compte qui ne le voit pas. */
+            about?: {
+                /** @enum {string} */
+                kind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
+                id: string;
+            };
         };
         /** @description Les hôpitaux de campagne d'un établissement — ou les autonomes (`hospitalId` vide). */
         FieldBoardView: {
@@ -6653,6 +6740,11 @@ export interface components {
             hospitalName: string;
             canEdit: boolean;
         };
+        /**
+         * @description Les entités qui tiennent un parc.
+         * @enum {string}
+         */
+        FleetHolderKind: "hospital" | "morgue" | "shelter" | "unit";
         /** @description Un véhicule nommé du parc des unités. */
         FleetVehicle: {
             id: string;
@@ -6660,6 +6752,7 @@ export interface components {
             kind: string;
             model: string;
             status: string;
+            holderKind: components["schemas"]["FleetHolderKind"];
             unitId: string;
             unitName: string;
         };
@@ -7029,6 +7122,12 @@ export interface components {
             };
             /** @description Sous-incidents (aléas secondaires rattachés après la déclaration). */
             subIncidents?: components["schemas"]["SubIncident"][];
+            /**
+             * @description Les moyens militaires que le PC FAR laisse voir aux civils de cet incident.
+             *     Lu par les seuls militaires : un compte civil reçoit les moyens partagés,
+             *     pas la liste des partages (`MeansViewService`).
+             */
+            shares?: components["schemas"]["MeansShare"][];
             nrbc?: components["schemas"]["NrbcDetails"];
             /** @description Incident archivé (masqué de la liste active). */
             archived?: boolean;
@@ -7289,6 +7388,21 @@ export interface components {
             /** @description Demande de réinitialisation en attente — l'écran d'administration la signale. */
             resetRequestedAt: string | null;
         };
+        /** @description La réponse à une demande de moyen, pour celui qui l'a faite. */
+        MeansAnsweredNotice: {
+            /** @enum {string} */
+            kind: "means_answered";
+            needId: string;
+            incidentId: string;
+            label: string;
+            /** @enum {string} */
+            outcome: "refused" | "served";
+            /** @description L'unité qui part, ou le motif du refus. */
+            detail: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
         /** @description La recherche des moyens. */
         MeansDirectoryView: {
             vehicles: components["schemas"]["VehicleCard"][];
@@ -7303,6 +7417,36 @@ export interface components {
             incidents: components["schemas"]["IncidentFacts"][];
             /** @description Les entités de la station (nommer, filtrer). */
             holders: components["schemas"]["HolderFacts"][];
+        };
+        /**
+         * @description On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le
+         *     COIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.
+         */
+        MeansRequestedNotice: {
+            /** @enum {string} */
+            kind: "means_requested";
+            needId: string;
+            incidentId: string;
+            label: string;
+            urgency: string;
+            /**
+             * @description Le côté qui demande.
+             * @enum {string}
+             */
+            from: "civil" | "military";
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @description Un moyen militaire que le PC FAR laisse voir aux civils d'un incident. */
+        MeansShare: {
+            /** @enum {string} */
+            kind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
+            id: string;
+            /** @description Matricule de celui qui a partagé, et l'heure du serveur (ISO 8601). */
+            by: string;
+            at: string;
         };
         Member: {
             n: string;
@@ -7471,6 +7615,12 @@ export interface components {
              */
             kind?: "fixed" | "mobile";
             /**
+             * @description Tenu par un militaire ou par un civil. Absent : celui de l'établissement de
+             *     rattachement ; une morgue mobile est militaire, un autre site est civil.
+             * @enum {string}
+             */
+            side?: "civil" | "military";
+            /**
              * @description Échelon d'un site fixe — la morgue suit la logique des hôpitaux : une
              *     morgue **de ville** (chambre mortuaire d'un établissement) ou une morgue
              *     **régionale** (institut médico-légal, plus grande et mieux équipée).
@@ -7630,6 +7780,10 @@ export interface components {
             incidentId: string | null;
             by: string;
             byName: string;
+            /** @description D'où vient le matériel, tel qu'affiché. */
+            from: string;
+            /** @description Où il va, tel qu'affiché. */
+            to: string;
             /** @description Quantité déplacée, toujours positive (pour une correction : l'écart). */
             qty: number;
             /** @enum {string} */
@@ -7656,10 +7810,6 @@ export interface components {
             toUnitName: string | null;
             /** @description Transfert : l'article qui a reçu (créé s'il n'existait pas). */
             toItemId: string | null;
-            /** @description D'où vient le matériel, tel qu'affiché. */
-            from: string;
-            /** @description Où il va, tel qu'affiché. */
-            to: string;
         };
         /** @description Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
         MyTracker: {
@@ -7707,6 +7857,13 @@ export interface components {
          */
         NeedKind: "evac" | "logistics" | "shelter";
         /**
+         * @description Les deux côtés d'une demande (`shared/sides.ts`) : le PC FAR et le COIA
+         *     servent un besoin avec des moyens militaires, le PC opérationnel avec des
+         *     moyens civils.
+         * @enum {string}
+         */
+        NeedSide: "civil" | "military";
+        /**
          * @description Où en est le besoin : dans la file, servi, annulé.
          * @enum {string}
          */
@@ -7731,6 +7888,8 @@ export interface components {
             byName: string;
             /** @description Dernier geste (ISO 8601). */
             updatedAt: string;
+            from: components["schemas"]["NeedSide"];
+            to: components["schemas"]["NeedSide"];
             urgency: components["schemas"]["NeedUrgency"];
             /** @description Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
             label: string;
@@ -7757,7 +7916,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -8525,6 +8684,11 @@ export interface components {
              * @enum {string}
              */
             kind?: "dur" | "tentes";
+            /**
+             * @description Tenu par un militaire ou par un civil ; absent = civil. Un abri militaire se cache aux civils comme tout moyen militaire.
+             * @enum {string}
+             */
+            side?: "civil" | "military";
             /** @enum {string} */
             building?: "autre" | "college" | "dedie" | "ecole" | "lycee";
             /** @description Camp de tentes : la capacité en découle (tentes × personnes par tente). */
@@ -9072,6 +9236,11 @@ export interface components {
             updatedAt: string;
             label: string;
             cancelNote: string;
+            /**
+             * @description Qui l'a inscrit ; absent : les militaires.
+             * @enum {string}
+             */
+            side?: "civil" | "military";
             /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
             means: string;
             /** @description Véhicules nommés (`VH-n`) du parc des unités. */
@@ -9214,10 +9383,10 @@ export interface components {
             /** @description Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré. */
             capabilities?: ("aeroporte" | "eau" | "genie" | "hydraulique" | "logistique" | "medical" | "nrbc" | "sar" | "transmissions")[];
             /**
-             * @description Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré.
+             * @description Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile, Forces auxiliaires) ; absent tant qu'il n'est pas déclaré.
              * @enum {string}
              */
-            corps?: "dgsn" | "far" | "gr" | "pc";
+            corps?: "dgsn" | "fa" | "far" | "gr" | "pc";
             lead?: components["schemas"]["EntityLead"];
             x: number;
             y: number;
@@ -10642,6 +10811,77 @@ export interface operations {
             path: {
                 id: string;
                 subId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+        };
+    };
+    IncidentsController_shareMeans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareMeansDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Le moyen est civil : les civils le voient déjà. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Un compte civil ne partage pas un moyen militaire. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Incident ou moyen inconnu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    IncidentsController_unshareMeans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                kind: string;
+                means: string;
             };
             cookie?: never;
         };

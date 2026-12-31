@@ -101,11 +101,37 @@ export interface PasswordResetNotice extends NoticeBase {
   nom: string;
 }
 
+/**
+ * On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le
+ * COIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.
+ */
+export interface MeansRequestedNotice extends NoticeBase {
+  kind: "means_requested";
+  needId: string;
+  incidentId: string;
+  label: string;
+  urgency: string;
+  /** Le côté qui demande. */
+  from: "military" | "civil";
+  byName: string;
+}
+
+/** La réponse à une demande de moyen, pour celui qui l'a faite. */
+export interface MeansAnsweredNotice extends NoticeBase {
+  kind: "means_answered";
+  needId: string;
+  incidentId: string;
+  label: string;
+  outcome: "served" | "refused";
+  /** L'unité qui part, ou le motif du refus. */
+  detail: string;
+}
+
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
-export type NoticeInput = Omit<IncidentNotice, "id" | "at"> | Omit<PasswordResetNotice, "id" | "at">;
+export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];
 
 /** Un participant d'une salle vocale, tel qu'il est poussé aux postes. */
 export interface VoiceParticipantEvent {

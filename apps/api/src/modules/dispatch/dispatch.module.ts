@@ -9,10 +9,12 @@ import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { MissionsModule } from "@/modules/missions/missions.module";
+import { NoticesService } from "@/modules/realtime/notices.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
 import { DispatchController } from "@/modules/dispatch/http/dispatch.controller";
 import {
+  AccountDispatchNotices,
   DomainIncidents,
   DomainUnits,
   MissionOrders,
@@ -27,6 +29,7 @@ import {
   DISPATCH_DIRECTORY,
   DISPATCH_EVENTS,
   DISPATCH_INCIDENTS,
+  DISPATCH_NOTICES,
   DISPATCH_ORDERS,
   DISPATCH_STORE,
   DISPATCH_UNITS,
@@ -45,6 +48,11 @@ import {
       provide: DISPATCH_EVENTS,
       useFactory: (rt?: RealtimeService) => new RealtimeDispatchEvents(rt),
       inject: [{ token: RealtimeService, optional: true }],
+    },
+    {
+      provide: DISPATCH_NOTICES,
+      useFactory: (domain: DomainService, users: UsersService, notices: NoticesService) => new AccountDispatchNotices(domain, users, notices),
+      inject: [DomainService, UsersService, NoticesService],
     },
     { provide: DISPATCH_CLOCK, useClass: SystemClock },
     DispatchService,

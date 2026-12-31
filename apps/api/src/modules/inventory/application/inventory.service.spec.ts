@@ -74,8 +74,8 @@ function setup(initial?: InventoryState) {
   return { service, store, parks, events };
 }
 
-const admin: InventoryReader = { username: "m.zraib", canRecord: true, restricted: false, park: null, sees: () => true };
-const parc: InventoryReader = { username: "resp.parc", canRecord: true, restricted: true, park: "U2", sees: (id) => id === "INC-2616" };
+const admin: InventoryReader = { username: "m.zraib", canRecord: true, restricted: false, park: null, sees: () => true, seesPark: () => true };
+const parc: InventoryReader = { username: "resp.parc", canRecord: true, restricted: true, park: "U2", sees: (id) => id === "INC-2616", seesPark: () => true };
 
 describe("InventoryService", () => {
   it("une sortie fait baisser le stock et s'inscrit avec son auteur, son heure et ses lieux", () => {

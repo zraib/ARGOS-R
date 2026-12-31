@@ -12,7 +12,7 @@
 // ============================================================================
 
 import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
-import type { DispatchNeed, DispatchState, NeedKind, NeedUrgency } from "@/modules/dispatch/domain/needs";
+import type { DispatchNeed, DispatchState, NeedKind, NeedSide, NeedUrgency } from "@/modules/dispatch/domain/needs";
 
 interface Person {
   by: string;
@@ -21,6 +21,7 @@ interface Person {
 
 const OPS: Person = { by: "demo-ops", byName: "Col. M. El Fassi" };
 const CHEF_PCT: Person = { by: "demo-pct_chef", byName: "Lt-Col. N. Alaoui" };
+const PC_OPERATIONNEL: Person = { by: "demo-pco_operations", byName: "Cdt. K. Mernissi" };
 const CELLULE: Person = { by: "demo-pct_operations", byName: "Cdt. H. Berrada" };
 
 /**
@@ -46,8 +47,11 @@ export function demoDispatchState(now: Date): DispatchState {
     target: [number, number],
     at: string,
     who: Person,
+    sides: { from?: NeedSide; to?: NeedSide } = {},
   ): DispatchNeed => ({
     id,
+    from: sides.from ?? "military",
+    to: sides.to ?? "military",
     kind,
     urgency,
     label,
@@ -71,11 +75,12 @@ export function demoDispatchState(now: Date): DispatchState {
     open("REQ-5004", "evac", "urgent", "Rotation EVASAN — point de tri Tizi N'Test", "INC-2616", [-8.2, 30.9], seisme(0.2), CHEF_PCT),
     open("REQ-5007", "logistics", "medium", "Pompage & potabilisation — crues Ourika", "INC-2617", [-7.79, 31.32], crues(0.28), OPS),
     { ...doublon, status: "cancelled", cancelNote: note, updatedAt: annule, history: [...doublon.history, { kind: "cancelled", at: annule, ...OPS, note }] },
-    open("REQ-5009", "shelter", "high", "Renfort tentes & vivres — abris Talat N'Yaaqoub", "INC-2616", [-8.26, 30.98], seisme(0.45), CELLULE),
+    open("REQ-5009", "shelter", "high", "Renfort tentes & vivres — abris Talat N'Yaaqoub", "INC-2616", [-8.26, 30.98], seisme(0.45), CELLULE, { to: "civil" }),
     open("REQ-5011", "logistics", "high", "Groupes électrogènes + éclairage — PC Amizmiz", "INC-2616", [-8.25, 31.22], seisme(0.6), CHEF_PCT),
     open("REQ-5012", "evac", "urgent", "Évacuation 14 blessés graves — Douar Tnirt", "INC-2616", [-8.36, 31.05], seisme(0.75), CHEF_PCT),
+    open("REQ-5013", "logistics", "high", "Engins du génie pour rouvrir la piste — Aghbar", "INC-2616", [-8.31, 31.02], seisme(0.82), PC_OPERATIONNEL, { from: "civil" }),
   ];
-  return { needs, seq: 5012 };
+  return { needs, seq: 5013 };
 }
 
 /** Retire les besoins de démonstration ; rend le nombre retiré. */

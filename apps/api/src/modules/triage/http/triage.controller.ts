@@ -28,6 +28,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { TriageService, type TriageBoardView, type TriageRights } from "@/modules/triage/application/triage.service";
 import { TriageNotFoundError, TriageStateError, TriageValidationError } from "@/modules/triage/domain/triage";
 import { MoveDto, NewPointDto, NewVictimDto, PointChangeDto, RetriageDto } from "@/modules/triage/http/dto";
@@ -60,14 +61,18 @@ function run<T>(fn: () => T): T {
 @ApiBearerAuth()
 @Controller("triage")
 export class TriageController {
-  constructor(private readonly triage: TriageService) {}
+  constructor(
+    private readonly triage: TriageService,
+    private readonly means: MeansViewService,
+  ) {}
 
   @Get()
   @ApiReturns("TriageBoardView")
   @RequirePermission("triage:view")
   @ApiOperation({ summary: "Tableau du triage : points de tri et fiches des victimes" })
   board(@CurrentUser() user: AuthUser): TriageBoardView {
-    return this.triage.view(rightsOf(user));
+    // Une victime reste suivie ; l'hôpital militaire qui la reçoit ne se nomme pas à un civil (ADR 0041).
+    return this.means.readerOf(user).mask(this.triage.view(rightsOf(user)));
   }
 
   @Post("points")
@@ -76,7 +81,7 @@ export class TriageController {
   @RequirePermission("triage:create")
   @ApiOperation({ summary: "Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom" })
   openPoint(@Body() dto: NewPointDto, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.openPoint(dto.name, user.username, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.openPoint(dto.name, user.username, rightsOf(user))));
   }
 
   @Patch("points/:id")
@@ -84,7 +89,7 @@ export class TriageController {
   @RequirePermission("triage:update")
   @ApiOperation({ summary: "Renommer, fermer ou rouvrir un point de tri" })
   changePoint(@Param("id") id: string, @Body() dto: PointChangeDto, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.changePoint(id, dto, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.changePoint(id, dto, rightsOf(user))));
   }
 
   @Delete("points/:id")
@@ -92,7 +97,7 @@ export class TriageController {
   @RequirePermission("triage:delete")
   @ApiOperation({ summary: "Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement" })
   removePoint(@Param("id") id: string, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.removePoint(id, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.removePoint(id, rightsOf(user))));
   }
 
   @Post("victims")
@@ -101,7 +106,7 @@ export class TriageController {
   @RequirePermission("triage:create")
   @ApiOperation({ summary: "Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé" })
   record(@Body() dto: NewVictimDto, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.record(dto, user.username, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.record(dto, user.username, rightsOf(user))));
   }
 
   @Post("victims/:id/retriage")
@@ -110,7 +115,7 @@ export class TriageController {
   @RequirePermission("triage:update")
   @ApiOperation({ summary: "Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre" })
   retriage(@Param("id") id: string, @Body() dto: RetriageDto, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.retriage(id, dto, user.username, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.retriage(id, dto, user.username, rightsOf(user))));
   }
 
   @Post("victims/:id/stage")
@@ -119,7 +124,7 @@ export class TriageController {
   @RequirePermission("triage:update")
   @ApiOperation({ summary: "Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis" })
   move(@Param("id") id: string, @Body() dto: MoveDto, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.move(id, dto, user.username, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.move(id, dto, user.username, rightsOf(user))));
   }
 
   @Delete("victims/:id")
@@ -127,6 +132,6 @@ export class TriageController {
   @RequirePermission("triage:delete")
   @ApiOperation({ summary: "Retirer une fiche (saisie en double) — Super Administrateur seulement" })
   removeVictim(@Param("id") id: string, @CurrentUser() user: AuthUser): TriageBoardView {
-    return run(() => this.triage.removeVictim(id, rightsOf(user)));
+    return this.means.readerOf(user).mask(run(() => this.triage.removeVictim(id, rightsOf(user))));
   }
 }

@@ -89,10 +89,15 @@ export interface TransportEvent {
   ll?: [number, number];
 }
 
+/** Le côté qui a inscrit un mouvement (`shared/sides.ts`). */
+export type TransportSide = "military" | "civil";
+
 /** Un mouvement de transport. */
 export interface TransportRecord {
   /** `TR-n`. */
   id: string;
+  /** Qui l'a inscrit ; absent : les militaires. */
+  side?: TransportSide;
   incidentId: string;
   kind: TransportKind;
   label: string;
@@ -290,7 +295,7 @@ function depart(m: TransportRecord, ctx: TransportContext): TransportRecord {
 export function createMovement(
   state: TransportState,
   fields: TransportFields,
-  ctx: TransportContext & { departNow?: boolean },
+  ctx: TransportContext & { departNow?: boolean; side?: TransportSide },
 ): { state: TransportState; movement: TransportRecord } {
   if (fields.incidentId === undefined) throw new TransportValidationError("Incident : obligatoire.");
   if (fields.label === undefined) throw new TransportValidationError("Libellé : obligatoire.");
@@ -302,6 +307,7 @@ export function createMovement(
   const seq = state.seq + 1;
   let movement: TransportRecord = {
     id: `TR-${seq}`,
+    side: ctx.side ?? "military",
     incidentId: fields.incidentId,
     kind: fields.kind ?? "logistics",
     label: fields.label,
@@ -587,6 +593,7 @@ export function restoreTransportState(raw: unknown): TransportState {
     const report = m.lastReport && typeof m.lastReport === "object" && typeof m.lastReport.at === "string" ? m.lastReport : null;
     movements.push({
       ...m,
+      side: m.side === "civil" ? "civil" : "military",
       means: typeof m.means === "string" ? m.means : "",
       vehicleIds: Array.isArray(m.vehicleIds) ? m.vehicleIds.filter((x): x is string => typeof x === "string") : [],
       cargo: typeof m.cargo === "string" ? m.cargo : "",

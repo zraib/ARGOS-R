@@ -1,5 +1,6 @@
 import { UNIT_CAPABILITIES, type UnitCapability } from "@/shared/unit-capabilities";
 import { UNIT_CORPS, type UnitCorps } from "@/shared/unit-corps";
+import { MEANS_KINDS, SIDES, type MeansKind, type Side } from "@/shared/sides";
 import { POST_KINDS } from "@/modules/domain/domain.types";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
@@ -403,7 +404,7 @@ export class CreateUnitDto {
   @IsOptional() @IsArray() @ArrayUnique() @IsIn(UNIT_CAPABILITIES, { each: true })
   capabilities?: UnitCapability[];
 
-  @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)" })
+  @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile), fa (Forces auxiliaires)" })
   @IsOptional() @IsIn(UNIT_CORPS as unknown as string[])
   corps?: UnitCorps;
 
@@ -655,7 +656,7 @@ export class UpdateUnitDto {
   @IsOptional() @IsArray() @ArrayUnique() @IsIn(UNIT_CAPABILITIES, { each: true })
   capabilities?: UnitCapability[];
 
-  @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)" })
+  @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile), fa (Forces auxiliaires)" })
   @IsOptional() @IsIn(UNIT_CORPS as unknown as string[])
   corps?: UnitCorps;
 
@@ -691,6 +692,10 @@ export class CreateShelterDto {
   @ApiPropertyOptional({ enum: SHELTER_BUILDINGS, description: "En dur : nature du bâtiment — abri dédié, école, collège, lycée, autre établissement." })
   @IsOptional() @IsIn(SHELTER_BUILDINGS as unknown as string[])
   building?: (typeof SHELTER_BUILDINGS)[number];
+
+  @ApiPropertyOptional({ enum: SIDES, description: "Tenu par un militaire (military) ou par un civil (civil). Un abri militaire ne se voit d'un compte civil que si le PC FAR le partage." })
+  @IsOptional() @IsIn(SIDES as unknown as string[])
+  side?: Side;
 
   @ApiPropertyOptional({ minimum: 1, description: "Tentes : nombre de tentes." })
   @IsOptional() @IsInt() @Min(1)
@@ -746,6 +751,10 @@ export class CreateShelterDto {
 }
 
 export class UpdateShelterDto {
+  @ApiPropertyOptional({ enum: SIDES, description: "Tenu par un militaire (military) ou par un civil (civil). Un abri militaire ne se voit d'un compte civil que si le PC FAR le partage." })
+  @IsOptional() @IsIn(SIDES as unknown as string[])
+  side?: Side;
+
   @ApiPropertyOptional({ minimum: 1, description: "Tentes : nombre de tentes — la capacité est recalculée." })
   @IsOptional() @IsInt() @Min(1)
   tents?: number;
@@ -819,6 +828,10 @@ export class IdentityDto {
 
 /** Mise à jour d'un site mortuaire par son responsable (« plein » ne se saisit pas : il se constate). */
 export class UpdateMorgueDto {
+  @ApiPropertyOptional({ enum: SIDES, description: "Tenu par un militaire (military) ou par un civil (civil) ; absent : le côté de l'établissement de rattachement. Un site militaire ne se voit d'un compte civil que si le PC FAR le partage." })
+  @IsOptional() @IsIn(SIDES as unknown as string[])
+  side?: Side;
+
   @ApiPropertyOptional({ maxLength: 120 }) @IsOptional() @IsString() @MinLength(2) @MaxLength(120) nom?: string;
   @ApiPropertyOptional({ enum: MORGUE_TYPE_VALUES }) @IsOptional() @IsIn(MORGUE_TYPE_VALUES as unknown as string[]) type?: (typeof MORGUE_TYPE_VALUES)[number];
   @ApiPropertyOptional({ minimum: 0, description: "Emplacements réfrigérés" })
@@ -876,6 +889,9 @@ export class CreateMorgueDto {
   @ApiProperty({ enum: MORGUE_TYPE_VALUES, description: "field = champ mortuaire ; temporary = morgue temporaire ; hospital = morgue hospitalière ; truck = camion réfrigéré" })
   @IsIn(MORGUE_TYPE_VALUES as unknown as string[])
   type!: (typeof MORGUE_TYPE_VALUES)[number];
+  @ApiPropertyOptional({ enum: SIDES, description: "Tenu par un militaire (military) ou par un civil (civil) ; absent : le côté de l'établissement de rattachement. Un site militaire ne se voit d'un compte civil que si le PC FAR le partage." })
+  @IsOptional() @IsIn(SIDES as unknown as string[])
+  side?: Side;
   @ApiPropertyOptional({ enum: MORGUE_LEVELS, default: "city", description: "regional = institut médico-légal de la région ; city = morgue de ville" })
   @IsOptional() @IsIn(MORGUE_LEVELS as unknown as string[])
   level?: (typeof MORGUE_LEVELS)[number];
@@ -1121,4 +1137,15 @@ export class UpdateVictimDto extends IdentityDto {
 /** Affectation d'un décédé à une morgue : le dossier s'ouvre là-bas, réception à confirmer. */
 export class AssignMorgueDto {
   @ApiProperty({ example: "M1" }) @IsString() @MinLength(1) mid!: string;
+}
+
+/** Partager un moyen militaire avec les civils d'un incident. */
+export class ShareMeansDto {
+  @ApiProperty({ enum: MEANS_KINDS, description: "Nature du moyen : unité, hôpital, hôpital de campagne, morgue ou abri." })
+  @IsIn(MEANS_KINDS as unknown as string[])
+  kind!: MeansKind;
+
+  @ApiProperty({ example: "U2", description: "Identifiant du moyen partagé." })
+  @IsString() @Length(1, 40)
+  id!: string;
 }

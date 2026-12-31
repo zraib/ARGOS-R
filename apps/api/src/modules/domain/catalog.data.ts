@@ -10,6 +10,7 @@
 // ============================================================================
 
 import type { ShelterNeed } from "@/shared/shelter-needs";
+import type { Side } from "@/shared/sides";
 
 export type EquipCondition = "ok" | "repair" | "oos";
 /** Article du parc d'équipement d'une unité. */
@@ -85,6 +86,8 @@ export interface Shelter {
   ville: string;
   region?: string;
   province?: string;
+  /** Tenu par les militaires ou les civils ; absent : civil. */
+  side?: Side;
   /** Typologie (camp de tentes : capacité = tentes × personnes par tente). */
   kind?: "tentes" | "dur";
   building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
@@ -110,7 +113,7 @@ export const SHELTERS: Shelter[] = [
   { id: "AB-03", nom: "Centre communal Ouirgane", ville: "Ouirgane", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 300, occupants: 188, staff: 11, supplies: "ok", needItems: [], needs: "—", incidentId: "INC-2616", adults: 96, children: 71, elderly: 21 },
   { id: "AB-04", nom: "Stade municipal Tahannaout", ville: "Tahannaout", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 600, occupants: 356, staff: 18, supplies: "ok", needItems: ["eclairage"], needs: "—", adults: 190, children: 128, elderly: 38 },
   { id: "AB-05", nom: "Foyer Asni", ville: "Asni", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "dedie", capacity: 250, occupants: 244, staff: 9, supplies: "low", needItems: ["eau", "chauffage"], needs: "—", incidentId: "INC-2616", adults: 121, children: 96, elderly: 27 },
-  { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", region: "Marrakech-Safi", province: "Al Haouz", kind: "tentes", tents: 100, perTent: 5, capacity: 500, occupants: 312, staff: 14, supplies: "ok", needItems: ["sanitaires"], needs: "—", incidentId: "INC-2616", adults: 168, children: 112, elderly: 32 },
+  { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", region: "Marrakech-Safi", province: "Al Haouz", side: "military", kind: "tentes", tents: 100, perTent: 5, capacity: 500, occupants: 312, staff: 14, supplies: "ok", needItems: ["sanitaires"], needs: "—", incidentId: "INC-2616", adults: 168, children: 112, elderly: 32 },
 ];
 
 // --- Rapports SITREP ------------------------------------------------------
