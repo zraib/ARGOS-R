@@ -5,23 +5,22 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { UI_ICONS } from "@/lib/icons";
-import { sevBadge, subTypeLabel } from "@/lib/helpers";
+import { SEVERITIES, sevBadge, subTypeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import type { Incident, Severity } from "@/lib/types";
+import type { Incident, Severity, SubIncident } from "@/lib/types";
 import { coordsText, rankByDistance } from "@/lib/incidents/wizard";
 import { sideOfHospital, sideOfUnit } from "@/lib/sides";
 import { useAssigner } from "@/lib/useAssigner";
-import { SEVS } from "@/app/operations/incidents/_parts/shared";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 import { ResponderRow } from "@/components/incidents/wizard/ResponderRow";
 import { COMPOSE_LABEL, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, SideMark, Stepper, TextField } from "@/components/console";
 
 /**
- * L'ajout d'un sous-incident, sur le modèle de la déclaration. Rendu au niveau
- * de la page, en frère de la fiche de l'incident, jamais dedans.
+ * L'ajout ou la correction d'un sous-incident, sur le modèle de la déclaration.
+ * Rendu au niveau de la page, en frère de la fiche de l'incident, jamais dedans.
  */
-export function SubIncidentWizard({ incident, onClose }: { incident: Incident; onClose: () => void }) {
+export function SubIncidentWizard({ incident, sub, onClose }: { incident: Incident; sub?: SubIncident; onClose: () => void }) {
   const t = useDict();
   const m = useModules();
   const op = m.operations;
@@ -37,25 +36,26 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
   // Sous-types suggérés pour le type d'incident parent, « Autre » toujours en fin.
   const suggested = subCatalog.byParent[incident.type] ?? [];
   const options = useMemo(() => {
-    const ids = [...suggested, ...(suggested.includes("other") ? [] : ["other"])];
+    const ids = [...new Set([...suggested, "other", ...(sub ? [sub.type] : [])])];
     return ids
       .map((id) => ({ value: id, label: subTypeLabel(id, subCatalog.types, lang) }))
       .filter((o) => o.label);
-  }, [suggested, subCatalog.types, lang]);
+  }, [suggested, sub, subCatalog.types, lang]);
 
   // Chaque côté affecte ses unités : le COIA et le PC FAR les militaires, le PC opérationnel les civiles.
   const { sides, assigns } = useAssigner();
-  const [type, setType] = useState("");
-  const [sev, setSev] = useState<Severity>("medium");
-  const [note, setNote] = useState("");
-  // Coordonnées pré-remplies avec celles de l'incident parent (modifiables).
-  const [lat, setLat] = useState(incident.ll[1].toFixed(4));
-  const [lng, setLng] = useState(incident.ll[0].toFixed(4));
-  const [dead, setDead] = useState(0);
-  const [injured, setInjured] = useState(0);
-  const [missing, setMissing] = useState(0);
-  const [selUnits, setSelUnits] = useState<string[]>([]);
-  const [selHosps, setSelHosps] = useState<string[]>([]);
+  const [type, setType] = useState(sub?.type ?? "");
+  const [sev, setSev] = useState<Severity>(sub?.sev ?? "medium");
+  const [note, setNote] = useState(sub?.note ?? "");
+  // Sans lieu propre, celui de l'incident parent (modifiable).
+  const at = sub?.ll ?? incident.ll;
+  const [lat, setLat] = useState(at[1].toFixed(4));
+  const [lng, setLng] = useState(at[0].toFixed(4));
+  const [dead, setDead] = useState(sub?.casualties?.dead ?? 0);
+  const [injured, setInjured] = useState(sub?.casualties?.injured ?? 0);
+  const [missing, setMissing] = useState(sub?.casualties?.missing ?? 0);
+  const [selUnits, setSelUnits] = useState<string[]>(sub?.responders?.units ?? []);
+  const [selHosps, setSelHosps] = useState<string[]>(sub?.responders?.hospitals ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,43 +72,52 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
     setError(null);
     try {
       const hasResp = selUnits.length > 0 || selHosps.length > 0;
+      const said = { type, sev, ll: located ? ([lngN, latN] as [number, number]) : undefined };
       const outcome = await apiOutcome(
-        api.addSubIncident(incident.id, {
-          type,
-          sev,
-          note: note.trim() || undefined,
-          ll: located ? [lngN, latN] : undefined,
-          casualties: hurt > 0 ? { dead, injured, missing } : undefined,
-          responders: hasResp ? { units: selUnits, hospitals: selHosps } : undefined,
-        }),
+        sub
+          ? // Corriger remplace : un bilan ramené à zéro ou une précision effacée partent aussi.
+            api.updateSubIncident(incident.id, sub.id, {
+              ...said,
+              note: note.trim(),
+              casualties: hurt > 0 || sub.casualties ? { ...sub.casualties, dead, injured, missing } : undefined,
+              responders: hasResp || sub.responders ? { units: selUnits, hospitals: selHosps } : undefined,
+            })
+          : api.addSubIncident(incident.id, {
+              ...said,
+              note: note.trim() || undefined,
+              casualties: hurt > 0 ? { dead, injured, missing } : undefined,
+              responders: hasResp ? { units: selUnits, hospitals: selHosps } : undefined,
+            }),
       );
       if (outcome !== "ok") {
         // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte. Rien n'a été rattaché.
-        setError(`${failureMessage(op.failure, outcome, t.si_add)} ${op.failure.kept}`);
+        setError(`${failureMessage(op.failure, outcome, title)} ${op.failure.kept}`);
         return;
       }
       await loadDomain();
-      showToast(t.si_added);
+      showToast(sub ? op.detail.edited : t.si_added);
       onClose();
     } finally {
       setBusy(false);
     }
   };
 
-  const nearUnits = rankByDistance(units.filter(assigns), located ? [lngN, latN] : null);
+  const title = sub ? op.detail.edit : t.si_add;
+  // On montre celles qu'on peut affecter, et celles qui y sont déjà.
+  const nearUnits = rankByDistance(units.filter((u) => assigns(u) || selUnits.includes(u.id)), located ? [lngN, latN] : null);
   const nearHosps = rankByDistance(hospitals, located ? [lngN, latN] : null);
   const list = "flex max-h-[30dvh] flex-col gap-2 overflow-y-auto p-0.5 pe-1";
   const picked = (count: number) => (count > 0 ? <span className="ms-1 tabular-nums text-sec">({n(count)})</span> : null);
 
   return (
     <ComposerModal
-      title={t.si_add}
+      title={title}
       eyebrow={tpl(f.eb.sub, { id: incident.id })}
       size="2xl"
       onClose={onClose}
       onSubmit={() => void submit()}
-      submitLabel={t.si_add}
-      submitIcon={UI_ICONS.plus}
+      submitLabel={sub ? t.save : t.si_add}
+      submitIcon={sub ? UI_ICONS.check : UI_ICONS.plus}
       busy={busy}
       error={error}
       checks={[
@@ -119,6 +128,7 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
       ]}
       preview={
         <ComposerSummary
+          code={sub?.id}
           title={options.find((o) => o.value === type)?.label ?? t.si_choose}
           marks={<Badge {...sevBadge(sev, t)} />}
           facts={[
@@ -133,7 +143,7 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
     >
       <ComposerStep index={1} title={t.si_type} done={type !== ""}>
         <ChoiceTiles compact hideLabel columns="grid-cols-2 sm:grid-cols-3" label={t.si_type} tiles={options.map((o) => ({ value: o.value, title: o.label }))} value={type} onChange={setType} />
-        <ChoiceTiles<Severity> compact columns="grid-cols-3" label={t.col_sev} tiles={SEVS.map((v) => ({ value: v, title: sevBadge(v, t).label }))} value={sev} onChange={setSev} />
+        <ChoiceTiles<Severity> compact columns="grid-cols-3" label={t.col_sev} tiles={SEVERITIES.map((v) => ({ value: v, title: sevBadge(v, t).label }))} value={sev} onChange={setSev} />
         <TextField label={t.si_note} value={note} onChange={setNote} />
       </ComposerStep>
       <ComposerStep index={2} title={t.wz2} hint={t.si_loc_hint} done={located}>
@@ -156,7 +166,7 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
               <legend className={COMPOSE_LABEL}>{t.wz_units_near}{picked(selUnits.length)}</legend>
               <div className={list}>
                 {nearUnits.map((u, i) => (
-                  <ResponderRow key={u.id} item={u} selected={selUnits.includes(u.id)} suggested={located && i === 0} marks={sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined} onToggle={(id) => toggle(setSelUnits, id)} />
+                  <ResponderRow key={u.id} item={u} disabled={!assigns(u)} selected={selUnits.includes(u.id)} suggested={located && i === 0} marks={sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined} onToggle={(id) => toggle(setSelUnits, id)} />
                 ))}
               </div>
             </fieldset>

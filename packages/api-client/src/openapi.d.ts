@@ -688,7 +688,11 @@ export interface paths {
         delete: operations["IncidentsController_removeSubIncident"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Corriger un sous-incident : gravité, précision, lieu, bilan, intervenants (audité)
+         * @description Ce qui est omis ne change pas. Il garde son numéro et l'heure de son rattachement. Changer ses unités, c'est les affecter : la même règle que sur la fiche.
+         */
+        patch: operations["IncidentsController_updateSubIncident"];
         trace?: never;
     };
     "/api/incidents/{id}/shares": {
@@ -2382,6 +2386,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/nrbc/incidents/{incidentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Identifier la nature du danger NRBC d'un incident, ou la corriger.
+         * @description Remplace le volet NRBC de la fiche. Les distances et le panache en dépendent : le PC tactique, le PC FAR, le PC opérationnel et les responsables engagés en sont alertés.
+         */
+        patch: operations["NrbcController_identify"];
         trace?: never;
     };
     "/api/nrbc/plume/{incidentId}": {
@@ -5583,7 +5607,6 @@ export interface components {
             ll?: number[];
             casualties?: components["schemas"]["CasualtiesDto"];
             responders?: components["schemas"]["RespondersDto"];
-            nrbc?: components["schemas"]["NrbcDto"];
         };
         CreateVictimDto: {
             lastName?: string;
@@ -5637,6 +5660,23 @@ export interface components {
             type: string;
             /** @enum {string} */
             sev: "high" | "medium" | "low";
+            /** @description Précision libre */
+            note?: string;
+            /** @description [lng, lat] propre au sous-incident */
+            ll?: number[];
+            /** @description Bilan humain du sous-incident */
+            casualties?: components["schemas"]["CasualtiesDto"];
+            /** @description Intervenants (IDs d'unités et d'hôpitaux) */
+            responders?: components["schemas"]["RespondersDto"];
+        };
+        UpdateSubIncidentDto: {
+            /**
+             * @description Identifiant d'un sous-type (catalogue /sub-incident-types)
+             * @example gas_leak
+             */
+            type?: string;
+            /** @enum {string} */
+            sev?: "high" | "medium" | "low";
             /** @description Précision libre */
             note?: string;
             /** @description [lng, lat] propre au sous-incident */
@@ -8558,7 +8598,7 @@ export interface components {
             /** @enum {string} */
             kind: "command";
             /** @enum {string} */
-            step: "activated" | "closed" | "closure_proposed" | "closure_refused" | "end_proposed" | "ended" | "handed_over" | "reopened" | "requested" | "tactical_installed";
+            step: "activated" | "aggravated" | "closed" | "closure_proposed" | "closure_refused" | "end_proposed" | "ended" | "handed_over" | "reopened" | "requested" | "tactical_installed";
             incidentId: string;
             titre: string;
             byName: string;
@@ -9347,6 +9387,31 @@ export interface components {
          * @enum {string}
          */
         Habitability: "no" | "ok" | "restricted";
+        /** @description La nature du danger NRBC est identifiée ou corrigée : les distances changent pour tous (ADR 0065). */
+        HazardNotice: {
+            /** @enum {string} */
+            kind: "hazard";
+            incidentId: string;
+            titre: string;
+            /** @enum {string} */
+            family: "B" | "C" | "N" | "R";
+            /** @description Famille chimique : la substance, nommée dans les trois langues, et son isolement initial en mètres. */
+            substance?: {
+                fr: string;
+                en: string;
+                ar: string;
+            };
+            isolationM?: number;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
         /** @description Sonde de vivacité de l'API. */
         HealthStatus: {
             /** @enum {string} */
@@ -10756,7 +10821,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -14340,6 +14405,47 @@ export interface operations {
             };
         };
     };
+    IncidentsController_updateSubIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                subId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSubIncidentDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Incident ou sous-incident inconnu, ou hors périmètre. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'opération est close. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     IncidentsController_shareMeans: {
         parameters: {
             query?: never;
@@ -17147,6 +17253,53 @@ export interface operations {
             };
             /** @description Substance inconnue. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NrbcController_identify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NrbcDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Substance absente du catalogue. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Incident inconnu ou hors périmètre. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'incident n'est pas NRBC, ou il est clos. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

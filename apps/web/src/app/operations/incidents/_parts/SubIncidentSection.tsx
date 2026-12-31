@@ -4,12 +4,12 @@ import { useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useCan } from "@/lib/usePermissions";
-import type { Incident } from "@/lib/types";
+import type { Incident, SubIncident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
 import { MICRO } from "@/app/operations/incidents/_parts/shared";
 
-/** Section « sous-incidents » de la modale de détails : liste en lecture seule + bouton d'ajout (ouvre une modale SÉPARÉE). */
-export function SubIncidentSection({ incident, onAdd }: { incident: Incident; onAdd: () => void }) {
+/** Section « sous-incidents » de la modale de détails : la liste, et de quoi ajouter ou corriger (dans une modale SÉPARÉE). */
+export function SubIncidentSection({ incident, onAdd, onEdit }: { incident: Incident; onAdd: () => void; onEdit: (sub: SubIncident) => void }) {
   const t = useDict();
   const canAdd = useCan("subincidents:create");
   const subs = incident.subIncidents ?? [];
@@ -33,7 +33,7 @@ export function SubIncidentSection({ incident, onAdd }: { incident: Incident; on
         <ul className="flex flex-col gap-1.5">
           {subs.map((s) => (
             <li key={s.id}>
-              <SubIncidentCard incident={incident} sub={s} />
+              <SubIncidentCard incident={incident} sub={s} onEdit={onEdit} />
             </li>
           ))}
         </ul>

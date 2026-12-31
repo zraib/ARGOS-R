@@ -1,7 +1,14 @@
-import { BadRequestException, Controller, Get, NotFoundException, Param, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
+import type { AuthUser } from "@/common/types/auth-user";
+import { DomainService } from "@/modules/domain/domain.service";
+import { NrbcDto } from "@/modules/domain/dto";
+import { incidentReach } from "@/modules/domain/incident-reach";
+import { MeansViewService } from "@/modules/domain/means-view.service";
+import { VisibilityService } from "@/modules/domain/visibility.service";
 import { NrbcService, PLUME_MAX_HOUR } from "@/modules/nrbc/nrbc.service";
 import { PLUME_MODELS, type PlumeModelId, type PlumeView, type SubstanceList } from "@/modules/nrbc/nrbc.types";
 
@@ -17,7 +24,17 @@ import { PLUME_MODELS, type PlumeModelId, type PlumeView, type SubstanceList } f
 @ApiBearerAuth()
 @Controller("nrbc")
 export class NrbcController {
-  constructor(private readonly nrbc: NrbcService) {}
+  constructor(
+    private readonly nrbc: NrbcService,
+    private readonly domain: DomainService,
+    private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
+  ) {}
+
+  /** Hors de sa portée, une opération n'existe pas (404), panache compris. */
+  private assertReach(incidentId: string, user: AuthUser): void {
+    if (!incidentReach(user, this.domain, this.visibility)(incidentId)) throw new NotFoundException(`Incident inconnu : ${incidentId}`);
+  }
 
   @Get("substances")
   @ApiReturns("SubstanceList")
@@ -95,6 +112,23 @@ export class NrbcController {
     return s;
   }
 
+  @Patch("incidents/:incidentId")
+  @ApiReturns("Incident")
+  @RequirePermission("nrbc:update")
+  @ApiOperation({
+    summary: "Identifier la nature du danger NRBC d'un incident, ou la corriger.",
+    description:
+      "Remplace le volet NRBC de la fiche. Les distances et le panache en dépendent : le PC tactique, le PC FAR, " +
+      "le PC opérationnel et les responsables engagés en sont alertés.",
+  })
+  @ApiResponse({ status: 400, description: "Substance absente du catalogue." })
+  @ApiResponse({ status: 404, description: "Incident inconnu ou hors périmètre." })
+  @ApiResponse({ status: 409, description: "L'incident n'est pas NRBC, ou il est clos." })
+  async identify(@Param("incidentId") incidentId: string, @Body() dto: NrbcDto, @CurrentUser() user: AuthUser) {
+    this.assertReach(incidentId, user);
+    return this.means.incident(await this.nrbc.identify(incidentId, dto, user.username), this.means.readerOf(user));
+  }
+
   @Get("plume/:incidentId")
   @ApiReturns("PlumeView")
   @RequirePermission("nrbc:view")
@@ -109,9 +143,11 @@ export class NrbcController {
   @ApiQuery({ name: "hour", required: false, description: `Échéance 0–${PLUME_MAX_HOUR} (H+n). Défaut : 0.` })
   async plume(
     @Param("incidentId") incidentId: string,
+    @CurrentUser() user: AuthUser,
     @Query("models") modelsCsv?: string,
     @Query("hour") hourRaw?: string,
   ): Promise<PlumeView> {
+    this.assertReach(incidentId, user);
     const models = (modelsCsv ?? "")
       .split(",")
       .map((m) => m.trim())

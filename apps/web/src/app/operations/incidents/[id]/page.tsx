@@ -31,12 +31,13 @@ import { mayEmploy, pressingGesture, unitChains } from "@/lib/command";
 import { ageLabel } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
+import { HazardPanel } from "@/components/incidents/hazard/HazardPanel";
 import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
 import { TollButton } from "@/components/incidents/victims/TollButton";
 import { VictimsModal } from "@/components/incidents/victims/VictimsModal";
 import { primaryKey } from "@/lib/casualties";
 import { formatIncidentTime, getIncidentDate } from "@/lib/derive";
-import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
+import { hazardLabel, occBarClass, sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
@@ -46,7 +47,9 @@ import { useAccountSide } from "@/lib/useAccountSide";
 import { mayRead } from "@/lib/permissions";
 import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
-import type { Incident, Mission } from "@/lib/types";
+import type { Incident, Mission, SubIncident } from "@/lib/types";
+import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
+import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -108,8 +111,6 @@ export default function IncidentDashboardPage() {
   const canEdit = useCan("incidents:update");
   const permissions = useArgos((s) => s.permissions);
   const incidentTypes = useArgos((s) => s.incidentTypes);
-  // Les SOUS-types ont leur propre catalogue, distinct de celui des incidents.
-  const subCatalog = useArgos((s) => s.subCatalog);
   // La fiche du magasin sert aux gestes (modifier) ; les chiffres, eux, ne
   // viennent que de l'agrégat gardé par l'API.
   const stored = useArgos((s) => s.incidents.find((x) => x.id === id));
@@ -121,7 +122,6 @@ export default function IncidentDashboardPage() {
   const shelters = useArgos((s) => s.shelters);
   const openWizardEdit = useArgos((s) => s.openWizardEdit);
   const select = useArgos((s) => s.select);
-  const showPlume = useArgos((s) => s.showPlume);
   const now = useNow(60_000);
   const attendu = pressingGesture(stored ?? VIDE, useGestures(stored ?? VIDE));
 
@@ -134,6 +134,9 @@ export default function IncidentDashboardPage() {
   const wizOpen = useArgos((s) => s.wizOpen);
   const [relecture, setRelecture] = useState(0);
   const [bilan, setBilan] = useState(false);
+  /** La fenêtre d'un sous-incident : à ajouter, ou à corriger (`sub`). */
+  const [subFor, setSubFor] = useState<{ sub?: SubIncident } | null>(null);
+  const mayAddSub = useCan("subincidents:create");
   const assistantVu = useRef(false);
   useEffect(() => {
     if (wizOpen) assistantVu.current = true;
@@ -161,8 +164,8 @@ export default function IncidentDashboardPage() {
     };
   }, [id, engagements, commandOpen]);
   const chains = useMemo(() => unitChains(missions), [missions]);
-  // Un geste de commandement change la fiche du magasin : l'agrégat suit.
-  const stamp = JSON.stringify([stored?.st, stored?.command, stored?.closure]);
+  // Un geste, d'ici ou d'un autre poste, change la fiche du magasin : l'agrégat suit.
+  const stamp = JSON.stringify([stored?.st, stored?.sev, stored?.command, stored?.closure, stored?.nrbc, stored?.subIncidents]);
   const stampVu = useRef(stamp);
   useEffect(() => {
     if (stampVu.current === stamp) return;
@@ -328,19 +331,6 @@ export default function IncidentDashboardPage() {
                 {t.nav_dispatch}
               </Link>
             )}
-            {i.nrbc?.family === "C" && (
-              <button
-                type="button"
-                className="btn-secondaire cible-tactile whitespace-nowrap text-sm"
-                onClick={() => {
-                  showPlume(i.id);
-                  toMap();
-                }}
-              >
-                <Icon path={UI_ICONS.nrbc} size={15} />
-                {t.nrbc_see_plume}
-              </button>
-            )}
             {stored && canEdit && (
               <button type="button" className="btn-discret cible-tactile whitespace-nowrap text-sm" onClick={() => openWizardEdit(stored)}>
                 <Icon path={UI_ICONS.edit} size={15} />
@@ -356,6 +346,9 @@ export default function IncidentDashboardPage() {
 
       {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
       {stored && <DispositifPanel incident={stored} />}
+
+      {/* --- ce qu'est le danger, et à quelle distance on se tient (ADR 0065) --- */}
+      {stored && (i.type === "nrbc" || i.nrbc) && <HazardPanel incident={stored} />}
 
       {/* --- ce que la conduite a tracé sur la carte (ADR 0057) --- */}
       <IncidentTracings incidentId={i.id} />
@@ -567,23 +560,32 @@ export default function IncidentDashboardPage() {
       </div>
 
       {/* --- sous-incidents ------------------------------------------- */}
-      {dash.subIncidents.length > 0 && (
-        <Panel title={t.si_title} actions={<Pill tone="gray" label={n(dash.subIncidents.length)} />}>
-          <ul className="grid gap-1.5 md:grid-cols-2">
-            {dash.subIncidents.map((sub) => {
-              const sb = sevBadge(sub.sev, t);
-              return (
-                <li key={sub.id} className={`${ROW} flex flex-wrap items-center gap-x-2 gap-y-1`}>
-                  <Badge type={sb.type} label={sb.label} />
-                  <span className="min-w-0 break-words text-sm font-medium text-fg">{subTypeLabel(sub.type, subCatalog.types, lang)}</span>
-                  {sub.note && <span dir="auto" className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
-                  <EventTime at={sub.createdAt} time={sub.time} className="ms-auto shrink-0 font-mono text-xs text-fg-3" />
+      {stored && (dash.subIncidents.length > 0 || (mayAddSub && i.st !== "closed")) && (
+        <Panel
+          title={t.si_title}
+          actions={
+            mayAddSub && i.st !== "closed" ? (
+              <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm" onClick={() => setSubFor({})}>
+                <Icon path={UI_ICONS.plus} size={14} />
+                {t.si_add}
+              </button>
+            ) : undefined
+          }
+        >
+          {dash.subIncidents.length === 0 ? (
+            <EmptyState label={t.si_none} />
+          ) : (
+            <ul className="grid gap-1.5 md:grid-cols-2">
+              {dash.subIncidents.map((sub) => (
+                <li key={sub.id}>
+                  <SubIncidentCard incident={stored} sub={sub} onEdit={(s) => setSubFor({ sub: s })} />
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
         </Panel>
       )}
+      {subFor && stored && <SubIncidentWizard incident={stored} sub={subFor.sub} onClose={() => setSubFor(null)} />}
       {bilan && stored && (
         <VictimsModal
           incident={stored}

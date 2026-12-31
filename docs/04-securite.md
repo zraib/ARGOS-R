@@ -148,18 +148,13 @@ Format **`fonctionnalité:action`**, défini dans `apps/api/src/shared/permissio
 > cellule V/A/M/Ar ne l'émet pas : seul le Super Administrateur l'obtient, via
 > son joker `*`. Personne d'autre ne supprime — au mieux on archive.
 
-**21 fonctionnalités de la matrice** — `dashboard`, `dash_incident`,
-`dash_hospital`, `dash_shelter`, `dash_morgue`, `dash_unit`, `map`, `incidents`,
-`subincidents`, `hospinet`, `shelters`, `morgue`, `units`, `equipment`, `teams`,
-`comms`, `reports`, `analytics`, `assistant`, `users`, `settings`.
+**Les fonctionnalités** sont la liste `FEATURES` du même fichier : celles de la matrice
+d'origine (`MATRIX`) et celles venues avec les modules (`LEGACY`). Leur nom pour un
+lecteur est dans [Rôles et droits](roles-et-droits.md).
 
-**10 modules hors matrice** (`LEGACY`, dotations d'avant conservées, à
-arbitrer) — `dispatch`, `triage`, `ics`, `damage`, `orsec`, `plans`,
-`personnel`, `workorders`, `seismic`, `audit`. La ligne `damage` est tranchée
-(15 décembre 2026) : les agents sur le terrain (`resp_unit`) ouvrent et
-réévaluent les fiches (ADR 0019). La ligne `personnel` aussi (16 décembre
-2026) : l'administration a tous les droits, le Responsable Unité inscrit et
-modifie dans sa seule unité, sans retirer (ADR 0034).
+**Un droit d'écriture accordé ouvre un geste.** `shared/permissions-used.spec.ts` lit la
+matrice et le code, et refuse un droit que rien ne demande : on ajoute un droit avec la
+route qui l'exige, jamais avant ([ADR 0065](adr/0065-aucun-droit-sans-geste.md)).
 
 Quand un rôle gagne la lecture d'un module, la liste `FEATURE_GRANTS` ouvre
 une fois la case correspondante de la matrice rôle → fonctionnalités des
@@ -390,8 +385,7 @@ des moyens militaires s'appliquent comme ailleurs.
 Second niveau, distinct du RBAC : quels **modules** (écrans) un rôle voit.
 Pilotable par le Super Administrateur, il filtre la navigation du frontend.
 
-L'API tient la matrice sur ses 38 fonctionnalités (`MODULE_FEATURES`, celles
-du RBAC) ; par défaut un rôle voit un module s'il détient le droit `view`
+L'API tient la matrice sur toutes les fonctionnalités du RBAC (`MODULE_FEATURES`) ; par défaut un rôle voit un module s'il détient le droit `view`
 correspondant. L'écran « Rôles & fonctionnalités » en pilote dix-neuf, que le
 poste nomme par la clé de l'écran : `dashboard`, `incidents`, `map`,
 `dispatch`, `triage`, `equip`, `units`, `personnel`, `workorders`,
@@ -570,6 +564,8 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu, état ou déclenchement sans `plans:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan déclenché changé d'état ou retiré (409) ; déclenchement et levée inscrits dans la main courante ORSEC |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
 | `triage/http/triage.authz.spec.ts` · `triage/application/triage.service.spec.ts` | 401 sans jeton, lecture refusée sans `triage:view`, point ou fiche sans `triage:create`, nouveau tri, déplacement ou point changé sans `triage:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; étiquette déjà prise, point fermé, départ sans lit réservé, nouveau tri d'une victime partie, point retiré avec des fiches (409) ; réponse d'un autre établissement que celui sollicité, point d'une opération ou d'un hôpital de campagne qui n'est pas le sien (403) ; un compte civil ne lit ni le nom de l'hôpital militaire ni la qualité de militaire (ADR 0048) |
+| `shared/permissions-used.spec.ts` | un droit d'écriture accordé à un rôle et qu'aucune route ni règle ne demande (ADR 0065) |
+| `nrbc/nrbc.authz.spec.ts` · `domain/http/sub-incidents.authz.spec.ts` | la nature d'un danger dite par qui n'en décide pas (403), hors de portée (404), sur un autre incident (409), ou par la fiche (400) ; un panache lu hors de portée ; un sous-incident corrigé sans le droit, sur une opération close, ou pour affecter une unité de l'autre côté |
 | `domain/http/retreat.authz.spec.ts` | le PC opérationnel trie avant et après le PC FAR, jamais pendant (403) ; le retrait refusé tant qu'un tracé militaire est en place (409) ; unités militaires relevées, demandes civiles passées au COIA, moyens civils intacts ; chacun prévenu une fois (ADR 0063) |
 | `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), poste du PC tactique non déployé qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
 | `capacity-history/http/capacity-history.authz.spec.ts` | relevés de capacité : 401 sans jeton, une série fermée au rôle absente de la réponse, le total du personnel tu au Responsable Unité, le dernier point égal aux registres |

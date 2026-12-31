@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead } from "@/lib/permissions";
@@ -9,13 +9,14 @@ import { Icon } from "@/components/ui/Icon";
 import { ComposerSummary, RecordAction, RecordModal, recordActionClass } from "@/components/console";
 import { Pill } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { sevBadge, stBadge, typeLabel, hazardLabel } from "@/lib/helpers";
+import { hazardLabel, nrbcFamilyLabel, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import type { Incident, WeatherForecast } from "@/lib/types";
+import type { Incident, SubIncident, WeatherForecast } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
 import { DispositifSummary } from "@/components/command/DispositifSummary";
+import { HazardFacts } from "@/components/incidents/hazard/HazardFacts";
 import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
 import { TollButton } from "@/components/incidents/victims/TollButton";
 import { TollFigures } from "@/components/incidents/TollFigures";
@@ -29,7 +30,7 @@ import { incidentHref } from "@/lib/nav";
 import { unitsOn } from "@/lib/engagements";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents + IA évolution). */
-export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit?: (inc: Incident) => void; onAddSub: (inc: Incident) => void; onVictims?: (inc: Incident) => void }) {
+export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit?: (inc: Incident) => void; onSub: (inc: Incident, sub?: SubIncident) => void; onVictims?: (inc: Incident) => void }) {
   const t = useDict();
   const m = useModules();
   const dt = m.operations.detail;
@@ -55,18 +56,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
   const [weather, setWeather] = useState<WeatherForecast | null>(null);
   const [wxLoading, setWxLoading] = useState(false);
   const [wxTried, setWxTried] = useState(false);
-
-  // Volet NRBC : catalogue tiré au besoin pour résoudre la substance déclarée.
-  const nrbcSubstances = useArgos((s) => s.nrbcSubstances);
-  const ensureNrbcSubstances = useArgos((s) => s.ensureNrbcSubstances);
   const showPlume = useArgos((s) => s.showPlume);
-  const nrbcSubstanceId = incident.nrbc?.substanceId;
-  useEffect(() => {
-    if (nrbcSubstanceId) void ensureNrbcSubstances();
-  }, [nrbcSubstanceId, ensureNrbcSubstances]);
-  const nrbcSub = nrbcSubstanceId ? nrbcSubstances.find((s) => s.id === nrbcSubstanceId) : undefined;
-  // Même défaut prudent que l'API : sans ampleur déclarée, le grand déversement.
-  const nrbcDist = nrbcSub ? (incident.nrbc?.spill === "small" ? nrbcSub.small : nrbcSub.large) : undefined;
 
   // Chargement lazy de la météo pour l'incident (une seule fois à l'ouverture).
   if (!wxTried && incident?.ll) {
@@ -103,9 +93,6 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
   const sev = sevBadge(incident.sev, t);
   const st = stBadge(incident.st, t);
   const n = useFormat().n;
-  const famille = incident.nrbc
-    ? incident.nrbc.family === "N" ? t.nrbc_fam_n : incident.nrbc.family === "R" ? t.nrbc_fam_r : incident.nrbc.family === "B" ? t.nrbc_fam_b : t.nrbc_fam_c
-    : "";
   const second = "btn-secondaire cible-tactile text-xs";
   const chip = "rounded-md bg-surface-3 px-2 py-1 text-xs font-medium text-fg";
 
@@ -185,7 +172,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
                   c'est le symbole que porte le fût sur le terrain. */}
               <HazardIcon kind={FAMILY_PICTOGRAM[incident.nrbc.family]} size={20} label={hazardLabel(FAMILY_PICTOGRAM[incident.nrbc.family], t)} />
               {t.nrbc_title}
-              <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: famille })} />
+              <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: nrbcFamilyLabel(incident.nrbc.family, t) })} />
             </h3>
             {incident.nrbc.family === "C" && (
               <button
@@ -200,38 +187,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
               </button>
             )}
           </div>
-          {nrbcSub && nrbcDist ? (
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Detail
-                label={t.nrbc_substance}
-                value={
-                  <span>
-                    {nrbcSub.labels[lang]}{" "}
-                    <span className="text-xs tabular-nums text-fg-2">
-                      {tpl(dt.nrbc_codes, { un: nrbcSub.un ?? "—", guide: nrbcSub.ergGuide ?? "—" })}
-                    </span>
-                  </span>
-                }
-              />
-              <Detail
-                label={t.nrbc_spill}
-                value={incident.nrbc.spill === "small" ? t.nrbc_spill_small : t.nrbc_spill_large}
-              />
-              <Detail label={t.nrbc_iso} value={<span className="tabular-nums">{tpl(dt.meters, { n: nrbcDist.isolationM })}</span>} />
-              <Detail label={t.nrbc_protect_day} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectDayKm })}</span>} />
-              <Detail label={t.nrbc_protect_night} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectNightKm })}</span>} />
-              {!nrbcSub.ergVerified && (
-                <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400 sm:col-span-2">
-                  <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
-                  {t.nrbc_unverified}
-                </p>
-              )}
-            </dl>
-          ) : (
-            incident.nrbc.family === "C" && (
-              <p className="text-xs text-fg-2">{t.nrbc_substance_none}</p>
-            )
-          )}
+          <HazardFacts nrbc={incident.nrbc} />
         </section>
       )}
 
@@ -258,7 +214,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
       {/* Qui conduit cette opération ; la composer se fait sur la fiche entière. */}
       <DispositifSummary incident={incident} />
 
-      <SubIncidentSection incident={incident} onAdd={() => onAddSub(incident)} />
+      <SubIncidentSection incident={incident} onAdd={() => onSub(incident)} onEdit={(sub) => onSub(incident, sub)} />
     </RecordModal>
   );
 }

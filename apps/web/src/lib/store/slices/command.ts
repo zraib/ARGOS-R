@@ -11,7 +11,7 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
-import type { ActivateCommandBody, ConfirmSignalBody, NewSignalBody, TacticalTeamBody } from "@/lib/api-client";
+import type { ActivateCommandBody, ConfirmSignalBody, IdentifyNrbcBody, NewSignalBody, TacticalTeamBody } from "@/lib/api-client";
 import type { CommandActKind, CommandWindow } from "@/lib/command";
 import { mayRead } from "@/lib/permissions";
 import type { SignalView, SignalsBoardView } from "@/lib/signals";
@@ -31,6 +31,8 @@ export interface CommandSlice {
   commandAct: (kind: CommandActKind, incidentId: string, note?: string) => Promise<CommandResult>;
   activateCommand: (incidentId: string, body: ActivateCommandBody) => Promise<CommandResult>;
   installTactical: (incidentId: string, body: TacticalTeamBody) => Promise<CommandResult>;
+  /** Dire ce qu'est le danger d'un incident NRBC : la fiche corrigée remplace celle du poste. */
+  identifyHazard: (id: string, body: IdentifyNrbcBody) => Promise<CommandResult>;
   /** Les signalements du compte et de son territoire ; `null` tant qu'ils n'ont pas été lus. */
   signalsBoard: SignalsBoardView | null;
   loadSignals: () => Promise<void>;
@@ -93,6 +95,7 @@ export const createCommandSlice: StateCreator<ArgosState, [], [], CommandSlice> 
     commandAct: async (kind, id, note) => keep(await run(() => ACTS[kind](id, note?.trim() || undefined))),
     activateCommand: async (id, body) => keep(await run(() => api.activateCommand(id, body))),
     installTactical: async (id, body) => keep(await run(() => api.installTactical(id, body))),
+    identifyHazard: async (id, body) => keep(await run(() => api.identifyNrbc(id, body))),
     signalsBoard: null,
     loadSignals: async () => {
       if (!mayRead(get().permissions, "signals:view")) return set({ signalsBoard: null });

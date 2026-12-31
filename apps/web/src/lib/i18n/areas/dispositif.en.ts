@@ -354,6 +354,7 @@ export const DISPOSITIF_EN: DispositifDict = {
       closure_refused: "{name} sends the closure back",
       closed: "Incident closed by {name}",
       reopened: "Incident reopened by {name}",
+      aggravated: "{name} raises the severity to \"Critical\"",
     },
     signal: {
       received: "{name} reports an event",

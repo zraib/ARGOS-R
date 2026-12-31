@@ -20,9 +20,10 @@ import { EventTime } from "@/components/ui/EventTime";
 
 /**
  * Carte d'un sous-incident (gravité, type, précision, heure, bilan, moyens,
- * retrait). Partagée entre la modale de détails et l'arborescence de la liste.
+ * correction, retrait). Partagée entre la fiche de l'incident, sa modale de
+ * détails et l'arborescence de la liste.
  */
-export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: SubIncident }) {
+export function SubIncidentCard({ incident, sub, onEdit }: { incident: Incident; sub: SubIncident; onEdit: (sub: SubIncident) => void }) {
   const t = useDict();
   const m = useModules();
   const op = m.operations;
@@ -34,8 +35,10 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
   const hospitals = useArgos((s) => s.hospitals);
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
-  // Ajouter et retirer sont deux droits : une équipe opérations ajoute, elle ne retire pas.
-  const canRemove = useCan("subincidents:archive");
+  // Corriger et retirer sont deux droits : une équipe opérations corrige, elle ne retire pas.
+  const open = incident.st !== "closed" && !incident.archived;
+  const canEdit = useCan("subincidents:update") && open;
+  const canRemove = useCan("subincidents:archive") && open;
   const [busy, setBusy] = useState(false);
 
   const sb = sevBadge(sub.sev, t);
@@ -72,6 +75,17 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
         <span className="min-w-0 break-words text-sm font-medium text-fg">{typeName}</span>
         {sub.note && <span dir="auto" className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
         <EventTime at={sub.createdAt} time={sub.time} className="ms-auto font-mono text-[11px] text-fg-3" />
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(sub)}
+            className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-md p-1 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
+            title={t.act_edit}
+            aria-label={tpl(sd.edit_named, { name: typeName })}
+          >
+            <Icon path={UI_ICONS.edit} size={13} />
+          </button>
+        )}
         {canRemove && (
           <button
             type="button"

@@ -6,7 +6,6 @@ export const MICRO = "text-[11px] font-semibold uppercase tracking-wider text-fg
 
 export const SEV_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 
-export const SEVS: Severity[] = ["high", "medium", "low"];
 
 export const STATUSES: IncidentStatus[] = ["open", "prog", "closed"];
 

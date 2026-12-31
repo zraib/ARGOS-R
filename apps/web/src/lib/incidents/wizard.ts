@@ -12,7 +12,7 @@ import { distKm, nearestProvince, provinceLL, resolvePoint } from "@/lib/geo";
 import type { CreateIncidentBody } from "@/lib/api-client";
 import { casualtyKind, primaryKey, tollOf } from "@/lib/casualties";
 import { llToSvg, svgToLL, typeLabel } from "@/lib/helpers";
-import type { City, Incident, IncidentTypeDef, Lang, NrbcDetails, NrbcFamily, Province } from "@/lib/types";
+import type { City, Incident, IncidentTypeDef, Lang, NrbcDetails, NrbcFamily, Province, Severity } from "@/lib/types";
 
 // --- le formulaire ------------------------------------------------------------
 
@@ -37,6 +37,8 @@ export interface WizardForm {
   type: string | null;
   title: string;
   desc: string;
+  /** Gravité : elle décide du rang de l'incident dans les listes et sur la carte. */
+  sev: Severity;
   adresse: string;
   region: string;
   prov: string;
@@ -65,6 +67,7 @@ export const EMPTY_FORM: WizardForm = {
   type: null,
   title: "",
   desc: "",
+  sev: "medium",
   adresse: "",
   region: "",
   prov: "",
@@ -187,6 +190,7 @@ export function formFromIncident(inc: Incident, geo?: GeoRef): WizardForm {
     type: inc.type,
     title: inc.titre,
     desc: inc.desc ?? "",
+    sev: inc.sev,
     adresse: inc.adresse ?? "",
     region: inc.region ?? "",
     dead: c ? String(c.dead) : "",
@@ -326,10 +330,11 @@ export interface WizardContext {
   lang: Lang;
 }
 
-/** Ce que l'assistant envoie (PATCH en édition ; la création y ajoute gravité et statut). */
+/** Ce que l'assistant envoie (PATCH en édition ; la création y ajoute le statut). Le volet NRBC ne part qu'à la déclaration : il se corrige ensuite par son propre geste (ADR 0065). */
 export interface IncidentWizardBody {
   type: string;
   titre: string;
+  sev: Severity;
   region: CreateIncidentBody["region"];
   adresse?: string;
   desc?: string;
@@ -384,6 +389,7 @@ export function buildIncidentBody(form: WizardForm, ctx: WizardContext): Inciden
   return {
     type,
     titre: form.title.trim() || typeLabel(form.type ?? "", ctx.incidentTypes, ctx.lang) + (place ? ` — ${place}` : ""),
+    sev: form.sev,
     region: region as CreateIncidentBody["region"],
     adresse: form.adresse.trim() || undefined,
     // La description était saisie depuis toujours et jamais envoyée : le seul

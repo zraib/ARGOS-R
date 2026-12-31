@@ -55,6 +55,20 @@ describe("Chaque pas prévient celui qui fait le suivant", () => {
     for (const m of ["r.idrissi", "s.guerraoui"]) expect(last(m)).toMatchObject({ kind: "incident_declared", incidentId: inc.id });
   });
 
+  it("un incident devenu critique alerte ceux qui peuvent le renforcer ; la gravité qui baisse se lit au fil, sans alerte", async () => {
+    await send(FAR, `/incidents/${FUITE}`, { sev: "medium" }, 200, "patch");
+    const avant = last("a.berrami")?.id;
+    await send(FAR, `/incidents/${FUITE}`, { sev: "high" }, 200, "patch");
+    for (const m of ["a.berrami", "r.idrissi", "s.guerraoui", "essai.pco", "s.bennani", "f.alaoui"]) expect(last(m)).toMatchObject({ kind: "command", step: "aggravated", incidentId: FUITE });
+    expect(last("t.mansouri")).not.toMatchObject({ step: "aggravated" });
+    // Enregistrer la fiche sans toucher à la gravité ne redit rien.
+    const dit = last("a.berrami")?.id;
+    await send(FAR, `/incidents/${FUITE}`, { sev: "high", desc: "Vanne fermée" }, 200, "patch");
+    expect([dit === avant, last("a.berrami")?.id]).toEqual([false, dit]);
+    const lignes = (await base().get("/api/feed").set(await as(COIA)).expect(200)).body as { txt: string }[];
+    expect(lignes.filter((l) => l.txt.startsWith(`${FUITE} — Gravité passée`)).map((l) => l.txt.split("«")[1].split("»")[0].trim())).toEqual(expect.arrayContaining(["Critique", "Modérée"]));
+  });
+
   it("une unité affectée : son responsable reçoit l'ordre, le PC tactique apprend qu'il la met en œuvre", async () => {
     ordre = (await send(COIA, "/missions", order("U3"), 201)).id;
     expect(last("n.fassi")).toMatchObject({ kind: "order", step: "received", unitId: "U3" });

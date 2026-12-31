@@ -7,11 +7,12 @@ import { sideOfRole } from "@/lib/sides";
 import { useAssigner } from "@/lib/useAssigner";
 import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary } from "@/components/console";
 import { UI_ICONS } from "@/lib/icons";
-import type { Incident } from "@/lib/types";
+import type { Incident, Severity } from "@/lib/types";
 import { useCan } from "@/lib/usePermissions";
 import { SwitchRow } from "@/components/map/parts/Switch";
 import type { DescriptionProposalInput } from "@/lib/ai/draft";
-import { typeLabel } from "@/lib/helpers";
+import { SEVERITIES, sevBadge, typeLabel } from "@/lib/helpers";
+import { Badge } from "@/components/ui/Badge";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { buildIncidentBody, casualtySecondary, coordsText, formFromIncident, parseCount, rankByDistance, resolvePlace, type GeoRef } from "@/lib/incidents/wizard";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
@@ -164,12 +165,13 @@ export function IncidentWizard() {
         setError(`${wz.geo_missing} ${op.failure.kept}`);
         return;
       }
-      // Édition : PATCH (conserve gravité/statut). Sinon création (auditée).
+      // Édition : PATCH (conserve le statut et le volet NRBC). Sinon création (auditée).
       let created: Incident | undefined;
+      const { nrbc, ...fiche } = body;
       const outcome = await apiOutcome(
         wizEdit
-          ? api.updateIncident(wizEdit.id, body as never)
-          : api.createIncident({ ...body, sev: "medium", st: "open", ...(nature === "mission" ? { nature } : {}) } as never).then((r) => {
+          ? api.updateIncident(wizEdit.id, fiche)
+          : api.createIncident({ ...fiche, ...(nrbc ? { nrbc } : {}), st: "open", ...(nature === "mission" ? { nature } : {}) }).then((r) => {
               created = r.data;
               return r;
             }),
@@ -216,7 +218,7 @@ export function IncidentWizard() {
       checks={[
         { key: "type", label: f.ck.incident_type, ok: form.type !== null },
         { key: "place", label: f.ck.point, ok: form.pt !== null },
-        ...(form.type === "nrbc" ? [{ key: "nrbc", label: f.ck.nrbc, ok: form.nrbcFamily !== null, optional: true }] : []),
+        ...(form.type === "nrbc" && !wizEdit ? [{ key: "nrbc", label: f.ck.nrbc, ok: form.nrbcFamily !== null, optional: true }] : []),
         { key: "toll", label: f.ck.toll, ok: toll.length > 0, optional: true },
         { key: "means", label: f.ck.means, ok: means.length > 0, optional: true },
       ]}
@@ -224,6 +226,7 @@ export function IncidentWizard() {
         <ComposerSummary
           code={wizEdit?.id}
           title={form.title.trim() || f.no_title}
+          marks={<Badge {...sevBadge(form.sev, t)} />}
           facts={[
             { label: t.wz1, value: form.type ? typeLabel(form.type, incidentTypes, lang) : "—" },
             { label: t.wz2, value: form.pt ? <span dir="auto">{[place, region].filter(Boolean).join(" · ") || "—"}</span> : "—" },
@@ -255,7 +258,8 @@ export function IncidentWizard() {
           value={form.type ?? ""}
           onChange={(type) => actions.patch({ type })}
         />
-        {form.type === "nrbc" && <NrbcSection form={form} lang={lang} substances={nrbcSubstances} onChange={actions.patch} />}
+        <ChoiceTiles<Severity> compact columns="grid-cols-3" label={t.col_sev} tiles={SEVERITIES.map((v) => ({ value: v, title: sevBadge(v, t).label }))} value={form.sev} onChange={(sev) => actions.patch({ sev })} />
+        {form.type === "nrbc" && !wizEdit && <NrbcSection form={form} lang={lang} substances={nrbcSubstances} onChange={actions.patch} />}
       </ComposerStep>
       <ComposerStep index={2} title={t.wz2} hint={f.hint.point} done={form.pt !== null}>
         <StepLocation form={form} cities={cities} loc={loc} />

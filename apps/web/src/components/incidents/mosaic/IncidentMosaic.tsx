@@ -11,7 +11,7 @@ import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { FLUX_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { getIncidentDate, isActiveIncident } from "@/lib/derive";
-import { sevBadge, typeLabel } from "@/lib/helpers";
+import { SEVERITIES, sevBadge, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF, incidentHref } from "@/lib/nav";
@@ -24,7 +24,6 @@ import { IncidentTile } from "@/components/incidents/mosaic/IncidentTile";
 import { useNow } from "@/components/incidents/useNow";
 
 type SevFilter = "all" | Severity;
-const SEVERITIES: Severity[] = ["high", "medium", "low"];
 const JOUR_MS = 24 * 60 * 60 * 1000;
 
 /**

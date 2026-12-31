@@ -149,7 +149,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           const n = (e.data as { notice?: Notice }).notice;
           if (!n?.id) return;
           set({ rtNotices: mergeNotice(s.rtNotices, n) });
-          const dit = noticeText(n, s.dict, s.modulesDict);
+          const dit = noticeText(n, s.dict, s.lang, s.modulesDict);
           s.showToast(`${dit.what} — ${dit.title}${n.kind === "password_reset_requested" ? ` (${n.matricule})` : ""}`);
           if (n.kind === "incident_declared" || n.kind === "command") void get().loadDomain({ ai: false });
           if (n.kind === "order") void get().loadMissions();

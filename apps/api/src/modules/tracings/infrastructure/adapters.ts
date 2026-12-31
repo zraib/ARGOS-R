@@ -2,9 +2,9 @@
 // IRIS — adaptateurs des tracés vers le reste de l'API
 // ============================================================================
 
-import { farBase } from "@/modules/domain/command.rules";
 import type { DomainService } from "@/modules/domain/domain.service";
 import { hiddenNameIn } from "@/modules/domain/means-names";
+import { everyoneOn, tacticalOn } from "@/modules/domain/on-operation";
 import { accountName } from "@/modules/iam/account-name";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { NoticesService } from "@/modules/realtime/notices.service";
@@ -12,7 +12,6 @@ import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { Tracing, TracingDesk, TracingStepKind } from "@/modules/tracings/domain/tracings";
 import type { TracingClock, TracingDirectory, TracingEvents, TracingIncidents } from "@/modules/tracings/ports/tracings.ports";
 import type { Role } from "@/shared/permissions";
-import { FAR_ROLES, PCT_ROLES, RESPONSIBILITY_KINDS } from "@/shared/responsibilities";
 
 /** Ceux qui tracent, et le PC au nom duquel ils le font (réponse 51). */
 export const DESK_OF: Partial<Record<Role, TracingDesk>> = {
@@ -27,8 +26,6 @@ export const DESK_OF: Partial<Record<Role, TracingDesk>> = {
 
 /** Côté civil : la cellule en face, et le Secrétariat Général qui tient le dossier. */
 const CIVIL_TOLD: readonly Role[] = ["pco_operations", "pco_secretariat"];
-/** Un parc de matériel n'est pas sur le terrain. */
-const ON_THE_GROUND = RESPONSIBILITY_KINDS.filter((k) => k !== "equipment");
 
 export class DomainTracingIncidents implements TracingIncidents {
   constructor(private readonly domain: DomainService) {}
@@ -100,17 +97,7 @@ export class AccountTracingEvents implements TracingEvents {
   private told(t: Tracing, step: TracingStepKind): string[] {
     const inc = this.domain.findIncident(t.incidentId);
     if (!inc) return [];
-    const at = (incidentId: string, roles: readonly Role[]) =>
-      this.users.listDeployedOn(incidentId).filter((u) => u.roles.some((r) => roles.includes(r as Role))).map((u) => u.matricule);
-    const tactical = at(inc.id, PCT_ROLES);
-    if (step === "drawn") return tactical;
-    return [
-      ...tactical,
-      ...at(farBase(inc), FAR_ROLES),
-      ...this.users.listByRegion(inc.region, CIVIL_TOLD).map((u) => u.matricule),
-      // Leurs ambulances, leurs véhicules et leurs familles passent par là.
-      ...this.domain.entitiesOnIncident(inc.id).flatMap((id) => ON_THE_GROUND.flatMap((k) => this.users.holdersOf(k, id))),
-    ];
+    return step === "drawn" ? tacticalOn(this.users, inc.id) : everyoneOn(this.domain, this.users, inc, CIVIL_TOLD);
   }
 }
 

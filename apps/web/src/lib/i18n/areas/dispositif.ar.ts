@@ -354,6 +354,7 @@ export const DISPOSITIF_AR: DispositifDict = {
       closure_refused: "أعاد {name} اقتراح الإغلاق",
       closed: "أغلق {name} الحادث",
       reopened: "أعاد {name} فتح الحادث",
+      aggravated: "رفع {name} الخطورة إلى «حرجة»",
     },
     signal: {
       received: "يبلغ {name} عن حدث",

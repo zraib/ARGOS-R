@@ -130,6 +130,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/incidents/{id}/standing` | `dash_incident:view` | Ce que l'opération tient encore, et ce qu'il en advient à la clôture |
 | `POST` | `/api/incidents/{id}/sub-incidents` | `subincidents:create` | Rattacher un sous-incident (aléa secondaire) à un incident (audité) |
 | `DELETE` | `/api/incidents/{id}/sub-incidents/{subId}` | `subincidents:archive` | Détacher un sous-incident (audité) |
+| `PATCH` | `/api/incidents/{id}/sub-incidents/{subId}` | `subincidents:update` | Corriger un sous-incident : gravité, précision, lieu, bilan, intervenants (audité) |
 | `GET` | `/api/incidents/{id}/victims` | `victims:view` | Victimes nommées d'un incident — dans son périmètre de visibilité |
 | `POST` | `/api/incidents/{id}/victims` | `victims:create` | Ajouter une victime nommée (décédé, blessé, disparu) — dans son périmètre |
 | `DELETE` | `/api/incidents/{id}/victims/{vid}` | `victims:update` | Retirer une victime nommée — tant qu'elle n'est pas affectée à une morgue, dans son périmètre |
@@ -215,6 +216,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
+| `PATCH` | `/api/nrbc/incidents/{incidentId}` | `nrbc:update` | Identifier la nature du danger NRBC d'un incident, ou la corriger. |
 | `GET` | `/api/nrbc/library` | `nrbc:view` | Bibliothèque de substances dangereuses — recherche et provenance (lot N-3). |
 | `GET` | `/api/nrbc/plume/{incidentId}` | `nrbc:view` | Panache chimique estimé d'un incident NRBC (GeoJSON). |
 | `GET` | `/api/nrbc/substances` | `nrbc:view` | Catalogue des substances chimiques (table 1 de l'ERG 2024). |
@@ -572,7 +574,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-277 chemins · 361 opérations · 35 groupes.
+278 chemins · 363 opérations · 35 groupes.
 
 ## Modifier le contrat
 

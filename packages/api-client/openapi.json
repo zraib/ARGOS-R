@@ -1774,6 +1774,65 @@
       }
     },
     "/api/incidents/{id}/sub-incidents/{subId}": {
+      "patch": {
+        "description": "Ce qui est omis ne change pas. Il garde son numéro et l'heure de son rattachement. Changer ses unités, c'est les affecter : la même règle que sur la fiche.",
+        "operationId": "IncidentsController_updateSubIncident",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubIncidentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Incident ou sous-incident inconnu, ou hors périmètre."
+          },
+          "409": {
+            "description": "L'opération est close."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Corriger un sous-incident : gravité, précision, lieu, bilan, intervenants (audité)",
+        "tags": [
+          "domain"
+        ]
+      },
       "delete": {
         "operationId": "IncidentsController_removeSubIncident",
         "parameters": [
@@ -6347,6 +6406,62 @@
           }
         ],
         "summary": "Fiche opérationnelle d'une substance.",
+        "tags": [
+          "nrbc"
+        ]
+      }
+    },
+    "/api/nrbc/incidents/{incidentId}": {
+      "patch": {
+        "description": "Remplace le volet NRBC de la fiche. Les distances et le panache en dépendent : le PC tactique, le PC FAR, le PC opérationnel et les responsables engagés en sont alertés.",
+        "operationId": "NrbcController_identify",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NrbcDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Substance absente du catalogue."
+          },
+          "404": {
+            "description": "Incident inconnu ou hors périmètre."
+          },
+          "409": {
+            "description": "L'incident n'est pas NRBC, ou il est clos."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Identifier la nature du danger NRBC d'un incident, ou la corriger.",
         "tags": [
           "nrbc"
         ]
@@ -15734,9 +15849,6 @@
           },
           "responders": {
             "$ref": "#/components/schemas/RespondersDto"
-          },
-          "nrbc": {
-            "$ref": "#/components/schemas/NrbcDto"
           }
         }
       },
@@ -15923,6 +16035,51 @@
           "type",
           "sev"
         ]
+      },
+      "UpdateSubIncidentDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "example": "gas_leak",
+            "description": "Identifiant d'un sous-type (catalogue /sub-incident-types)"
+          },
+          "sev": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "Précision libre"
+          },
+          "ll": {
+            "description": "[lng, lat] propre au sous-incident",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "casualties": {
+            "description": "Bilan humain du sous-incident",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CasualtiesDto"
+              }
+            ]
+          },
+          "responders": {
+            "description": "Intervenants (IDs d'unités et d'hôpitaux)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RespondersDto"
+              }
+            ]
+          }
+        }
       },
       "ShareMeansDto": {
         "type": "object",
@@ -23944,6 +24101,7 @@
             "type": "string",
             "enum": [
               "activated",
+              "aggravated",
               "closed",
               "closure_proposed",
               "closure_refused",
@@ -26527,6 +26685,82 @@
           "no",
           "ok",
           "restricted"
+        ]
+      },
+      "HazardNotice": {
+        "description": "La nature du danger NRBC est identifiée ou corrigée : les distances changent pour tous (ADR 0065).",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hazard"
+            ]
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "B",
+              "C",
+              "N",
+              "R"
+            ]
+          },
+          "substance": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              },
+              "ar": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "fr",
+              "en",
+              "ar"
+            ],
+            "description": "Famille chimique : la substance, nommée dans les trois langues, et son isolement initial en mètres."
+          },
+          "isolationM": {
+            "type": "number"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+          }
+        },
+        "required": [
+          "kind",
+          "incidentId",
+          "titre",
+          "family",
+          "byName",
+          "id",
+          "at"
         ]
       },
       "HealthStatus": {
@@ -30788,6 +31022,9 @@
           },
           {
             "$ref": "#/components/schemas/TracingNotice"
+          },
+          {
+            "$ref": "#/components/schemas/HazardNotice"
           },
           {
             "$ref": "#/components/schemas/MeansNotice"

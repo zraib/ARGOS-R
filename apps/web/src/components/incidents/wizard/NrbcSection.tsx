@@ -58,10 +58,8 @@ export function NrbcSection({
             options={substances.map((s) => ({ value: s.id, label: s.un ? tpl(wz.substance_option, { name: s.labels[lang], un: s.un }) : s.labels[lang] }))}
             hint={sel && !sel.ergVerified && <span className="font-medium text-amber-800 dark:text-amber-400">{t.nrbc_unverified}</span>}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ChoiceTiles<NrbcSpill> compact columns="grid-cols-2" label={t.nrbc_spill} tiles={ampleurs.map(([value, title]) => ({ value, title }))} value={form.nrbcSpill} onChange={(nrbcSpill) => onChange({ nrbcSpill })} />
-            <ChoiceTiles<NrbcRelease> compact columns="grid-cols-2" label={t.nrbc_release} tiles={rejets.map(([value, title]) => ({ value, title }))} value={form.nrbcRelease} onChange={(nrbcRelease) => onChange({ nrbcRelease })} />
-          </div>
+          <ChoiceTiles<NrbcSpill> compact columns="grid-cols-2" label={t.nrbc_spill} tiles={ampleurs.map(([value, title]) => ({ value, title }))} value={form.nrbcSpill} onChange={(nrbcSpill) => onChange({ nrbcSpill })} />
+          <ChoiceTiles<NrbcRelease> compact columns="grid-cols-2" label={t.nrbc_release} tiles={rejets.map(([value, title]) => ({ value, title }))} value={form.nrbcRelease} onChange={(nrbcRelease) => onChange({ nrbcRelease })} />
         </>
       )}
     </>

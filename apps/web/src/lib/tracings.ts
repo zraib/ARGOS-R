@@ -47,6 +47,8 @@ export interface TracingDraft {
   editing?: string;
   /** L'opération pour laquelle on trace, quand on vient de sa fiche. */
   incidentId?: string;
+  /** Le nom proposé, quand on sait déjà ce qu'on trace (l'isolement d'une substance). */
+  name?: string;
 }
 
 export function newDraft(kind: TracingKind, incidentId?: string): TracingDraft {
