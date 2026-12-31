@@ -15,21 +15,19 @@ import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { api } from "@/lib/api";
-import { hasPermission, mayRead } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 import { useMaintainsSide } from "@/lib/useHeldSides";
 import { parkTodos } from "@/lib/poste";
-import { fold } from "@/lib/roster";
 import { fleetOf } from "@/lib/soins";
 import { hoursLabel } from "@/lib/registres";
 import { sideOfUnit } from "@/lib/sides";
 import { HREF } from "@/lib/nav";
-import { isOrderClosed, type OrderSnapshot } from "@/lib/workorders";
+import { isLate, orderActs } from "@/lib/workorders";
 import { NO_ENGAGEMENTS_FILTER, openMeansEngagements } from "@/lib/materiel";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { Icon } from "@/components/ui/Icon";
-import { Pill, type Tone } from "@/components/ui/Pill";
+import { Pill } from "@/components/ui/Pill";
 import { Segmented } from "@/components/ui/Segmented";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia, type Signal } from "@/components/console";
@@ -41,34 +39,12 @@ import { RecordTabs } from "@/components/poste/RecordTabs";
 import { CondPill, FlagPill } from "@/components/materiel/MaterielParts";
 import { MovementsTable } from "@/components/materiel/MovementsTable";
 import { MovementModal } from "@/components/materiel/MovementModal";
+import { UnitOrders } from "@/components/bons/UnitOrders";
+import { useOrders, useReadsOrders } from "@/components/bons/useOrders";
 import { ItemModal, RemoveItemModal, type EquipItem } from "@/components/materiel/ItemModal";
 
 type Filter = "all" | "low" | "down";
 const low = (i: EquipItem) => i.stock < i.threshold;
-
-const ORDER_TONE: Record<OrderSnapshot["priority"], Tone> = { urgent: "red", high: "amber", medium: "blue", low: "gray" };
-const ORDER_PRIORITY = { urgent: "pr_urgent", high: "pr_high", medium: "pr_medium", low: "pr_low" } as const;
-const ORDER_STATUS = {
-  requested: "st_requested", approved: "st_approved", assigned: "st_assigned", inprogress: "st_inprogress", done: "st_done", verified: "st_verified", cancelled: "st_cancelled",
-} as const;
-
-/** Les bons ne portent que le libellé de l'unité (« 3e BG ») : on le rapproche de ceux que le parc connaît. */
-function useParkOrders(names: readonly string[], enabled: boolean): OrderSnapshot[] | null {
-  const [orders, setOrders] = useState<OrderSnapshot[] | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let vivant = true;
-    void api.getOrders().then((r) => vivant && setOrders(r.data ?? [])).catch(() => vivant && setOrders([]));
-    return () => {
-      vivant = false;
-    };
-  }, [enabled]);
-  const key = names.map(fold).join("|");
-  return useMemo(() => {
-    const mine = new Set(key.split("|"));
-    return orders && orders.filter((o) => mine.has(fold(o.unit.trim())));
-  }, [orders, key]);
-}
 
 export function ParkRecord({ unitId }: { unitId: string }) {
   const t = useDict();
@@ -103,10 +79,9 @@ export function ParkRecord({ unitId }: { unitId: string }) {
 
   const items = useMemo(() => equipment.filter((i) => i.unitId === unitId) as EquipItem[], [equipment, unitId]);
   const name = unit?.nom ?? board?.parks.find((x) => x.unitId === unitId)?.name ?? items[0]?.unit ?? unitId;
-  const labels = useMemo(() => [...new Set([name, ...items.map((i) => i.unit)])], [name, items]);
-  const readsOrders = permissions !== null && mayRead(permissions, "workorders:view");
-  const orders = useParkOrders(labels, readsOrders);
-  const openOrders = orders?.filter((o) => !isOrderClosed(o.status)) ?? [];
+  const readsOrders = useReadsOrders();
+  const orders = useOrders(unitId);
+  const todo = (orders.data ?? []).filter((o) => orderActs(o, "unit").assign);
   const moves = useMemo(() => (board?.movements ?? []).filter((mv) => mv.unitId === unitId || mv.toUnitId === unitId), [board, unitId]);
   const out = useMemo(
     () => (dir ? openMeansEngagements(dir.open, { ...NO_ENGAGEMENTS_FILTER, kind: "stock" }).filter((e) => e.holderId === unitId) : []),
@@ -187,7 +162,7 @@ export function ParkRecord({ unitId }: { unitId: string }) {
           name={name}
           label={m.entites.record_tabs}
           first="stock"
-          todos={parkTodos(items, { vehiclesDown: parc?.down ?? 0, reliefs: out.filter((e) => e.relief || !e.incidentOpen).length, openOrders: openOrders.length })}
+          todos={parkTodos(items, { vehiclesDown: parc?.down ?? 0, reliefs: out.filter((e) => e.relief || !e.incidentOpen).length, orders: { open: todo.length, late: todo.filter((o) => isLate(o)).length } })}
           tabs={[
             {
               value: "stock",
@@ -256,10 +231,10 @@ export function ParkRecord({ unitId }: { unitId: string }) {
             { value: "veh", label: p.tab_vehicles, count: vehicles?.length, content: () => <VehiclesPanel /> },
             {
               value: "orders",
-              label: p.tab_orders,
-              count: orders ? openOrders.length : undefined,
+              label: m.bons.tab,
+              count: orders.data ? todo.length : undefined,
               show: readsOrders,
-              content: () => <ParkOrders orders={orders} />,
+              content: () => <UnitOrders unitId={unitId} orders={orders} />,
             },
           ]}
         />
@@ -302,44 +277,6 @@ function ParkOut({ rows, loading }: { rows: ReturnType<typeof openMeansEngagemen
       <Link href={`${HREF.equip}?vue=engagements`} className="btn-discret self-start text-sm max-lg:min-h-[44px]">
         <Icon path={UI_ICONS.target} size={14} />
         {d.park_open}
-      </Link>
-    </>
-  );
-}
-
-function ParkOrders({ orders }: { orders: OrderSnapshot[] | null }) {
-  const m = useModules();
-  const p = m.poste.park;
-  const w = m.workorders;
-  if (!orders) return <Chargement />;
-  // Les bons à faire d'abord ; les clos restent lisibles, plus bas.
-  const rows = [...orders].sort((a, b) => Number(isOrderClosed(a.status)) - Number(isOrderClosed(b.status)));
-  return (
-    <>
-      {rows.length === 0 ? (
-        <EmptyState carte label={p.orders_empty} />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {rows.map((o) => (
-            <li key={o.id} className="carte flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
-              <div className="min-w-0 flex-1 basis-40">
-                <p dir="auto" className="break-words text-[13px] font-semibold text-fg [text-align:match-parent]">{o.subject}</p>
-                <p className="mt-0.5 text-xs text-fg-3">
-                  <bdi className="font-mono">{o.id}</bdi> · <bdi>{o.sla}</bdi>
-                  {o.assignee && <> · <bdi>{o.assignee}</bdi></>}
-                </p>
-              </div>
-              <span className="flex flex-wrap gap-1.5">
-                <Pill tone={isOrderClosed(o.status) ? "gray" : "blue"} label={w[ORDER_STATUS[o.status]]} size="sm" />
-                <Pill tone={ORDER_TONE[o.priority]} label={w[ORDER_PRIORITY[o.priority]]} size="sm" />
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href={HREF.workorders} className="btn-discret self-start text-sm max-lg:min-h-[44px]">
-        <Icon path={NAV_ICONS.plans} size={14} />
-        {p.orders_open}
       </Link>
     </>
   );

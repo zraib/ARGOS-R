@@ -51,32 +51,6 @@ export const EQUIPMENT: EquipItem[] = [
   { id: "EQ-1126", desig: "Groupe froid mortuaire", cat: "Logistique", unit: "2e GL", unitId: "U4", stock: 2, threshold: 2, cond: "ok" },
 ];
 
-export type WoPriority = "low" | "medium" | "high" | "urgent";
-export type WoStatus = "requested" | "approved" | "assigned" | "inprogress" | "done" | "verified";
-export interface WorkOrder {
-  id: string;
-  subject: string;
-  unit: string;
-  assignee: string;
-  priority: WoPriority;
-  status: WoStatus;
-  sla: string;
-  created: string;
-}
-
-export const WORK_ORDERS: WorkOrder[] = [
-  { id: "BT-3391", subject: "Rétablir l'accès RP2010 (déblaiement)", unit: "3e BG", assignee: "Adj. R. Rahmouni", priority: "urgent", status: "inprogress", sla: "Aujourd'hui 14:00", created: "06:15" },
-  { id: "BT-3390", subject: "Installer 3 groupes électrogènes — PC Amizmiz", unit: "2e GL", assignee: "Cne. A. Kabbaj", priority: "high", status: "assigned", sla: "Aujourd'hui 12:00", created: "06:40" },
-  { id: "BT-3388", subject: "Réparer motopompe MV-4448", unit: "3e BG", assignee: "Cpl. T. Bennis", priority: "medium", status: "inprogress", sla: "Aujourd'hui 16:00", created: "05:55" },
-  { id: "BT-3386", subject: "Acheminer 12 tentes vers Talat N'Yaaqoub", unit: "2e GL", assignee: "Sgt. M. Lamrani", priority: "high", status: "done", sla: "Aujourd'hui 09:00", created: "J-1 21:10" },
-  { id: "BT-3383", subject: "Station de potabilisation — vallée Ourika", unit: "5e BS", assignee: "Lt. F. Zeroual", priority: "urgent", status: "verified", sla: "Hier 20:00", created: "J-1 15:20" },
-  { id: "BT-3380", subject: "Contrôle NRBC entrepôt Mohammedia", unit: "4e NRBC", assignee: "Cne. O. Haddadi", priority: "medium", status: "requested", sla: "Demain 10:00", created: "J-1 12:00" },
-  { id: "BT-3378", subject: "Maintenance ballon d'éclairage EQ-1088", unit: "2e GL", assignee: "—", priority: "low", status: "requested", sla: "Demain", created: "J-1 10:30" },
-  { id: "BT-3375", subject: "Remplacer citerne souple hors service", unit: "5e BS", assignee: "Lt. F. Zeroual", priority: "high", status: "approved", sla: "Aujourd'hui 18:00", created: "J-1 09:05" },
-  { id: "BT-3372", subject: "Renfort brancardage HMC Amizmiz", unit: "7e RA", assignee: "Inf. Maj. N. Idrissi", priority: "medium", status: "inprogress", sla: "Aujourd'hui 17:00", created: "J-2 22:40" },
-  { id: "BT-3369", subject: "Balisage héliport de campagne Amizmiz", unit: "1er GI", assignee: "Cne. Y. El Amrani", priority: "high", status: "verified", sla: "J-1 12:00", created: "J-2 18:15" },
-];
-
 // --- Abris ----------------------------------------------------------------
 export type SupplyStatus = "ok" | "low" | "critical";
 export const SHELTERS: Shelter[] = [

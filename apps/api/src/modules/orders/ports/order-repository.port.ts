@@ -23,8 +23,7 @@ import type { OrderPriority, OrderSnapshot, OrderStatus } from "@/modules/orders
 export interface OrderQuery {
   status?: OrderStatus;
   priority?: OrderPriority;
-  unit?: string;
-  assignee?: string;
+  unitId?: string;
   incidentId?: string;
 }
 

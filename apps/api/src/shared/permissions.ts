@@ -467,7 +467,11 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: ALL, ...a(V, ["coia", "pct_chef", "pct_operations", "far_chef", "far_operations", "wali", "pco_operations"]),
     ...a(AMV, SOUTIEN), resp_unit: AMV,
   },
-  workorders: { admin: V, ...a(AMV, SOUTIEN), resp_equipment: AMV },
+  // Un bon de travail : la logistique de chaque côté le donne et le contrôle ;
+  // l'unité et son parc l'exécutent, ou en demandent un (ADR 0066).
+  workorders: {
+    admin: V, ...a(V, ["far_chef", "pct_chef"]), ...a(AMV, SOUTIEN, ["pco_logistique", "resp_unit", "resp_equipment"]),
+  },
   seismic: { admin: V, ...a(V, MILITAIRES, CIVILS) },
   // Le journal de tout ce qui se fait dans IRIS : l'Administrateur seul (réponse 82).
   audit: { admin: V },
@@ -756,6 +760,12 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-resp_mobile_morgue-exercises", role: "resp_mobile_morgue", feature: "exercises" },
   { id: "2026-12-31-resp_unit-exercises", role: "resp_unit", feature: "exercises" },
   { id: "2026-12-31-resp_equipment-exercises", role: "resp_equipment", feature: "exercises" },
+  // Bons de travail : l'unité lit ceux qu'elle exécute, la logistique civile
+  // tient les siens, les chefs de PC les suivent (ADR 0066).
+  { id: "2026-12-31-resp_unit-workorders", role: "resp_unit", feature: "workorders" },
+  { id: "2026-12-31-pco_logistique-workorders", role: "pco_logistique", feature: "workorders" },
+  { id: "2026-12-31-far_chef-workorders", role: "far_chef", feature: "workorders" },
+  { id: "2026-12-31-pct_chef-workorders", role: "pct_chef", feature: "workorders" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

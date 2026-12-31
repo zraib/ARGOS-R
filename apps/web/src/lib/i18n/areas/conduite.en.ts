@@ -333,26 +333,6 @@ export const CONDUITE_EN: ConduiteDict = {
     err_network: "The server does not answer. Try again.",
   },
 
-  orders: {
-    views: "Work order view",
-    view_board: "Board",
-    view_list: "List",
-    board_only_cancelled: "No work order in progress. Cancelled orders: {n}, shown in the list.",
-    board_see_list: "See the list",
-    open_order: "Create a work order",
-    create_submit: "Create the work order",
-    created: "Work order created.",
-    caption: "List of work orders",
-    empty_create: "No work order. Use \"{action}\" to create the first one.",
-    move_to: "Move to \"{step}\"",
-    kpi_verified: "Verified",
-    unassigned: "Unassigned",
-    search_ph: "Search for a work order (ref., subject, unit)…",
-    col_empty: "No order",
-    open_named: "Open work order {id}",
-    next_step: "Next step",
-  },
-
   damage: {
     filter: "Filter by habitability",
     search_ph: "Search (building, zone, assessor)…",

@@ -64,12 +64,12 @@ describe("ce qui attend un responsable (ADR 0043)", () => {
   });
 
   it("unité et parc : ce qui manque mène au volet où cela se règle", () => {
-    expect(unitTodos({ readiness: 45, eff: 400 }, { named: 12, vehiclesDown: 1, stockLow: 2, reliefs: 1 }).map((t) => [t.key, t.tab ?? t.act])).toEqual([
-      ["relief_due", "eng"], ["readiness_low", "request"], ["vehicles_down", "veh"], ["stock_low", "equip"], ["named_low", "pers"],
+    expect(unitTodos({ readiness: 45, eff: 400 }, { named: 12, vehiclesDown: 1, stockLow: 2, reliefs: 1, orders: { open: 3, late: 1 } }).map((t) => [t.key, t.tab ?? t.act])).toEqual([
+      ["relief_due", "eng"], ["orders_late", "orders"], ["readiness_low", "request"], ["vehicles_down", "veh"], ["stock_low", "equip"], ["named_low", "pers"],
     ]);
-    expect(unitTodos({ readiness: 80, eff: 400 }, { named: null, vehiclesDown: 0, stockLow: 0, reliefs: 0 })).toEqual([]);
+    expect(unitTodos({ readiness: 80, eff: 400 }, { named: null, vehiclesDown: 0, stockLow: 0, reliefs: 0, orders: { open: 0, late: 0 } })).toEqual([]);
     const items = [{ stock: 1, threshold: 4, cond: "ok" }, { stock: 4, threshold: 4, cond: "oos" }];
-    expect(parkTodos(items, { vehiclesDown: 0, reliefs: 1, openOrders: 2 }).map((t) => [t.key, t.vars?.n])).toEqual([["stock_low", 1], ["relief_due", 1], ["stock_oos", 1], ["orders_open", 2]]);
+    expect(parkTodos(items, { vehiclesDown: 0, reliefs: 1, orders: { open: 2, late: 0 } }).map((t) => [t.key, t.vars?.n])).toEqual([["stock_low", 1], ["relief_due", 1], ["stock_oos", 1], ["orders_open", 2]]);
   });
 
   it("chaque ligne et chaque demande ont leur texte", () => {

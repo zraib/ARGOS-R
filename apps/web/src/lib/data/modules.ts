@@ -16,10 +16,6 @@ export type EquipCondition = Schemas["EquipCondition"];
 export type EquipItem = Schemas["EquipItem"];
 
 
-export type WoPriority = Schemas["WoPriority"];
-export type WoStatus = Schemas["WoStatus"];
-export type WorkOrder = Schemas["WorkOrder"];
-
 export type SupplyStatus = "ok" | "low" | "critical";
 export type ShelterKind = "tentes" | "dur" | "hybride";
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
@@ -53,7 +49,6 @@ export type Catalog = Schemas["Catalog"];
 /** Catalogue de bootstrap (vide) avant chargement depuis l'API. */
 export const EMPTY_CATALOG: Catalog = {
   equipment: [],
-  workOrders: [],
   shelters: [],
   reports: [],
 };

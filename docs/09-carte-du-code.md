@@ -56,7 +56,7 @@ src/
 | `signals` | `http/signals.controller` | `domain/` règles d'un signalement · `application/` · `infrastructure/` : signaler, confirmer, rattacher, écarter (ADR 0042) |
 | `points` | `http/points.controller` | `domain/` règles d'un point · `application/` · `infrastructure/` : synthèse au COIA, point de situation aux autorités civiles (ADR 0047) | authz, architecture |
 | `missions` | `http/missions.controller` | `domain/` machine d'états · `application/mission.service` · `ports/` · `infrastructure/` (mémoire, publication opérationnelle) | 5 suites (service, contrat, authz, publisher, architecture) |
-| `orders` | `http/orders.controller` | idem, bons de travail | 4 suites |
+| `orders` | `http/orders.controller` | idem, bons de travail ; `infrastructure/registrar` (clôture, retrait, suppression, retards) | 4 suites |
 | `nrbc` | `http/nrbc.controller` (identifier le danger, library, substances, plume) | `plume/` moteur ATP-45 · `infrastructure/substance-import` | authz, library, plume.engine |
 | `aviation` | `http/aviation.controller` (states, aircraft) | `ports/feed` · `infrastructure/opensky.feed` · `exercise.feed` | aircraft.matching |
 | `tracking` | `http/tracking.controller` (trackers, positions) | `infrastructure/fmc920.tcp-server` (Codec 8/8E) · `ports/` | codec8, tracking |

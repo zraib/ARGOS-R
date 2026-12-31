@@ -30,6 +30,7 @@ import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
 import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
 import { STOCK_AR } from "@/lib/i18n/areas/stock.ar";
 import { COMMUNIQUES_AR } from "@/lib/i18n/areas/communiques.ar";
+import { BONS_AR } from "@/lib/i18n/areas/bons.ar";
 import { TRACES_AR } from "@/lib/i18n/areas/traces.ar";
 import { EXERCICE_AR } from "@/lib/i18n/areas/exercice.ar";
 import { FENETRES_AR } from "@/lib/i18n/areas/fenetres.ar";
@@ -45,7 +46,6 @@ export const AR_MODULES: ModulesDict = {
   common: { search: "بحث…", results: "نتائج", all: "الكل", none: "لا توجد نتائج", new: "جديد", export: "تصدير", date: "التاريخ", ref: "مرجع", status: "الحالة", actions: "إجراءات", priority: "الأولوية", unit: "الوحدة", zone: "المنطقة", updated: "آخر تحديث", author: "المحرر", total: "المجموع", view: "فتح" },
   equip: { tab_catalog: "الجرد", tab_movements: "الحركات", col_stock: "المخزون", col_threshold: "العتبة", cond_ok: "عملياتي", cond_repair: "قيد الإصلاح", cond_oos: "خارج الخدمة", low_stock: "مخزون منخفض", mv_in: "دخول", mv_out: "خروج", mv_transfer: "تحويل", col_item: "العنصر", col_from: "من", col_to: "إلى", col_type: "النوع", kpi_refs: "المراجع", kpi_ok: "العملياتية", kpi_alerts: "تنبيهات المخزون", empty: "لا توجد مادة في المخزون حتى الآن.", mv_empty: "لا توجد حركة مسجلة حتى الآن." },
   personnel: { search: "البحث عن فرد…", col_matricule: "رقم التسجيل", col_availability: "الجاهزية", av_available: "متاح", av_deployed: "منتشر", av_rest: "راحة", av_unavailable: "غير متاح", kpi_total: "الحسابات", kpi_deployed: "المنتشرون", kpi_available: "المتاحون", empty: "لا يوجد أفراد للعرض.", col_roles: "الأدوار", col_deployment: "الانتشار", not_deployed: "غير منتشر", kpi_online: "متصل", inactive: "حساب غير نشط", source_directory: "دليل الحسابات المتاحة: القائمة الكاملة محفوظة للإدارة." },
-  workorders: { col_subject: "الموضوع", col_assignee: "مُسند إلى", col_sla: "الأجل", col_created: "أُنشئ", st_requested: "مطلوب", st_approved: "مُعتمد", st_assigned: "مُسند", st_inprogress: "جارٍ", st_done: "منجز", st_verified: "مُتحقق", pr_low: "منخفضة", pr_medium: "متوسطة", pr_high: "عالية", pr_urgent: "عاجلة", kpi_open: "أوامر مفتوحة", kpi_progress: "جارية", kpi_overdue: "متأخرة", empty: "لا يوجد أمر عمل حتى الآن.", new_order: "إنشاء أمر عمل", sla_ph: "مثال: اليوم 14:00", unit_ph: "الوحدة المكلفة بالتنفيذ", assignee_ph: "اسم المنفذ (اختياري)", updated: "تم تحديث أمر العمل.", move_to: "نقل إلى", assign: "تعيين المنفذ", assign_first: "عيّن منفذا أولا.", cancel_order: "إلغاء أمر العمل", cancel_reason: "سبب الإلغاء (إلزامي)", refused: "رفض الخادم الإجراء.", closed: "أمر مغلق: لا إجراء ممكن.", st_cancelled: "ملغى" },
   triage: { flow: "تدفق الضحايا", flow_site: "في الموقع", flow_evac: "قيد الإجلاء", flow_hosp: "مُستقبَلون", col_tag: "البطاقة", col_category: "الفئة", col_destination: "الوجهة", empty: "لا توجد ضحية مفروزة حتى الآن." },
   shelters: { col_occupancy: "نسبة الإشغال", col_occupants: "الشاغلون", col_supplies: "التموين", col_needs: "الاحتياجات", sup_ok: "كافٍ", sup_low: "منخفض", sup_critical: "حرج", kpi_active: "الملاجئ النشطة", kpi_capacity: "السعة الإجمالية", kpi_displaced: "الأشخاص المؤوون", adults: "بالغون", children: "أطفال", elderly: "مسنون", kind: "نوع الملجأ", kind_tent: "مخيم خيام", kind_hard: "بناء صلب", kind_hybrid: "ملجأ مختلط", hard_places: "الأماكن داخل المبنى", building: "طبيعة البناء", b_dedie: "ملجأ مخصص", b_ecole: "مدرسة ابتدائية", b_college: "إعدادية", b_lycee: "ثانوية", b_autre: "مؤسسة أخرى", tents: "عدد الخيام", per_tent: "أشخاص لكل خيمة", derived: "السعة المستنتجة", tent_hint: "معيار سفير: 3.5 م² مغطاة لكل شخص، أي 4 إلى 6 أشخاص لكل خيمة عائلية. عدّل حسب النموذج المستلم." },
   damage: { col_building: "نوع المبنى", col_grade: "الدرجة (EMS-98)", col_habitability: "قابلية السكن", col_assessor: "المُقيِّم", g1: "1 · طفيف", g2: "2 · متوسط", g3: "3 · شديد", g4: "4 · بالغ الخطورة", g5: "5 · تدمير", hab_ok: "صالح للسكن", hab_restricted: "دخول مقيد", hab_no: "غير صالح للسكن", kpi_assessments: "التقييمات", kpi_uninhabitable: "غير صالحة", kpi_zones: "المناطق المتضررة", by_grade: "حسب الدرجة", empty: "لا يوجد تقييم للأضرار حتى الآن." },
@@ -486,6 +486,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   ordres: ORDRES_AR,
   points: POINTS_AR,
   communiques: COMMUNIQUES_AR,
+  bons: BONS_AR,
   traces: TRACES_AR,
   exercice: EXERCICE_AR,
   fenetres: FENETRES_AR,

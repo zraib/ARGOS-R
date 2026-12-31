@@ -109,7 +109,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `signals` | les signalements : ce que voit un responsable ou une cellule, avant qu'une autorité n'en fasse un incident (ADR 0042) |
 | `points` | les points d'une opération, écrits par le PC qui la conduit (le PC FAR, ou le PC opérationnel tant qu'il n'y en a pas) : synthèse au COIA, point de situation aux autorités civiles, figés avec les chiffres de l'heure ; événement temps réel `reports` (ADR 0047, 0064) | hexagonal | instantané (`points`) |
 | `missions` | la boucle fermée ordre → accusé → compte rendu (ADR 0007), l'empêchement et qui le tranche, l'unité qui change d'incident (ADR 0046) ; d'autres modules suivent ses transitions par `observe` (la file du répartiteur, ADR 0024) | hexagonal | port + mémoire |
-| `orders` | bons de travail (ADR 0003) | hexagonal | port + mémoire / Drizzle |
+| `orders` | bons de travail : la logistique donne et contrôle, l'unité exécute ou demande ; retards relevés chaque minute, sort des bons à la clôture et au retrait du PC FAR (ADR 0003, 0066) | hexagonal | port + mémoire / Drizzle |
 | `nrbc` | bibliothèque de substances (lot N-3), moteur de panache ATP-45 (ADR 0005) | hexagonal | fichiers de données + mémoire |
 | `aviation` | suivi aérien ADS-B, appariement des aéronefs (ADR 0004) | hexagonal | flux OpenSky ou d'exercice |
 | `tracking` | traceurs GPS FMC920 : registre (liste blanche), écouteur TCP Codec 8/8E (ADR 0008) | hexagonal | mémoire + instantané dev |

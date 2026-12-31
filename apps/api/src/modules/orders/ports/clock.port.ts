@@ -10,11 +10,6 @@
 /** Source de temps du service. */
 export interface Clock {
   now(): Date;
-  /**
-   * Horodatage court affiché dans l'IHM (« 06:15 »), calculé dans le fuseau
-   * de l'horloge : le domaine n'a pas à connaître les règles de formatage.
-   */
-  shortLabel(): string;
 }
 
 export const CLOCK = Symbol("ORDERS_CLOCK");

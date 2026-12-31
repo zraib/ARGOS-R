@@ -2806,12 +2806,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Parc d'équipement de toutes les unités."
       },
-      "workOrders": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/WorkOrder"
-        }
-      },
       "shelters": {
         "type": "array",
         "items": {
@@ -2828,7 +2822,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "equipment",
-      "workOrders",
       "shelters",
       "reports"
     ]
@@ -6636,15 +6629,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration).",
     "type": "object",
     "properties": {
-      "approved": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/IcsApproval"
-          }
-        ],
-        "nullable": true,
-        "description": "L'approbation en cours ; null tant que le formulaire n'est pas approuvé."
-      },
       "id": {
         "type": "string",
         "description": "« FI-<n> », attribué par le serveur."
@@ -6678,6 +6662,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "status": {
         "$ref": "#/components/schemas/IcsStatus"
       },
+      "approved": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IcsApproval"
+          }
+        ],
+        "nullable": true,
+        "description": "L'approbation en cours ; null tant que le formulaire n'est pas approuvé."
+      },
       "createdAt": {
         "type": "string",
         "description": "Création (ISO 8601) et rédacteur."
@@ -6694,7 +6687,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
-      "approved",
       "id",
       "history",
       "kind",
@@ -6702,6 +6694,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "period",
       "sections",
       "status",
+      "approved",
       "createdAt",
       "by",
       "byName",
@@ -10078,6 +10071,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/OrderNotice"
       },
       {
+        "$ref": "#/components/schemas/WorkOrderNotice"
+      },
+      {
         "$ref": "#/components/schemas/CommandNotice"
       },
       {
@@ -10236,78 +10232,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
-  "OrderSnapshot": {
-    "description": "Représentation sérialisable d'un bon de travail — le seul format qui\ntraverse les frontières (persistance, HTTP, événements). Les noms de champs\nreprennent ceux déjà consommés par l'écran « Bons de travail » du frontend\npour que le module se branche sans adaptation côté web.",
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "subject": {
-        "type": "string"
-      },
-      "unit": {
-        "type": "string",
-        "description": "Unité responsable de l'exécution (ex. « 3e BG »)."
-      },
-      "assignee": {
-        "type": "string",
-        "description": "Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné."
-      },
-      "priority": {
-        "type": "string",
-        "enum": [
-          "high",
-          "low",
-          "medium",
-          "urgent"
-        ]
-      },
-      "status": {
-        "type": "string",
-        "enum": [
-          "approved",
-          "assigned",
-          "cancelled",
-          "done",
-          "inprogress",
-          "requested",
-          "verified"
-        ]
-      },
-      "sla": {
-        "type": "string",
-        "description": "Échéance affichable (ex. « Aujourd'hui 14:00 »)."
-      },
-      "created": {
-        "type": "string",
-        "description": "Horodatage affichable de création (ex. « 06:15 »)."
-      },
-      "incidentId": {
-        "type": "string",
-        "description": "Incident de rattachement, si le bon découle d'une opération."
-      },
-      "cancelReason": {
-        "type": "string",
-        "description": "Motif d'annulation, renseigné uniquement à l'annulation."
-      },
-      "updatedAt": {
-        "type": "string",
-        "description": "Dernière modification (ISO 8601) — utile au tri et à la synchronisation."
-      }
-    },
-    "required": [
-      "id",
-      "subject",
-      "unit",
-      "assignee",
-      "priority",
-      "status",
-      "sla",
-      "created",
-      "updatedAt"
-    ]
-  },
   "OrderSummary": {
     "description": "Indicateurs agrégés alimentant les tuiles de l'écran « Bons de travail ».",
     "type": "object",
@@ -10324,7 +10248,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "overdue": {
         "type": "number",
-        "description": "Bons urgents non encore vérifiés — la file à surveiller."
+        "description": "Bons dont l'échéance est passée sans que le travail soit fini."
       },
       "byStatus": {
         "type": "object",
@@ -10332,13 +10256,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "done": {
             "type": "number"
           },
-          "requested": {
-            "type": "number"
-          },
           "approved": {
             "type": "number"
           },
+          "cancelled": {
+            "type": "number"
+          },
           "assigned": {
+            "type": "number"
+          },
+          "requested": {
             "type": "number"
           },
           "inprogress": {
@@ -10346,19 +10273,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           },
           "verified": {
             "type": "number"
-          },
-          "cancelled": {
-            "type": "number"
           }
         },
         "required": [
           "done",
-          "requested",
           "approved",
+          "cancelled",
           "assigned",
+          "requested",
           "inprogress",
-          "verified",
-          "cancelled"
+          "verified"
         ]
       }
     },
@@ -10368,6 +10292,93 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "inProgress",
       "overdue",
       "byStatus"
+    ]
+  },
+  "OrderView": {
+    "description": "Un bon tel qu'il est servi : l'opération que le lecteur ne voit pas se tait.",
+    "type": "object",
+    "properties": {
+      "incidentElsewhere": {
+        "type": "boolean"
+      },
+      "unit": {
+        "type": "string",
+        "description": "Le nom de l'unité qui exécute, tel qu'au jour du bon."
+      },
+      "id": {
+        "type": "string"
+      },
+      "created": {
+        "type": "string",
+        "description": "L'ouverture (ISO 8601) ; même réserve."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "Incident de rattachement, si le bon découle d'une opération."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "assigned",
+          "cancelled",
+          "done",
+          "inprogress",
+          "requested",
+          "verified"
+        ]
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernière modification (ISO 8601) — utile au tri et à la synchronisation."
+      },
+      "unitId": {
+        "type": "string",
+        "description": "L'unité elle-même. Absente des seuls bons écrits avant l'ADR 0066."
+      },
+      "subject": {
+        "type": "string"
+      },
+      "assignee": {
+        "type": "string",
+        "description": "Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné."
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low",
+          "medium",
+          "urgent"
+        ]
+      },
+      "sla": {
+        "type": "string",
+        "description": "L'échéance (ISO 8601). Un bon écrit avant l'ADR 0066 porte encore un texte libre."
+      },
+      "openedBy": {
+        "type": "string",
+        "description": "Matricule de celui qui a ouvert le bon."
+      },
+      "cancelReason": {
+        "type": "string",
+        "description": "Motif d'annulation, renseigné uniquement à l'annulation."
+      },
+      "returnReason": {
+        "type": "string",
+        "description": "Ce que la logistique a trouvé à reprendre au contrôle ; tombe quand le travail est rendu de nouveau."
+      }
+    },
+    "required": [
+      "unit",
+      "id",
+      "created",
+      "status",
+      "updatedAt",
+      "subject",
+      "assignee",
+      "priority",
+      "sla"
     ]
   },
   "OrsecActivation": {
@@ -14502,6 +14513,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "triage_point",
           "unit",
           "vehicles",
+          "work_order",
+          "work_to_check",
           "wounded"
         ]
       },
@@ -17497,30 +17510,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "code"
     ]
   },
-  "WoPriority": {
-    "type": "string",
-    "enum": [
-      "high",
-      "low",
-      "medium",
-      "urgent"
-    ]
-  },
-  "WoStatus": {
-    "type": "string",
-    "enum": [
-      "approved",
-      "assigned",
-      "done",
-      "inprogress",
-      "requested",
-      "verified"
-    ]
-  },
-  "WorkOrder": {
+  "WorkOrderNotice": {
     "type": "object",
     "properties": {
-      "id": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "work_order"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "cancelled",
+          "changed",
+          "done",
+          "given",
+          "late",
+          "requested",
+          "returned",
+          "withdrawn"
+        ]
+      },
+      "orderId": {
         "type": "string"
       },
       "subject": {
@@ -17529,31 +17542,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unit": {
         "type": "string"
       },
-      "assignee": {
+      "byName": {
+        "type": "string",
+        "description": "Vide quand c'est l'heure qui a passé."
+      },
+      "note": {
+        "type": "string",
+        "description": "Le motif d'un renvoi ou d'une annulation."
+      },
+      "id": {
         "type": "string"
       },
-      "priority": {
-        "$ref": "#/components/schemas/WoPriority"
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
       },
-      "status": {
-        "$ref": "#/components/schemas/WoStatus"
-      },
-      "sla": {
-        "type": "string"
-      },
-      "created": {
-        "type": "string"
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
-      "id",
+      "kind",
+      "step",
+      "orderId",
       "subject",
       "unit",
-      "assignee",
-      "priority",
-      "status",
-      "sla",
-      "created"
+      "byName",
+      "id",
+      "at"
     ]
   }
 };

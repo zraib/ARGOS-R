@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, needHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -48,6 +48,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   means_answered: { icon: NAV_ICONS.dispatch, urgent: false },
   means_overdue: { icon: UI_ICONS.clock, urgent: true },
   order: { icon: NAV_ICONS.res, urgent: true },
+  work_order: { icon: NAV_ICONS.dis, urgent: false },
   bed: { icon: UI_ICONS.ambulance, urgent: true },
   sitrep: { icon: NAV_ICONS.reports, urgent: false },
   point: { icon: NAV_ICONS.reports, urgent: false },
@@ -136,6 +137,10 @@ export function NotificationBell() {
       router.push(isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
       return;
     }
+    if (n.kind === "work_order") {
+      router.push(orderHref(n.orderId));
+      return;
+    }
     if (n.kind === "bed") {
       // L'établissement sollicité lit ses arrivées ; l'équipe de tri, la fiche de la victime.
       const received = n.step === "asked" || n.step === "departed" || n.step === "withdrawn";
@@ -210,6 +215,7 @@ export function NotificationBell() {
     means_answered: avis.open,
     means_overdue: avis.open,
     order: ordres.notice.open,
+    work_order: m.bons.notice.open,
     bed: m.evacuation.notice.open,
     sitrep: m.points.notice.open,
     point: m.points.notice.open,

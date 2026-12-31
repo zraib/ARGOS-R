@@ -2141,10 +2141,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Liste des bons de travail (filtrable) */
+        /**
+         * Les bons de travail que ce compte suit (filtrables)
+         * @description La logistique lit ceux des unités de son côté ; un responsable, ceux de son unité.
+         */
         get: operations["OrdersController_list"];
         put?: never;
-        /** Ouvrir un bon de travail (état « demandé ») */
+        /**
+         * Ouvrir un bon de travail
+         * @description Donné par la logistique, il est approuvé d'office ; ouvert par une unité pour elle-même, il attend la logistique.
+         */
         post: operations["OrdersController_create"];
         delete?: never;
         options?: never;
@@ -2159,7 +2165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Indicateurs des bons de travail (ouverts, en cours, urgents) */
+        /** Indicateurs des bons que ce compte suit (ouverts, en cours, en retard) */
         get: operations["OrdersController_summary"];
         put?: never;
         post?: never;
@@ -2183,7 +2189,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Corriger les données descriptives d'un bon */
+        /**
+         * Corriger un bon
+         * @description L'unité ne corrige que ce qu'elle demande encore ; un bon approuvé est à la logistique. `incidentId` vide le détache.
+         */
         patch: operations["OrdersController_amend"];
         trace?: never;
     };
@@ -2200,7 +2209,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Désigner l'exécutant d'un bon */
+        /**
+         * Désigner l'exécutant d'un bon
+         * @description Un bon approuvé devient assigné.
+         */
         patch: operations["OrdersController_assign"];
         trace?: never;
     };
@@ -2217,7 +2229,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Faire avancer un bon dans son cycle de vie */
+        /**
+         * Faire avancer un bon
+         * @description L'unité commence et rend le travail ; la logistique approuve, vérifie, ou renvoie avec ce qui est à reprendre (`note`).
+         */
         patch: operations["OrdersController_changeStatus"];
         trace?: never;
     };
@@ -2234,7 +2249,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Annuler un bon de travail (motif obligatoire) */
+        /**
+         * Annuler un bon de travail (motif obligatoire)
+         * @description Une unité retire sa demande tant qu'elle n'est pas approuvée.
+         */
         patch: operations["OrdersController_cancel"];
         trace?: never;
     };
@@ -6398,18 +6416,18 @@ export interface components {
             /** @example Rétablir l'accès RP2010 (déblaiement) */
             subject: string;
             /**
-             * @description Unité responsable de l'exécution
-             * @example 3e BG
+             * @description L'unité qui exécute
+             * @example U2
              */
-            unit: string;
+            unitId: string;
             /**
              * @example high
              * @enum {string}
              */
             priority: "low" | "medium" | "high" | "urgent";
             /**
-             * @description Échéance affichable
-             * @example Aujourd'hui 14:00
+             * @description L'échéance, à venir (ISO 8601)
+             * @example 2026-12-31T14:00:00.000Z
              */
             sla: string;
             /** @example Adj. R. Rahmouni */
@@ -6422,7 +6440,7 @@ export interface components {
         };
         AmendOrderDto: {
             subject?: string;
-            unit?: string;
+            unitId?: string;
             /** @enum {string} */
             priority?: "low" | "medium" | "high" | "urgent";
             sla?: string;
@@ -6438,6 +6456,8 @@ export interface components {
              * @enum {string}
              */
             status: "requested" | "approved" | "assigned" | "inprogress" | "done" | "verified" | "cancelled";
+            /** @description Ce qui est à reprendre ; exigé pour renvoyer un travail rendu */
+            note?: string;
         };
         CancelOrderDto: {
             /** @example Doublon du BT-3388 */
@@ -8486,7 +8506,6 @@ export interface components {
         Catalog: {
             /** @description Parc d'équipement de toutes les unités. */
             equipment: components["schemas"]["EquipItem"][];
-            workOrders: components["schemas"]["WorkOrder"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
             reports: components["schemas"]["Report"][];
@@ -9681,8 +9700,6 @@ export interface components {
         IcsEventKind: "created" | "edited" | "status";
         /** @description Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration). */
         IcsFormView: {
-            /** @description L'approbation en cours ; null tant que le formulaire n'est pas approuvé. */
-            approved: components["schemas"]["IcsApproval"] | null;
             /** @description « FI-<n> », attribué par le serveur. */
             id: string;
             /** @description Gestes, du plus ancien au plus récent. */
@@ -9697,6 +9714,8 @@ export interface components {
                 [key: string]: string;
             };
             status: components["schemas"]["IcsStatus"];
+            /** @description L'approbation en cours ; null tant que le formulaire n'est pas approuvé. */
+            approved: components["schemas"]["IcsApproval"] | null;
             /** @description Création (ISO 8601) et rédacteur. */
             createdAt: string;
             by: string;
@@ -10821,7 +10840,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -10858,51 +10877,53 @@ export interface components {
              */
             about?: string[];
         };
-        /**
-         * @description Représentation sérialisable d'un bon de travail — le seul format qui
-         *     traverse les frontières (persistance, HTTP, événements). Les noms de champs
-         *     reprennent ceux déjà consommés par l'écran « Bons de travail » du frontend
-         *     pour que le module se branche sans adaptation côté web.
-         */
-        OrderSnapshot: {
-            id: string;
-            subject: string;
-            /** @description Unité responsable de l'exécution (ex. « 3e BG »). */
-            unit: string;
-            /** @description Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné. */
-            assignee: string;
-            /** @enum {string} */
-            priority: "high" | "low" | "medium" | "urgent";
-            /** @enum {string} */
-            status: "approved" | "assigned" | "cancelled" | "done" | "inprogress" | "requested" | "verified";
-            /** @description Échéance affichable (ex. « Aujourd'hui 14:00 »). */
-            sla: string;
-            /** @description Horodatage affichable de création (ex. « 06:15 »). */
-            created: string;
-            /** @description Incident de rattachement, si le bon découle d'une opération. */
-            incidentId?: string;
-            /** @description Motif d'annulation, renseigné uniquement à l'annulation. */
-            cancelReason?: string;
-            /** @description Dernière modification (ISO 8601) — utile au tri et à la synchronisation. */
-            updatedAt: string;
-        };
         /** @description Indicateurs agrégés alimentant les tuiles de l'écran « Bons de travail ». */
         OrderSummary: {
             total: number;
             /** @description Bons ni terminés, ni vérifiés, ni annulés. */
             open: number;
             inProgress: number;
-            /** @description Bons urgents non encore vérifiés — la file à surveiller. */
+            /** @description Bons dont l'échéance est passée sans que le travail soit fini. */
             overdue: number;
             byStatus: {
                 done: number;
-                requested: number;
                 approved: number;
+                cancelled: number;
                 assigned: number;
+                requested: number;
                 inprogress: number;
                 verified: number;
-                cancelled: number;
             };
+        };
+        /** @description Un bon tel qu'il est servi : l'opération que le lecteur ne voit pas se tait. */
+        OrderView: {
+            incidentElsewhere?: boolean;
+            /** @description Le nom de l'unité qui exécute, tel qu'au jour du bon. */
+            unit: string;
+            id: string;
+            /** @description L'ouverture (ISO 8601) ; même réserve. */
+            created: string;
+            /** @description Incident de rattachement, si le bon découle d'une opération. */
+            incidentId?: string;
+            /** @enum {string} */
+            status: "approved" | "assigned" | "cancelled" | "done" | "inprogress" | "requested" | "verified";
+            /** @description Dernière modification (ISO 8601) — utile au tri et à la synchronisation. */
+            updatedAt: string;
+            /** @description L'unité elle-même. Absente des seuls bons écrits avant l'ADR 0066. */
+            unitId?: string;
+            subject: string;
+            /** @description Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné. */
+            assignee: string;
+            /** @enum {string} */
+            priority: "high" | "low" | "medium" | "urgent";
+            /** @description L'échéance (ISO 8601). Un bon écrit avant l'ADR 0066 porte encore un texte libre. */
+            sla: string;
+            /** @description Matricule de celui qui a ouvert le bon. */
+            openedBy?: string;
+            /** @description Motif d'annulation, renseigné uniquement à l'annulation. */
+            cancelReason?: string;
+            /** @description Ce que la logistique a trouvé à reprendre au contrôle ; tombe quand le travail est rendu de nouveau. */
+            returnReason?: string;
         };
         /** @description Le plan est-il déclenché, depuis quand, par qui. */
         OrsecActivation: {
@@ -12160,7 +12181,7 @@ export interface components {
         /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
         StandingItem: {
             /** @enum {string} */
-            kind: "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "triage_point" | "unit" | "vehicles" | "wounded";
+            kind: "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
             /** @enum {string} */
             fate: "blocks" | "ends" | "stays";
             /** @description L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête. */
@@ -13154,19 +13175,26 @@ export interface components {
             cloud: number;
             code: number;
         };
-        /** @enum {string} */
-        WoPriority: "high" | "low" | "medium" | "urgent";
-        /** @enum {string} */
-        WoStatus: "approved" | "assigned" | "done" | "inprogress" | "requested" | "verified";
-        WorkOrder: {
-            id: string;
+        WorkOrderNotice: {
+            /** @enum {string} */
+            kind: "work_order";
+            /** @enum {string} */
+            step: "approved" | "cancelled" | "changed" | "done" | "given" | "late" | "requested" | "returned" | "withdrawn";
+            orderId: string;
             subject: string;
             unit: string;
-            assignee: string;
-            priority: components["schemas"]["WoPriority"];
-            status: components["schemas"]["WoStatus"];
-            sla: string;
-            created: string;
+            /** @description Vide quand c'est l'heure qui a passé. */
+            byName: string;
+            /** @description Le motif d'un renvoi ou d'une annulation. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
     };
     responses: never;
@@ -16817,8 +16845,7 @@ export interface operations {
             query?: {
                 status?: "requested" | "approved" | "assigned" | "inprogress" | "done" | "verified" | "cancelled";
                 priority?: "low" | "medium" | "high" | "urgent";
-                unit?: string;
-                assignee?: string;
+                unitId?: string;
                 incidentId?: string;
             };
             header?: never;
@@ -16827,13 +16854,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Liste de OrderSnapshot */
+            /** @description Liste de OrderView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"][];
+                    "application/json": components["schemas"]["OrderView"][];
                 };
             };
         };
@@ -16851,14 +16878,21 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OrderSnapshot */
+            /** @description OrderView */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"];
+                    "application/json": components["schemas"]["OrderView"];
                 };
+            };
+            /** @description Ce pas revient à la logistique, ou cette unité n'est pas de votre côté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16893,13 +16927,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OrderSnapshot */
+            /** @description OrderView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"];
+                    "application/json": components["schemas"]["OrderView"];
                 };
             };
         };
@@ -16919,14 +16953,28 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OrderSnapshot */
+            /** @description OrderView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"];
+                    "application/json": components["schemas"]["OrderView"];
                 };
+            };
+            /** @description Ce pas revient à la logistique, ou cette unité n'est pas de votre côté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le bon n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16945,14 +16993,21 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OrderSnapshot */
+            /** @description OrderView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"];
+                    "application/json": components["schemas"]["OrderView"];
                 };
+            };
+            /** @description Le bon n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16971,14 +17026,28 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OrderSnapshot */
+            /** @description OrderView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"];
+                    "application/json": components["schemas"]["OrderView"];
                 };
+            };
+            /** @description Ce pas revient à la logistique, ou cette unité n'est pas de votre côté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le bon n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16997,14 +17066,28 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OrderSnapshot */
+            /** @description OrderView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrderSnapshot"];
+                    "application/json": components["schemas"]["OrderView"];
                 };
+            };
+            /** @description Ce pas revient à la logistique, ou cette unité n'est pas de votre côté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le bon n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

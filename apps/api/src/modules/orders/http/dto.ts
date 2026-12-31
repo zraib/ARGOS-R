@@ -9,7 +9,7 @@
 // ============================================================================
 
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsIn, IsISO8601, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { ORDER_PRIORITIES, ORDER_STATUSES } from "@/modules/orders/domain/order";
 
 /** Ouverture d'un bon de travail. */
@@ -20,23 +20,24 @@ export class CreateOrderDto {
   @MaxLength(200)
   subject!: string;
 
-  @ApiProperty({ example: "3e BG", description: "Unité responsable de l'exécution" })
+  @ApiProperty({ example: "U2", description: "L'unité qui exécute" })
   @IsString()
   @MinLength(1)
-  unit!: string;
+  @MaxLength(32)
+  unitId!: string;
 
   @ApiProperty({ enum: ORDER_PRIORITIES, example: "high" })
   @IsIn(ORDER_PRIORITIES)
   priority!: (typeof ORDER_PRIORITIES)[number];
 
-  @ApiProperty({ example: "Aujourd'hui 14:00", description: "Échéance affichable" })
-  @IsString()
-  @MinLength(1)
+  @ApiProperty({ example: "2026-12-31T14:00:00.000Z", description: "L'échéance, à venir (ISO 8601)" })
+  @IsISO8601({ strict: true })
   sla!: string;
 
   @ApiPropertyOptional({ example: "Adj. R. Rahmouni" })
   @IsOptional()
   @IsString()
+  @MaxLength(120)
   assignee?: string;
 
   @ApiPropertyOptional({ example: "INC-2607", description: "Incident de rattachement" })
@@ -58,7 +59,8 @@ export class AmendOrderDto {
   @IsOptional()
   @IsString()
   @MinLength(1)
-  unit?: string;
+  @MaxLength(32)
+  unitId?: string;
 
   @ApiPropertyOptional({ enum: ORDER_PRIORITIES })
   @IsOptional()
@@ -67,8 +69,7 @@ export class AmendOrderDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
-  @MinLength(1)
+  @IsISO8601({ strict: true })
   sla?: string;
 
   @ApiPropertyOptional()
@@ -82,6 +83,7 @@ export class AssignOrderDto {
   @ApiProperty({ example: "Cne. A. Kabbaj" })
   @IsString()
   @MinLength(1)
+  @MaxLength(120)
   assignee!: string;
 }
 
@@ -90,6 +92,12 @@ export class ChangeOrderStatusDto {
   @ApiProperty({ enum: ORDER_STATUSES, example: "inprogress" })
   @IsIn(ORDER_STATUSES)
   status!: (typeof ORDER_STATUSES)[number];
+
+  @ApiPropertyOptional({ maxLength: 200, description: "Ce qui est à reprendre ; exigé pour renvoyer un travail rendu" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
 }
 
 /** Annulation motivée. */
@@ -97,5 +105,6 @@ export class CancelOrderDto {
   @ApiProperty({ example: "Doublon du BT-3388" })
   @IsString()
   @MinLength(1)
+  @MaxLength(120)
   reason!: string;
 }

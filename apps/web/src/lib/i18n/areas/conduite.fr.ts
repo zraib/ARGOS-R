@@ -344,27 +344,6 @@ export const CONDUITE_FR = {
     err_network: "Le serveur ne répond pas. Réessayez.",
   },
 
-  // --- bons de travail ---
-  orders: {
-    views: "Vue des bons de travail",
-    view_board: "Tableau",
-    view_list: "Liste",
-    board_only_cancelled: "Aucun bon en cours. Bons annulés : {n}, visibles dans la liste.",
-    board_see_list: "Voir la liste",
-    open_order: "Créer un bon de travail",
-    create_submit: "Créer le bon",
-    created: "Bon de travail créé.",
-    caption: "Liste des bons de travail",
-    empty_create: "Aucun bon de travail. Utilisez « {action} » pour créer le premier.",
-    move_to: "Passer à « {step} »",
-    kpi_verified: "Vérifiés",
-    unassigned: "Sans exécutant",
-    search_ph: "Rechercher un bon (réf., objet, unité)…",
-    col_empty: "Aucun bon",
-    open_named: "Ouvrir le bon {id}",
-    next_step: "Étape suivante",
-  },
-
   // --- évaluation des dommages ---
   damage: {
     filter: "Filtrer par habitabilité",

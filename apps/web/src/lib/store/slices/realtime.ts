@@ -54,6 +54,8 @@ export interface RealtimeSlice {
   heldTurn: number;
   /** Avance quand une famille d'un abri ou une recherche de proche change : les écrans qui les montrent relisent. */
   familiesTurn: number;
+  /** Avance quand un bon de travail change : les écrans qui les montrent se relisent. */
+  ordersTurn: number;
   // --- temps réel (lot COMMS) ---
   /** Ouvre le flux. Idempotent : appelée à chaque montage de la coquille. */
   rtConnect: () => void;
@@ -82,6 +84,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
   careTurn: 0,
   heldTurn: 0,
   familiesTurn: 0,
+  ordersTurn: 0,
   // --- temps réel (lot COMMS) ------------------------------------------------
   rtConnect: () => {
     // Un seul flux par onglet : rappeler `rtConnect` ne doit pas en ouvrir un
@@ -195,6 +198,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           set((x) => ({ reportsTurn: x.reportsTurn + 1 }));
           if (get().pointsBoard) void get().loadPoints();
           void get().loadPosture();
+          return;
+        }
+        if (e.kind === "workorders") {
+          // Un bon de travail a avancé ; il compte aussi dans ce qu'une opération tient encore.
+          set((x) => ({ ordersTurn: x.ordersTurn + 1, heldTurn: x.heldTurn + 1 }));
           return;
         }
         if (e.kind === "signals") {

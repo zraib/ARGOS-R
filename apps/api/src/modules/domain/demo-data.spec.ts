@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Hospital, Incident } from "@/modules/domain/domain.types";
 import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
 import { FEED_SEEDS, SEED_INCIDENTS, SEED_UNITS, WARD_SEEDS } from "@/modules/domain/seed.data";
-import { WORK_ORDERS } from "@/modules/domain/catalog.data";
+import { DEMO_ORDER_IDS } from "@/modules/orders/infrastructure/demo-orders";
 
 // ============================================================================
 // SEED_DEMO_DATA — une station de production ne montre que des données réelles.
@@ -107,9 +107,7 @@ describe("SEED_DEMO_DATA", () => {
     expect(rendu.snapshot).toEqual({ lits: hospitals[0].lits, rea: hospitals[0].rea });
 
     const catalog = new m.catalog.CatalogService(svc).all();
-    for (const k of ["workOrders", "reports"] as const) {
-      expect(catalog[k]).toEqual([]);
-    }
+    expect(catalog.reports).toEqual([]);
 
     // Aucun échange : les canaux de conduite se déduisent de l'organisation, ils sont là, et vides.
     expect(new m.comms.SnapshotCommsStore().load()).toMatchObject({ messages: {}, privates: [], directs: [] });
@@ -432,7 +430,7 @@ describe("SEED_DEMO_DATA", () => {
     const avant = demarrer("on", dir);
     const repo = new avant.orders.InMemoryOrderRepository();
     const tous = await repo.findAll();
-    expect(tous).toHaveLength(WORK_ORDERS.length);
+    expect(tous).toHaveLength(DEMO_ORDER_IDS.size);
     await repo.save({ ...tous[0], status: "approved", updatedAt: new Date().toISOString() });
     await avant.store.flushDevState();
 
@@ -440,6 +438,6 @@ describe("SEED_DEMO_DATA", () => {
     const restes = await new apres.orders.InMemoryOrderRepository().findAll();
     expect(restes.map((o) => o.id)).toEqual([tous[0].id]);
     apres.demoData.logDemoRemovals();
-    expect(retraits(apres)[0]).toMatch(new RegExp(`${WORK_ORDERS.length - 1} bons de travail`));
+    expect(retraits(apres)[0]).toMatch(new RegExp(`${DEMO_ORDER_IDS.size - 1} bons de travail`));
   });
 });
