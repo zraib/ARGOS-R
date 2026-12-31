@@ -48,6 +48,9 @@ import { orderNeeds, splitShelterNeeds, type ShelterNeed } from "@/shared/shelte
 import { sideOfCorps, sideOfHospitalKind, type MeansKind, type Side } from "@/shared/sides";
 
 /** Les capacités du domaine qui ont un responsable désigné (l'hôpital de campagne a son module). */
+/** L'état d'un compte rendu, tel que le fil d'activité l'écrit. */
+const SITREP_STATE_LABEL: Record<Sitrep["state"], string> = { nominal: "nominal", strained: "tendu", overwhelmed: "débordé" };
+
 export type DomainLeadKind = Exclude<LeadKind, "field_hospital">;
 
 /** Une capacité et son responsable désigné. */
@@ -1419,7 +1422,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     };
     this.sitreps.unshift(rec);
     saveDevState("sitreps", this.sitreps);
-    this.pushFeed(`${rec.id} — compte rendu de ${rec.entityId} (${rec.state})`, "bg-blue-500", undefined, { kind: rec.entityKind, id: rec.entityId });
+    const nom = rec.entityKind === "field_hospital" ? this.findField(rec.entityId)?.nom : this.entityName(rec.entityKind, rec.entityId);
+    this.pushFeed(`${rec.id} — compte rendu de ${nom ?? rec.entityId} : ${SITREP_STATE_LABEL[rec.state]}`, "bg-blue-500", undefined, { kind: rec.entityKind, id: rec.entityId });
     return rec;
   }
 

@@ -444,33 +444,29 @@ message le dit — plutôt que de laisser croire qu'un ordre est parti.
 
 ### Côté terrain — demander
 
-Dans **Ma responsabilité**, le bouton **« Demander un moyen »** ouvre le sens
-*montant* de la file : incident concerné, moyen demandé, urgence, précision.
-Le nombre de demandes en cours s'affiche à côté — le demandeur suit son geste,
-c'est ce que promet la boucle.
+Un responsable demande depuis son poste, onglet **« Demandes »**, ou depuis le
+bouton que lui propose « Aujourd'hui » quand une place, un lit ou un stock vient à
+manquer. Il choisit l'incident, le moyen, l'urgence et peut préciser. Il ne choisit
+pas le destinataire : une entité militaire s'adresse au PC FAR, et le COIA est
+prévenu ; une entité civile s'adresse au PC opérationnel (ADR 0043).
 
-Jusque-là, la file du répartiteur était **strictement descendante** : alimentée
-par des données de démonstration, elle ne recevait rien du terrain. Un hôpital
-saturé ou un abri à court d'eau n'avait aucun geste pour réclamer quoi que ce
-soit — le champ `needs` d'un abri était un texte libre que personne ne
-consommait.
+La demande passe par `POST /api/dispatch/requests` et entre dans la **file de
+Répartition**, avec les besoins de la conduite. L'entité vient du compte, jamais de
+la requête.
 
-Le catalogue de moyens est celui du **moteur de recommandation**
-(`lib/reco.ts`) : demander « eau » signifie exactement la même chose des deux
-côtés de la file, et la reco sait déjà classer les unités qui portent cette
-capacité.
+Le catalogue de moyens est celui du **moteur de recommandation** (`lib/reco.ts`) :
+demander « eau » signifie la même chose des deux côtés de la file.
 
-Côté **Répartition**, les demandes du terrain arrivent au **même endroit** que
-les besoins existants — un répartiteur n'a pas deux files à surveiller. Les
-traiter engage une unité, ce qui ouvre un *ordre* : **les boucles s'enchaînent**,
-et le demandeur voit l'état de bout en bout.
+Servir la demande engage une unité, ce qui ouvre un *ordre* : **les boucles
+s'enchaînent**. Le demandeur lit la réponse dans le même onglet : l'unité engagée,
+ou le motif du refus. Il peut retirer une demande qui attend encore.
 
 ### Côté terrain — répondre
 
-Dans **Ma responsabilité**, la bannière **« Ordres reçus »** passe *avant* le
-tableau de bord de l'entité : ce qui attend un geste doit se voir avant ce qui
-informe. Elle ne s'affiche que s'il y a quelque chose à faire — un panneau vide
-en permanence apprend à l'opérateur à ne plus le regarder.
+Le poste d'un responsable s'ouvre sur **« Aujourd'hui »**, où les **« Ordres
+reçus »** passent *avant* tout le reste : ce qui attend un geste doit se voir avant
+ce qui informe. Ils ne s'affichent que s'il y en a — un panneau vide en permanence
+apprend à l'opérateur à ne plus le regarder.
 
 Chaque ordre porte sa référence, son incident, son âge (`depuis 4 min` — un
 ordre émis qui vieillit est un signal), ses jalons franchis, et les seuls

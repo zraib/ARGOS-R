@@ -81,6 +81,7 @@ export const CONSOLE_FR = {
     place_pending: "Implantation à choisir",
     preview_record: "Aperçu",
     preview_record_hint: "Ce qui sera enregistré.",
+    preview_danger_hint: "Ce qui disparaîtra.",
     checks_save: "Avant d'enregistrer",
     checks: "Avant la création",
     checks_count: "{n} sur {total}",

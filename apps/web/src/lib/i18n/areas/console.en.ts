@@ -81,6 +81,7 @@ export const CONSOLE_EN: ConsoleDict = {
     place_pending: "Location to choose",
     preview_record: "Preview",
     preview_record_hint: "What will be saved.",
+    preview_danger_hint: "What will be taken away.",
     checks_save: "Before saving",
     checks: "Before creating",
     checks_count: "{n} of {total}",

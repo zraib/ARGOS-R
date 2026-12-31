@@ -81,7 +81,7 @@ describe("SITREP — publier", () => {
     const avant = domain.listFeed().length;
     domain.publishSitrep({ entityKind: "shelter", entityId: "S1", state: "overwhelmed", author: "c" });
     expect(domain.listFeed().length).toBe(avant + 1);
-    expect(domain.listFeed()[0].txt).toContain("SIT-0001");
+    expect(domain.listFeed()[0].txt).toMatch(/^SIT-0001 — compte rendu de .+ : débordé$/);
   });
 });
 

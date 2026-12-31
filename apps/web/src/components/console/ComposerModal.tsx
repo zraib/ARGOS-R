@@ -82,7 +82,7 @@ export function ComposerModal({
           aside={
             <>
               {preview && (
-                <ComposerPreview title={k.preview_record} hint={previewHint ?? k.preview_record_hint}>
+                <ComposerPreview title={k.preview_record} hint={previewHint ?? (danger ? k.preview_danger_hint : k.preview_record_hint)}>
                   {preview}
                 </ComposerPreview>
               )}

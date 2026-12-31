@@ -66,7 +66,7 @@ export function AdmitBodyModal({ site, onClose, onDone }: { site: MorgueSite; on
       checks={[]}
       preview={
         <ComposerSummary
-          code={reference.trim() || m.resp.g_reference_ph}
+          code={reference.trim() || undefined}
           title={m.victims.unidentified}
           facts={[
             { label: m.resp.g_incident, value: incidentId || m.resp.g_incident_none },

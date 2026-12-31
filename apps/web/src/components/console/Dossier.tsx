@@ -20,6 +20,7 @@ import { SideMark } from "@/components/console/SideMark";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useModules } from "@/lib/store";
+import { usePoste } from "@/components/poste/PosteContext";
 import { SIGNAL_FILL, SIGNAL_HALO, SIGNAL_TEXT, type Signal } from "@/components/console/signal";
 
 export function Dossier({
@@ -38,6 +39,8 @@ export function Dossier({
   children: ReactNode;
 }) {
   const c = useModules().console;
+  // Sur son poste, un responsable sait ce qu'il tient : au téléphone, ce qui l'attend passe avant la carte d'identité.
+  const poste = usePoste() !== null;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -55,7 +58,7 @@ export function Dossier({
         )}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside aria-label={c.identity} className="carte trame-console relative overflow-hidden lg:sticky lg:top-4">
+        <aside aria-label={c.identity} className={`carte trame-console relative overflow-hidden lg:sticky lg:top-4 ${poste ? "max-lg:order-last" : ""}`}>
           {identity}
         </aside>
         <div className="flex min-w-0 flex-col gap-4">{children}</div>

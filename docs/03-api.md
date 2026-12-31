@@ -100,7 +100,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/deployable-posts` | `incidents:update` | Comptes déployables, avec leur affectation courante. |
 | `GET` | `/api/equipment-parks/{id}/items` | `equipment:view` | Parc d'équipement d'une unité |
 | `POST` | `/api/equipment-parks/{id}/items` | `equipment:create` | Ajouter un article — dans SON parc uniquement |
-| `DELETE` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:archive` | Sortir un article du parc — dans SON parc uniquement |
+| `DELETE` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:update` | Sortir un article du parc |
 | `PATCH` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:update` | Modifier un article — dans SON parc uniquement |
 | `GET` | `/api/feed` | `dashboard:view` | Fil des événements |
 | `GET` | `/api/floods/gauges` | `seismic:view` | Jauges du Maroc et leur dernier statut de crue (Flood Hub, proxy souverain, cache 15 min) |
@@ -114,7 +114,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/hospitals/{id}/deceased` | `hospinet:update` | Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement |
 | `GET` | `/api/hospitals/{id}/wards` | `hospinet:view` | Services de soins d'un établissement |
 | `POST` | `/api/hospitals/{id}/wards` | `hospinet:create` | Ouvrir un service de soins — dans SON établissement uniquement |
-| `DELETE` | `/api/hospitals/{id}/wards/{wid}` | `hospinet:archive` | Fermer un service de soins — dans SON établissement uniquement |
+| `DELETE` | `/api/hospitals/{id}/wards/{wid}` | `hospinet:update` | Fermer un service de soins |
 | `PATCH` | `/api/hospitals/{id}/wards/{wid}` | `hospinet:update` | Modifier un service de soins — dans SON établissement uniquement |
 | `GET` | `/api/incident-types` | `incidents:view` | Catalogue paramétrable des types d'incident (libellés FR/AR/EN + icônes) |
 | `POST` | `/api/incident-types` | `settings:update` | Enregistrer un nouveau type d'incident (Super Admin, audité) |
@@ -169,7 +169,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/shelters` | `shelters:create` | Ouvrir un abri (audité). |
 | `DELETE` | `/api/shelters/{id}` | `shelters:archive` | Fermer et retirer un abri (audité) — seulement vide |
 | `PATCH` | `/api/shelters/{id}` | `shelters:update` | Mettre à jour un abri — un responsable ne peut agir que sur le sien |
-| `GET` | `/api/sitreps` | `missions:view` | Comptes rendus de situation, du plus récent au plus ancien. |
+| `GET` | `/api/sitreps` | `missions:view` | Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable. |
 | `POST` | `/api/sitreps` | `missions:create` | Publier un compte rendu — IMMUABLE et numéroté une fois publié. |
 | `GET` | `/api/sitreps/missing` | `missions:view` | Entités EN RETARD de compte rendu. |
 | `GET` | `/api/sub-incident-types` | `subincidents:view` | Catalogue des sous-types + mapping par type d'incident principal |
@@ -193,7 +193,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/missions` | `missions:view` | Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes). |
-| `POST` | `/api/missions` | `missions:create` | Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert). |
+| `POST` | `/api/missions` | `missions:create` | Émettre une mission (affectation, mise en œuvre, transfert). |
 | `GET` | `/api/missions/{id}` | `missions:view` | Une mission par son identifiant. |
 | `POST` | `/api/missions/{id}/accept` | `missions:update` | Accuser réception — réservé au destinataire. |
 | `POST` | `/api/missions/{id}/cancel` | `missions:update` | Annuler avec motif — réservé à l'émetteur. |
@@ -296,37 +296,45 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
+| `GET` | `/api/field-hospitals/{holderId}/members` | `hospinet:view` | Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne |
+| `POST` | `/api/field-hospitals/{holderId}/members` | `hospinet:update` | Inscrire une personne dans la liste nominative d'un hôpital de campagne |
+| `DELETE` | `/api/field-hospitals/{holderId}/members/{memberId}` | `hospinet:update` | Retirer une personne de la liste nominative d'un hôpital de campagne |
+| `PATCH` | `/api/field-hospitals/{holderId}/members/{memberId}` | `hospinet:update` | Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`) |
+| `GET` | `/api/field-hospitals/{holderId}/vehicles` | `hospinet:view` | Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique) |
+| `POST` | `/api/field-hospitals/{holderId}/vehicles` | `hospinet:update` | Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable |
+| `DELETE` | `/api/field-hospitals/{holderId}/vehicles/{vehicleId}` | `hospinet:update` | Retirer un véhicule du parc d'un hôpital de campagne |
+| `PATCH` | `/api/field-hospitals/{holderId}/vehicles/{vehicleId}` | `hospinet:update` | Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`) |
 | `GET` | `/api/hospitals/{holderId}/members` | `hospinet:view` | Liste nominative d'un hôpital (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne |
 | `POST` | `/api/hospitals/{holderId}/members` | `hospinet:create` | Inscrire une personne dans la liste nominative d'un hôpital |
-| `DELETE` | `/api/hospitals/{holderId}/members/{memberId}` | `hospinet:archive` | Retirer une personne de la liste nominative d'un hôpital |
+| `DELETE` | `/api/hospitals/{holderId}/members/{memberId}` | `hospinet:update` | Retirer une personne de la liste nominative d'un hôpital |
 | `PATCH` | `/api/hospitals/{holderId}/members/{memberId}` | `hospinet:update` | Modifier une personne d'un hôpital : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`) |
 | `GET` | `/api/hospitals/{holderId}/vehicles` | `hospinet:view` | Parc de véhicules d'un hôpital (immatriculations, états, engagements, historique) |
 | `POST` | `/api/hospitals/{holderId}/vehicles` | `hospinet:create` | Inscrire un véhicule dans le parc d'un hôpital — dans SON entité pour un responsable |
-| `DELETE` | `/api/hospitals/{holderId}/vehicles/{vehicleId}` | `hospinet:archive` | Retirer un véhicule du parc d'un hôpital |
+| `DELETE` | `/api/hospitals/{holderId}/vehicles/{vehicleId}` | `hospinet:update` | Retirer un véhicule du parc d'un hôpital |
 | `PATCH` | `/api/hospitals/{holderId}/vehicles/{vehicleId}` | `hospinet:update` | Modifier un véhicule d'un hôpital : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`) |
 | `GET` | `/api/morgues/{holderId}/members` | `morgue:view` | Liste nominative d'un site mortuaire (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne |
 | `POST` | `/api/morgues/{holderId}/members` | `morgue:create` | Inscrire une personne dans la liste nominative d'un site mortuaire |
-| `DELETE` | `/api/morgues/{holderId}/members/{memberId}` | `morgue:archive` | Retirer une personne de la liste nominative d'un site mortuaire |
+| `DELETE` | `/api/morgues/{holderId}/members/{memberId}` | `morgue:update` | Retirer une personne de la liste nominative d'un site mortuaire |
 | `PATCH` | `/api/morgues/{holderId}/members/{memberId}` | `morgue:update` | Modifier une personne d'un site mortuaire : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`) |
 | `GET` | `/api/morgues/{holderId}/vehicles` | `morgue:view` | Parc de véhicules d'un site mortuaire (immatriculations, états, engagements, historique) |
 | `POST` | `/api/morgues/{holderId}/vehicles` | `morgue:create` | Inscrire un véhicule dans le parc d'un site mortuaire — dans SON entité pour un responsable |
-| `DELETE` | `/api/morgues/{holderId}/vehicles/{vehicleId}` | `morgue:archive` | Retirer un véhicule du parc d'un site mortuaire |
+| `DELETE` | `/api/morgues/{holderId}/vehicles/{vehicleId}` | `morgue:update` | Retirer un véhicule du parc d'un site mortuaire |
 | `PATCH` | `/api/morgues/{holderId}/vehicles/{vehicleId}` | `morgue:update` | Modifier un véhicule d'un site mortuaire : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`) |
 | `GET` | `/api/shelters/{holderId}/members` | `shelters:view` | Liste nominative d'un abri (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne |
 | `POST` | `/api/shelters/{holderId}/members` | `shelters:create` | Inscrire une personne dans la liste nominative d'un abri |
-| `DELETE` | `/api/shelters/{holderId}/members/{memberId}` | `shelters:archive` | Retirer une personne de la liste nominative d'un abri |
+| `DELETE` | `/api/shelters/{holderId}/members/{memberId}` | `shelters:update` | Retirer une personne de la liste nominative d'un abri |
 | `PATCH` | `/api/shelters/{holderId}/members/{memberId}` | `shelters:update` | Modifier une personne d'un abri : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`) |
 | `GET` | `/api/shelters/{holderId}/vehicles` | `shelters:view` | Parc de véhicules d'un abri (immatriculations, états, engagements, historique) |
 | `POST` | `/api/shelters/{holderId}/vehicles` | `shelters:create` | Inscrire un véhicule dans le parc d'un abri — dans SON entité pour un responsable |
-| `DELETE` | `/api/shelters/{holderId}/vehicles/{vehicleId}` | `shelters:archive` | Retirer un véhicule du parc d'un abri |
+| `DELETE` | `/api/shelters/{holderId}/vehicles/{vehicleId}` | `shelters:update` | Retirer un véhicule du parc d'un abri |
 | `PATCH` | `/api/shelters/{holderId}/vehicles/{vehicleId}` | `shelters:update` | Modifier un véhicule d'un abri : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`) |
 | `GET` | `/api/units/{holderId}/members` | `personnel:view` | Liste nominative d'une unité (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne |
 | `POST` | `/api/units/{holderId}/members` | `personnel:create` | Inscrire une personne dans la liste nominative d'une unité |
-| `DELETE` | `/api/units/{holderId}/members/{memberId}` | `personnel:archive` | Retirer une personne de la liste nominative d'une unité |
+| `DELETE` | `/api/units/{holderId}/members/{memberId}` | `personnel:update` | Retirer une personne de la liste nominative d'une unité |
 | `PATCH` | `/api/units/{holderId}/members/{memberId}` | `personnel:update` | Modifier une personne d'une unité : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`) |
 | `GET` | `/api/units/{holderId}/vehicles` | `equipment:view` | Parc de véhicules d'une unité (immatriculations, états, engagements, historique) |
 | `POST` | `/api/units/{holderId}/vehicles` | `equipment:create` | Inscrire un véhicule dans le parc d'une unité — dans SON entité pour un responsable |
-| `DELETE` | `/api/units/{holderId}/vehicles/{vehicleId}` | `equipment:archive` | Retirer un véhicule du parc d'une unité |
+| `DELETE` | `/api/units/{holderId}/vehicles/{vehicleId}` | `equipment:update` | Retirer un véhicule du parc d'une unité |
 | `PATCH` | `/api/units/{holderId}/vehicles/{vehicleId}` | `equipment:update` | Modifier un véhicule d'une unité : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`) |
 
 ## orsec
@@ -406,6 +414,9 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/dispatch/needs` | `dispatch:create` | Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée |
 | `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:create` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
 | `POST` | `/api/dispatch/needs/{id}/serve` | `assignments:create` | Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file |
+| `GET` | `/api/dispatch/requests` | `missions:view` | Demandes de moyens de l'entité du compte, avec la réponse reçue |
+| `POST` | `/api/dispatch/requests` | `missions:create` | Demander un moyen au nom de son entité, pour un incident visible |
+| `POST` | `/api/dispatch/requests/{id}/withdraw` | `missions:create` | Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse |
 
 ## inventory
 
@@ -466,7 +477,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-216 chemins · 285 opérations · 29 groupes.
+222 chemins · 296 opérations · 29 groupes.
 
 ## Modifier le contrat
 

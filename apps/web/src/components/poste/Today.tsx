@@ -80,9 +80,8 @@ export function Today({
                   <li key={`${t.key}-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                     <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${SIGNAL_FILL[t.signal]} ${SIGNAL_HALO[t.signal]}`} />
                     <p className="min-w-0 flex-1 basis-52">
-                      <span className="block text-[13px] font-medium leading-snug text-fg">
-                        <bdi>{phrase(t)}</bdi>
-                      </span>
+                      {/* Pas de <bdi> : une phrase qui s'ouvre sur un pourcentage y prendrait le sens latin. */}
+                      <span className="block text-[13px] font-medium leading-snug text-fg">{phrase(t)}</span>
                       <span className={`text-[11px] font-semibold ${SIGNAL_TEXT[t.signal]}`}>{p.signal[t.signal]}</span>
                     </p>
                     {t.act ? (

@@ -95,11 +95,16 @@ apps/web/src/
 │   ├── abris/maquette/       maquette 3D d'un abri (volet de la fiche, aperçu
 │   │                         à la création) ; scene/ = three.js, à la demande
 │   ├── whatif/               WhatIfPageShell + parts/ (simulation)
+│   ├── poste/                poste d'un responsable : la fiche de son entité
+│   │                         (EntityRecord) et ses onglets Aujourd'hui,
+│   │                         Demandes, Comptes rendus (ADR 0043)
+│   ├── soins/ · entites/ · morgue/ · materiel/
+│   │                         fiches et fenêtres par nature d'entité
 │   ├── missions/ · org/ · responsibility/ · substances/
 │   ├── roster/               liste nominative et parc de véhicules d'une
-│   │                         unité (fiche d'unité, parc du responsable)
-│   ├── field-hospitals/      hôpitaux de campagne d'un établissement (fiche
-│   │                         Hospinet, gestion du Responsable Hôpital)
+│   │                         entité
+│   ├── field-hospitals/      hôpitaux de campagne : leur fiche, et la liste
+│   │                         de ceux d'un établissement
 │   ├── voice/                salle vocale (VoiceRoomPanel), bandeau d'appel
 │   │                         (CallBar), useVoiceCall
 └── lib/
@@ -176,7 +181,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
 | `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
 | `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…` et maquette 3D du site (`&volet=3d`) |
-| `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données ; le responsable d'un parc y tient aussi ses véhicules, le Responsable Hôpital ses hôpitaux de campagne |
+| `/capacite/ma-responsabilite` | poste d'un responsable, nommé d'après son entité (« Mon hôpital », « Mon abri »…) : la fiche de Capacité, précédée de « Aujourd'hui » (ordres reçus, ce qui presse) et complétée de « Demandes » et « Comptes rendus » (`?volet=…`, ADR 0043) |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |
 | `/operations` | mosaïque des incidents en cours |
