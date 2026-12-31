@@ -3639,6 +3639,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Synthèses et points de situation des opérations que ce compte voit, du plus récent au plus ancien */
+        get: operations["PointsController_board"];
+        put?: never;
+        /**
+         * Publier une synthèse au COIA ou un point de situation aux autorités civiles
+         * @description Écrit par le PC FAR pour l'opération qu'il conduit. Numéroté et figé avec les chiffres de l'heure ; ceux à qui il s'adresse sont alertés.
+         */
+        post: operations["PointsController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -5911,6 +5932,27 @@ export interface components {
         RejectSignalDto: {
             /** @description Lue par celui qui a signalé */
             note: string;
+        };
+        PublishPointDto: {
+            /** @example INC-2616 */
+            incidentId: string;
+            /**
+             * @description coia : synthèse au COIA · civil : point de situation aux autorités civiles
+             * @enum {string}
+             */
+            audience: "coia" | "civil";
+            /**
+             * @description Où en est l'opération
+             * @enum {string}
+             */
+            state: "nominal" | "strained" | "overwhelmed";
+            situation: string;
+            /** @description Ce qui est en cours */
+            actions?: string;
+            /** @description Au COIA, ce qui manque ; aux autorités civiles, ce qu'on attend d'elles */
+            asks?: string;
+            /** @description Heure du prochain point (ISO 8601) */
+            nextAt?: string;
         };
         NewPlanDto: {
             /** @description Nom du plan. */
@@ -8811,7 +8853,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["AlertLevelNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -9222,6 +9264,57 @@ export interface components {
             reachKm: number | null;
             /** @description Nappe d'AXE sous le seuil de vent : la carte la trace en tireté, ce n'est pas un périmètre. */
             lowWind: boolean;
+        };
+        /** @description Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
+        PointNotice: {
+            /** @enum {string} */
+            kind: "point";
+            pointId: string;
+            incidentId: string;
+            titre: string;
+            /** @enum {string} */
+            audience: "civil" | "coia";
+            /** @enum {string} */
+            state: "nominal" | "overwhelmed" | "strained";
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @description Un point tel que l'écran le reçoit (sans le marqueur de démonstration). */
+        PointView: {
+            number: number;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            incidentId: string;
+            by: string;
+            byName: string;
+            /**
+             * @description Où en est l'opération, en un mot : maîtrisée, tendue, débordée.
+             * @enum {string}
+             */
+            state: "nominal" | "overwhelmed" | "strained";
+            byRole: string;
+            /** @enum {string} */
+            audience: "civil" | "coia";
+            situation: string;
+            /** @description Ce qui est en cours. */
+            actions?: string;
+            /** @description Au COIA, ce qui manque ; aux autorités civiles, ce qu'on attend d'elles. */
+            asks?: string;
+            /** @description Heure du prochain point (ISO 8601). */
+            nextAt?: string;
+            /** @description Les chiffres d'IRIS à cette heure-là. */
+            figures: {
+                [key: string]: number;
+            };
+        };
+        PointsBoardView: {
+            /** @description Du plus récent au plus ancien. */
+            points: components["schemas"]["PointView"][];
+            /** @description Les opérations pour lesquelles ce compte écrit un point. */
+            writesFor: string[];
         };
         /** @description Les comptes actuellement connectés, un par compte quel que soit le nombre d'onglets. */
         Presence: {
@@ -9707,11 +9800,35 @@ export interface components {
             /** @description Le compte peut confirmer, rattacher ou écarter (`signals:update`). */
             canDecide: boolean;
         };
-        /**
-         * @description Compte rendu de situation d'une entité. Trois champs saisis, le reste
-         *     photographié : un compte rendu long n'est pas rendu.
-         */
-        Sitrep: {
+        /** @description Comptes rendus, du plus récent au plus ancien, et la cadence attendue. */
+        SitrepList: {
+            sitreps: components["schemas"]["SitrepView"][];
+            /** @description Cadence attendue en minutes, dérivée du niveau d'alerte national. */
+            cadenceMin: number;
+        };
+        /** @description Un responsable vient de rendre compte : aux postes qui conduisent l'opération qu'il sert. */
+        SitrepNotice: {
+            /** @enum {string} */
+            kind: "sitrep";
+            sitrepId: string;
+            /** @description L'entité qui rend compte. */
+            nom: string;
+            /** @enum {string} */
+            state: "nominal" | "overwhelmed" | "strained";
+            byName: string;
+            incidentId?: string;
+            /** @description Les besoins écrits par le responsable. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @description Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom. */
+        SitrepView: {
+            nom: string;
+            /** @enum {string} */
+            side: "civil" | "military";
+            byName: string;
             id: string;
             /** @description Numéro d'ordre — un compte rendu publié est immuable et numéroté. */
             number: number;
@@ -9732,13 +9849,9 @@ export interface components {
                 [key: string]: number;
             };
             author: string;
+            /** @description Les opérations que l'entité servait en rendant compte. */
+            incidentIds?: string[];
             publishedAt: string;
-        };
-        /** @description Comptes rendus, du plus récent au plus ancien, et la cadence attendue. */
-        SitrepList: {
-            sitreps: components["schemas"]["Sitrep"][];
-            /** @description Cadence attendue en minutes, dérivée du niveau d'alerte national. */
-            cadenceMin: number;
         };
         /** @description Conscience situationnelle, telle qu'un écran la lit. */
         SituationForecast: {
@@ -11484,13 +11597,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Sitrep */
+            /** @description SitrepView */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Sitrep"];
+                    "application/json": components["schemas"]["SitrepView"];
                 };
             };
             /** @description Responsable : ce n'est pas son entité. */
@@ -17150,6 +17263,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SignalView"];
                 };
+            };
+        };
+    };
+    PointsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PointsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointsBoardView"];
+                };
+            };
+        };
+    };
+    PointsController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPointDto"];
+            };
+        };
+        responses: {
+            /** @description PointView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointView"];
+                };
+            };
+            /** @description Opération close, heure passée, ou point civil qui nomme un moyen militaire non partagé. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce compte ne conduit pas cette opération. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

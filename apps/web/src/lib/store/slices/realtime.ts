@@ -191,6 +191,14 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().orsecBoard) void get().loadOrsec();
           return;
         }
+        if (e.kind === "reports") {
+          // Un compte rendu ou un point est publié : même règle, et la liste
+          // des comptes rendus ouverte à l'écran se relit.
+          set((x) => ({ reportsTurn: x.reportsTurn + 1 }));
+          if (get().pointsBoard) void get().loadPoints();
+          void get().loadPosture();
+          return;
+        }
         if (e.kind === "signals") {
           // Un signalement a été envoyé ou tranché : même règle.
           if (get().signalsBoard) void get().loadSignals();

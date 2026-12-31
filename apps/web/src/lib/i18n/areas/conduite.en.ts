@@ -507,7 +507,7 @@ export const CONDUITE_EN: ConduiteDict = {
     views: "Situation report view",
     caption_published: "Published situation reports",
     caption_late: "Entities overdue on their situation report",
-    view_published: "Published",
+    view_published: "Reports",
     view_late: "Overdue",
     kpi_overwhelmed: "Overwhelmed entities",
     kpi_strained: "Strained entities",

@@ -25,7 +25,7 @@ import type {
   MorgueSite,
   MortuaryRecord,
   Shelter,
-  Sitrep,
+  SitrepView,
   SitrepList,
   Unit,
 } from "@/modules/domain/domain.types";
@@ -84,6 +84,7 @@ import type {
 } from "@/modules/assistant/domain/views";
 import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
+import type { PointView, PointsBoardView } from "@/modules/points/application/points.service";
 import type { SignalView, SignalsBoardView } from "@/modules/signals/application/signals.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
@@ -200,8 +201,10 @@ export interface ContractTypes {
   SignalApplied: SignalApplied;
   SituationForecast: SituationForecast;
   SignalView: SignalView;
+  PointView: PointView;
+  PointsBoardView: PointsBoardView;
   SignalsBoardView: SignalsBoardView;
-  Sitrep: Sitrep;
+  SitrepView: SitrepView;
   SitrepList: SitrepList;
   SubIncidentCatalog: SubIncidentCatalog;
   Substance: Substance;

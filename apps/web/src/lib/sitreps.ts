@@ -3,37 +3,14 @@
 //
 // Un compte rendu est publié par le responsable d'une entité (hôpital, unité,
 // abri, site mortuaire) via `POST /sitreps` ; il est numéroté et immuable. Ce
-// module ne fait que le présenter : nom de l'entité, référence, horodatage.
+// module ne fait que le présenter : référence, horodatage.
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
 import { formatDateTime } from "@/lib/i18n/format";
 
 /** Compte rendu tel que `/sitreps` le renvoie (contrat OpenAPI). */
-export type Sitrep = components["schemas"]["Sitrep"];
-
-interface Named {
-  id: string;
-  nom: string;
-}
-
-/** Les entités connues du poste, pour nommer celle qui a rendu compte. */
-export interface SitrepEntities {
-  hospitals: Named[];
-  units: Named[];
-  shelters: Named[];
-  morgues: Named[];
-}
-
-/** Nom lisible de l'entité ; son identifiant quand le poste ne la connaît pas. */
-export function sitrepEntityName(s: Pick<Sitrep, "entityKind" | "entityId">, e: SitrepEntities): string {
-  const list =
-    s.entityKind === "hospital" ? e.hospitals
-    : s.entityKind === "unit" ? e.units
-    : s.entityKind === "shelter" ? e.shelters
-    : e.morgues;
-  return list.find((x) => x.id === s.entityId)?.nom ?? s.entityId;
-}
+export type Sitrep = components["schemas"]["SitrepView"];
 
 /** Référence affichée : « SITREP-007 ». */
 export function sitrepRef(s: Pick<Sitrep, "number">): string {

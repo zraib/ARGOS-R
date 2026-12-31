@@ -15,7 +15,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
-import type { Incident, SitrepKind } from "@/modules/domain/domain.types";
+import type { Incident, Sitrep, SitrepKind, SitrepView } from "@/modules/domain/domain.types";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { readsVictim, victimFor } from "@/modules/domain/names";
 import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
@@ -31,6 +31,8 @@ import type { Permission } from "@/shared/permissions";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
 import { MEANS_KINDS, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { ReportNotices } from "@/modules/domain/report-notices";
+import { incidentReach } from "@/modules/domain/incident-reach";
 import { DeclarationService } from "@/modules/domain/declaration.service";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -52,6 +54,7 @@ export class IncidentsController {
     private readonly notices: NoticesService,
     private readonly declaration: DeclarationService,
     private readonly means: MeansViewService,
+    private readonly reportNotices: ReportNotices,
   ) {}
 
   @Get("incident-types")
@@ -96,7 +99,7 @@ export class IncidentsController {
   @ApiOperation({ summary: "Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable." })
   @ApiQuery({ name: "entityId", required: false })
   sitreps(@CurrentUser() user: AuthUser, @Query("entityId") entityId?: string) {
-    return { sitreps: this.domain.listSitreps(entityId).filter(this.reportsRead(user)), cadenceMin: this.domain.sitrepCadence() };
+    return { sitreps: this.domain.listSitreps(entityId).filter(this.reportsRead(user)).map(this.reportShown(user)), cadenceMin: this.domain.sitrepCadence() };
   }
 
   @Get("sitreps/missing")
@@ -113,6 +116,18 @@ export class IncidentsController {
     return { missing: this.domain.missingSitreps().filter(this.reportsRead(user)), cadenceMin: this.domain.sitrepCadence() };
   }
 
+  /** Le compte rendu avec ses noms, sans les opérations que ce compte ne voit pas. */
+  private reportShown(user: AuthUser): (r: Sitrep) => SitrepView {
+    const reach = incidentReach(user, this.domain, this.visibility);
+    return (r) => ({
+      ...r,
+      ...(r.incidentIds ? { incidentIds: r.incidentIds.filter(reach) } : {}),
+      nom: this.domain.reporterName(r),
+      side: this.domain.sideOf(r.entityKind, r.entityId) ?? "military",
+      byName: accountName(this.users, r.author),
+    });
+  }
+
   /** Un responsable lit les comptes rendus de son entité, la conduite ceux des moyens qu'elle voit. */
   private reportsRead(user: AuthUser): (r: { entityKind: SitrepKind; entityId: string }) => boolean {
     const kind = responsibilityOfRole(user.role);
@@ -126,7 +141,7 @@ export class IncidentsController {
 
   @Post("sitreps")
   @RequirePermission("missions:create")
-  @ApiReturns("Sitrep", { status: 201 })
+  @ApiReturns("SitrepView", { status: 201 })
   @ApiOperation({
     summary: "Publier un compte rendu — IMMUABLE et numéroté une fois publié.",
     description:
@@ -142,14 +157,14 @@ export class IncidentsController {
     }
     const unknown = this.domain.missingEntity(dto.entityKind, dto.entityId);
     if (unknown || !this.means.readerOf(user).sees(dto.entityKind, dto.entityId)) throw new NotFoundException(unknown ?? `Entité inconnue : ${dto.entityId}`);
-    return this.domain.publishSitrep({ ...dto, author: user.username });
+    const report = this.domain.publishSitrep({ ...dto, author: user.username });
+    this.reportNotices.published(report);
+    return this.reportShown(user)(report);
   }
 
   /**
-   * Entités servant un incident : intervenants déclarés. Les boucles ouvertes
-   * y seront ajoutées quand le rattachement par mission sera branché — le
-   * service de visibilité reçoit cette réponse plutôt que d'importer missions,
-   * ce qui éviterait un cycle de modules.
+   * Entités servant un incident : intervenants inscrits sur la fiche et unités
+   * à qui un ordre l'assigne (les missions s'y inscrivent, `registerServing`).
    */
   private entitiesOn = (id: string): string[] => this.domain.entitiesOnIncident(id);
 

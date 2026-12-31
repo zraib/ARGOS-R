@@ -13,6 +13,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { UI_ICONS } from "@/lib/icons";
 import { Pill } from "@/components/ui/Pill";
 import { ChoiceTiles, COMPOSE_INPUT, COMPOSE_LABEL, ComposerModal, ComposerStep, ComposerSummary } from "@/components/console";
+import { useAccountSide } from "@/lib/useAccountSide";
 import type { PosteKind } from "@/lib/poste";
 import type { Sitrep } from "@/lib/sitreps";
 import { STATE_SIGNAL, STATE_TONE } from "@/components/poste/tones";
@@ -22,6 +23,8 @@ const TEXT_MAX = 300;
 
 export function SitrepModal({ kind, entityId, name, onClose, onSent }: { kind: PosteKind; entityId: string; name: string; onClose: () => void; onSent: () => void }) {
   const p = useModules().poste;
+  const goesTo = useModules().points.goes_to;
+  const side = useAccountSide();
   const uid = useId();
   const publish = useArgos((s) => s.publishSitrep);
   const showToast = useArgos((s) => s.showToast);
@@ -63,7 +66,7 @@ export function SitrepModal({ kind, entityId, name, onClose, onSent }: { kind: P
       busy={busy}
       error={error}
       checks={[{ key: "state", label: p.sr_check_state, ok: state !== "" }]}
-      previewHint={p.sr_frozen}
+      previewHint={`${goesTo[side]} ${p.sr_frozen}`}
       preview={
         <ComposerSummary
           title={name}

@@ -19,6 +19,7 @@ import { SideMark } from "@/components/console";
 import { CivilSharing } from "@/components/incidents/CivilSharing";
 import { ClosureBanner } from "@/components/command/ClosureBanner";
 import { CommandButtons } from "@/components/command/CommandButtons";
+import { IncidentPoints } from "@/components/points/IncidentPoints";
 import { DispositifPanel } from "@/components/command/DispositifPanel";
 import { UnitChainLine } from "@/components/command/UnitChainLine";
 import { useGestures } from "@/components/command/useGestures";
@@ -346,6 +347,9 @@ export default function IncidentDashboardPage() {
 
       {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
       {stored && <DispositifPanel incident={stored} />}
+
+      {/* --- la synthèse et le point de situation du PC FAR (ADR 0047) --- */}
+      <IncidentPoints incidentId={i.id} />
 
       {/* --- les chiffres qui décident : deux de front sur téléphone, trois ensuite, cinq sur grand écran --- */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">

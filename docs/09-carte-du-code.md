@@ -54,6 +54,7 @@ src/
 | `domain` | `http/incidents` · `http/comms` · `http/resources` · `http/hospitals` · `http/dashboard` · `http/environment` | `domain.service` (état), `domain.types` (contrat), `domain.analytics` (calculs purs), `catalog`, `deployment`, `visibility`, `risk.*`, `incident-types`, `dvi.rules` | visibility, deployment, governance, sitrep, dvi, seed, risk.engine |
 | `incident-dashboard` | `GET /incidents/{id}/dashboard` | agrégation par opération | incident-dashboard |
 | `signals` | `http/signals.controller` | `domain/` règles d'un signalement · `application/` · `infrastructure/` : signaler, confirmer, rattacher, écarter (ADR 0042) |
+| `points` | `http/points.controller` | `domain/` règles d'un point · `application/` · `infrastructure/` : synthèse au COIA, point de situation aux autorités civiles (ADR 0047) | authz, architecture |
 | `missions` | `http/missions.controller` | `domain/` machine d'états · `application/mission.service` · `ports/` · `infrastructure/` (mémoire, publication opérationnelle) | 5 suites (service, contrat, authz, publisher, architecture) |
 | `orders` | `http/orders.controller` | idem, bons de travail | 4 suites |
 | `nrbc` | `http/nrbc.controller` (library, substances, plume) | `plume/` moteur ATP-45 · `infrastructure/substance-import` | library, plume.engine |

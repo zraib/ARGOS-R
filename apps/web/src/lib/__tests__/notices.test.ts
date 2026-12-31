@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
 import { ORDRES_FR } from "@/lib/i18n/areas/ordres.fr";
+import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
 
+const AREAS = { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {
@@ -24,7 +26,7 @@ describe("alertes adressées", () => {
   });
   it("une demande de moyens dit qui demande ; sa réponse dit laquelle", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", needId: "REQ-1", incidentId: "INC-1", label: "Deux citernes" };
-    const dit = (n: Notice) => noticeText(n, FR_DICT, { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR });
+    const dit = (n: Notice) => noticeText(n, FR_DICT, AREAS);
     expect(dit({ ...base, kind: "means_requested", urgency: "high", from: "civil", byName: "A. Naciri" })).toEqual({ title: "Deux citernes", what: "Le PC opérationnel demande un moyen", detail: "A. Naciri" });
     expect(dit({ ...base, kind: "means_answered", outcome: "refused", detail: "Déjà engagées" }).what).toBe("Demande refusée : Déjà engagées");
     expect(dit({ ...base, kind: "means_answered", outcome: "forwarded", detail: "coia" }).what).toBe("Demande transmise au COIA");
@@ -32,13 +34,19 @@ describe("alertes adressées", () => {
     expect(dit(n("a"))).toMatchObject({ title: "Crue", detail: "Casablanca-Settat" });
   });
   it("un ordre dit à l'unité ce qu'elle reçoit, et au PC FAR qui lui prend une unité", () => {
-    const dit = (n: Notice) => noticeText(n, FR_DICT, { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR });
+    const dit = (n: Notice) => noticeText(n, FR_DICT, AREAS);
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "order" as const, missionId: "M-0004", incidentId: "INC-1", unitId: "U3", unit: "7e RA", byName: "Gén. A. Berrami" };
     expect(dit({ ...base, step: "impeded", note: "Panne" })).toEqual({ title: "7e RA", what: "Empêchement signalé · Gén. A. Berrami · Panne", detail: "INC-1" });
     expect(dit({ ...base, step: "taken", note: "INC-9" }).what).toBe("Change d'incident · Gén. A. Berrami l'affecte à INC-9");
   });
+  it("un compte rendu dit l'état et les besoins ; un point, à qui le PC FAR s'adresse", () => {
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", incidentId: "INC-1", byName: "Cdt B. Haddad" };
+    const dit = (x: Notice) => noticeText(x, FR_DICT, AREAS);
+    expect(dit({ ...base, kind: "sitrep", sitrepId: "SIT-0007", nom: "HMC d'Amizmiz", state: "overwhelmed", note: "Six lits" })).toEqual({ title: "HMC d'Amizmiz", what: "Compte rendu : entité débordée · Cdt B. Haddad · Six lits", detail: "INC-1" });
+    expect(dit({ ...base, kind: "point", pointId: "PS-0003", titre: "Séisme", audience: "civil", state: "strained" }).what).toBe("Point de situation du PC FAR · Tendue · Cdt B. Haddad");
+  });
   it("le dispositif, un signalement et le niveau d'alerte disent qui a fait quoi", () => {
-    const dit = (n: Notice) => noticeText(n, FR_DICT, { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR });
+    const dit = (n: Notice) => noticeText(n, FR_DICT, AREAS);
     const base = { id: "x", at: "2026-12-31T08:00:00Z", incidentId: "INC-1", titre: "Feu de forêt", byName: "Wali S. Guerraoui" };
     expect(dit({ ...base, kind: "command", step: "requested", note: "Route coupée" } as Notice)).toEqual({ title: "Feu de forêt", what: "Wali S. Guerraoui demande le dispositif militaire", detail: "Route coupée" });
     expect(dit({ ...base, kind: "signal", step: "rejected", signalId: "SIG-1", region: "Fès-Meknès", note: "Fausse alerte" } as Notice)).toMatchObject({ detail: "Fausse alerte" });

@@ -182,6 +182,11 @@ export function incidentHref(id: string): string {
 /** Les signalements à confirmer : un volet du registre des incidents. */
 export const SIGNALS_HREF = `${HREF.incidents}?vue=signalements`;
 
+/** Un point d'opération, ou un compte rendu, ouvert dans les rapports. */
+export function reportHref(id: string, kind: "point" | "cr"): string {
+  return `${HREF.reports}?${kind}=${encodeURIComponent(id)}`;
+}
+
 /** Une demande de la file de répartition, ouverte sur le bureau. */
 export function needHref(id: string): string {
   return `${HREF.dispatch}?besoin=${encodeURIComponent(id)}`;

@@ -28,6 +28,7 @@ import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
 import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
 import type { DispositifDict } from "@/lib/i18n/areas/dispositif.fr";
 import type { DemandesDict } from "@/lib/i18n/areas/demandes.fr";
+import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { OrdresDict } from "@/lib/i18n/areas/ordres.fr";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 
@@ -864,6 +865,7 @@ export interface ModulesDict {
   dispositif: DispositifDict;
   demandes: DemandesDict;
   ordres: OrdresDict;
+  points: PointsDict;
   /** Capacité, registres (ADR 0032) : textes partagés, puis un fichier par écran. */
   registres: RegistresDict;
   /** Console de réseau (OPSnet, Hospinet, Abris) : textes partagés et corps des unités. */

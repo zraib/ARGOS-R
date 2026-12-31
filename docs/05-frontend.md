@@ -194,7 +194,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/bons-de-travail` | bons de travail |
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
 | `/operations/ics` | formulaires ICS 201–214 tenus par le serveur : liste filtrée par état, type et incident, ouverture d'un formulaire sur une opération visible, rédaction par rubrique, circuit brouillon → révision → approuvé, réouverture pour correction, historique de chaque formulaire (ADR 0022) |
-| `/operations/rapports` | comptes rendus de situation |
+| `/operations/rapports` | points d'opération du PC FAR (synthèse au COIA, point aux autorités civiles), comptes rendus de situation, entités en retard ; la cloche ouvre `?point=` ou `?cr=` (ADR 0047) |
 | `/operations/communication` | centre de communication (catégories, canaux, messages) ; salles vocales raccordées : qui est dans la salle, entrer, couper son micro, quitter, qui parle ; l'administration crée une salle vocale comme un canal (ADR 0029) |
 | **Simulation** | |
 | `/simulation` | les simulateurs |
@@ -225,6 +225,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `seismic` | flux EMSC, alerte globale, focus séisme |
 | `map` | couches, 3D/satellite, sélection, grille météo |
 | `command` | dispositif militaire, clôture, signalements et niveau d'alerte ; la fenêtre ouverte (`commandWindow`), une seule à la fois ; signalements relus sur l'événement temps réel `signals` (ADR 0042) |
+| `points` | synthèses et points de situation, relus sur l'événement temps réel `reports` ; `reportsTurn` fait relire les comptes rendus ouverts à l'écran (ADR 0047) |
 | `missions` | boucle fermée (ADR 0007, 0046) : un geste (`actOnMission`), relue sur l'événement temps réel `missions` ; niveau d'alerte, comptes rendus |
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
 | `realtime` | liaison SSE, présence, non-lus (lot COMMS) ; passe les événements `voice` et `voiceSignal` aux salles vocales, et quitte la salle à la déconnexion |

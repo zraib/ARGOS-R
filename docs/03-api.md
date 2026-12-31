@@ -388,6 +388,13 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/signals/{id}/confirmation` | `signals:update` | Confirmer : le signalement devient un incident, avec son canal et ses alertes |
 | `POST` | `/api/signals/{id}/rejection` | `signals:update` | Écarter, avec la raison que lira celui qui a signalé |
 
+## points
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/points` | `reports:view` | Synthèses et points de situation des opérations que ce compte voit, du plus récent au plus ancien |
+| `POST` | `/api/points` | `reports:create` | Publier une synthèse au COIA ou un point de situation aux autorités civiles |
+
 ## plans
 
 | Méthode | Route | Accès | Rôle |
@@ -485,7 +492,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-230 chemins · 304 opérations · 29 groupes.
+231 chemins · 306 opérations · 30 groupes.
 
 ## Modifier le contrat
 

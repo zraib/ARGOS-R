@@ -7954,6 +7954,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/SignalNotice"
       },
       {
+        "$ref": "#/components/schemas/SitrepNotice"
+      },
+      {
+        "$ref": "#/components/schemas/PointNotice"
+      },
+      {
         "$ref": "#/components/schemas/AlertLevelNotice"
       }
     ]
@@ -9465,6 +9471,166 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "lowWind"
     ]
   },
+  "PointNotice": {
+    "description": "Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "point"
+        ]
+      },
+      "pointId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "coia"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "nominal",
+          "overwhelmed",
+          "strained"
+        ]
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "pointId",
+      "incidentId",
+      "titre",
+      "audience",
+      "state",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "PointView": {
+    "description": "Un point tel que l'écran le reçoit (sans le marqueur de démonstration).",
+    "type": "object",
+    "properties": {
+      "number": {
+        "type": "number"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "nominal",
+          "overwhelmed",
+          "strained"
+        ],
+        "description": "Où en est l'opération, en un mot : maîtrisée, tendue, débordée."
+      },
+      "byRole": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "coia"
+        ]
+      },
+      "situation": {
+        "type": "string"
+      },
+      "actions": {
+        "type": "string",
+        "description": "Ce qui est en cours."
+      },
+      "asks": {
+        "type": "string",
+        "description": "Au COIA, ce qui manque ; aux autorités civiles, ce qu'on attend d'elles."
+      },
+      "nextAt": {
+        "type": "string",
+        "description": "Heure du prochain point (ISO 8601)."
+      },
+      "figures": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        },
+        "description": "Les chiffres d'IRIS à cette heure-là."
+      }
+    },
+    "required": [
+      "number",
+      "id",
+      "at",
+      "incidentId",
+      "by",
+      "byName",
+      "state",
+      "byRole",
+      "audience",
+      "situation",
+      "figures"
+    ]
+  },
+  "PointsBoardView": {
+    "type": "object",
+    "properties": {
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PointView"
+        },
+        "description": "Du plus récent au plus ancien."
+      },
+      "writesFor": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les opérations pour lesquelles ce compte écrit un point."
+      }
+    },
+    "required": [
+      "points",
+      "writesFor"
+    ]
+  },
   "Presence": {
     "description": "Les comptes actuellement connectés, un par compte quel que soit le nombre d'onglets.",
     "type": "object",
@@ -10903,10 +11069,96 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canDecide"
     ]
   },
-  "Sitrep": {
-    "description": "Compte rendu de situation d'une entité. Trois champs saisis, le reste\nphotographié : un compte rendu long n'est pas rendu.",
+  "SitrepList": {
+    "description": "Comptes rendus, du plus récent au plus ancien, et la cadence attendue.",
     "type": "object",
     "properties": {
+      "sitreps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SitrepView"
+        }
+      },
+      "cadenceMin": {
+        "type": "number",
+        "description": "Cadence attendue en minutes, dérivée du niveau d'alerte national."
+      }
+    },
+    "required": [
+      "sitreps",
+      "cadenceMin"
+    ]
+  },
+  "SitrepNotice": {
+    "description": "Un responsable vient de rendre compte : aux postes qui conduisent l'opération qu'il sert.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "sitrep"
+        ]
+      },
+      "sitrepId": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string",
+        "description": "L'entité qui rend compte."
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "nominal",
+          "overwhelmed",
+          "strained"
+        ]
+      },
+      "byName": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Les besoins écrits par le responsable."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "sitrepId",
+      "nom",
+      "state",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "SitrepView": {
+    "description": "Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom.",
+    "type": "object",
+    "properties": {
+      "nom": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "byName": {
+        "type": "string"
+      },
       "id": {
         "type": "string"
       },
@@ -10955,11 +11207,21 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "author": {
         "type": "string"
       },
+      "incidentIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les opérations que l'entité servait en rendant compte."
+      },
       "publishedAt": {
         "type": "string"
       }
     },
     "required": [
+      "nom",
+      "side",
+      "byName",
       "id",
       "number",
       "entityKind",
@@ -10967,26 +11229,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "state",
       "author",
       "publishedAt"
-    ]
-  },
-  "SitrepList": {
-    "description": "Comptes rendus, du plus récent au plus ancien, et la cadence attendue.",
-    "type": "object",
-    "properties": {
-      "sitreps": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Sitrep"
-        }
-      },
-      "cadenceMin": {
-        "type": "number",
-        "description": "Cadence attendue en minutes, dérivée du niveau d'alerte national."
-      }
-    },
-    "required": [
-      "sitreps",
-      "cadenceMin"
     ]
   },
   "SituationForecast": {
