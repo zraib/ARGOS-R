@@ -355,6 +355,17 @@ réseau : le cantonnement porte sur l'écriture.
 Implémentation : `shared/responsibilities.ts`, `common/guards/scope.guard.ts`,
 `common/ports/scope-resolver.port.ts`. Tests : `modules/iam/scope.spec.ts`.
 
+### L'exercice
+
+Un exercice est servi par un second processus de l'API, derrière `/api/exercise-world`
+([ADR 0060](adr/0060-l-exercice-est-un-monde-a-part.md)). Il n'écoute que la station, ne
+reçoit ni la base, ni `AUTH_DEV_SECRET`, ni les réglages d'e-mail, et signe ses jetons avec
+un secret tiré au hasard, gardé en mémoire. La porte refuse un jeton du réel (`401`,
+`exercise_pass`), un exercice fermé (`503`, `exercise_closed`) et ce qui ne se fait que dans
+le réel : comptes, mot de passe, réglages, registre des exercices (`403`,
+`exercise_real_only`). Les droits y sont ceux du compte : la matrice, la portée et la règle
+des moyens militaires s'appliquent comme ailleurs.
+
 ## 6. Matrice rôle → fonctionnalités
 
 Second niveau, distinct du RBAC : quels **modules** (écrans) un rôle voit.
@@ -522,6 +533,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `iam/password-change.spec.ts` | un nouveau mot de passe identique au secret en cours ; un changement sans le mot de passe actuel hors premier login ; des essais sans borne |
 | `iam/presence.spec.ts` | un compte déconnecté, suspendu, supprimé ou muet depuis cinq minutes encore compté « en ligne » ; un compte suspendu servi sur la foi de son jeton |
 | `iam/two-entities.spec.ts` | agir sur la deuxième entité du compte sans y être passé ; un jeton qui garde une entité retirée ; une deuxième entité identique, inexistante, ou de trop ; un compte à moitié modifié par un refus |
+| `exercises/http/exercises.authz.spec.ts` · `exercises/infrastructure/*.spec.ts` · `exercises/domain/*.spec.ts` | un exercice ouvert, fermé ou effacé par un compte qui n'en a pas le droit ; un jeton du réel accepté dans l'exercice ; la base, un secret ou l'envoi d'e-mails passés à l'exercice ; un nom de blessé, un incident ou une unité encore engagée dans la photo de départ |
 | `domain/catalog-reader.spec.ts` | une section du catalogue servie à un rôle qui n'a pas la lecture de son module |
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |

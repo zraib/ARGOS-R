@@ -30,7 +30,7 @@ export function Toast() {
   return (
     <div
       className={`fixed inset-x-0 z-[61] mx-auto flex w-[min(92vw,28rem)] animate-fade-in-up items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-overlay motion-reduce:animate-none ${
-        alerte ? "top-[15rem]" : "top-2 lg:top-[4.75rem]"
+        alerte ? "top-[calc(15rem+var(--bandeau))]" : "top-[calc(0.5rem+var(--bandeau))] lg:top-[calc(4.75rem+var(--bandeau))]"
       }`}
       role="status"
       aria-live="polite"

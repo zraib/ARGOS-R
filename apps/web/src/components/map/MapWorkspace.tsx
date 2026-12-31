@@ -323,7 +323,7 @@ export function MapWorkspace({
   // plein écran, le cadre ne doit PAS former de contexte d'empilement (ni
   // animation, ni transformation) : la feuille des panneaux ne pourrait plus
   // passer devant les boutons flottants de la coquille.
-  const cadre = full ? "fixed inset-0 z-[45]" : "relative h-full min-h-0 flex-1";
+  const cadre = full ? "fixed inset-x-0 bottom-0 top-[var(--bandeau)] z-[45]" : "relative h-full min-h-0 flex-1";
 
   return (
     <section aria-label={c.title} className={`carte-page flex flex-col ${cadre}`}>

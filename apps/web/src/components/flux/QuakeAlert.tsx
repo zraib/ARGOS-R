@@ -77,7 +77,7 @@ export function QuakeAlert() {
     // boutons flottants et aux conversations. Centrage par flex et non par
     // translation : l'animation d'entrée garde ainsi la main sur `transform`.
     // Le conteneur laisse passer les clics autour du bandeau.
-    <div className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-[60] flex animate-fade-in-up justify-center px-3 motion-reduce:animate-none lg:top-[4.75rem]">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(4.25rem+var(--bandeau))] z-[60] flex animate-fade-in-up justify-center px-3 motion-reduce:animate-none lg:top-[calc(4.75rem+var(--bandeau))]">
       {/* L'ombre portée vit sur l'enveloppe : le halo pulsant anime `box-shadow`
           sur la carte et l'aurait remplacée. */}
       <div className="pointer-events-auto w-full max-w-[26rem] rounded-card shadow-overlay">

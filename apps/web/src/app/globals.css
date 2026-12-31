@@ -18,6 +18,10 @@
 :root {
   color-scheme: light;
 
+  /* Hauteur du bandeau « Exercice » : nulle dans le réel. Tout ce qui se pose
+     en haut de l'écran (fenêtres, tiroirs, carte plein écran) commence dessous. */
+  --bandeau: 0px;
+
   /* Fond de l'application, surfaces posées dessus, traits. */
   --bg: 243 245 243;
   --surface: 255 255 255;
@@ -214,7 +218,7 @@ body {
    focus — il saute la barre et le menu pour aller droit au contenu. */
 .lien-evitement {
   position: fixed;
-  inset-block-start: 8px;
+  inset-block-start: calc(8px + var(--bandeau));
   inset-inline-start: 8px;
   z-index: 100;
   transform: translateY(-200%);
@@ -659,7 +663,7 @@ body {
 @media (max-width: 1023px) {
   .nav-drawer {
     position: fixed;
-    inset-block: 0;
+    inset-block: var(--bandeau) 0;
     inset-inline-start: 0;
     z-index: 50;
     /* Jamais plus de 85 % de l'écran : un tiroir doit laisser voir qu'il y a
@@ -680,6 +684,16 @@ body {
     transform: translateX(0);
     visibility: visible;
     transition: transform 0.2s ease-out, visibility 0s, background-color 0.2s ease;
+  }
+}
+
+/* Mode exercice (ADR 0060) : posé sur <html> par la coquille. */
+html[data-exercice] {
+  --bandeau: 2.25rem;
+}
+@media (max-width: 1023px) {
+  html[data-exercice] {
+    --bandeau: 2.75rem;
   }
 }
 

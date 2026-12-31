@@ -212,6 +212,15 @@ chose, et `optional` marque une étape facultative : on ne l'écrit pas dans le 
 - **`Modal` nue** ne sert qu'aux fenêtres de la liste de
   `components/console/windows.test.ts`.
 
+### Le bandeau « Exercice »
+
+Dans un exercice, un bandeau et un cadre jaunes passent au-dessus de tout, fenêtres comprises
+(`shell/ExerciseBand`, [ADR 0060](adr/0060-l-exercice-est-un-monde-a-part.md)). La variable
+CSS `--bandeau` donne sa hauteur, nulle dans le réel. **Tout ce qui se pose en haut de
+l'écran part de là** : `top-[var(--bandeau)]` plutôt que `top-0`, et une surface plein cadre
+soustrait cette hauteur. Ce jaune ne sert à rien d'autre. Un texte ou un fichier qui sort de
+la plateforme pendant un exercice (communiqué copié, PDF) porte la mention « EXERCICE ».
+
 ### Militaire ou civil
 
 `SideMark` écrit le côté d'un moyen à côté de son état, partout où il est nommé ;

@@ -6,6 +6,7 @@
 // tranche : elles ne partagent que ce fichier et le type ArgosState.
 // ============================================================================
 
+import { exerciseSeat } from "@/lib/exercise-seat";
 import { type StreamHandle } from "@/lib/realtime/stream";
 import type { AiAnswerStats, AiCrossBlock, AiHospitalRow, AiIncidentRow, AiIntent, AiSuggestion, AiTopEquip, AiUnitResult } from "@/lib/ai/copilot/answer";
 import type { Assignments, Role } from "@/lib/roles";
@@ -61,11 +62,13 @@ export const DEFAULT_SOUNDS: SoundPrefs = { messages: true, alerts: true };
  * - Persistance : localStorage (survit F5 et fermeture de l'onglet)
  * - Format clé : argos_ai_log_<matricule>
  * - Compte « démo » / hors session : argos_ai_log_demo
+ * - Dans un exercice, un journal à part (ADR 0060) : argos_ai_log_ex-1_<matricule>
  */
 export const AI_LOG_PREFIX = "argos_ai_log_";
 
 export function aiLogKey(matricule: string | null | undefined): string {
-  return `${AI_LOG_PREFIX}${matricule ?? "demo"}`;
+  const seat = exerciseSeat();
+  return `${AI_LOG_PREFIX}${seat ? `${seat.id.toLowerCase()}_` : ""}${matricule ?? "demo"}`;
 }
 
 export function loadAiLogFor(userId: string | null | undefined): AiMessage[] {

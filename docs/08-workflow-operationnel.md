@@ -1620,7 +1620,24 @@ seul axe — c'est un acte explicite de l'opérateur, pas un défaut du modèle.
 La question du seuil 10 contre 15 devient sans objet : le cône est là à toute
 vitesse, et c'est le cercle qui reste ou s'en va.
 
-## 21. Ce qui reste à construire
+## 21. S'exercer sans toucher au réel
+
+Le COIA ou l'état-major général ouvre un exercice depuis Simulation : un nom, un départ
+(« Avec nos moyens » ou « Situation toute faite »), un objectif s'il y en a un. Tous les
+comptes sont prévenus et y entrent depuis cette page, la cloche ou le menu du compte.
+Personne n'y est entraîné sans le vouloir.
+
+Dedans, tout marche comme dans le réel : on déclare, on active, on affecte, on évacue, on
+publie, chacun avec son rôle et son entité. Rien n'en sort. Un bandeau jaune le rappelle sur
+chaque écran et prévient si une vraie alerte arrive ; « Revenir au réel » suffit pour y
+répondre. Les comptes, les mots de passe et les réglages ne se changent que dans le réel.
+
+Fermer l'exercice ramène chacun au réel. Le bilan qu'on y écrit se lit ensuite dans le
+registre, avec la durée et ceux qui ont participé. Un exercice fermé se rouvre là où il
+s'était arrêté, ou s'efface pour de bon
+([ADR 0060](adr/0060-l-exercice-est-un-monde-a-part.md)).
+
+## 22. Ce qui reste à construire
 
 Le workflow est posé ; ces maillons le compléteront (voir le plan d'exécution) :
 

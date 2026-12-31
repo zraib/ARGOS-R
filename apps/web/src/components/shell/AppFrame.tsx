@@ -9,9 +9,11 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
 import Image from "next/image";
 import Link from "next/link";
-import { HOME_HREF, areaForPath, documentTitle, gateForPath, itemVisible, moduleEnabled } from "@/lib/nav";
+import { HOME_HREF, PROFILE_HREF, areaForPath, documentTitle, gateForPath, itemVisible, keptForReal, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
-import { api, getStoredToken } from "@/lib/api";
+import { api, getStoredToken, returnToReal } from "@/lib/api";
+import { takeReturnNote } from "@/lib/exercise-seat";
+import { tpl } from "@/lib/i18n/format";
 import { hasPermission } from "@/lib/permissions";
 import { useMyPermissions } from "@/lib/usePermissions";
 import { Icon } from "@/components/ui/Icon";
@@ -19,6 +21,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { LoginScreen } from "@/components/shell/LoginScreen";
 import { ChangePasswordScreen } from "@/components/shell/ChangePasswordScreen";
 import { RoleChooserScreen } from "@/components/shell/RoleChooserScreen";
+import { ExerciseBand } from "@/components/shell/ExerciseBand";
 import { TopBar } from "@/components/shell/TopBar";
 import { SectionRail } from "@/components/shell/SectionRail";
 import { ContextBar } from "@/components/shell/ContextBar";
@@ -67,6 +70,25 @@ function DisabledNotice({ station }: { station: boolean }) {
   );
 }
 
+/** Dans un exercice : cet écran-là ne s'ouvre que dans le réel. */
+function RealOnlyNotice() {
+  const x = useModules().exercice;
+  return (
+    <div className="flex flex-1 items-center justify-center p-4" style={{ minHeight: "60vh" }}>
+      <div className="carte flex max-w-[420px] flex-col items-center gap-3 p-8 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-fg-3">
+          <Icon path={UI_ICONS.flag} size={22} />
+        </div>
+        <h2 className="text-base font-semibold text-fg">{x.real_only.title}</h2>
+        <p className="text-sm text-fg-2">{x.real_only.body}</p>
+        <button type="button" className="btn-secondaire mt-1 text-sm" onClick={() => returnToReal("left")}>
+          {x.band.back}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Coquille cliente de premier niveau. Gère l'hydratation des préférences, la
  * boucle de simulation en direct, la direction RTL/police et la porte d'auth.
@@ -81,7 +103,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const mustChangePassword = useArgos((s) => s.mustChangePassword);
   const mustChooseRole = useArgos((s) => s.mustChooseRole);
   const lang = useArgos((s) => s.lang);
+  const role = useArgos((s) => s.role);
   const flags = useArgos((s) => s.flags);
+  const exercise = useArgos((s) => s.exercise);
+  const loadExercises = useArgos((s) => s.loadExercises);
+  const showToast = useArgos((s) => s.showToast);
   const hydratePrefs = useArgos((s) => s.hydratePrefs);
   const setSession = useArgos((s) => s.setSession);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -111,6 +137,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // globalement ou fermé au rôle actif, ou l'écran est réservé à d'autres
   // rôles. Une adresse tapée à la main n'ouvre pas ce que le menu ne montre pas.
   const moduleDisabled = screen !== null && !itemVisible(screen, navCtx);
+  // Les comptes, le profil et les réglages sont ceux de la station.
+  const realOnly = exercise !== null && ((screen !== null && keptForReal(screen.key, navCtx)) || pathname === PROFILE_HREF);
   // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni
   // défilement. L'accueil en est un : c'est le globe.
   const home = pathname === HOME_HREF;
@@ -147,6 +175,24 @@ export function AppFrame({ children }: { children: ReactNode }) {
     if (!ready) return;
     void loadDomain();
   }, [ready, loadDomain]);
+
+  // L'exercice en cours, s'il y en a un : le menu du compte propose d'y entrer.
+  const permissionsKnown = permissions !== null;
+  useEffect(() => {
+    if (ready && permissionsKnown) void loadExercises();
+  }, [ready, permissionsKnown, role, loadExercises]);
+
+  // Dans un exercice, tout l'écran commence sous son bandeau.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-exercice", exercise !== null);
+  }, [exercise]);
+
+  // Revenu d'un exercice : on dit pourquoi, une fois.
+  useEffect(() => {
+    if (!ready || !prefsReady || exercise) return;
+    const note = takeReturnNote();
+    if (note) showToast(tpl(m.exercice.returned[note.why], { name: note.name }));
+  }, [ready, prefsReady, exercise, showToast, m]);
 
   // PRÉCHAUFFAGE DU MODÈLE, dès la session ouverte : l'API charge le modèle de
   // la station et met la consigne en cache (premier appel à froid mesuré à
@@ -251,8 +297,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // ouverts se distinguent, et un lecteur d'écran annonce où l'on arrive.
   const titreOnglet = !ready ? t.app : home ? `${m.shell.launcher_globe} — ${t.app}` : `${documentTitle(pathname, t, nameOf)} — ${t.app}`;
   useEffect(() => {
-    if (prefsReady) document.title = titreOnglet;
-  }, [prefsReady, titreOnglet]);
+    if (prefsReady) document.title = exercise ? `${m.exercice.word.toUpperCase()} · ${titreOnglet}` : titreOnglet;
+  }, [prefsReady, titreOnglet, exercise, m]);
 
   // Tant que la session de l'onglet n'est pas relue, on ne sait pas qui est
   // là : montrer l'écran de connexion à quelqu'un de déjà connecté (à chaque
@@ -300,8 +346,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
       // `100vh` déborde alors de l'écran, coupant le bas de la page.
       // `data-section` pose la couleur de la section courante (--sec, globals.css).
       data-section={areaKey ?? undefined}
-      className="flex h-dvh w-full flex-col overflow-hidden bg-app font-sans text-fg"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-app pt-[var(--bandeau)] font-sans text-fg"
     >
+      {exercise && <ExerciseBand seat={exercise} />}
       {/* Tiroir de navigation ouvert (sous 1024 px) : tout le reste est inerte,
           la tabulation et le lecteur d'écran restent dans le tiroir. */}
       <a href="#contenu" className="lien-evitement" inert={navOpen}>
@@ -342,7 +389,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
               bleed ? "relative overflow-hidden" : `relative overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
             }`}
           >
-            {moduleDisabled ? <DisabledNotice station={screen !== null && flags[screen.gate ?? screen.key] === false} /> : children}
+            {realOnly ? <RealOnlyNotice /> : moduleDisabled ? <DisabledNotice station={screen !== null && flags[screen.gate ?? screen.key] === false} /> : children}
           </main>
         </div>
       </div>

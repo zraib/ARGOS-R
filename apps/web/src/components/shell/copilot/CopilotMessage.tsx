@@ -54,6 +54,7 @@ export function CopilotMessage({
   const m = useModules();
   const showToast = useArgos(s => s.showToast);
   const sessionUser = useArgos(s => s.sessionUser);
+  const exercise = useArgos((s) => s.exercise);
   const canExport = useMemo(() => isReportableMessage(msg), [msg]);
 
   const onExportPdf = useCallback(() => {
@@ -80,6 +81,7 @@ export function CopilotMessage({
       }
       const report = buildPdfReport(msg, userMsg?.text, {
         operatorName: sessionUser?.nom ?? "Poste de commandement",
+        exercise: exercise?.name,
       });
       triggerDownloadPdf(report);
       showToast(t.cp_pdf_download);
@@ -87,7 +89,7 @@ export function CopilotMessage({
       const detail = err instanceof Error ? err.message : m.admin.cp_err_unknown;
       showToast(labelValue(t, t.cp_pdf_failed, detail));
     }
-  }, [canExport, msg, t, m, showToast, sessionUser]);
+  }, [canExport, msg, t, m, showToast, sessionUser, exercise]);
 
   if (msg.role === "user") {
     return (

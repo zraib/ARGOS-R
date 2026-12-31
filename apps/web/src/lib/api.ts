@@ -6,6 +6,7 @@
 // embarquée ici (copie) pour la compilation du bundle Next.
 import createClient from "openapi-fetch";
 import type { FeatureFlags, MyEntity } from "@/lib/types";
+import { exerciseSeat, leaveSeat, lossOf, passIsFresh, realToken, takeSeat, worldBase } from "@/lib/exercise-seat";
 import { createArgosClient, type ArgosRole, type ModuleFeature, type paths } from "@/lib/api-client";
 import { toApiFeature, toWebFeatureSet, toWebRoleFeatures, type WebFeature } from "@/lib/data/users";
 import type { Permissions } from "@/lib/permissions";
@@ -29,7 +30,9 @@ function apiBase(): string {
   if (configured) return configured;
   return typeof window !== "undefined" ? `http://${window.location.hostname}:3005` : "http://127.0.0.1:3005";
 }
-export const API_BASE = apiBase();
+const STATION_BASE = apiBase();
+/** Dans un exercice, les mêmes routes, servies par le monde de l'exercice (ADR 0060). */
+export const API_BASE = worldBase(STATION_BASE);
 export const TOKEN_KEY = "argos_token";
 
 export function getStoredToken(): string | null {
@@ -41,7 +44,8 @@ export function getStoredToken(): string | null {
 // une coquille vide : on efface la session et on revient à l'écran de connexion.
 let unauthorizedHandled = false;
 export function handleUnauthorized() {
-  if (typeof window === "undefined" || unauthorizedHandled) return;
+  // Dans un exercice, c'est la porte qui dit si l'on y est encore : voir `exerciseLost`.
+  if (typeof window === "undefined" || unauthorizedHandled || exerciseSeat()) return;
   unauthorizedHandled = true;
   for (const k of ["argos_auth", TOKEN_KEY, "argos_session_user", "argos_session_role"]) {
     sessionStorage.removeItem(k);
@@ -49,10 +53,51 @@ export function handleUnauthorized() {
   window.location.assign("/");
 }
 
+/**
+ * Le réel, quel que soit le monde de l'onglet : entrer dans un exercice, y
+ * rentrer, savoir ce qui arrive au réel pendant qu'on s'exerce.
+ */
+export const station = createArgosClient({
+  baseUrl: STATION_BASE,
+  getToken: () => (exerciseSeat() ? realToken() : getStoredToken()),
+});
+
+let leaving = false;
+/** Sort de l'exercice et reprend le réel, à l'accueil. */
+export function returnToReal(why: "left" | "closed" | "lost"): void {
+  if (leaving || !exerciseSeat()) return;
+  leaving = true;
+  leaveSeat(why);
+  window.location.assign("/");
+}
+
+let regaining: Promise<void> | null = null;
+/**
+ * L'exercice n'ouvre plus : fermé, ou la station a redémarré et les jetons
+ * d'avant ne valent plus. On y rentre une fois, sans rien demander ; si la
+ * station dit non, retour au réel.
+ */
+export async function exerciseLost(res: Response): Promise<void> {
+  const seat = exerciseSeat();
+  if (!seat || leaving || !(await lossOf(res))) return;
+  regaining ??= (async () => {
+    const again = passIsFresh(seat) ? null : await station.enterExercise(seat.id).catch(() => null);
+    if (again?.data) {
+      takeSeat(again.data.exercise, again.data.access_token);
+      window.location.reload();
+      return;
+    }
+    const board = await station.getExercises().catch(() => null);
+    returnToReal(board?.data && board.data.open?.id !== seat.id ? "closed" : "lost");
+  })();
+  await regaining;
+}
+
 const client = createArgosClient({
   baseUrl: API_BASE,
   getToken: getStoredToken,
   onUnauthorized: handleUnauthorized,
+  onRefused: (res) => void exerciseLost(res),
 });
 
 /**
@@ -108,6 +153,8 @@ export const api = {
    * est refusé sans autre effet : il n'y a plus de session à fermer.
    */
   logout: () => direct.POST("/api/auth/logout", { headers: bearer(getStoredToken()), keepalive: true }),
+  /** Dans un exercice, la session réelle attend de côté : se déconnecter la ferme aussi. */
+  logoutReal: () => createClient<paths>({ baseUrl: STATION_BASE }).POST("/api/auth/logout", { headers: bearer(realToken()), keepalive: true }),
 };
 
 /** Motif d'un refus de `api.changePassword`, tel que le serveur le nomme. */

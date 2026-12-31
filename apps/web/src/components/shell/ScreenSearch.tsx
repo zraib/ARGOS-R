@@ -157,7 +157,7 @@ export function ScreenSearch() {
           par-dessus son voile. */}
       {open &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
+          <div className="fixed inset-x-0 bottom-0 top-[var(--bandeau)] z-[80] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
             <div aria-hidden className="absolute inset-0 bg-black/55" onClick={close} />
             <div
               role="dialog"

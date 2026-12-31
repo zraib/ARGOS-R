@@ -15,6 +15,8 @@ import { useNavContext } from "@/lib/useNavContext";
 import { useMyEntities } from "@/lib/responsibility";
 import type { MyEntity } from "@/lib/types";
 import { usePopover } from "@/components/shell/usePopover";
+import { returnToReal } from "@/lib/api";
+import { useEnterExercise } from "@/components/exercises/useEnterExercise";
 
 const ITEM =
   "flex w-full items-center gap-2.5 px-4 py-2 text-[13px] font-medium text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg max-lg:min-h-[44px]";
@@ -55,6 +57,9 @@ export function UserMenu() {
   });
   const admin = areaDef("admin");
   const adminVisible = areaVisible(admin, ctx);
+  const exercise = useArgos((s) => s.exercise);
+  const running = useArgos((s) => s.exercisesBoard?.open ?? null);
+  const { enter, entering } = useEnterExercise();
 
   // Changement de poste À CHAUD : nouveau jeton via l'API, contexte rechargé —
   // sans déconnexion. Une entité s'ouvre sur sa fiche.
@@ -150,10 +155,27 @@ export function UserMenu() {
               {areaLabel("admin", t)}
             </Link>
           )}
-          <Link role="menuitem" href={PROFILE_HREF} className={ITEM} onClick={() => setOpen(false)}>
-            <Icon path={UI_ICONS.users} size={15} className="text-fg-3" />
-            {t.pr_settings}
-          </Link>
+          {/* Entrer dans l'exercice ouvert, ou en revenir ; le profil et les comptes se changent dans le réel. */}
+          {running && (
+            <button role="menuitem" className={ITEM} disabled={entering} onClick={() => void enter(running.id)}>
+              <Icon path={UI_ICONS.flag} size={15} className="shrink-0 text-amber-800 dark:text-amber-400" />
+              <span className="min-w-0 flex-1 text-start">
+                <span className="block">{entering ? m.exercice.entering : m.exercice.enter}</span>
+                <span dir="auto" className="block truncate text-[11px] font-normal text-fg-3 [text-align:match-parent]">{running.name}</span>
+              </span>
+            </button>
+          )}
+          {exercise ? (
+            <button role="menuitem" className={ITEM} onClick={() => returnToReal("left")}>
+              <Icon path={UI_ICONS.flag} size={15} className="text-fg-3" />
+              {m.exercice.band.back}
+            </button>
+          ) : (
+            <Link role="menuitem" href={PROFILE_HREF} className={ITEM} onClick={() => setOpen(false)}>
+              <Icon path={UI_ICONS.users} size={15} className="text-fg-3" />
+              {t.pr_settings}
+            </Link>
+          )}
           {/* Sur téléphone la barre n'a plus la place du bouton de thème : il vit ici. */}
           <button role="menuitem" className={`${ITEM} sm:hidden`} onClick={toggleTheme}>
             <Icon path={dark ? UI_ICONS.sun : UI_ICONS.moon} size={15} className="text-fg-3" />

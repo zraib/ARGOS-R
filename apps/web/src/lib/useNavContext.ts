@@ -14,5 +14,6 @@ export function useNavContext(): NavContext {
   const flags = useArgos((s) => s.flags);
   const roleFeatures = useArgos((s) => s.roleFeatures);
   const permissions = useArgos((s) => s.permissions);
-  return useMemo(() => ({ role, flags, roleFeatures, permissions }), [role, flags, roleFeatures, permissions]);
+  const exercise = useArgos((s) => s.exercise !== null);
+  return useMemo(() => ({ role, flags, roleFeatures, permissions, exercise }), [role, flags, roleFeatures, permissions, exercise]);
 }

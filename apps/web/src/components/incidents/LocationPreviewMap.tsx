@@ -370,7 +370,7 @@ export function LocationPreviewMap({ value, onPick, labels, context }: Props) {
       ref={wrapRef}
       className={
         full
-          ? "fixed inset-0 z-[9999] bg-app"
+          ? "fixed inset-x-0 bottom-0 top-[var(--bandeau)] z-[9999] bg-app"
           : "relative h-full w-full overflow-hidden rounded-xl border border-line"
       }
     >

@@ -11,6 +11,7 @@ import type {
   Lang,
   } from "@/lib/types";
 import { api, getStoredToken, loadMyAccess, loadSessionContext } from "@/lib/api";
+import { clearSeat, exerciseSeat } from "@/lib/exercise-seat";
 import type { Permissions } from "@/lib/permissions";
 import { DEFAULT_FLAGS } from "@/lib/nav";
 import { RESPONSIBILITY_OF_ROLE, isRole, type Role } from "@/lib/roles";
@@ -227,6 +228,13 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     // partant, avant l'effacement qui suit. Il n'est pas attendu — un serveur
     // muet ou un jeton expiré ne retiennent pas la fermeture de l'onglet.
     if (getStoredToken()) void api.logout().catch(() => {});
+    // Depuis un exercice, on quitte les deux mondes ; la page repart de zéro dans le réel.
+    if (get().exercise) {
+      void api.logoutReal().catch(() => {});
+      clearSeat();
+      window.location.assign("/");
+      return;
+    }
     if (typeof window !== "undefined") {
       sessionStorage.removeItem(AUTH_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
@@ -262,6 +270,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       icsStatus: "idle",
       signalsBoard: null, pointsBoard: null, releasesBoard: null, releasesFailed: false,
       tracingsBoard: null, tracingsFailed: false, tracingDraft: null, tracingArmed: false, tracingFor: null,
+      exercisesBoard: null, exercisesFailed: false,
       commandWindow: null,
       alertChange: null,
     });
@@ -379,6 +388,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     const aiLog = loadAiLogFor(sessionUser?.matricule);
     set((s) => ({
       dark,
+      exercise: exerciseSeat(),
       authed,
       prefsReady: langueACharger === null,
       aiModelPref,

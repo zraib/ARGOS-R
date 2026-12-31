@@ -90,5 +90,6 @@ export const SHELL_EN: ShellDict = {
     users: "Accounts, roles",
     settings: "Modules, AI assistant, alerts, audit log",
     assistant: "Copilot, natural-language questions",
+    exercises: "Exercise mode, training, practise without touching the real system",
   },
 };

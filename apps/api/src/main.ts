@@ -10,6 +10,10 @@ import { AppModule } from "@/app.module";
 import { useDatabaseForState } from "@/common/dev-store";
 import configuration from "@/config/configuration";
 import { connectDatabase } from "@/db/connect";
+import { exerciseProxy, EXERCISE_PREFIX } from "@/modules/exercises/infrastructure/world.proxy";
+import { servesExercise } from "@/modules/exercises/infrastructure/exercise-env";
+import { serveExercise } from "@/modules/exercises/infrastructure/seat";
+import { EXERCISE_ACCOUNTS, EXERCISE_WORLD } from "@/modules/exercises/ports/exercises.ports";
 import { buildOpenApiConfig, withContractSchemas } from "@/openapi";
 
 async function bootstrap() {
@@ -23,11 +27,6 @@ async function bootstrap() {
   if (dbDriver === "postgres") await useDatabaseForState((await connectDatabase(databaseUrl)).db);
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
-  // Corps JSON jusqu'à 512 Ko (100 Ko par défaut) : une question au Copilot
-  // porte les données que le compte peut lire, et l'arabe ou les accents
-  // comptent deux ou trois octets par caractère. L'assistant borne lui-même
-  // chaque conversation (`LIMITS`, 90 000 caractères).
-  app.useBodyParser("json", { limit: "512kb" });
   app.useLogger(app.get(Logger));
   const config = app.get(ConfigService);
 
@@ -63,14 +62,30 @@ async function bootstrap() {
     credentials: true,
   });
 
+  // L'exercice est un monde à part (ADR 0060) : ce processus en est un, ou il
+  // en tient la porte. Avant les lecteurs de corps : la porte passe la demande
+  // telle qu'elle arrive.
+  const exercise = servesExercise();
+  if (!exercise) app.use(EXERCISE_PREFIX, exerciseProxy(app.get(EXERCISE_WORLD), app.get(EXERCISE_ACCOUNTS)));
+
+  // Corps JSON jusqu'à 512 Ko (100 Ko par défaut) : une question au Copilot
+  // porte les données que le compte peut lire, et l'arabe ou les accents
+  // comptent deux ou trois octets par caractère. L'assistant borne lui-même
+  // chaque conversation (`LIMITS`, 90 000 caractères).
+  app.useBodyParser("json", { limit: "512kb" });
+
   // OpenAPI (contract-first) : documentation interactive + JSON pour générer le
   // client frontend (`packages/api-client`).
-  const doc = withContractSchemas(SwaggerModule.createDocument(app, buildOpenApiConfig()));
-  SwaggerModule.setup("api/docs", app, doc, { jsonDocumentUrl: "api/openapi.json" });
+  if (!exercise) {
+    const doc = withContractSchemas(SwaggerModule.createDocument(app, buildOpenApiConfig()));
+    SwaggerModule.setup("api/docs", app, doc, { jsonDocumentUrl: "api/openapi.json" });
+  }
 
   // Arrêt propre : SIGTERM déclenche les crochets d'arrêt (écriture de l'état
   // en attente, en base et en fichiers, voir DatabaseModule).
   app.enableShutdownHooks();
+
+  if (exercise) return serveExercise(app);
 
   const port = config.get<number>("port") ?? 3005;
   await app.listen(port);

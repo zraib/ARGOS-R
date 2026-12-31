@@ -5,7 +5,7 @@ export const SIMULATION_EN: SimulationDict = {
   title: "Simulation",
 
   landing: {
-    exercise_title: "Exercise space",
+    exercise_title: "Simulating commits nothing",
     exercise_body:
       "A scenario played here declares no incident and commits no resources: ongoing operations stay exactly as they are.",
     real_link: "See the mosaic",

@@ -915,7 +915,12 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   private persist(): void {
     if (this.incidentsLoaded) this.incidentsWriter?.schedule();
     this.announceChange();
-    saveDevState("domain", {
+    saveDevState("domain", this.stateToSave());
+  }
+
+  /** L'état du domaine tel qu'il s'enregistre. */
+  stateToSave() {
+    return {
       seedVersion: DOMAIN_SEED_VERSION,
       seedKeys: seedKeysOf(this.specs),
       demo: this.demo,
@@ -931,7 +936,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       feed: this.feed,
       posts: this.posts,
       retired: [...this.retired],
-    });
+    };
   }
   // --- région d'une entité ------------------------------------------------------
 

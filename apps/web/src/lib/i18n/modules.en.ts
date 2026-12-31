@@ -30,6 +30,7 @@ import { POINTS_EN } from "@/lib/i18n/areas/points.en";
 import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
 import { TRACES_EN } from "@/lib/i18n/areas/traces.en";
+import { EXERCICE_EN } from "@/lib/i18n/areas/exercice.en";
 import { FENETRES_EN } from "@/lib/i18n/areas/fenetres.en";
 import { EVACUATION_EN } from "@/lib/i18n/areas/evacuation.en";
 import { CHAINE_EN } from "@/lib/i18n/areas/chaine.en";
@@ -484,6 +485,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   points: POINTS_EN,
   communiques: COMMUNIQUES_EN,
   traces: TRACES_EN,
+  exercice: EXERCICE_EN,
   fenetres: FENETRES_EN,
   stock: STOCK_EN,
   evacuation: EVACUATION_EN,
