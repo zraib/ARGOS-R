@@ -40,6 +40,7 @@ export class OrderNotices implements OnModuleInit {
   }
 
   private tell(event: MissionEvent): void {
+    if (event.closing) return;
     const { mission } = event;
     if (mission.payload.kind !== "order" && mission.payload.kind !== "task") return;
     const { unitId } = mission.payload;

@@ -32,6 +32,7 @@ import { MEANS_KINDS, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { ReportNotices } from "@/modules/domain/report-notices";
 import { incidentReach } from "@/modules/domain/incident-reach";
+import { ClosingService } from "@/modules/domain/closing.service";
 import { DeclarationService } from "@/modules/domain/declaration.service";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -53,6 +54,7 @@ export class IncidentsController {
     private readonly declaration: DeclarationService,
     private readonly means: MeansViewService,
     private readonly reportNotices: ReportNotices,
+    private readonly closing: ClosingService,
   ) {}
 
   @Get("incident-types")
@@ -246,7 +248,7 @@ export class IncidentsController {
   @ApiReturns("Incident")
   @RequirePermission("incidents:update")
   @ApiOperation({ summary: "Modifier ou archiver un incident (audité)" })
-  updateIncident(@Param("id") id: string, @Body() dto: UpdateIncidentDto, @CurrentUser() user: AuthUser) {
+  async updateIncident(@Param("id") id: string, @Body() dto: UpdateIncidentDto, @CurrentUser() user: AuthUser) {
     // Archiver ou désarchiver est un droit à part (`incidents:archive`) : le
     // droit de modifier la fiche ne le donne pas.
     if (dto.archived !== undefined && user.permissions !== "*" && !user.permissions.includes("incidents:archive")) {
@@ -258,6 +260,7 @@ export class IncidentsController {
     this.assertCanSee(id, user);
     if (dto.region) this.assertInRegion(user, dto.region);
     this.assertStatusStep(id, dto.st, dto.archived);
+    if (dto.archived) await this.assertNothingLeft(id);
     // Ce que la fiche a tu à un civil n'est pas ce qu'il a retiré : on le remet
     // avant de comparer et d'écrire.
     const before = this.domain.findIncident(id)?.responders;
@@ -532,6 +535,14 @@ export class IncidentsController {
     if (!next || !now || next === now) return;
     if (next === "closed") throw new ConflictException("Un incident ne se clôt pas en modifiant sa fiche : la clôture se propose, puis une autre personne la valide.");
     if (now === "closed") throw new ConflictException("Un incident clos se rouvre avec un motif, par ceux qui valident la clôture.");
+  }
+
+  /** Archivé, un incident quitte les écrans : ce qui tient encore pour lui (un abri plein, un barrage) y serait avec lui sans suite (ADR 0061). */
+  private async assertNothingLeft(id: string): Promise<void> {
+    const left = await this.closing.standing(id);
+    if (left.length === 0) return;
+    const named = left.slice(0, 3).map((e) => e.label).join(", ");
+    throw new ConflictException(`${id} s'archive quand plus rien ne sert pour lui. Il reste : ${named}${left.length > 3 ? ` et ${left.length - 3} autres` : ""}.`);
   }
 
   /**

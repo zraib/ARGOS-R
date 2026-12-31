@@ -114,7 +114,7 @@ export const DISPOSITIF_FR = {
       button: "Valider la clôture",
       title: "Valider la clôture",
       eyebrow: "Décision de clôture",
-      effect: "L'incident passe parmi les incidents clos. Le PC FAR et les autorités de la région en sont avertis.",
+      effect: "L'incident passe parmi les incidents clos. Le PC FAR, les autorités de la région et chaque responsable qui le servait en sont avertis.",
       effect_far: "Le PC FAR reste en place : son chef en propose ensuite la fin au COIA.",
       note: "Un mot aux équipes",
       placeholder: "Bilan arrêté, merci à toutes les équipes engagées…",

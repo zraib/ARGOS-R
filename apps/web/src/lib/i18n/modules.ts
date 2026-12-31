@@ -27,6 +27,7 @@ import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
 import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
 import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
 import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
+import type { ClotureDict } from "@/lib/i18n/areas/cloture.fr";
 import type { DispositifDict } from "@/lib/i18n/areas/dispositif.fr";
 import type { DemandesDict } from "@/lib/i18n/areas/demandes.fr";
 import type { PointsDict } from "@/lib/i18n/areas/points.fr";
@@ -872,6 +873,7 @@ export interface ModulesDict {
   carte: CarteDict;
   moyens: MoyensDict;
   dispositif: DispositifDict;
+  cloture: ClotureDict;
   demandes: DemandesDict;
   ordres: OrdresDict;
   points: PointsDict;

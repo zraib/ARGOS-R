@@ -283,6 +283,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.GET("/api/incidents/{id}/dashboard", { params: { path: { id } } }),
     /** La chaîne de prise en charge d'UNE opération, éclatée en ses pièces (ADR 0049). */
     getCareChain: (id: string) => client.GET("/api/incidents/{id}/care-chain", { params: { path: { id } } }),
+    /** Ce que l'opération tient encore, et ce qu'il en advient à la clôture (ADR 0061). */
+    getStanding: (id: string) => client.GET("/api/incidents/{id}/standing", { params: { path: { id } } }),
     getDeployablePosts: () => client.GET("/api/deployable-posts"),
 
     // --- bibliothèque de substances dangereuses (N-3) ---

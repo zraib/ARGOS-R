@@ -211,6 +211,7 @@ export class MissionsController {
     if (!incident || !incidentReach(user, this.domain, this.visibility)(dto.incidentId)) {
       throw new NotFoundException(`Incident inconnu : ${dto.incidentId}`);
     }
+    if (incident.st === "closed" || incident.archived) throw new ConflictException(`${incident.id} est clos : on n'y envoie plus personne. S'il reprend, il se rouvre d'abord.`);
     const { kind, unitId } = dto.payload;
     // Une demande de moyen a sa file, où le PC compétent répond (ADR 0043) ; les
     // boucles de cette nature déjà ouvertes restent lisibles et se closent.

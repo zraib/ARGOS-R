@@ -10,10 +10,14 @@
 // (`registerIncidentCascade`), et c'est le module DÉPENDANT qui vient s'y
 // inscrire au démarrage. Le domaine continue d'ignorer ce qu'est une mission ;
 // aucun cycle n'est créé.
+//
+// Clore un incident passe par la même porte (`ClosingService`, ADR 0061) : ce
+// module dit quelles unités l'opération tient, et les relève quand elle finit.
 // ============================================================================
 
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
-import { DomainService } from "@/modules/domain/domain.service";
+import { CLOSED_REASON, ClosingService, type ClosingActor, type StandingEntry } from "@/modules/domain/closing.service";
+import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 
 /** États d'une boucle qui attend encore quelque chose de son destinataire. */
@@ -26,9 +30,14 @@ export class IncidentCascadeRegistrar implements OnModuleInit {
   constructor(
     private readonly domain: DomainService,
     private readonly missions: MissionService,
+    private readonly closing: ClosingService,
   ) {}
 
   onModuleInit(): void {
+    this.closing.register("les ordres", {
+      standing: (incidentId) => this.engaged(incidentId),
+      settle: (incidentId, by) => this.relieve(incidentId, by),
+    });
     this.domain.registerIncidentCascade(async (incidentId) => {
       // Annuler AVANT de purger : l'annulation trace le motif dans le fil et
       // dans le canal, la purge ne laisserait rien. On veut savoir POURQUOI
@@ -54,5 +63,34 @@ export class IncidentCascadeRegistrar implements OnModuleInit {
       const open = (await this.missions.list({})).filter((m) => OPEN_STATES.has(m.state) && (m.from.entity === id || m.to.entity === id)).length;
       return open > 0 ? `${open} boucle${open > 1 ? "s" : ""} ouverte${open > 1 ? "s" : ""} (ordre, demande ou transfert) à clore` : undefined;
     });
+  }
+
+  /** Les unités que l'opération tient : celles qu'un ordre y envoie, et celles que sa fiche nomme. */
+  private async engaged(incidentId: string): Promise<StandingEntry[]> {
+    const orders = await this.missions.list({ incidentId, kind: "order", openOnly: true });
+    const ordered = orders.flatMap((m) => (m.payload.kind === "order" ? [m.payload.unitId] : []));
+    return [...new Set([...ordered, ...this.namedOnly(incidentId, ordered)])].map((id) => ({
+      kind: "unit",
+      fate: "ends",
+      id,
+      label: this.domain.findUnit(id)?.nom ?? id,
+      means: [{ kind: "unit", id }],
+    }));
+  }
+
+  /** Une unité nommée sans ordre n'a que sa posture pour dire qu'elle sert. */
+  private namedOnly(incidentId: string, ordered: readonly string[]): string[] {
+    const incident = this.domain.findIncident(incidentId);
+    return incident ? unitsNamedOn(incident).filter((id) => !ordered.includes(id) && this.domain.findUnit(id)?.dispo === "deployed" && !this.heldElsewhere(id, incidentId)) : [];
+  }
+
+  private heldElsewhere(unitId: string, incidentId: string): boolean {
+    return this.domain.incidentsNaming(unitId).some((id) => id !== incidentId);
+  }
+
+  /** L'opération est close : ses unités sont relevées, et redeviennent disponibles. */
+  private async relieve(incidentId: string, by: ClosingActor): Promise<void> {
+    const ordered = await this.missions.closeIncident(incidentId, CLOSED_REASON, by.username);
+    for (const id of this.namedOnly(incidentId, ordered)) this.domain.updateUnit(id, { dispo: "ready" });
   }
 }

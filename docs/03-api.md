@@ -127,6 +127,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/incidents/{id}/reopening` | `closure:update` | Rouvrir un incident clos, avec un motif |
 | `POST` | `/api/incidents/{id}/shares` | `unit_assignments:create` | Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
 | `DELETE` | `/api/incidents/{id}/shares/{kind}/{means}` | `unit_assignments:update` | Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
+| `GET` | `/api/incidents/{id}/standing` | `dash_incident:view` | Ce que l'opération tient encore, et ce qu'il en advient à la clôture |
 | `POST` | `/api/incidents/{id}/sub-incidents` | `subincidents:create` | Rattacher un sous-incident (aléa secondaire) à un incident (audité) |
 | `DELETE` | `/api/incidents/{id}/sub-incidents/{subId}` | `subincidents:archive` | Détacher un sous-incident (audité) |
 | `GET` | `/api/incidents/{id}/victims` | `victims:view` | Victimes nommées d'un incident — dans son périmètre de visibilité |
@@ -571,7 +572,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-276 chemins · 360 opérations · 35 groupes.
+277 chemins · 361 opérations · 35 groupes.
 
 ## Modifier le contrat
 

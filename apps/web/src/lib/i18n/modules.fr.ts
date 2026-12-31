@@ -24,6 +24,7 @@ import { ADMIN_FR } from "@/lib/i18n/areas/admin.fr";
 import { SANTE_FR } from "@/lib/i18n/areas/sante.fr";
 import { CONDUITE_FR } from "@/lib/i18n/areas/conduite.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
+import { CLOTURE_FR } from "@/lib/i18n/areas/cloture.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
 import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
@@ -480,6 +481,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   carte: CARTE_FR,
   moyens: MOYENS_FR,
   dispositif: DISPOSITIF_FR,
+  cloture: CLOTURE_FR,
   demandes: DEMANDES_FR,
   ordres: ORDRES_FR,
   points: POINTS_FR,

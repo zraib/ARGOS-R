@@ -12,6 +12,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { TracingsService } from "@/modules/tracings/application/tracings.service";
 import { TracingsController } from "@/modules/tracings/http/tracings.controller";
 import { AccountTracingDirectory, AccountTracingEvents, DomainTracingIncidents, SystemClock } from "@/modules/tracings/infrastructure/adapters";
+import { TracingsRegistrar } from "@/modules/tracings/infrastructure/registrar";
 import { SnapshotTracingsStore } from "@/modules/tracings/infrastructure/snapshot-tracings.store";
 import { TRACINGS_STORE, TRACING_CLOCK, TRACING_DIRECTORY, TRACING_EVENTS, TRACING_INCIDENTS } from "@/modules/tracings/ports/tracings.ports";
 
@@ -29,6 +30,7 @@ import { TRACINGS_STORE, TRACING_CLOCK, TRACING_DIRECTORY, TRACING_EVENTS, TRACI
     },
     { provide: TRACING_CLOCK, useClass: SystemClock },
     TracingsService,
+    TracingsRegistrar,
   ],
 })
 export class TracingsModule {}

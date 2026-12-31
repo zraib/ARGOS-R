@@ -35,6 +35,7 @@ import type { Catalog } from "@/modules/domain/catalog.service";
 import type { ChannelThread, ChannelView, CommsView, FlashRecipient, MessageHit, MessageView, SignalApplied } from "@/modules/comms/application/comms.service";
 import type { Contact } from "@/modules/comms/infrastructure/seats";
 import type { DeployablePost, DeployedPost, DeploymentChange } from "@/modules/domain/deployment.service";
+import type { StandingItem } from "@/modules/domain/closing.service";
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { Reference } from "@/modules/domain/domain.service";
 import type { RiskEnvelope } from "@/modules/domain/risk.service";
@@ -173,6 +174,7 @@ export interface ContractTypes {
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
   CareChainView: CareChainView;
+  StandingItem: StandingItem;
   IncidentDeleted: IncidentDeleted;
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;

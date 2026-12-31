@@ -1297,9 +1297,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   /**
    * La posture suit la fiche : une unité qu'un incident actif vient de nommer
-   * est déployée, comme celle qui fait route sur un ordre. L'inverse n'est pas
-   * automatique : retirée de la fiche ou l'incident clos, c'est son responsable
-   * qui la dit prête.
+   * est déployée, comme celle qui fait route sur un ordre. La clôture relève
+   * les unités (ADR 0061) ; retirée de la fiche, c'est son responsable qui la
+   * dit prête.
    */
   private deployNamed(inc: Incident, already: readonly string[] = []): void {
     if (inc.st === "closed") return;
@@ -1655,6 +1655,21 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const shelters = this.shelters.filter((s) => s.incidentId === incidentId).map((s) => s.id);
     const awaited = this.serving.flatMap((of) => of(incidentId));
     return [...(inc?.responders?.units ?? []), ...(inc?.responders?.hospitals ?? []), ...(inc?.responders?.morgues ?? []), ...morgues, ...shelters, ...awaited];
+  }
+
+  /**
+   * Les sites ouverts pour une opération, avec le monde qu'ils tiennent : un
+   * abri héberge, un hôpital de campagne soigne, une morgue mobile garde. Ils
+   * ne ferment pas avec elle (ADR 0061).
+   */
+  sitesServing(incidentId: string): { kind: "shelter" | "field_hospital" | "morgue"; id: string; nom: string; people: number }[] {
+    return [
+      ...this.shelters.filter((s) => s.incidentId === incidentId).map((s) => ({ kind: "shelter" as const, id: s.id, nom: s.nom, people: s.occupants })),
+      ...this.fieldFacts().filter((f) => f.open && f.incidentId === incidentId).map((f) => ({ kind: "field_hospital" as const, id: f.id, nom: f.nom, people: f.occ })),
+      ...this.morgues
+        .filter((m) => m.deployment?.incidentId === incidentId)
+        .map((m) => ({ kind: "morgue" as const, id: m.id, nom: m.nom, people: this.mortuaryRecords.filter((r) => r.mid === m.id && r.status !== "released").length })),
+    ];
   }
 
   /** Les entités qu'un autre module attend sur un incident : l'unité qu'un ordre y envoie. */

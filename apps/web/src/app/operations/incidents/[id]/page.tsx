@@ -18,6 +18,7 @@ import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { SideMark } from "@/components/console";
 import { CivilSharing } from "@/components/incidents/CivilSharing";
 import { ClosureBanner } from "@/components/command/ClosureBanner";
+import { StandingPanel } from "@/components/command/StandingList";
 import { CommandButtons } from "@/components/command/CommandButtons";
 import { IncidentPoints } from "@/components/points/IncidentPoints";
 import { IncidentReleases } from "@/components/releases/IncidentReleases";
@@ -351,6 +352,7 @@ export default function IncidentDashboardPage() {
       </header>
 
       {stored && <ClosureBanner incident={stored} />}
+      {stored && <StandingPanel incident={stored} />}
 
       {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
       {stored && <DispositifPanel incident={stored} />}

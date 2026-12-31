@@ -66,6 +66,7 @@ dépendance runtime.
 | [0058](0058-un-responsable-deux-entites.md) | Un responsable peut tenir deux entités, une à la fois : il passe de l'une à l'autre en tête de son espace, ses alertes arrivent pour les deux et l'ouvrent au bon endroit |
 | [0059](0059-une-seule-fenetre-d-ajout-et-de-modification.md) | Une seule fenêtre pour ajouter et modifier (`ComposerModal`), une seule pour lire une fiche (`RecordModal`) ; la déclaration d'un incident tient sur une page |
 | [0060](0060-l-exercice-est-un-monde-a-part.md) | L'exercice est un monde à part : une seconde API lancée par la station, ses fichiers, son secret et ses jetons ; mêmes écrans sous un bandeau « Exercice » qui annonce les vraies alertes |
+| [0061](0061-une-operation-se-referme-sans-rien-oublier.md) | Une opération se referme sans rien oublier : on voit ce qu'elle tient encore, ce qui finit avec elle et ce qui lui survit ; pas de clôture tant qu'un blessé attend |
 
 ## Écrire un ADR
 

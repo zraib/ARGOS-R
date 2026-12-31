@@ -144,7 +144,8 @@ export function NotificationBell() {
       return;
     }
     if (n.kind === "command") {
-      router.push(incidentHref(n.incidentId));
+      // Un responsable relevé ne suit plus l'incident : ce qui le concerne est sur son poste.
+      router.push(n.about && isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
       return;
     }
     if (n.kind === "sitrep" || n.kind === "point") {

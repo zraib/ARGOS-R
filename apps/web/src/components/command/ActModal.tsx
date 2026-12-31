@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ComposerModal, ComposerStep, ComposerSummary, COMPOSE_INPUT } from "@/components/console";
+import { StandingList, StandingState, useStanding } from "@/components/command/StandingList";
 import { useCommandFailure } from "@/components/command/useCommandFailure";
 import { Badge } from "@/components/ui/Badge";
 import { NOTE_MAX, farActive, noteRequired, type CommandActKind } from "@/lib/command";
 import { sevBadge, stBadge } from "@/lib/helpers";
-import { Icon } from "@/components/ui/Icon";
-import { tpl } from "@/lib/i18n/format";
+import { blocksClosure, holdsFar } from "@/lib/standing";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { standingOf } from "@/lib/tracings";
 import type { Incident } from "@/lib/types";
 
 const ICON: Record<CommandActKind, string> = {
@@ -23,8 +22,24 @@ const ICON: Record<CommandActKind, string> = {
   reopening: UI_ICONS.alert,
 };
 
+interface ActProps {
+  incident: Incident;
+  kind: CommandActKind;
+  onClose: () => void;
+}
+
 /** Demander, proposer, valider, renvoyer, rouvrir : ce que le geste entraîne, puis le mot qui l'accompagne. */
-export function ActModal({ incident, kind, onClose }: { incident: Incident; kind: CommandActKind; onClose: () => void }) {
+export function ActModal(props: ActProps) {
+  // Clore, ou retirer le PC FAR d'une opération close : on lit d'abord ce qu'elle tient encore (ADR 0061).
+  const reads = props.kind === "closure" || props.kind === "closure_proposal" || (props.incident.st === "closed" && (props.kind === "end" || props.kind === "end_proposal"));
+  return reads ? <ClosingAct {...props} /> : <Act {...props} />;
+}
+
+function ClosingAct(props: ActProps) {
+  return <Act {...props} standing={useStanding(props.incident.id)} />;
+}
+
+function Act({ incident, kind, onClose, standing }: ActProps & { standing?: ReturnType<typeof useStanding> }) {
   const t = useDict();
   const m = useModules();
   const d = m.dispositif;
@@ -35,14 +50,15 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Clore l'opération ne rouvre pas les routes : ce qui tient encore sur le terrain se dit avant.
-  const closing = kind === "closure" || kind === "closure_proposal";
-  const loadTracings = useArgos((s) => s.loadTracings);
-  const board = useArgos((s) => s.tracingsBoard);
-  useEffect(() => {
-    if (closing) void loadTracings();
-  }, [closing, loadTracings]);
-  const inPlace = closing ? standingOf(board, incident.id).filter((t) => t.state === "active") : [];
+  const k = m.cloture;
+  const closed = incident.st === "closed";
+  const held = standing?.data ?? [];
+  const known = standing?.status !== "loading";
+  // La même règle que le serveur : ce qu'il refuserait ne s'envoie pas.
+  const checks = [
+    ...(kind === "closure" ? [{ key: "blocks", label: k.check_blocks, ok: known && !blocksClosure(held) }] : []),
+    ...(kind === "end" && closed ? [{ key: "far", label: k.check_far, ok: known && !holdsFar(held) }] : []),
+  ];
   const required = noteRequired(kind, incident);
   const text = note.trim();
   // Ce qui a été proposé se relit avant de trancher.
@@ -72,7 +88,7 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
       size="lg"
       busy={busy}
       error={error}
-      checks={[{ key: "note", label: d.about.check_note, ok: text !== "", optional: !required }]}
+      checks={[...checks, { key: "note", label: d.about.check_note, ok: text !== "", optional: !required }]}
       preview={
         <ComposerSummary
           code={incident.id}
@@ -93,12 +109,6 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
       <ComposerStep index={1} title={d.about.step_effect} done>
         <p className="text-sm leading-relaxed text-fg-2">{c.effect}</p>
         {kind === "closure" && farActive(incident) && <p className="text-sm leading-relaxed text-fg-2">{d.acts.closure.effect_far}</p>}
-        {inPlace.length > 0 && (
-          <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[13px] leading-snug text-amber-800 dark:text-amber-400">
-            <Icon path={UI_ICONS.alert} size={15} className="mt-0.5 shrink-0" />
-            {tpl(inPlace.length === 1 ? m.traces.closure_one : m.traces.closure_many, { n: inPlace.length, names: inPlace.map((t) => t.name).join(", ") })}
-          </p>
-        )}
         {proposal?.note && (
           <blockquote className="rounded-lg border-s-2 border-sec bg-surface-2/60 px-3 py-2">
             <p dir="auto" className="text-sm leading-relaxed text-fg [text-align:match-parent]">{proposal.note}</p>
@@ -106,7 +116,13 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
           </blockquote>
         )}
       </ComposerStep>
-      <ComposerStep index={2} last title={c.note} done={text !== ""} optional={required ? undefined : m.console.compose.optional}>
+      {standing && (
+        <ComposerStep index={2} title={closed ? k.step_far : k.step} done={standing.data !== null && checks.every((x) => x.ok)}>
+          {kind === "closure_proposal" && blocksClosure(held) && <p className="text-sm font-medium leading-relaxed text-red-700 dark:text-danger-400">{k.wait}</p>}
+          <StandingState {...standing}>{(items) => <StandingList items={items} incident={incident} />}</StandingState>
+        </ComposerStep>
+      )}
+      <ComposerStep index={standing ? 3 : 2} last title={c.note} done={text !== ""} optional={required ? undefined : m.console.compose.optional}>
         <textarea aria-label={c.note} dir="auto" rows={4} className={COMPOSE_INPUT} value={note} maxLength={NOTE_MAX} placeholder={c.placeholder} onChange={(e) => setNote(e.target.value)} />
       </ComposerStep>
     </ComposerModal>

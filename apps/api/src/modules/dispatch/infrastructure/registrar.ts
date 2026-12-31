@@ -8,13 +8,16 @@
 // - un incident de démonstration pour lequel des opérateurs ont inscrit des
 //   besoins n'est pas retiré quand `SEED_DEMO_DATA=off` ;
 // - un ordre refusé par l'unité, ou annulé par son émetteur, remet dans la
-//   file le besoin qu'il servait.
+//   file le besoin qu'il servait ;
+// - un incident clos retire ce que l'opération demandait pour elle-même, et
+//   laisse ce qu'attend un abri ou un hôpital qui reste ouvert (ADR 0061).
 //
 // Il tient aussi la cadence des alertes : chaque minute, les demandes restées
 // sans réponse passé leur délai sont signalées au niveau au-dessus.
 // ============================================================================
 
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { CLOSED_REASON, ClosingService } from "@/modules/domain/closing.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
@@ -31,6 +34,7 @@ export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
     private readonly domain: DomainService,
     private readonly missions: MissionService,
     private readonly dispatch: DispatchService,
+    private readonly closing: ClosingService,
     @Inject(DISPATCH_CLOCK) private readonly clock: DispatchClock,
   ) {}
 
@@ -44,6 +48,20 @@ export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
       if (removed > 0) this.logger.log(`${incidentId} : ${removed} besoin(s) retiré(s) de la file.`);
     });
     this.domain.registerDemoUsage((kind, id) => kind === "incident" && this.dispatch.documents(id));
+    this.closing.register("la file des demandes", {
+      standing: (incidentId) =>
+        this.dispatch.waiting(incidentId).map(({ need, stays }) => ({
+          kind: "request",
+          fate: stays ? "stays" : "ends",
+          id: need.id,
+          label: need.entity ? `${need.label} — ${need.entity.name}` : need.label,
+          militaryOnly: need.from === "military" && need.to === "military",
+        })),
+      settle: (incidentId, by) => {
+        const n = this.dispatch.closeIncident(incidentId, CLOSED_REASON, by.username);
+        if (n > 0) this.logger.log(`${incidentId} clos : ${n} demande(s) retirée(s) de la file.`);
+      },
+    });
     this.stop = this.clock.every(SWEEP_MS, () => {
       const alerts = this.dispatch.alertOverdue();
       if (alerts > 0) this.logger.log(`${alerts} demande(s) sans réponse : niveau au-dessus alerté.`);

@@ -3,17 +3,19 @@
 //
 //   Demander, activer, installer, terminer un PC : `command`.
 //   Proposer, renvoyer, valider une clôture, rouvrir : `closure`.
+//   Lire ce que l'opération tient encore : `standing` (ADR 0061).
 //
 // La permission dit QUI, la visibilité dit SUR QUEL incident ; les règles du
 // dispositif sont dans `command.rules.ts`.
 // ============================================================================
 
-import { Body, Controller, ForbiddenException, HttpCode, NotFoundException, Param, Post } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
+import { ClosingService } from "@/modules/domain/closing.service";
 import { CommandService } from "@/modules/domain/command.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import type { Incident } from "@/modules/domain/domain.types";
@@ -29,10 +31,25 @@ import { isCollaborateurCivil } from "@/shared/responsibilities";
 export class CommandController {
   constructor(
     private readonly command: CommandService,
+    private readonly closing: ClosingService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
     private readonly means: MeansViewService,
   ) {}
+
+  @Get("standing")
+  @ApiReturns("StandingItem", { array: true })
+  @RequirePermission("dash_incident:view")
+  @ApiOperation({
+    summary: "Ce que l'opération tient encore, et ce qu'il en advient à la clôture",
+    description:
+      "`blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; " +
+      "`stays` : reste après elle (abris, hôpitaux de campagne, barrages). Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.",
+  })
+  standing(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.closing.read(id, this.means.readerOf(user));
+  }
 
   @Post("command/request")
   @HttpCode(200)
@@ -100,10 +117,11 @@ export class CommandController {
     description: "Ses officiers et ceux du PC tactique quittent l'opération, et celles qu'il conduisait en plus. Sans proposition de son chef, le motif est obligatoire.",
   })
   @ApiResponse({ status: 403, description: "Un collaborateur civil ne met pas fin à un PC FAR." })
-  end(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+  @ApiResponse({ status: 409, description: "Aucun PC FAR actif ; ou l'opération est close et un tracé militaire est encore en place." })
+  async end(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     if (isCollaborateurCivil(user.role)) throw new ForbiddenException("Le COIA met fin à un PC FAR.");
-    return this.read(this.command.end(id, user, dto.note), user);
+    return this.read(await this.command.end(id, user, dto.note), user);
   }
 
   @Post("closure/proposal")
@@ -132,12 +150,14 @@ export class CommandController {
   @RequirePermission("closure:update")
   @ApiOperation({
     summary: "Valider la clôture (COIA, état-major général, Ministère de l'Intérieur)",
-    description: "Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas.",
+    description:
+      "Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas. Les unités sont alors relevées, ce qui n'a pas commencé " +
+      "s'annule, et les responsables de ce qui servait l'opération sont prévenus.",
   })
-  @ApiResponse({ status: 409, description: "Clôture non proposée, proposée par la même personne, ou incident déjà clos." })
-  close(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+  @ApiResponse({ status: 409, description: "Clôture non proposée, proposée par la même personne, incident déjà clos, ou blessés encore en attente ou en route." })
+  async close(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
-    return this.read(this.command.close(id, user, dto.note), user);
+    return this.read(await this.command.close(id, user, dto.note), user);
   }
 
   @Post("reopening")

@@ -506,6 +506,15 @@ export class Mission {
     this.moveTo("cancelled", now);
   }
 
+  /** L'opération est close (ADR 0061) : l'unité arrivée a fait sa mission, celle qui ne l'est pas n'a plus à venir. */
+  relieve(reason: string, now: Date): "completed" | "cancelled" {
+    const arrived = !!this._arrival || this._milestones.some((m) => m.key === "on_site");
+    this._reason = requireText(reason, "motif de la relève", MAX_REASON);
+    const to = arrived && this._state !== "issued" ? "completed" : "cancelled";
+    this.moveTo(to, now);
+    return to;
+  }
+
   /** Forme sérialisable — seul format qui franchit les frontières du domaine. */
   snapshot(): MissionSnapshot {
     return {

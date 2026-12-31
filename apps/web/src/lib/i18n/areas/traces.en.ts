@@ -149,8 +149,6 @@ export const TRACES_EN: TracesDict = {
     draw: "Draw on the map",
   },
   employ: "Drawn on this operation",
-  closure_one: "“{names}” is still in place. Lift it when it is no longer true on the ground: it stays on the map until then.",
-  closure_many: "{n} drawings are still in place: {names}. Lift them when they are no longer true on the ground: they stay on the map until then.",
   notice: {
     planned: "{kind} planned by {name}",
     active: "{kind} put in place by {name}",

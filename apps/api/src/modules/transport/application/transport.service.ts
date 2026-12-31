@@ -181,6 +181,22 @@ export class TransportService {
     return this.view(reader);
   }
 
+  /** Les mouvements de l'opération qui ne sont ni arrivés ni annulés, avec les entités dont ils emploient les véhicules. */
+  pending(incidentId: string): { movement: TransportRecord; holders: { kind: FleetHolderKind; id: string }[] }[] {
+    return this.state.movements
+      .filter((m) => m.incidentId === incidentId && (m.status === "planned" || m.status === "en_route"))
+      .map((movement) => ({ movement, holders: movement.vehicleIds.flatMap((id) => this.fleet.find(id) ?? []).map((v) => ({ kind: v.holderKind, id: v.unitId })) }));
+  }
+
+  /** L'opération est close : ce qui n'est pas parti ne partira pas ; ce qui roule arrive (ADR 0061). Rend combien. */
+  closeIncident(incidentId: string, reason: string, by: string): number {
+    const planned = this.pending(incidentId).filter((p) => p.movement.status === "planned");
+    if (planned.length === 0) return 0;
+    const ctx = { at: this.clock.now().toISOString(), actor: { username: by, name: this.directory.nameOf(by) } };
+    this.commit(planned.reduce((state, p) => cancelMovement(state, p.movement.id, reason, ctx).state, this.state));
+    return planned.length;
+  }
+
   /** Un incident supprimé emporte ses mouvements ; rend combien. */
   dropIncident(incidentId: string): number {
     const { state, removed } = removeIncidentMovements(this.state, incidentId);
