@@ -77,6 +77,11 @@ export const MOYENS_FR = {
     served: "Demande servie : {detail}",
     refused: "Demande refusée : {detail}",
     open: "Ouvrir la demande",
+    opened: "Sert désormais l'opération · {name}",
+    folded: "Ne sert plus l'opération · {name}",
+    shared: "Moyen militaire partagé avec vous par {name}",
+    kinds: { unit: "Unité", hospital: "Hôpital", field_hospital: "Hôpital de campagne", shelter: "Abri", morgue: "Morgue" },
+    open_site: "Ouvrir l'opération",
   },
 };
 

@@ -55,6 +55,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   relative: { icon: UI_ICONS.search, urgent: false },
   release: { icon: UI_ICONS.megaphone, urgent: false },
   tracing: { icon: UI_ICONS.outline, urgent: false },
+  means: { icon: UI_ICONS.tent, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
   exercise: { icon: UI_ICONS.flag, urgent: false },
 };
@@ -143,8 +144,8 @@ export function NotificationBell() {
       openCommand({ kind: "alert" });
       return;
     }
-    if (n.kind === "command") {
-      // Un responsable relevé ne suit plus l'incident : ce qui le concerne est sur son poste.
+    if (n.kind === "command" || n.kind === "means") {
+      // Le responsable d'un site, ou d'une unité relevée, trouve sur son poste ce qui le concerne.
       router.push(n.about && isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
       return;
     }
@@ -212,6 +213,7 @@ export function NotificationBell() {
     relative: avis.open,
     release: m.points.notice.open,
     tracing: t.notif_open_map,
+    means: avis.open_site,
     channel_invite: m.comms.invitation.open,
     exercise: m.exercice.notice.open,
   };

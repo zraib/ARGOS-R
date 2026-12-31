@@ -10072,6 +10072,26 @@ export interface components {
             /** @description Les entités de la station (nommer, filtrer). */
             holders: components["schemas"]["HolderFacts"][];
         };
+        MeansNotice: {
+            /** @enum {string} */
+            kind: "means";
+            /** @enum {string} */
+            step: "folded" | "opened" | "shared";
+            /** @enum {string} */
+            means: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
+            meansId: string;
+            name: string;
+            incidentId: string;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
         /** @description Une demande est restée sans réponse passé son délai : le niveau au-dessus est alerté. */
         MeansOverdueNotice: {
             /** @enum {string} */
@@ -10736,7 +10756,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -10756,7 +10776,7 @@ export interface components {
             /** @enum {string} */
             kind: "order";
             /** @enum {string} */
-            step: "impeded" | "maintained" | "on_site" | "received" | "released" | "taken";
+            step: "assigned" | "declined" | "done" | "impeded" | "maintained" | "on_site" | "received" | "released" | "taken" | "withdrawn";
             missionId: string;
             incidentId: string;
             unitId: string;

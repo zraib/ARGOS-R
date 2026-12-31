@@ -46,6 +46,12 @@ describe("alertes adressées", () => {
     expect(dit({ ...base, step: "impeded", note: "Panne" })).toEqual({ title: "7e RA", what: "Empêchement signalé · Gén. A. Berrami · Panne", detail: "INC-1" });
     expect(dit({ ...base, step: "taken", note: "INC-9" }).what).toBe("Change d'incident · Gén. A. Berrami l'affecte à INC-9");
   });
+  it("un site dit ce qu'il est et ce qu'il devient ; un moyen partagé, qui le partage", () => {
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "means" as const, meansId: "MM1", incidentId: "INC-1", name: "Morgue mobile du port", byName: "Gén. T. Mansouri" };
+    const dit = (x: Notice) => noticeText(x, FR_DICT, AREAS);
+    expect(dit({ ...base, step: "opened", means: "morgue" })).toEqual({ title: "Morgue mobile du port", what: "Morgue · Sert désormais l'opération · Gén. T. Mansouri", detail: "INC-1" });
+    expect(dit({ ...base, step: "shared", means: "morgue" }).what).toBe("Morgue · Moyen militaire partagé avec vous par Gén. T. Mansouri");
+  });
   it("un compte rendu dit l'état et les besoins ; un point, à qui le PC FAR s'adresse", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", incidentId: "INC-1", byName: "Cdt B. Haddad" };
     const dit = (x: Notice) => noticeText(x, FR_DICT, AREAS);

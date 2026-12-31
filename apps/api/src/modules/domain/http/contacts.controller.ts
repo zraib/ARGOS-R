@@ -37,7 +37,9 @@ export class ContactsController {
     description: "Les plus récentes d'abord ; poussées aussi par le flux temps réel à ceux qui sont connectés.",
   })
   listNotices(@CurrentUser() user: AuthUser) {
-    return this.notices.listFor(user.username);
+    // Un partage qui se retire emporte l'alerte qui l'annonçait : elle nommait le moyen (ADR 0062).
+    const reader = this.means.readerOf(user);
+    return this.notices.listFor(user.username).filter((n) => n.kind !== "means" || reader.sees(n.means, n.meansId));
   }
 
   /**

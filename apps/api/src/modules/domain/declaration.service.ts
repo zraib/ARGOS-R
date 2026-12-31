@@ -21,6 +21,9 @@ import type { Role } from "@/shared/permissions";
 // FAR.
 // ============================================================================
 
+/** Ceux qui suivent tout le pays (réponses 1, 22 et 23). */
+const NATIONAL: readonly Role[] = ["coia", "strategic", "interieur"];
+
 export type NewIncident = Omit<Incident, "id" | "time" | "command" | "closure" | "shares">;
 
 export interface Declarant {
@@ -64,13 +67,14 @@ export class DeclarationService {
   }
 
   /**
-   * Le COIA est prévenu de TOUTE déclaration. Avec lui, la Place d'Armes, le
+   * Le COIA, l'état-major général et le Ministère de l'Intérieur sont prévenus
+   * de TOUTE déclaration : ils suivent le pays. Avec eux, la Place d'Armes, le
    * Wali et le PC opérationnel de la région, puis les responsables dont
    * l'établissement y est : l'alerte est adressée, pas diffusée, et porte le
    * point de l'incident pour que leur carte s'y centre.
    */
   private warn(inc: Incident, by: string): void {
-    const autorites = [...this.users.listByRole("coia"), ...this.users.listByRegion(inc.region, REGIONAL_ROLES)].map((u) => u.matricule);
+    const autorites = [...NATIONAL.flatMap((r) => this.users.listByRole(r)), ...this.users.listByRegion(inc.region, REGIONAL_ROLES)].map((u) => u.matricule);
     // Les responsables désignés (ADR 0035) comptent comme les comptes rattachés.
     const responsables = [...this.leads.responsibles("superadmin"), ...this.users.listResponsibles()]
       .filter((r): r is typeof r & { kind: Exclude<typeof r.kind, "incident"> } => r.kind !== "incident")

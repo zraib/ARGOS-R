@@ -23,6 +23,7 @@ import { FloodService } from "@/modules/domain/flood.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
 import { ClosingService } from "@/modules/domain/closing.service";
 import { CommandService } from "@/modules/domain/command.service";
+import { MeansNotices } from "@/modules/domain/means-notices";
 import { ReportNotices } from "@/modules/domain/report-notices";
 import { DeclarationService } from "@/modules/domain/declaration.service";
 import { CommandController } from "@/modules/domain/http/command.controller";
@@ -63,7 +64,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
       useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
         config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
-    DomainService, VisibilityService, MeansViewService, DeploymentService, ClosingService, CommandService, ReportNotices, DeclarationService, LeadsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
-  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, ClosingService, CommandService, DeclarationService, LeadsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+    DomainService, VisibilityService, MeansViewService, DeploymentService, ClosingService, CommandService, ReportNotices, MeansNotices, DeclarationService, LeadsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, ClosingService, CommandService, DeclarationService, LeadsService, MeansNotices, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
 })
 export class DomainModule {}

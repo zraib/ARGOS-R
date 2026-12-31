@@ -4,6 +4,7 @@
 import { Module } from "@nestjs/common";
 import { DomainModule } from "@/modules/domain/domain.module";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansNotices } from "@/modules/domain/means-notices";
 import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
@@ -23,8 +24,8 @@ import { FIELD_CLOCK, FIELD_DIRECTORY, FIELD_EVENTS, FIELD_PARENTS, FIELD_STORE 
     { provide: FIELD_PARENTS, useFactory: (domain: DomainService) => new DomainParents(domain), inject: [DomainService] },
     {
       provide: FIELD_EVENTS,
-      useFactory: (rt?: RealtimeService) => new RealtimeFieldEvents(rt),
-      inject: [{ token: RealtimeService, optional: true }],
+      useFactory: (notices: MeansNotices, rt?: RealtimeService) => new RealtimeFieldEvents(notices, rt),
+      inject: [MeansNotices, { token: RealtimeService, optional: true }],
     },
     { provide: FIELD_CLOCK, useClass: SystemClock },
     FieldHospitalsService,

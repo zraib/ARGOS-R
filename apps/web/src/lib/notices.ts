@@ -89,6 +89,8 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       const rule = (c.rules[n.shape] as Record<string, string>)[n.rule];
       return { title: n.name, what: [tpl(c.notice[n.step], { kind: c.kinds[n.shape], name: n.byName }), rule, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
     }
+    case "means":
+      return { title: n.name, what: [m.moyens.notice.kinds[n.means], tpl(m.moyens.notice[n.step], { name: n.byName })].join(" · "), detail: n.incidentId };
     case "exercise":
       return { title: n.name, what: tpl(m.exercice.notice[n.step], { name: n.byName }), detail: n.note };
     case "channel_invite":

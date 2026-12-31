@@ -137,6 +137,9 @@ export interface FieldReader extends FieldRights {
 const STANDALONE_KIND: FieldKind = "mil_field";
 const STANDALONE_LL: [number, number] = [-7.09, 31.79];
 
+/** L'opération que sert un hôpital de campagne ouvert ; replié ou retiré, il n'en sert plus. */
+const servedBy = (h: FieldHospitalRecord | undefined): string | undefined => (h && h.statut !== "closed" ? h.incidentId || undefined : undefined);
+
 @Injectable()
 export class FieldHospitalsService {
   private state: FieldState;
@@ -222,7 +225,7 @@ export class FieldHospitalsService {
     const parent = this.parent(hid);
     const fields = readFieldInput(input);
     const { state } = deployFieldHospital(this.state, parent.id, fields, { ...this.context(reader), defaultKind: parent.fieldKind });
-    this.commit(state, parent.id);
+    this.commit(state, parent.id, reader.username);
     return this.board(hid, reader);
   }
 
@@ -234,7 +237,7 @@ export class FieldHospitalsService {
     if (fields.statut === "closed") this.assertExpectsNobody(fieldId);
     const before = this.state;
     const { state } = updateFieldHospital(this.state, fieldId, fields, this.context(reader));
-    if (state !== before) this.commit(state, hid);
+    if (state !== before) this.commit(state, hid, reader.username);
     return this.board(hid, reader);
   }
 
@@ -242,7 +245,7 @@ export class FieldHospitalsService {
     this.parent(hid);
     this.fieldOf(hid, fieldId);
     this.assertExpectsNobody(fieldId);
-    this.commit(removeFieldHospital(this.state, fieldId), hid);
+    this.commit(removeFieldHospital(this.state, fieldId), hid, reader.username);
     for (const forget of this.removals) forget(fieldId);
     return this.board(hid, reader);
   }
@@ -266,7 +269,7 @@ export class FieldHospitalsService {
   deployStandalone(input: FieldInput, reader: FieldReader): FieldBoardView {
     const fields = readFieldInput(input);
     const { state } = deployFieldHospital(this.state, STANDALONE, fields, { ...this.context(reader), defaultKind: STANDALONE_KIND });
-    this.commit(state, STANDALONE);
+    this.commit(state, STANDALONE, reader.username);
     return this.standaloneBoard(reader);
   }
 
@@ -277,14 +280,14 @@ export class FieldHospitalsService {
     if (fields.statut === "closed") this.assertExpectsNobody(fieldId);
     const before = this.state;
     const { state } = updateFieldHospital(this.state, fieldId, fields, this.context(reader));
-    if (state !== before) this.commit(state, STANDALONE);
+    if (state !== before) this.commit(state, STANDALONE, reader.username);
     return this.standaloneBoard(reader);
   }
 
   removeStandalone(fieldId: string, reader: FieldReader): FieldBoardView {
     this.fieldOf(STANDALONE, fieldId);
     this.assertExpectsNobody(fieldId);
-    this.commit(removeFieldHospital(this.state, fieldId), STANDALONE);
+    this.commit(removeFieldHospital(this.state, fieldId), STANDALONE, reader.username);
     for (const forget of this.removals) forget(fieldId);
     return this.standaloneBoard(reader);
   }
@@ -389,9 +392,16 @@ export class FieldHospitalsService {
     };
   }
 
-  private commit(state: FieldState, hid: string): void {
+  private commit(state: FieldState, hid: string, by = ""): void {
+    const before = this.state.hospitals;
     this.state = state;
     this.store.save(state);
     this.events.changed([hid]);
+    const now = new Map(state.hospitals.map((h) => [h.id, h]));
+    const known = new Map(before.map((h) => [h.id, h]));
+    for (const id of new Set([...known.keys(), ...now.keys()])) {
+      const [was, is] = [servedBy(known.get(id)), servedBy(now.get(id))];
+      if (was !== is) this.events.served({ id, name: (now.get(id) ?? known.get(id))!.nom }, was, is, by);
+    }
   }
 }
