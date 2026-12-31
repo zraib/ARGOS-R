@@ -28,6 +28,8 @@ export const SHELL_AR: ShellDict = {
   top_search_esc: "Esc",
   top_theme_light: "التحويل إلى المظهر الفاتح",
   top_theme_dark: "التحويل إلى المظهر الداكن",
+  top_fullscreen_enter: "عرض بملء الشاشة",
+  top_fullscreen_exit: "الخروج من ملء الشاشة",
   top_skip: "الانتقال إلى المحتوى",
   top_home: "العودة إلى الرئيسية",
   top_level_short: "المستوى {n}",

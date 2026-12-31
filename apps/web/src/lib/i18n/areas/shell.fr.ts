@@ -36,6 +36,8 @@ export const SHELL_FR = {
   top_search_esc: "Échap",
   top_theme_light: "Passer au thème clair",
   top_theme_dark: "Passer au thème sombre",
+  top_fullscreen_enter: "Passer en plein écran",
+  top_fullscreen_exit: "Quitter le plein écran",
   top_skip: "Aller au contenu",
   top_home: "Retour à l'accueil",
   top_level_short: "Niveau {n}",

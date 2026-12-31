@@ -17,6 +17,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
+import { FullscreenButton } from "@/components/shell/FullscreenButton";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
 
@@ -64,6 +65,7 @@ export function AuthStage({ children }: { children: ReactNode }) {
         >
           <Icon path={dark ? UI_ICONS.sun : UI_ICONS.moon} size={18} />
         </button>
+        <FullscreenButton className="cible-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg" />
       </div>
 
       <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-20 sm:justify-center sm:pt-16">

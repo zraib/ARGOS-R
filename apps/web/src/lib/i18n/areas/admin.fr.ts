@@ -189,6 +189,10 @@ export const ADMIN_FR = {
   // --- Profil ---
   pf_prefs: "Préférences d'affichage",
   pf_prefs_scope: "Propres à ce poste",
+  pf_kiosk: "Ouvrir en plein écran",
+  pf_kiosk_hint: "Au premier geste après l'ouverture. Réglage propre à ce poste.",
+  pf_kiosk_on: "Oui",
+  pf_kiosk_off: "Non",
   pf_theme: "Thème",
   pf_theme_light: "Clair",
   pf_theme_dark: "Sombre",

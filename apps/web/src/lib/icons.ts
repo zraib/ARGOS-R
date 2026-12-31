@@ -164,6 +164,8 @@ export const UI_ICONS = {
   globe: "M12 2a10 10 0 100 20 10 10 0 000-20z M2 12h20 M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z",
   camera: "M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z M12 17a4 4 0 100-8 4 4 0 000 8z",
   expand: "M8 3H5a2 2 0 00-2 2v3 M21 8V5a2 2 0 00-2-2h-3 M3 16v3a2 2 0 002 2h3 M16 21h3a2 2 0 002-2v-3",
+  /** Sortir du plein écran : les quatre coins rentrent. */
+  shrink: "M3 8h3a2 2 0 002-2V3 M16 3v3a2 2 0 002 2h3 M8 21v-3a2 2 0 00-2-2H3 M21 16h-3a2 2 0 00-2 2v3",
   /**
    * Copilot : tête de robot coiffée d'un casque-micro — arceau par-dessus le
    * crâne, un écouteur charnu sur chaque tempe, perche qui descend de

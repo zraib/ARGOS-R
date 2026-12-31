@@ -174,6 +174,10 @@ export const ADMIN_EN: AdminDict = {
   // --- Profile ---
   pf_prefs: "Display preferences",
   pf_prefs_scope: "Specific to this workstation",
+  pf_kiosk: "Open in full screen",
+  pf_kiosk_hint: "At the first gesture after opening. Setting local to this workstation.",
+  pf_kiosk_on: "Yes",
+  pf_kiosk_off: "No",
   pf_theme: "Theme",
   pf_theme_light: "Light",
   pf_theme_dark: "Dark",

@@ -28,6 +28,7 @@ import { CallBar } from "@/components/voice/CallBar";
 import { voiceCall } from "@/lib/voice-call";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
 import { primeAudio } from "@/lib/sound";
+import { installerKiosque } from "@/lib/kiosque";
 import { QuakeAlert } from "@/components/flux/QuakeAlert";
 
 // L'assistant de déclaration (formulaire en quatre étapes, brouillon rédigé par
@@ -113,6 +114,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
     if (etaitAccueil.current && !home) useArgos.getState().markHomeLanded();
     etaitAccueil.current = home;
   }, [home]);
+
+  // Plein écran : pris au premier geste, dès l'écran de connexion.
+  useEffect(() => installerKiosque(), []);
 
   useEffect(() => {
     hydratePrefs();

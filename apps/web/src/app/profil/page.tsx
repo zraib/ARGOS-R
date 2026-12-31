@@ -14,6 +14,8 @@ import type { SoundPrefs } from "@/lib/store/shared";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
 import { AuthAlert, PasswordField } from "@/components/shell/LoginScreen";
 import { DATA_LINE, DATA_STACK, FIELD, LABEL, SettingRow, Toggle } from "@/app/administration/_parts/AdminUI";
+import { reglerPleinEcranAuto } from "@/lib/kiosque";
+import { useKiosque } from "@/lib/useKiosque";
 import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
 
 /** Redimensionne un fichier image en data URL carrée (max 256 px) via canvas. */
@@ -87,6 +89,7 @@ export default function ProfilPage() {
   const sounds = useArgos((s) => s.sounds);
   const setSound = useArgos((s) => s.setSound);
   const dark = useArgos((s) => s.dark);
+  const kiosque = useKiosque();
   const toggleTheme = useArgos((s) => s.toggleTheme);
 
   const [nom, setNom] = useState(sessionUser?.nom ?? "");
@@ -321,6 +324,13 @@ export default function ProfilPage() {
                 ]}
               />
             </SettingRow>
+            {kiosque.possible && (
+              <SettingRow label={a.pf_kiosk} description={a.pf_kiosk_hint}>
+                <div className="flex justify-end">
+                  <Toggle id="plein-ecran" checked={kiosque.auto} onChange={reglerPleinEcranAuto} label={a.pf_kiosk} onLabel={a.pf_kiosk_on} offLabel={a.pf_kiosk_off} />
+                </div>
+              </SettingRow>
+            )}
           </div>
         </Panel>
 
