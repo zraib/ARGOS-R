@@ -8,19 +8,17 @@
 // perd) ; renommer et retirer passent par une fenêtre.
 // ============================================================================
 
-import { useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { sharePct } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pill } from "@/components/ui/Pill";
-import { pointSummary, type TriageBoardView, type TriagePoint } from "@/lib/triage";
-import { FieldError } from "@/app/administration/_parts/AdminUI";
+import { placeOf, pointSummary, type TriageBoardView, type TriagePoint } from "@/lib/triage";
 import { Swatch } from "./Category";
-import { failureText } from "./failure";
-import { START, START_ORDER } from "./start";
 import type { PointModalMode } from "./PointModal";
+import { START, START_ORDER } from "./start";
+import { useTriageGesture } from "./useTriageGesture";
 
 export function PointsSection({ board, onModal }: { board: TriageBoardView; onModal: (mode: PointModalMode) => void }) {
   const c = useModules().conduite.triage;
@@ -41,29 +39,22 @@ export function PointsSection({ board, onModal }: { board: TriageBoardView; onMo
 }
 
 function PointCard({ point, board, onModal }: { point: TriagePoint; board: TriageBoardView; onModal: (mode: PointModalMode) => void }) {
-  const c = useModules().conduite.triage;
+  const m = useModules();
+  const c = m.conduite.triage;
+  const e = m.evacuation;
   const f = useFormat();
   const change = useArgos((s) => s.changeTriagePoint);
-  const showToast = useArgos((s) => s.showToast);
-  const [busy, setBusy] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const { busy, error, play } = useTriageGesture();
   const sum = pointSummary(point.id, board.victims);
-
-  const basculer = async () => {
-    if (busy) return;
-    setBusy(true);
-    setErreur(null);
-    const r = await change(point.id, { open: !point.open });
-    setBusy(false);
-    if (!r.ok) setErreur(failureText(r.reason, c));
-    else showToast(point.open ? c.point_closed_done : c.point_reopened);
-  };
+  const place = placeOf(point);
+  const basculer = () => play(() => change(point.id, { open: !point.open }), point.open ? c.point_closed_done : c.point_reopened);
 
   return (
     <li className={`carte flex flex-col gap-3 p-4 ${point.open ? "" : "bg-surface-2/60"}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h3 dir="auto" className="break-words text-sm font-semibold text-fg [text-align:match-parent]">{point.name}</h3>
+          <p dir="auto" className="mt-0.5 text-xs text-fg-2 [text-align:match-parent]">{place ? `${e.serves[place.kind]} · ${place.nom}` : e.serves_none}</p>
           <p dir="auto" className="mt-0.5 text-xs text-fg-3 [text-align:match-parent]">
             {tpl(c.opened_by, { name: point.byName || point.by, when: f.dayTime(point.createdAt) })}
           </p>
@@ -96,9 +87,9 @@ function PointCard({ point, board, onModal }: { point: TriagePoint; board: Triag
         <span>{tpl(c.zone_total, { n: f.n(sum.total) })}</span>
         <span>{tpl(c.on_site, { n: f.n(sum.onSite) })}</span>
       </p>
-      {(board.canUpdate || (board.canDelete && sum.total === 0)) && (
+      {(point.canKeep || (board.canDelete && sum.total === 0)) && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          {board.canUpdate && (
+          {point.canKeep && (
             <>
               <button type="button" className="btn-secondaire min-h-[36px] text-[13px] max-lg:min-h-[44px]" onClick={() => void basculer()} disabled={busy} aria-busy={busy}>
                 {point.open ? c.close_point : c.reopen_point}
@@ -120,7 +111,7 @@ function PointCard({ point, board, onModal }: { point: TriagePoint; board: Triag
           )}
         </div>
       )}
-      {erreur && <FieldError>{erreur}</FieldError>}
+      {error && <p role="alert" className="text-xs font-medium text-red-700 dark:text-danger-400">{error}</p>}
     </li>
   );
 }

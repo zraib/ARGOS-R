@@ -2,7 +2,8 @@
 // IRIS — ports du triage de masse : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { TriageState } from "@/modules/triage/domain/triage";
+import type { BedSite } from "@/modules/triage/domain/beds";
+import type { BedRequest, BedSiteKind, TriageState, TriageVictim } from "@/modules/triage/domain/triage";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface TriageStore {
@@ -18,9 +19,56 @@ export interface TriageDirectory {
 }
 export const TRIAGE_DIRECTORY = Symbol("TRIAGE_DIRECTORY");
 
-/** Prévient les postes ouverts que le triage a changé. */
+/** Les incidents qu'un point de tri peut servir. */
+export interface TriageIncidents {
+  /** Les incidents ouverts, du plus récent au plus ancien. */
+  open(): { id: string; titre: string }[];
+  titleOf(id: string): string | undefined;
+  positionOf(id: string): [number, number] | undefined;
+}
+export const TRIAGE_INCIDENTS = Symbol("TRIAGE_INCIDENTS");
+
+/** Un hôpital de campagne tel que le tri le lit. */
+export interface FieldSite {
+  id: string;
+  nom: string;
+  ll: [number, number];
+  /** L'établissement de rattachement ; vide pour un autonome. */
+  parentId: string;
+  open: boolean;
+  /** Il a un responsable dans IRIS : lui seul y tient le tri. */
+  answers: boolean;
+}
+
+/** Les établissements qui reçoivent des blessés, et leurs lits. */
+export interface TriageBeds {
+  /** Ceux qui sont ouverts et ont déclaré leur occupation. */
+  sites(): BedSite[];
+  site(kind: BedSiteKind, id: string): BedSite | undefined;
+  field(id: string): FieldSite | undefined;
+  /** Les lits réservés, par établissement (`kind:id`) : le tri fait autorité. */
+  setReserved(counts: ReadonlyMap<string, number>): void;
+  /** Des victimes arrivent dans un établissement, ou en partent. */
+  shift(kind: BedSiteKind, id: string, delta: number): void;
+}
+export const TRIAGE_BEDS = Symbol("TRIAGE_BEDS");
+
+/** Un pas d'une demande de lit, à dire à celui qui doit agir ou savoir. */
+export interface BedStep {
+  step: "asked" | "accepted" | "refused" | "withdrawn" | "departed";
+  victim: TriageVictim;
+  bed: BedRequest;
+  actor: { username: string; name: string };
+  /** Le motif d'un refus. */
+  reason?: string;
+  /** L'établissement qu'IRIS propose après un refus. */
+  next?: string;
+}
+
+/** Prévient les postes ouverts et les comptes concernés. */
 export interface TriageEvents {
   changed(): void;
+  bed(step: BedStep): void;
 }
 export const TRIAGE_EVENTS = Symbol("TRIAGE_EVENTS");
 

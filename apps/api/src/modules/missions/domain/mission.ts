@@ -34,7 +34,7 @@ import {
 } from "@/modules/missions/domain/mission-errors";
 
 /** Nature de la boucle. Le cycle de vie est le même pour les trois. */
-export const MISSION_KINDS = ["order", "task", "resource_request", "transfer"] as const;
+export const MISSION_KINDS = ["order", "task", "resource_request"] as const;
 export type MissionKind = (typeof MISSION_KINDS)[number];
 
 /** États de la boucle. */
@@ -125,25 +125,14 @@ export type MissionGesture = (typeof MISSION_GESTURES)[number];
 
 /**
  * Charge utile propre au `kind`. Union discriminée : le compilateur refuse de
- * lire un champ d'ordre sur un transfert.
+ * lire un champ d'ordre sur une demande.
  */
 export type MissionPayload =
   /** Affectation d'une unité à un incident : émise par le COIA ou le PC FAR. */
   | { kind: "order"; unitId: string; note?: string; etaMin?: number }
   /** Mise en œuvre d'une unité DÉJÀ affectée : sa tâche et sa zone, données par le PC tactique. */
   | { kind: "task"; unitId: string; zone?: string; note?: string; etaMin?: number }
-  | { kind: "resource_request"; capability: string; urgency: "low" | "medium" | "high"; note?: string }
-  | {
-      kind: "transfer";
-      /** Ce qui est transféré : une victime, un corps, une personne à héberger. */
-      subject: "casualty" | "body" | "displaced";
-      /** Entité de départ et d'arrivée (site de triage → hôpital, hôpital → morgue…). */
-      fromEntity?: string;
-      toEntity: string;
-      /** Catégorie de triage — jamais de donnée nominative (arbitrage Q3). */
-      triage?: "red" | "yellow" | "green" | "black";
-      note?: string;
-    };
+  | { kind: "resource_request"; capability: string; urgency: "low" | "medium" | "high"; note?: string };
 
 /**
  * Forme sérialisable — le seul format qui traverse les frontières
@@ -214,7 +203,7 @@ function optionalText(value: string | undefined, field: string, max: number): st
 /**
  * Valide la charge utile SELON SA NATURE. La requête HTTP marque tous ces
  * champs facultatifs (une seule forme pour trois natures) : sans ce contrôle,
- * un ordre sans unité ou un transfert sans destination était enregistré, et
+ * un ordre sans unité ou une demande sans urgence était enregistré, et
  * le contrat annonçait des champs toujours présents qui manquaient.
  */
 function requirePayload(p: MissionPayload | undefined): MissionPayload {
@@ -238,22 +227,10 @@ function requirePayload(p: MissionPayload | undefined): MissionPayload {
       ...(etaMin !== undefined ? { etaMin: etaMin as number } : {}),
     };
   }
-  if (kind === "resource_request") {
-    return {
-      kind,
-      capability: requireText(raw.capability as string | undefined, "capacité", 40),
-      urgency: requireOneOf(raw.urgency, ["low", "medium", "high"] as const, "urgence"),
-      ...(note ? { note } : {}),
-    };
-  }
-  const fromEntity = optionalText(raw.fromEntity as string | undefined, "entité de départ", 40);
-  const triage = raw.triage === undefined ? undefined : requireOneOf(raw.triage, ["red", "yellow", "green", "black"] as const, "triage");
   return {
     kind,
-    subject: requireOneOf(raw.subject, ["casualty", "body", "displaced"] as const, "objet du transfert"),
-    toEntity: requireText(raw.toEntity as string | undefined, "entité d'arrivée", 40),
-    ...(fromEntity ? { fromEntity } : {}),
-    ...(triage ? { triage } : {}),
+    capability: requireText(raw.capability as string | undefined, "capacité", 40),
+    urgency: requireOneOf(raw.urgency, ["low", "medium", "high"] as const, "urgence"),
     ...(note ? { note } : {}),
   };
 }

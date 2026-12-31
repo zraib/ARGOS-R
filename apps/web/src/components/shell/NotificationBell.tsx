@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePopover } from "@/components/shell/usePopover";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -10,7 +10,7 @@ import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
 import { isResponsibleRole } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, incidentHref, needHref, reportHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, incidentHref, needHref, reportHref, victimHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -45,6 +45,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   means_answered: { icon: NAV_ICONS.dispatch, urgent: false },
   means_overdue: { icon: UI_ICONS.clock, urgent: true },
   order: { icon: NAV_ICONS.res, urgent: true },
+  bed: { icon: UI_ICONS.ambulance, urgent: true },
   sitrep: { icon: NAV_ICONS.reports, urgent: false },
   point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
@@ -69,6 +70,7 @@ export function NotificationBell() {
   const focusIncident = useArgos((s) => s.focusIncident);
   const setMapCenter = useArgos((s) => s.setMapCenter);
   const openCommand = useArgos((s) => s.openCommand);
+  const dismissToast = useArgos((s) => s.dismissToast);
 
   const [ouvert, setOuvert] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
@@ -94,6 +96,11 @@ export function NotificationBell() {
         .sort((a, b) => b[1] - a[1]),
     [unread],
   );
+
+  // Ouvrir la liste, c'est lire l'annonce : elle ne reste pas par-dessus.
+  useEffect(() => {
+    if (ouvert) dismissToast();
+  }, [ouvert, dismissToast]);
 
   usePopover({ open: ouvert, close: () => setOuvert(false), root: zone, trigger: bouton });
 
@@ -124,6 +131,12 @@ export function NotificationBell() {
     if (n.kind === "order") {
       // Un responsable lit ses ordres sur son poste ; les PC, sur la fiche de l'incident.
       router.push(isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
+      return;
+    }
+    if (n.kind === "bed") {
+      // L'établissement sollicité lit ses arrivées ; l'équipe de tri, la fiche de la victime.
+      const received = n.step === "asked" || n.step === "departed" || n.step === "withdrawn";
+      router.push(received && isResponsibleRole(role) ? `${HREF.myresp}?volet=${POSTE_TABS.arrivals}` : victimHref(n.victimId));
       return;
     }
     if (n.kind === "alert_level") {
@@ -167,6 +180,7 @@ export function NotificationBell() {
     means_answered: avis.open,
     means_overdue: avis.open,
     order: ordres.notice.open,
+    bed: m.evacuation.notice.open,
     sitrep: m.points.notice.open,
     point: m.points.notice.open,
     command: dispositif.open_incident,

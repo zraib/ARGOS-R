@@ -26,10 +26,10 @@ import {
   countByStage,
   filterVictims,
   filtering,
-  pointName,
   type TriageBoardView,
   type TriageColor,
   type TriageStage,
+  type TriageVictim,
   type VictimFilter,
 } from "@/lib/triage";
 import { FIELD } from "@/app/administration/_parts/AdminUI";
@@ -141,10 +141,10 @@ export function VictimsSection({ board, onOpen }: { board: TriageBoardView; onOp
                   </button>
                 </td>
                 <td className={TD}><Category color={v.color} /></td>
-                <td className={TD_MUTED}><bdi>{pointName(board.points, v.pointId)}</bdi></td>
+                <td className={TD_MUTED}><bdi>{v.pointName}</bdi></td>
                 <td className={TD}><Pill tone={STAGE_TONE[v.stage]} label={c.stages[v.stage]} size="sm" /></td>
                 <td className={`${TD_MONO} whitespace-nowrap`}>{f.dayTime(v.triagedAt)}</td>
-                <td className={TD_MUTED}><bdi>{v.destination || "—"}</bdi></td>
+                <td className={TD_MUTED}><WhereTo victim={v} /></td>
               </tr>
             ))}
           </Table>
@@ -162,9 +162,14 @@ export function VictimsSection({ board, onOpen }: { board: TriageBoardView; onOp
               </span>
               <Category color={v.color} />
               <span className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                <Champ label={c.col_point} value={pointName(board.points, v.pointId)} />
+                <Champ label={c.col_point} value={v.pointName} />
                 <Champ label={c.col_triaged} value={f.dayTime(v.triagedAt)} mono />
-                {v.destination && <Champ label={m.triage.col_destination} value={v.destination} />}
+                {(v.destination || v.bed || v.refusals) && (
+                  <span className="col-span-2 block min-w-0">
+                    <span className="block text-[11px] text-fg-3">{m.triage.col_destination}</span>
+                    <WhereTo victim={v} />
+                  </span>
+                )}
               </span>
             </button>
           </li>
@@ -180,6 +185,23 @@ export function VictimsSection({ board, onOpen }: { board: TriageBoardView; onOp
       )}
     </section>
   );
+}
+
+/** Où elle va : l'établissement qui la reçoit, celui à qui le lit est demandé, ou les refus reçus. */
+function WhereTo({ victim: v }: { victim: TriageVictim }) {
+  const e = useModules().evacuation;
+  const f = useFormat();
+  if (v.bed && v.stage !== "evacuating") {
+    return (
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <Pill tone={v.bed.state === "asked" ? "amber" : "blue"} label={e.bed_state[v.bed.state]} size="sm" />
+        <bdi className="text-fg-2">{v.bed.nom}</bdi>
+      </span>
+    );
+  }
+  if (v.destination) return <bdi>{v.destination}</bdi>;
+  if (v.refusals?.length) return <span className="text-red-700 dark:text-danger-400">{tpl(e.refusals_n, { n: f.n(v.refusals.length) })}</span>;
+  return <>—</>;
 }
 
 /** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). */

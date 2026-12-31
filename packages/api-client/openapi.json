@@ -6246,7 +6246,7 @@
             "name": "kind",
             "required": false,
             "in": "query",
-            "description": "order · task · resource_request · transfer",
+            "description": "order · task · resource_request",
             "schema": {
               "type": "string"
             }
@@ -6333,7 +6333,7 @@
             "bearer": []
           }
         ],
-        "summary": "Émettre une mission (affectation, mise en œuvre, transfert).",
+        "summary": "Émettre une mission (affectation, mise en œuvre, demande de moyen).",
         "tags": [
           "missions"
         ]
@@ -9591,6 +9591,7 @@
     },
     "/api/triage": {
       "get": {
+        "description": "Les points des incidents que le compte voit ; pour le responsable d'un établissement, aussi les victimes à qui son lit est demandé ou réservé. `gestures` dit ce que le compte peut faire de chaque fiche.",
         "operationId": "TriageController_board",
         "parameters": [],
         "responses": {
@@ -9618,6 +9619,7 @@
     },
     "/api/triage/points": {
       "post": {
+        "description": "Sans `incidentId` ni `fieldHospitalId`, le point sert le seul choix de `opensFor` s'il n'y en a qu'un ; sinon 400. 409 si un point ouvert porte déjà ce nom.",
         "operationId": "TriageController_openPoint",
         "parameters": [],
         "requestBody": {
@@ -9647,7 +9649,7 @@
             "bearer": []
           }
         ],
-        "summary": "Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom",
+        "summary": "Ouvrir un point de tri pour un incident, ou à l'entrée de son hôpital de campagne",
         "tags": [
           "triage"
         ]
@@ -9810,14 +9812,182 @@
             "bearer": []
           }
         ],
-        "summary": "Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre",
+        "summary": "Retrier une victime qui n'est pas encore à l'hôpital — 409 une fois admise ou laissée libre",
         "tags": [
           "triage"
         ]
       }
     },
-    "/api/triage/victims/{id}/stage": {
+    "/api/triage/victims/{id}/beds": {
+      "get": {
+        "description": "D'abord un hôpital militaire pour un militaire ; depuis un hôpital de campagne, d'abord son établissement de rattachement ; puis le service demandé, la réanimation pour une urgence absolue, et la distance.",
+        "operationId": "TriageController_beds",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de BedOption",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BedOption"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Où envoyer cette victime : les établissements qui ont un lit libre, le plus indiqué d'abord",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/bed": {
       "post": {
+        "description": "L'établissement répond. Si personne n'y a de compte, le lit est réservé tout de suite, sur sa dernière déclaration. 409 sans lit libre.",
+        "operationId": "TriageController_askBed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskBedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Demander un lit pour une victime ; remplace une demande restée sans réponse",
+        "tags": [
+          "triage"
+        ]
+      },
+      "delete": {
+        "operationId": "TriageController_cancelBed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer la demande de lit, ou rendre le lit réservé, avant le départ",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/bed/answer": {
+      "post": {
+        "operationId": "TriageController_answerBed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BedAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Réserver le lit demandé, ou refuser en disant pourquoi — le responsable de l'établissement sollicité",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/move": {
+      "post": {
+        "description": "Le départ demande un lit réservé (409 sinon). L'arrivée se confirme aussi par l'établissement qui l'attend ; les autres gestes reviennent à ceux qui tiennent la victime.",
         "operationId": "TriageController_move",
         "parameters": [
           {
@@ -9856,7 +10026,7 @@
             "bearer": []
           }
         ],
-        "summary": "Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis",
+        "summary": "Faire avancer une victime : départ, arrivée, retour, admission sur place, sortie",
         "tags": [
           "triage"
         ]
@@ -9895,6 +10065,450 @@
         "summary": "Retirer une fiche (saisie en double) — Super Administrateur seulement",
         "tags": [
           "triage"
+        ]
+      }
+    },
+    "/api/field-hospitals": {
+      "get": {
+        "description": "Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.",
+        "operationId": "FieldHospitalsController_network",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Liste de FieldHospital",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldHospital"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "post": {
+        "description": "409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).",
+        "operationId": "FieldHospitalsController_deployStandalone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFieldHospitalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable Hôpital : un hôpital autonome n'est pas le sien."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Déployer un hôpital de campagne autonome, sans établissement de rattachement",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/standalone": {
+      "get": {
+        "operationId": "FieldHospitalsController_standalone",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/{fid}/record": {
+      "get": {
+        "description": "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
+        "operationId": "FieldHospitalsController_record",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FieldRecordView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldRecordView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "patch": {
+        "description": "409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
+        "operationId": "FieldHospitalsController_updateRecord",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldHospitalChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "FieldRecordView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldRecordView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable d'une autre entité, ou hôpital de campagne qui a son responsable : lui seul en déclare le contenu."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/{fid}": {
+      "patch": {
+        "description": "404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.",
+        "operationId": "FieldHospitalsController_updateStandalone",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldHospitalChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "delete": {
+        "operationId": "FieldHospitalsController_removeStandalone",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer la fiche d'un hôpital de campagne autonome saisie par erreur",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/hospitals/{id}/field-hospitals": {
+      "get": {
+        "operationId": "FieldHospitalsController_board",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "post": {
+        "description": "409 si le nom est déjà porté par un hôpital de campagne de la station.",
+        "operationId": "FieldHospitalsController_deploy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFieldHospitalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/hospitals/{id}/field-hospitals/{fid}": {
+      "patch": {
+        "description": "404 s'il n'est pas rattaché à cet établissement ; 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
+        "operationId": "FieldHospitalsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldHospitalChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir)",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "delete": {
+        "operationId": "FieldHospitalsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état)",
+        "tags": [
+          "field-hospitals"
         ]
       }
     },
@@ -11325,450 +11939,6 @@
         "summary": "Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc",
         "tags": [
           "inventory"
-        ]
-      }
-    },
-    "/api/field-hospitals": {
-      "get": {
-        "description": "Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.",
-        "operationId": "FieldHospitalsController_network",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Liste de FieldHospital",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/FieldHospital"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom",
-        "tags": [
-          "field-hospitals"
-        ]
-      },
-      "post": {
-        "description": "409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).",
-        "operationId": "FieldHospitalsController_deployStandalone",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewFieldHospitalDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable Hôpital : un hôpital autonome n'est pas le sien."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Déployer un hôpital de campagne autonome, sans établissement de rattachement",
-        "tags": [
-          "field-hospitals"
-        ]
-      }
-    },
-    "/api/field-hospitals/standalone": {
-      "get": {
-        "operationId": "FieldHospitalsController_standalone",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire",
-        "tags": [
-          "field-hospitals"
-        ]
-      }
-    },
-    "/api/field-hospitals/{fid}/record": {
-      "get": {
-        "description": "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
-        "operationId": "FieldHospitalsController_record",
-        "parameters": [
-          {
-            "name": "fid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "FieldRecordView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldRecordView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable",
-        "tags": [
-          "field-hospitals"
-        ]
-      },
-      "patch": {
-        "description": "409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
-        "operationId": "FieldHospitalsController_updateRecord",
-        "parameters": [
-          {
-            "name": "fid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FieldHospitalChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "FieldRecordView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldRecordView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable d'une autre entité : ce n'est pas son hôpital de campagne."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)",
-        "tags": [
-          "field-hospitals"
-        ]
-      }
-    },
-    "/api/field-hospitals/{fid}": {
-      "patch": {
-        "description": "404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.",
-        "operationId": "FieldHospitalsController_updateStandalone",
-        "parameters": [
-          {
-            "name": "fid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FieldHospitalChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)",
-        "tags": [
-          "field-hospitals"
-        ]
-      },
-      "delete": {
-        "operationId": "FieldHospitalsController_removeStandalone",
-        "parameters": [
-          {
-            "name": "fid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer la fiche d'un hôpital de campagne autonome saisie par erreur",
-        "tags": [
-          "field-hospitals"
-        ]
-      }
-    },
-    "/api/hospitals/{id}/field-hospitals": {
-      "get": {
-        "operationId": "FieldHospitalsController_board",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire",
-        "tags": [
-          "field-hospitals"
-        ]
-      },
-      "post": {
-        "description": "409 si le nom est déjà porté par un hôpital de campagne de la station.",
-        "operationId": "FieldHospitalsController_deploy",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewFieldHospitalDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital",
-        "tags": [
-          "field-hospitals"
-        ]
-      }
-    },
-    "/api/hospitals/{id}/field-hospitals/{fid}": {
-      "patch": {
-        "description": "404 s'il n'est pas rattaché à cet établissement ; 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
-        "operationId": "FieldHospitalsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "fid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FieldHospitalChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir)",
-        "tags": [
-          "field-hospitals"
-        ]
-      },
-      "delete": {
-        "operationId": "FieldHospitalsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "fid",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "FieldBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FieldBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état)",
-        "tags": [
-          "field-hospitals"
         ]
       }
     },
@@ -15208,8 +15378,7 @@
             "enum": [
               "order",
               "task",
-              "resource_request",
-              "transfer"
+              "resource_request"
             ]
           },
           "unitId": {
@@ -15239,33 +15408,6 @@
               "high"
             ],
             "description": "Urgence (kind=resource_request)"
-          },
-          "subject": {
-            "type": "string",
-            "enum": [
-              "casualty",
-              "body",
-              "displaced"
-            ],
-            "description": "Objet du transfert"
-          },
-          "fromEntity": {
-            "type": "string",
-            "description": "Entité de départ (kind=transfer)"
-          },
-          "toEntity": {
-            "type": "string",
-            "description": "Entité d'arrivée (kind=transfer)"
-          },
-          "triage": {
-            "type": "string",
-            "enum": [
-              "red",
-              "yellow",
-              "green",
-              "black"
-            ],
-            "description": "Catégorie de triage. AUCUNE donnée nominative ne transite par un transfert (arbitrage Q3 du plan d'exécution)."
           },
           "note": {
             "type": "string",
@@ -16021,6 +16163,16 @@
             "type": "string",
             "maxLength": 120,
             "description": "Nom du point de tri (« PMA Amizmiz »)."
+          },
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2616",
+            "description": "L'incident servi, parmi `opensFor`."
+          },
+          "fieldHospitalId": {
+            "type": "string",
+            "example": "FH-1",
+            "description": "L'hôpital de campagne dont le point trie les arrivées : celui du compte."
           }
         },
         "required": [
@@ -16067,6 +16219,36 @@
             "type": "string",
             "maxLength": 300,
             "description": "Observation : lésions, gestes faits."
+          },
+          "military": {
+            "type": "boolean",
+            "description": "La victime est un militaire : un hôpital militaire lui est proposé d'abord. Tu aux comptes civils."
+          },
+          "specialty": {
+            "type": "string",
+            "enum": [
+              "urgences",
+              "rea",
+              "chirurgie",
+              "orthopedie",
+              "chir_digest",
+              "medecine",
+              "pediatrie",
+              "maternite",
+              "cardio",
+              "pneumo",
+              "neuro",
+              "geriatrie",
+              "hepato",
+              "nephro",
+              "rhumato",
+              "orl",
+              "ophtalmo",
+              "oncologie",
+              "psychiatrie",
+              "reeducation"
+            ],
+            "description": "Le service dont elle a besoin."
           }
         },
         "required": [
@@ -16092,33 +16274,269 @@
             "type": "string",
             "maxLength": 300,
             "description": "Observation mise à jour ; absente, elle reste telle quelle."
+          },
+          "specialty": {
+            "type": "string",
+            "enum": [
+              "",
+              "urgences",
+              "rea",
+              "chirurgie",
+              "orthopedie",
+              "chir_digest",
+              "medecine",
+              "pediatrie",
+              "maternite",
+              "cardio",
+              "pneumo",
+              "neuro",
+              "geriatrie",
+              "hepato",
+              "nephro",
+              "rhumato",
+              "orl",
+              "ophtalmo",
+              "oncologie",
+              "psychiatrie",
+              "reeducation"
+            ],
+            "description": "Le service dont elle a besoin ; vide, aucun ; absent, inchangé."
           }
         },
         "required": [
           "color"
         ]
       },
-      "MoveDto": {
+      "AskBedDto": {
         "type": "object",
         "properties": {
-          "stage": {
+          "kind": {
             "type": "string",
             "enum": [
-              "site",
-              "evacuating",
               "hospital",
-              "released"
-            ],
-            "description": "Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point."
+              "field_hospital"
+            ]
           },
-          "destination": {
+          "id": {
             "type": "string",
-            "maxLength": 120,
-            "description": "Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige."
+            "example": "H4"
           }
         },
         "required": [
-          "stage"
+          "kind",
+          "id"
+        ]
+      },
+      "BedAnswerDto": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "description": "true : le lit est réservé ; false : l'établissement ne peut pas la recevoir."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Pourquoi ; requis pour refuser."
+          }
+        },
+        "required": [
+          "accept"
+        ]
+      },
+      "MoveDto": {
+        "type": "object",
+        "properties": {
+          "move": {
+            "type": "string",
+            "enum": [
+              "depart",
+              "arrive",
+              "return",
+              "admit",
+              "release"
+            ],
+            "description": "`depart` : elle part vers le lit réservé ; `arrive` : elle est arrivée ; `return` : elle revient d'où elle était partie ; `admit` : elle est admise dans l'hôpital de campagne qui l'a triée ; `release` : elle est laissée libre."
+          }
+        },
+        "required": [
+          "move"
+        ]
+      },
+      "FieldHospitalChangeDto": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "cap": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000
+          },
+          "occ": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Déclaration d'occupation : datée et signée, même inchangée."
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "op",
+              "partial",
+              "closed"
+            ],
+            "description": "`closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre."
+          },
+          "ll": {
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position [longitude, latitude].",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mil_field",
+              "civ_field"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "lead": {
+            "type": "string",
+            "example": "s.moutaouakil",
+            "maxLength": 60,
+            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
+          },
+          "specialties": {
+            "type": "array",
+            "description": "Spécialités de soins assurées, dans le référentiel des services d'un établissement.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "urgences",
+                "rea",
+                "chirurgie",
+                "orthopedie",
+                "chir_digest",
+                "medecine",
+                "pediatrie",
+                "maternite",
+                "cardio",
+                "pneumo",
+                "neuro",
+                "geriatrie",
+                "hepato",
+                "nephro",
+                "rhumato",
+                "orl",
+                "ophtalmo",
+                "oncologie",
+                "psychiatrie",
+                "reeducation"
+              ]
+            }
+          }
+        }
+      },
+      "NewFieldHospitalDto": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom, unique dans la station (casse ignorée)."
+          },
+          "cap": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000,
+            "description": "Capacité en lits."
+          },
+          "ll": {
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position [longitude, latitude].",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mil_field",
+              "civ_field"
+            ],
+            "description": "Réseau ; celui de l'établissement de rattachement par défaut."
+          },
+          "occ": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Patients présents ; 0 par défaut, au plus la capacité."
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "op",
+              "partial"
+            ],
+            "description": "État au déploiement ; `op` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation libre."
+          },
+          "lead": {
+            "type": "string",
+            "example": "s.moutaouakil",
+            "maxLength": 60,
+            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
+          },
+          "specialties": {
+            "type": "array",
+            "description": "Spécialités de soins assurées, dans le référentiel des services d'un établissement.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "urgences",
+                "rea",
+                "chirurgie",
+                "orthopedie",
+                "chir_digest",
+                "medecine",
+                "pediatrie",
+                "maternite",
+                "cardio",
+                "pneumo",
+                "neuro",
+                "geriatrie",
+                "hepato",
+                "nephro",
+                "rhumato",
+                "orl",
+                "ophtalmo",
+                "oncologie",
+                "psychiatrie",
+                "reeducation"
+              ]
+            }
+          }
+        },
+        "required": [
+          "nom",
+          "cap",
+          "ll"
         ]
       },
       "NewAssessmentDto": {
@@ -16767,182 +17185,6 @@
         "required": [
           "type",
           "itemId"
-        ]
-      },
-      "FieldHospitalChangeDto": {
-        "type": "object",
-        "properties": {
-          "nom": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "cap": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 2000
-          },
-          "occ": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000,
-            "description": "Déclaration d'occupation : datée et signée, même inchangée."
-          },
-          "statut": {
-            "type": "string",
-            "enum": [
-              "op",
-              "partial",
-              "closed"
-            ],
-            "description": "`closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre."
-          },
-          "ll": {
-            "minItems": 2,
-            "maxItems": 2,
-            "description": "Position [longitude, latitude].",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "mil_field",
-              "civ_field"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "lead": {
-            "type": "string",
-            "example": "s.moutaouakil",
-            "maxLength": 60,
-            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
-          },
-          "specialties": {
-            "type": "array",
-            "description": "Spécialités de soins assurées, dans le référentiel des services d'un établissement.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "urgences",
-                "rea",
-                "chirurgie",
-                "orthopedie",
-                "chir_digest",
-                "medecine",
-                "pediatrie",
-                "maternite",
-                "cardio",
-                "pneumo",
-                "neuro",
-                "geriatrie",
-                "hepato",
-                "nephro",
-                "rhumato",
-                "orl",
-                "ophtalmo",
-                "oncologie",
-                "psychiatrie",
-                "reeducation"
-              ]
-            }
-          }
-        }
-      },
-      "NewFieldHospitalDto": {
-        "type": "object",
-        "properties": {
-          "nom": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Nom, unique dans la station (casse ignorée)."
-          },
-          "cap": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 2000,
-            "description": "Capacité en lits."
-          },
-          "ll": {
-            "minItems": 2,
-            "maxItems": 2,
-            "description": "Position [longitude, latitude].",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "mil_field",
-              "civ_field"
-            ],
-            "description": "Réseau ; celui de l'établissement de rattachement par défaut."
-          },
-          "occ": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000,
-            "description": "Patients présents ; 0 par défaut, au plus la capacité."
-          },
-          "statut": {
-            "type": "string",
-            "enum": [
-              "op",
-              "partial"
-            ],
-            "description": "État au déploiement ; `op` par défaut."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Observation libre."
-          },
-          "lead": {
-            "type": "string",
-            "example": "s.moutaouakil",
-            "maxLength": 60,
-            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
-          },
-          "specialties": {
-            "type": "array",
-            "description": "Spécialités de soins assurées, dans le référentiel des services d'un établissement.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "urgences",
-                "rea",
-                "chirurgie",
-                "orthopedie",
-                "chir_digest",
-                "medecine",
-                "pediatrie",
-                "maternite",
-                "cardio",
-                "pneumo",
-                "neuro",
-                "geriatrie",
-                "hepato",
-                "nephro",
-                "rhumato",
-                "orl",
-                "ophtalmo",
-                "oncologie",
-                "psychiatrie",
-                "reeducation"
-              ]
-            }
-          }
-        },
-        "required": [
-          "nom",
-          "cap",
-          "ll"
         ]
       },
       "VoiceJoinDto": {
@@ -18921,6 +19163,237 @@
           "high",
           "low",
           "panic"
+        ]
+      },
+      "BedNotice": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bed"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "asked",
+              "departed",
+              "refused",
+              "withdrawn"
+            ]
+          },
+          "victimId": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string",
+            "description": "Le numéro de l'étiquette accrochée sur la victime."
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "black",
+              "green",
+              "red",
+              "yellow"
+            ]
+          },
+          "site": {
+            "type": "string",
+            "description": "L'établissement sollicité."
+          },
+          "byName": {
+            "type": "string"
+          },
+          "specialty": {
+            "type": "string",
+            "description": "Le service dont elle a besoin (clé des spécialités de soins)."
+          },
+          "note": {
+            "type": "string",
+            "description": "Le motif d'un refus."
+          },
+          "next": {
+            "type": "string",
+            "description": "L'établissement proposé après un refus."
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "victimId",
+          "tag",
+          "color",
+          "site",
+          "byName",
+          "id",
+          "at"
+        ]
+      },
+      "BedOption": {
+        "description": "Une proposition, avec ce qui aide à choisir.",
+        "type": "object",
+        "properties": {
+          "ville": {
+            "type": "string"
+          },
+          "military": {
+            "type": "boolean"
+          },
+          "free": {
+            "type": "number"
+          },
+          "icuFree": {
+            "type": "number",
+            "nullable": true
+          },
+          "km": {
+            "type": "number",
+            "nullable": true,
+            "description": "À vol d'oiseau ; `null` quand le point de départ n'est pas situé."
+          },
+          "specialty": {
+            "type": "string",
+            "enum": [
+              "no",
+              "unknown",
+              "yes"
+            ],
+            "description": "Le service demandé : assuré, non assuré, non déclaré ; absent quand aucun n'est demandé."
+          },
+          "attached": {
+            "type": "boolean",
+            "description": "L'établissement de rattachement de l'hôpital de campagne."
+          },
+          "answers": {
+            "type": "boolean"
+          },
+          "refused": {
+            "type": "string",
+            "description": "Le motif de son refus, s'il a déjà refusé cette victime."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ville",
+          "military",
+          "free",
+          "icuFree",
+          "km",
+          "attached",
+          "answers",
+          "kind",
+          "id",
+          "nom"
+        ]
+      },
+      "BedRefusal": {
+        "description": "Un établissement qui n'a pas pu recevoir la victime.",
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "byName",
+          "kind",
+          "id",
+          "nom"
+        ]
+      },
+      "BedRequest": {
+        "description": "Le lit demandé pour une victime : en attente d'une réponse, ou réservé.",
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "reserved"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "description": "La demande (ISO 8601, heure du serveur) et son auteur."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string"
+          },
+          "answeredByName": {
+            "type": "string",
+            "description": "Qui a réservé ; absent quand personne n'y répond dans IRIS et que le lit est pris sur sa dernière déclaration."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at",
+          "by",
+          "byName",
+          "kind",
+          "id",
+          "nom"
         ]
       },
       "CapacityHistoryView": {
@@ -20918,6 +21391,10 @@
           "occ": {
             "type": "number"
           },
+          "reserved": {
+            "type": "number",
+            "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
+          },
           "statut": {
             "type": "string",
             "enum": [
@@ -20980,6 +21457,7 @@
           "kind",
           "cap",
           "occ",
+          "reserved",
           "statut",
           "ll",
           "specialties",
@@ -20991,6 +21469,14 @@
         "description": "Une fiche complète, telle que l'écran de gestion la reçoit : sans le marqueur de démonstration.",
         "type": "object",
         "properties": {
+          "reserved": {
+            "type": "number",
+            "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
+          },
+          "canKeep": {
+            "type": "boolean",
+            "description": "Ce compte tient la fiche : lits, occupation, position, spécialités. Faux\nquand elle a son responsable et que ce n'est pas lui (ADR 0048) : les\nautres la replient, la rouvrent ou lui désignent un directeur."
+          },
           "id": {
             "type": "string",
             "description": "`FH-n`."
@@ -21095,6 +21581,8 @@
           }
         },
         "required": [
+          "reserved",
+          "canKeep",
           "id",
           "history",
           "note",
@@ -21732,7 +22220,7 @@
           },
           "reserved": {
             "type": "number",
-            "description": "Lits RÉSERVÉS par une EVASAN acceptée mais pas encore arrivée (lot P2-b).\n\nSans ce compteur, deux transferts pouvaient viser le dernier lit libre :\nchacun le voyait disponible puisque l'occupation ne bouge qu'à l'arrivée.\nLibres = armés − occupés − réservés."
+            "description": "Lits réservés pour des blessés qui ne sont pas encore arrivés (ADR 0048).\nLibres = armés − occupés − réservés."
           },
           "type": {
             "type": "string",
@@ -23797,7 +24285,7 @@
         ]
       },
       "MissionPayload": {
-        "description": "Charge utile propre au `kind`. Union discriminée : le compilateur refuse de\nlire un champ d'ordre sur un transfert.",
+        "description": "Charge utile propre au `kind`. Union discriminée : le compilateur refuse de\nlire un champ d'ordre sur une demande.",
         "anyOf": [
           {
             "type": "object",
@@ -23879,51 +24367,6 @@
               "capability",
               "urgency"
             ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "transfer"
-                ]
-              },
-              "subject": {
-                "type": "string",
-                "enum": [
-                  "body",
-                  "casualty",
-                  "displaced"
-                ],
-                "description": "Ce qui est transféré : une victime, un corps, une personne à héberger."
-              },
-              "fromEntity": {
-                "type": "string",
-                "description": "Entité de départ et d'arrivée (site de triage → hôpital, hôpital → morgue…)."
-              },
-              "toEntity": {
-                "type": "string"
-              },
-              "triage": {
-                "type": "string",
-                "enum": [
-                  "black",
-                  "green",
-                  "red",
-                  "yellow"
-                ],
-                "description": "Catégorie de triage — jamais de donnée nominative (arbitrage Q3)."
-              },
-              "note": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "kind",
-              "subject",
-              "toEntity"
-            ]
           }
         ]
       },
@@ -23939,8 +24382,7 @@
             "enum": [
               "order",
               "resource_request",
-              "task",
-              "transfer"
+              "task"
             ]
           },
           "incidentId": {
@@ -24048,8 +24490,7 @@
             "enum": [
               "order",
               "resource_request",
-              "task",
-              "transfer"
+              "task"
             ]
           },
           "incidentId": {
@@ -25133,6 +25574,9 @@
           },
           {
             "$ref": "#/components/schemas/SignalNotice"
+          },
+          {
+            "$ref": "#/components/schemas/BedNotice"
           },
           {
             "$ref": "#/components/schemas/SitrepNotice"
@@ -28250,6 +28694,29 @@
           "canDecide"
         ]
       },
+      "SiteRef": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "nom"
+        ]
+      },
       "SitrepList": {
         "description": "Comptes rendus, du plus récent au plus ancien, et la cadence attendue.",
         "type": "object",
@@ -29852,13 +30319,12 @@
             },
             "description": "Les fiches, dans l'ordre où elles demandent l'attention : sur site, en\névacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;\npuis la plus anciennement triée d'abord."
           },
-          "canRecord": {
-            "type": "boolean",
-            "description": "Le compte peut ouvrir un point et enregistrer une victime (`triage:create`)."
-          },
-          "canUpdate": {
-            "type": "boolean",
-            "description": "Le compte peut retrier, faire avancer une victime, renommer, fermer ou rouvrir un point (`triage:update`)."
+          "opensFor": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriagePlace"
+            },
+            "description": "Ce que le compte peut servir en ouvrant un point ; vide, il n'en ouvre pas."
           },
           "canDelete": {
             "type": "boolean",
@@ -29868,8 +30334,7 @@
         "required": [
           "points",
           "victims",
-          "canRecord",
-          "canUpdate",
+          "opensFor",
           "canDelete"
         ]
       },
@@ -29888,7 +30353,16 @@
         "type": "object",
         "properties": {
           "kind": {
-            "$ref": "#/components/schemas/TriageEventKind"
+            "type": "string",
+            "enum": [
+              "bed_asked",
+              "bed_cancelled",
+              "bed_refused",
+              "bed_reserved",
+              "moved",
+              "retriaged",
+              "tagged"
+            ]
           },
           "at": {
             "type": "string",
@@ -29922,7 +30396,11 @@
           },
           "destination": {
             "type": "string",
-            "description": "Destination de l'évacuation (déplacement vers l'évacuation ou l'hôpital)."
+            "description": "L'établissement visé, demandé ou rejoint."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Pourquoi un établissement ne peut pas recevoir."
           }
         },
         "required": [
@@ -29932,19 +30410,57 @@
           "byName"
         ]
       },
-      "TriageEventKind": {
-        "description": "Nature d'un geste de l'historique d'une fiche.",
+      "TriageGesture": {
+        "description": "Ce qu'un compte peut faire d'une fiche.",
         "type": "string",
         "enum": [
-          "moved",
-          "retriaged",
-          "tagged"
+          "admit",
+          "answer_bed",
+          "arrive",
+          "ask_bed",
+          "cancel_bed",
+          "depart",
+          "release",
+          "retriage",
+          "return"
+        ]
+      },
+      "TriagePlace": {
+        "description": "Un incident ouvert, ou l'hôpital de campagne du compte.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "incident"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "nom"
         ]
       },
       "TriagePointView": {
-        "description": "Un point de tri tel que l'écran le reçoit (sans le marqueur de démonstration).",
+        "description": "Un point de tri tel que l'écran le reçoit.",
         "type": "object",
         "properties": {
+          "serves": {
+            "type": "string",
+            "description": "Le nom de l'incident servi, ou de l'hôpital de campagne dont il trie les arrivées."
+          },
+          "canKeep": {
+            "type": "boolean",
+            "description": "Le compte tient ce point : il y enregistre des victimes, le renomme, le ferme."
+          },
           "id": {
             "type": "string",
             "description": "« TP-<n> », attribué par le serveur."
@@ -29952,6 +30468,10 @@
           "open": {
             "type": "boolean",
             "description": "On y enregistre des victimes tant qu'il est ouvert."
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'incident que le point sert. Absent sur les points d'avant l'ADR 0048."
           },
           "createdAt": {
             "type": "string",
@@ -29969,9 +30489,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "fieldHospitalId": {
+            "type": "string",
+            "description": "L'hôpital de campagne dont le point trie les arrivées."
           }
         },
         "required": [
+          "canKeep",
           "id",
           "open",
           "createdAt",
@@ -29992,9 +30517,26 @@
         ]
       },
       "TriageVictimView": {
-        "description": "Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration).",
+        "description": "Une fiche telle que l'écran la reçoit.",
         "type": "object",
         "properties": {
+          "pointName": {
+            "type": "string",
+            "description": "Où elle a été triée : le point lui-même peut être hors de la portée du lecteur."
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "gestures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageGesture"
+            }
+          },
+          "military": {
+            "type": "boolean",
+            "description": "La victime est un militaire : elle va d'abord vers un hôpital militaire."
+          },
           "id": {
             "type": "string",
             "description": "« TV-<n> », attribué par le serveur."
@@ -30014,6 +30556,9 @@
             "type": "string",
             "description": "Dernier geste (ISO 8601)."
           },
+          "bed": {
+            "$ref": "#/components/schemas/BedRequest"
+          },
           "destination": {
             "type": "string",
             "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
@@ -30032,12 +30577,28 @@
           "stage": {
             "$ref": "#/components/schemas/TriageStage"
           },
+          "specialty": {
+            "type": "string",
+            "description": "Le service dont elle a besoin (clé des spécialités de soins)."
+          },
+          "refusals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BedRefusal"
+            },
+            "description": "Les établissements qui ont refusé, du plus ancien au plus récent."
+          },
+          "admitted": {
+            "$ref": "#/components/schemas/SiteRef"
+          },
           "triagedAt": {
             "type": "string",
             "description": "Premier tri (ISO 8601, heure du serveur)."
           }
         },
         "required": [
+          "pointName",
+          "gestures",
           "id",
           "history",
           "note",

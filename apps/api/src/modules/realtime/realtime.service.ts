@@ -202,6 +202,28 @@ export interface AlertLevelNotice extends NoticeBase {
   note?: string;
 }
 
+/** Un pas d'une demande de lit pour un blessé (ADR 0048). */
+export const BED_STEPS = ["asked", "accepted", "refused", "withdrawn", "departed"] as const;
+export type BedStepName = (typeof BED_STEPS)[number];
+
+export interface BedNotice extends NoticeBase {
+  kind: "bed";
+  step: BedStepName;
+  victimId: string;
+  /** Le numéro de l'étiquette accrochée sur la victime. */
+  tag: string;
+  color: "red" | "yellow" | "green" | "black";
+  /** L'établissement sollicité. */
+  site: string;
+  byName: string;
+  /** Le service dont elle a besoin (clé des spécialités de soins). */
+  specialty?: string;
+  /** Le motif d'un refus. */
+  note?: string;
+  /** L'établissement proposé après un refus. */
+  next?: string;
+}
+
 /** Un responsable vient de rendre compte : aux postes qui conduisent l'opération qu'il sert. */
 export interface SitrepNotice extends NoticeBase {
   kind: "sitrep";
@@ -227,7 +249,7 @@ export interface PointNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | SitrepNotice | PointNotice | AlertLevelNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

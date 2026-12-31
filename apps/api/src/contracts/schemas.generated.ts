@@ -1742,6 +1742,237 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "panic"
     ]
   },
+  "BedNotice": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "bed"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "asked",
+          "departed",
+          "refused",
+          "withdrawn"
+        ]
+      },
+      "victimId": {
+        "type": "string"
+      },
+      "tag": {
+        "type": "string",
+        "description": "Le numéro de l'étiquette accrochée sur la victime."
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "black",
+          "green",
+          "red",
+          "yellow"
+        ]
+      },
+      "site": {
+        "type": "string",
+        "description": "L'établissement sollicité."
+      },
+      "byName": {
+        "type": "string"
+      },
+      "specialty": {
+        "type": "string",
+        "description": "Le service dont elle a besoin (clé des spécialités de soins)."
+      },
+      "note": {
+        "type": "string",
+        "description": "Le motif d'un refus."
+      },
+      "next": {
+        "type": "string",
+        "description": "L'établissement proposé après un refus."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "victimId",
+      "tag",
+      "color",
+      "site",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "BedOption": {
+    "description": "Une proposition, avec ce qui aide à choisir.",
+    "type": "object",
+    "properties": {
+      "ville": {
+        "type": "string"
+      },
+      "military": {
+        "type": "boolean"
+      },
+      "free": {
+        "type": "number"
+      },
+      "icuFree": {
+        "type": "number",
+        "nullable": true
+      },
+      "km": {
+        "type": "number",
+        "nullable": true,
+        "description": "À vol d'oiseau ; `null` quand le point de départ n'est pas situé."
+      },
+      "specialty": {
+        "type": "string",
+        "enum": [
+          "no",
+          "unknown",
+          "yes"
+        ],
+        "description": "Le service demandé : assuré, non assuré, non déclaré ; absent quand aucun n'est demandé."
+      },
+      "attached": {
+        "type": "boolean",
+        "description": "L'établissement de rattachement de l'hôpital de campagne."
+      },
+      "answers": {
+        "type": "boolean"
+      },
+      "refused": {
+        "type": "string",
+        "description": "Le motif de son refus, s'il a déjà refusé cette victime."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ville",
+      "military",
+      "free",
+      "icuFree",
+      "km",
+      "attached",
+      "answers",
+      "kind",
+      "id",
+      "nom"
+    ]
+  },
+  "BedRefusal": {
+    "description": "Un établissement qui n'a pas pu recevoir la victime.",
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "reason",
+      "at",
+      "byName",
+      "kind",
+      "id",
+      "nom"
+    ]
+  },
+  "BedRequest": {
+    "description": "Le lit demandé pour une victime : en attente d'une réponse, ou réservé.",
+    "type": "object",
+    "properties": {
+      "state": {
+        "type": "string",
+        "enum": [
+          "asked",
+          "reserved"
+        ]
+      },
+      "at": {
+        "type": "string",
+        "description": "La demande (ISO 8601, heure du serveur) et son auteur."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "answeredAt": {
+        "type": "string"
+      },
+      "answeredByName": {
+        "type": "string",
+        "description": "Qui a réservé ; absent quand personne n'y répond dans IRIS et que le lit est pris sur sa dernière déclaration."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "state",
+      "at",
+      "by",
+      "byName",
+      "kind",
+      "id",
+      "nom"
+    ]
+  },
   "CapacityHistoryView": {
     "description": "Les relevés d'une durée, tels qu'un compte peut les lire.",
     "type": "object",
@@ -3737,6 +3968,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "occ": {
         "type": "number"
       },
+      "reserved": {
+        "type": "number",
+        "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
+      },
       "statut": {
         "type": "string",
         "enum": [
@@ -3799,6 +4034,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind",
       "cap",
       "occ",
+      "reserved",
       "statut",
       "ll",
       "specialties",
@@ -3810,6 +4046,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Une fiche complète, telle que l'écran de gestion la reçoit : sans le marqueur de démonstration.",
     "type": "object",
     "properties": {
+      "reserved": {
+        "type": "number",
+        "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
+      },
+      "canKeep": {
+        "type": "boolean",
+        "description": "Ce compte tient la fiche : lits, occupation, position, spécialités. Faux\nquand elle a son responsable et que ce n'est pas lui (ADR 0048) : les\nautres la replient, la rouvrent ou lui désignent un directeur."
+      },
       "id": {
         "type": "string",
         "description": "`FH-n`."
@@ -3914,6 +4158,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
+      "reserved",
+      "canKeep",
       "id",
       "history",
       "note",
@@ -4551,7 +4797,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "reserved": {
         "type": "number",
-        "description": "Lits RÉSERVÉS par une EVASAN acceptée mais pas encore arrivée (lot P2-b).\n\nSans ce compteur, deux transferts pouvaient viser le dernier lit libre :\nchacun le voyait disponible puisque l'occupation ne bouge qu'à l'arrivée.\nLibres = armés − occupés − réservés."
+        "description": "Lits réservés pour des blessés qui ne sont pas encore arrivés (ADR 0048).\nLibres = armés − occupés − réservés."
       },
       "type": {
         "type": "string",
@@ -6616,7 +6862,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "MissionPayload": {
-    "description": "Charge utile propre au `kind`. Union discriminée : le compilateur refuse de\nlire un champ d'ordre sur un transfert.",
+    "description": "Charge utile propre au `kind`. Union discriminée : le compilateur refuse de\nlire un champ d'ordre sur une demande.",
     "anyOf": [
       {
         "type": "object",
@@ -6698,51 +6944,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "capability",
           "urgency"
         ]
-      },
-      {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "transfer"
-            ]
-          },
-          "subject": {
-            "type": "string",
-            "enum": [
-              "body",
-              "casualty",
-              "displaced"
-            ],
-            "description": "Ce qui est transféré : une victime, un corps, une personne à héberger."
-          },
-          "fromEntity": {
-            "type": "string",
-            "description": "Entité de départ et d'arrivée (site de triage → hôpital, hôpital → morgue…)."
-          },
-          "toEntity": {
-            "type": "string"
-          },
-          "triage": {
-            "type": "string",
-            "enum": [
-              "black",
-              "green",
-              "red",
-              "yellow"
-            ],
-            "description": "Catégorie de triage — jamais de donnée nominative (arbitrage Q3)."
-          },
-          "note": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "subject",
-          "toEntity"
-        ]
       }
     ]
   },
@@ -6758,8 +6959,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "enum": [
           "order",
           "resource_request",
-          "task",
-          "transfer"
+          "task"
         ]
       },
       "incidentId": {
@@ -6867,8 +7067,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "enum": [
           "order",
           "resource_request",
-          "task",
-          "transfer"
+          "task"
         ]
       },
       "incidentId": {
@@ -7952,6 +8151,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/SignalNotice"
+      },
+      {
+        "$ref": "#/components/schemas/BedNotice"
       },
       {
         "$ref": "#/components/schemas/SitrepNotice"
@@ -11069,6 +11271,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canDecide"
     ]
   },
+  "SiteRef": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "nom"
+    ]
+  },
   "SitrepList": {
     "description": "Comptes rendus, du plus récent au plus ancien, et la cadence attendue.",
     "type": "object",
@@ -12671,13 +12896,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Les fiches, dans l'ordre où elles demandent l'attention : sur site, en\névacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;\npuis la plus anciennement triée d'abord."
       },
-      "canRecord": {
-        "type": "boolean",
-        "description": "Le compte peut ouvrir un point et enregistrer une victime (`triage:create`)."
-      },
-      "canUpdate": {
-        "type": "boolean",
-        "description": "Le compte peut retrier, faire avancer une victime, renommer, fermer ou rouvrir un point (`triage:update`)."
+      "opensFor": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TriagePlace"
+        },
+        "description": "Ce que le compte peut servir en ouvrant un point ; vide, il n'en ouvre pas."
       },
       "canDelete": {
         "type": "boolean",
@@ -12687,8 +12911,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "points",
       "victims",
-      "canRecord",
-      "canUpdate",
+      "opensFor",
       "canDelete"
     ]
   },
@@ -12707,7 +12930,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "type": "object",
     "properties": {
       "kind": {
-        "$ref": "#/components/schemas/TriageEventKind"
+        "type": "string",
+        "enum": [
+          "bed_asked",
+          "bed_cancelled",
+          "bed_refused",
+          "bed_reserved",
+          "moved",
+          "retriaged",
+          "tagged"
+        ]
       },
       "at": {
         "type": "string",
@@ -12741,7 +12973,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "destination": {
         "type": "string",
-        "description": "Destination de l'évacuation (déplacement vers l'évacuation ou l'hôpital)."
+        "description": "L'établissement visé, demandé ou rejoint."
+      },
+      "reason": {
+        "type": "string",
+        "description": "Pourquoi un établissement ne peut pas recevoir."
       }
     },
     "required": [
@@ -12751,19 +12987,57 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName"
     ]
   },
-  "TriageEventKind": {
-    "description": "Nature d'un geste de l'historique d'une fiche.",
+  "TriageGesture": {
+    "description": "Ce qu'un compte peut faire d'une fiche.",
     "type": "string",
     "enum": [
-      "moved",
-      "retriaged",
-      "tagged"
+      "admit",
+      "answer_bed",
+      "arrive",
+      "ask_bed",
+      "cancel_bed",
+      "depart",
+      "release",
+      "retriage",
+      "return"
+    ]
+  },
+  "TriagePlace": {
+    "description": "Un incident ouvert, ou l'hôpital de campagne du compte.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "incident"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "nom"
     ]
   },
   "TriagePointView": {
-    "description": "Un point de tri tel que l'écran le reçoit (sans le marqueur de démonstration).",
+    "description": "Un point de tri tel que l'écran le reçoit.",
     "type": "object",
     "properties": {
+      "serves": {
+        "type": "string",
+        "description": "Le nom de l'incident servi, ou de l'hôpital de campagne dont il trie les arrivées."
+      },
+      "canKeep": {
+        "type": "boolean",
+        "description": "Le compte tient ce point : il y enregistre des victimes, le renomme, le ferme."
+      },
       "id": {
         "type": "string",
         "description": "« TP-<n> », attribué par le serveur."
@@ -12771,6 +13045,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "open": {
         "type": "boolean",
         "description": "On y enregistre des victimes tant qu'il est ouvert."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident que le point sert. Absent sur les points d'avant l'ADR 0048."
       },
       "createdAt": {
         "type": "string",
@@ -12788,9 +13066,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "name": {
         "type": "string"
+      },
+      "fieldHospitalId": {
+        "type": "string",
+        "description": "L'hôpital de campagne dont le point trie les arrivées."
       }
     },
     "required": [
+      "canKeep",
       "id",
       "open",
       "createdAt",
@@ -12811,9 +13094,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "TriageVictimView": {
-    "description": "Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration).",
+    "description": "Une fiche telle que l'écran la reçoit.",
     "type": "object",
     "properties": {
+      "pointName": {
+        "type": "string",
+        "description": "Où elle a été triée : le point lui-même peut être hors de la portée du lecteur."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "gestures": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TriageGesture"
+        }
+      },
+      "military": {
+        "type": "boolean",
+        "description": "La victime est un militaire : elle va d'abord vers un hôpital militaire."
+      },
       "id": {
         "type": "string",
         "description": "« TV-<n> », attribué par le serveur."
@@ -12833,6 +13133,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Dernier geste (ISO 8601)."
       },
+      "bed": {
+        "$ref": "#/components/schemas/BedRequest"
+      },
       "destination": {
         "type": "string",
         "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
@@ -12851,12 +13154,28 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "stage": {
         "$ref": "#/components/schemas/TriageStage"
       },
+      "specialty": {
+        "type": "string",
+        "description": "Le service dont elle a besoin (clé des spécialités de soins)."
+      },
+      "refusals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BedRefusal"
+        },
+        "description": "Les établissements qui ont refusé, du plus ancien au plus récent."
+      },
+      "admitted": {
+        "$ref": "#/components/schemas/SiteRef"
+      },
       "triagedAt": {
         "type": "string",
         "description": "Premier tri (ISO 8601, heure du serveur)."
       }
     },
     "required": [
+      "pointName",
+      "gestures",
       "id",
       "history",
       "note",

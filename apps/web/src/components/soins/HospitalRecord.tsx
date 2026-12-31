@@ -44,7 +44,8 @@ import { HolderEngagements, useCanReadEngagements } from "@/components/soins/Hol
 import { EditHospitalModal } from "@/components/soins/EditHospitalModal";
 import { WardsPanel, useWards } from "@/components/soins/WardsPanel";
 import { RecordTabs } from "@/components/poste/RecordTabs";
-import { hospitalTodos } from "@/lib/poste";
+import { Arrivals, pendingArrivals, useArrivals } from "@/components/triage/Arrivals";
+import { POSTE_TABS, arrivalTodos, hospitalTodos } from "@/lib/poste";
 import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { sideOfHospital } from "@/lib/sides";
@@ -72,6 +73,10 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
   const canReadRoster = useCanReadRoster("hospital", hosp.id);
   const canErase = useCanErase("hospital");
   const canReadEngagements = useCanReadEngagements();
+  // Les blessés annoncés : le directeur répond aux demandes de lit d'ici (ADR 0048).
+  const canReadTriage = useCan("triage:view");
+  const loadTriage = useArgos((st) => st.loadTriage);
+  const arrivals = useArrivals("hospital", hosp.id);
   // Qui peut écrire sur Hospinet déclare un décès en établissement.
   const canDeclare = canEdit;
 
@@ -90,6 +95,10 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
   useEffect(() => {
     if (canReadEngagements) void loadEngagements();
   }, [hosp.id, canReadEngagements, loadEngagements]);
+
+  useEffect(() => {
+    if (canReadTriage) void loadTriage();
+  }, [hosp.id, canReadTriage, loadTriage]);
 
   // Décès en établissement → site mortuaire : les transferts annoncés par cet
   // établissement s'affichent jusqu'à leur réception (registre du service morgue).
@@ -269,8 +278,16 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
           first="staff"
           onEdit={() => setEditing(true)}
           served={incidents.filter((i) => !i.archived && i.responders?.hospitals?.includes(hosp.id)).map((i) => i.id)}
-          todos={hospitalTodos(hosp, wards ?? [], transfertsEnCours.length, Date.now())}
+          todos={[...arrivalTodos(arrivals), ...hospitalTodos(hosp, wards ?? [], transfertsEnCours.length, Date.now())]}
           tabs={[
+            // Blessés annoncés : demandes de lit à traiter, en route, arrivés.
+            {
+              value: POSTE_TABS.arrivals,
+              label: m.evacuation.tab_arrivals,
+              count: pendingArrivals(arrivals),
+              show: canReadTriage,
+              content: () => <Arrivals kind="hospital" id={hosp.id} free={libres} reserved={hosp.reserved ?? 0} />,
+            },
             // Personnel nominatif (ADR 0032) : l'effectif par catégorie, les équipes formables, puis la liste elle-même.
             {
               value: "staff",

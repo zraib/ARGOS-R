@@ -8,6 +8,7 @@
 // est `null`, et ce qui en dépend se tait.
 // ============================================================================
 
+import { fieldFree } from "@/lib/field-hospitals";
 import { nearestCity } from "@/lib/geo";
 import { shelterReading } from "@/lib/entites";
 import { presentBodies } from "@/lib/morgue";
@@ -72,7 +73,7 @@ export function careChain(x: ChainInput): ChainLink[] {
   }
   if (x.fields) {
     const cap = x.fields.reduce((n, f) => n + f.cap, 0);
-    out.push(link("field", x.fields.reduce((n, f) => n + Math.max(0, f.cap - f.occ), 0), cap));
+    out.push(link("field", x.fields.reduce((n, f) => n + fieldFree(f), 0), cap));
   }
   if (x.hospitals) {
     const net = networkFigures(x.hospitals);

@@ -20,6 +20,7 @@ import type { FieldFacts } from "@/modules/domain/domain.service";
 import type { CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 import {
   FIELD_LIMITS,
+  FieldConflictError,
   FieldNotFoundError,
   FieldValidationError,
   STANDALONE,
@@ -58,6 +59,8 @@ export interface FieldHospital {
   kind: FieldKind;
   cap: number;
   occ: number;
+  /** Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
+  reserved: number;
   statut: "op" | "partial";
   /** Position [longitude, latitude]. */
   ll: [number, number];
@@ -70,7 +73,16 @@ export interface FieldHospital {
 }
 
 /** Une fiche complète, telle que l'écran de gestion la reçoit : sans le marqueur de démonstration. */
-export type FieldHospitalView = Omit<FieldHospitalRecord, "seeded">;
+export interface FieldHospitalView extends Omit<FieldHospitalRecord, "seeded"> {
+  /** Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
+  reserved: number;
+  /**
+   * Ce compte tient la fiche : lits, occupation, position, spécialités. Faux
+   * quand elle a son responsable et que ce n'est pas lui (ADR 0048) : les
+   * autres la replient, la rouvrent ou lui désignent un directeur.
+   */
+  canKeep: boolean;
+}
 
 /** Ce que le compte peut faire sur les hôpitaux de campagne de cet établissement. */
 export interface FieldRights {
@@ -106,9 +118,9 @@ export interface FieldRecordView {
 /** Le compte qui lit ou agit, et ce qu'il peut faire sur CET établissement. */
 export interface FieldReader extends FieldRights {
   username: string;
+  /** Cet hôpital de campagne est-il tenu par ce compte ? */
+  keeps: (fieldId: string) => boolean;
 }
-
-const strip = ({ seeded: _seeded, ...card }: FieldHospitalRecord): FieldHospitalView => card;
 
 /** Un hôpital de campagne autonome se propose au réseau militaire, au centre du Royaume : le point se pose sur la carte. */
 const STANDALONE_KIND: FieldKind = "mil_field";
@@ -117,6 +129,8 @@ const STANDALONE_LL: [number, number] = [-7.09, 31.79];
 @Injectable()
 export class FieldHospitalsService {
   private state: FieldState;
+  /** Tenus par le registre des blessés, jamais enregistrés ici. */
+  private reserved: ReadonlyMap<string, number> = new Map();
 
   constructor(
     @Inject(FIELD_STORE) private readonly store: FieldStore,
@@ -140,6 +154,7 @@ export class FieldHospitalsService {
         kind: h.kind,
         cap: h.cap,
         occ: h.occ,
+        reserved: this.reserved.get(h.id) ?? 0,
         statut: h.statut,
         ll: h.ll,
         specialties: h.specialties,
@@ -166,7 +181,7 @@ export class FieldHospitalsService {
       hospitalName: parent.name,
       defaultKind: parent.fieldKind,
       defaultLl: parent.ll,
-      fieldHospitals: this.state.hospitals.filter((h) => h.hid === parent.id).sort(compareFieldHospitals).map(strip),
+      fieldHospitals: this.state.hospitals.filter((h) => h.hid === parent.id).sort(compareFieldHospitals).map((h) => this.card(h, reader)),
       canDeploy: reader.canDeploy,
       canEdit: reader.canEdit,
       canRemove: reader.canRemove,
@@ -186,6 +201,7 @@ export class FieldHospitalsService {
     this.fieldOf(hid, fieldId);
     const fields = readFieldInput(input);
     if (Object.keys(fields).length === 0) throw new FieldValidationError("Rien à modifier.");
+    if (fields.statut === "closed") this.assertExpectsNobody(fieldId);
     const before = this.state;
     const { state } = updateFieldHospital(this.state, fieldId, fields, this.context(reader));
     if (state !== before) this.commit(state, hid);
@@ -195,6 +211,7 @@ export class FieldHospitalsService {
   remove(hid: string, fieldId: string, reader: FieldReader): FieldBoardView {
     this.parent(hid);
     this.fieldOf(hid, fieldId);
+    this.assertExpectsNobody(fieldId);
     this.commit(removeFieldHospital(this.state, fieldId), hid);
     return this.board(hid, reader);
   }
@@ -208,7 +225,7 @@ export class FieldHospitalsService {
       hospitalName: "",
       defaultKind: STANDALONE_KIND,
       defaultLl: STANDALONE_LL,
-      fieldHospitals: this.state.hospitals.filter((h) => h.hid === STANDALONE).sort(compareFieldHospitals).map(strip),
+      fieldHospitals: this.state.hospitals.filter((h) => h.hid === STANDALONE).sort(compareFieldHospitals).map((h) => this.card(h, reader)),
       canDeploy: reader.canDeploy,
       canEdit: reader.canEdit,
       canRemove: reader.canRemove,
@@ -226,6 +243,7 @@ export class FieldHospitalsService {
     this.fieldOf(STANDALONE, fieldId);
     const fields = readFieldInput(input);
     if (Object.keys(fields).length === 0) throw new FieldValidationError("Rien à modifier.");
+    if (fields.statut === "closed") this.assertExpectsNobody(fieldId);
     const before = this.state;
     const { state } = updateFieldHospital(this.state, fieldId, fields, this.context(reader));
     if (state !== before) this.commit(state, STANDALONE);
@@ -234,6 +252,7 @@ export class FieldHospitalsService {
 
   removeStandalone(fieldId: string, reader: FieldReader): FieldBoardView {
     this.fieldOf(STANDALONE, fieldId);
+    this.assertExpectsNobody(fieldId);
     this.commit(removeFieldHospital(this.state, fieldId), STANDALONE);
     return this.standaloneBoard(reader);
   }
@@ -244,7 +263,7 @@ export class FieldHospitalsService {
     const h = this.state.hospitals.find((x) => x.id === fieldId);
     if (!h) throw new FieldNotFoundError(`Hôpital de campagne ${fieldId} introuvable.`);
     return {
-      field: strip(h),
+      field: this.card(h, reader),
       hospitalName: h.hid === STANDALONE ? "" : (this.parents.find(h.hid)?.name ?? ""),
       canEdit: reader.canEdit,
       canRemove: reader.canRemove,
@@ -266,7 +285,33 @@ export class FieldHospitalsService {
   /** Limites, pour la documentation de l'API et les tests. */
   static readonly limits = FIELD_LIMITS;
 
+  // --- les lits, vus du registre des blessés (ADR 0048) --------------------------------
+
+  setReserved(counts: ReadonlyMap<string, number>): void {
+    const changed = this.state.hospitals.filter((h) => (counts.get(h.id) ?? 0) !== (this.reserved.get(h.id) ?? 0));
+    this.reserved = counts;
+    if (changed.length > 0) this.events.changed([...new Set(changed.map((h) => h.hid))]);
+  }
+
+  /** Des blessés arrivent ou repartent : l'occupation suit, sans valoir déclaration. */
+  shift(id: string, delta: number): void {
+    const h = this.state.hospitals.find((x) => x.id === id);
+    if (!h) return;
+    const occ = Math.min(h.cap, Math.max(0, h.occ + delta));
+    this.commit({ ...this.state, hospitals: this.state.hospitals.map((x) => (x.id === id ? { ...h, occ, updatedAt: this.clock.now().toISOString() } : x)) }, h.hid);
+  }
+
   // --- interne ---------------------------------------------------------------------
+
+  private card({ seeded: _seeded, ...h }: FieldHospitalRecord, reader: FieldReader): FieldHospitalView {
+    return { ...h, reserved: this.reserved.get(h.id) ?? 0, canKeep: reader.canEdit && reader.keeps(h.id) };
+  }
+
+  /** On ne replie pas, et on ne retire pas, un hôpital de campagne qui attend des blessés. */
+  private assertExpectsNobody(id: string): void {
+    const n = this.reserved.get(id) ?? 0;
+    if (n > 0) throw new FieldConflictError(`${n} lit${n > 1 ? "s" : ""} y ${n > 1 ? "sont réservés" : "est réservé"} pour des blessés : rendez-les d'abord.`);
+  }
 
   private parent(hid: string): FieldParent {
     const parent = this.parents.find(hid);

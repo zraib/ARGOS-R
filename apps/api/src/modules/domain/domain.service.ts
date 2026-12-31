@@ -1378,35 +1378,26 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /**
-   * Réserve un lit à l'acceptation d'une EVASAN.
-   *
-   * La réservation ne consomme rien : elle rend le lit invisible aux autres
-   * transferts tant que le patient n'est pas là. C'est ce qui empêche deux
-   * évacuations de viser le même dernier lit.
+   * Les lits réservés pour des blessés, par hôpital : le registre des blessés
+   * les compte sur ses fiches (ADR 0048) et les pose ici, où tous les écrans
+   * lisent les lits libres. Ce n'est pas une déclaration de l'établissement.
    */
-  reserveBed(hospitalId: string, n = 1): void {
-    const h = this.hospitals.find((x) => x.id === hospitalId);
-    if (!h) return;
-    h.reserved = Math.max(0, (h.reserved ?? 0) + n);
-    touched(h);
+  setReservedBeds(counts: ReadonlyMap<string, number>): void {
+    const changed = this.hospitals.filter((h) => (counts.get(h.id) ?? 0) !== (h.reserved ?? 0));
+    if (changed.length === 0) return;
+    for (const h of changed) {
+      const n = counts.get(h.id) ?? 0;
+      if (n > 0) h.reserved = n;
+      else delete h.reserved;
+    }
     this.persist();
   }
 
-  /** Convertit une réservation en occupation réelle (arrivée confirmée). */
-  admitReservedBed(hospitalId: string, n = 1): void {
+  /** Des blessés arrivent dans un hôpital, ou en repartent. */
+  shiftOccupancy(hospitalId: string, delta: number): void {
     const h = this.hospitals.find((x) => x.id === hospitalId);
     if (!h) return;
-    h.reserved = Math.max(0, (h.reserved ?? 0) - n);
-    h.occ = Math.min(h.lits, h.occ + n);
-    touched(h);
-    this.persist();
-  }
-
-  /** Libère une réservation sans admission (refus, annulation). */
-  releaseBed(hospitalId: string, n = 1): void {
-    const h = this.hospitals.find((x) => x.id === hospitalId);
-    if (!h) return;
-    h.reserved = Math.max(0, (h.reserved ?? 0) - n);
+    h.occ = Math.min(h.lits, Math.max(0, h.occ + delta));
     touched(h);
     this.persist();
   }

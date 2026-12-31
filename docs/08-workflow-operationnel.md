@@ -66,24 +66,21 @@ Une unité ne sert qu'un incident. L'affecter ailleurs annule l'ordre en cours e
 prévient celui qui l'avait donné ; un niveau inférieur ne reprend pas l'unité
 qu'un niveau supérieur a placée.
 
-## 3. Les quatre natures de boucle
+## 3. Les trois natures de boucle
 
-Une seule machine d'états, quatre contextes portés par `kind` et `payload` :
+Une seule machine d'états, trois contextes portés par `kind` et `payload` :
 
 | `kind` | Sens | Émetteur type | Destinataire type |
 | --- | --- | --- | --- |
 | `order` | Affectation d'une unité à un incident | COIA, PC FAR | responsable d'unité |
 | `task` | Mise en œuvre d'une unité déjà affectée : zone, consigne | PC tactique | responsable d'unité |
 | `resource_request` | Ancienne demande de moyen : ne s'ouvre plus, reste lisible. Une demande passe par la file de répartition (ADR 0043) | — | — |
-| `transfer` | Transfert de personne *(lot P2-b)* | triage, hôpital | hôpital, morgue, abri |
 
 Les modéliser séparément aurait multiplié la machine d'états, les tests et les
 écrans — et surtout dispersé la règle « aucune action sans réponse » en trois
 endroits où elle aurait divergé.
 
-**Données de santé.** Un `transfer` ne transporte que la catégorie de triage
-(`red`/`yellow`/`green`/`black`) et les champs déjà présents au registre DVI.
-**Aucune donnée nominative** ne traverse une boucle.
+**L'évacuation d'un blessé n'est pas une mission.** Elle suit sa fiche de tri (§ 8, ADR 0048).
 
 ## 4. Les deux gardes — et pourquoi il en faut deux
 
@@ -314,38 +311,49 @@ continue d'ignorer ce qu'est une mission ; aucun cycle n'est créé.
 
 ## 8. La chaîne des personnes
 
-Triage, Hospinet, morgue et abris étaient **quatre tronçons sans référence
-partagée** : l'évacuation ne réservait rien à l'hôpital, le décès hospitalier
-ne créait pas d'admission en morgue. Un `transfer` relie ces maillons — et
-comme tout `transfer` est une boucle, chaque maillon **s'accepte**.
+Une victime a une seule fiche, son étiquette, du point de tri à l'admission. Le
+point dit quelle opération il sert, ou de quel hôpital de campagne il tient
+l'entrée.
 
-### EVASAN — la réservation de lit
+### L'évacuation — un lit réservé, puis un départ
 
-| Transition | Effet sur l'hôpital destinataire |
-| --- | --- |
-| `accepted` | **+1 réservé** — l'occupation ne bouge pas |
-| `completed` (arrivée) | −1 réservé, **+1 occupé** |
-| `declined` / `cancelled` *après acceptation* | −1 réservé, le lit est rendu |
-| `declined` sur une boucle jamais acceptée | rien — il n'y avait rien à rendre |
+| Geste | Qui | Effet sur l'établissement |
+| --- | --- | --- |
+| Demander un lit | PC tactique, ou l'hôpital de campagne qui évacue | l'établissement est prévenu |
+| Réserver | le responsable de l'établissement | **+1 réservé** — l'occupation ne bouge pas |
+| Refuser, avec un motif | le responsable de l'établissement | rien ; le demandeur lit le motif et l'établissement suivant |
+| Lancer le départ | celui qui a demandé | rien ; l'établissement sait que la victime est en route |
+| Confirmer l'arrivée | l'établissement, ou l'équipe de tri | −1 réservé, **+1 occupé** |
+| Rendre le lit, annuler le départ | celui qui a demandé | −1 réservé, le lit est rendu |
 
-**Libres = armés − occupés − réservés.** Sans ce compteur, deux transferts
-pouvaient viser le dernier lit libre : chacun le voyait disponible, puisque
-l'occupation ne bouge qu'à l'arrivée. Hospinet affiche la réserve à côté du
-nombre de libres.
+**Libres = armés − occupés − réservés.** Le nombre de lits réservés est celui des
+fiches qui en tiennent un : il ne se saisit nulle part. Hospinet l'affiche à côté
+des lits libres.
 
-### Décès — le registre DVI pré-rempli
+**Ce qu'IRIS propose.** Les établissements ouverts qui ont un lit libre, du plus
+indiqué au moins indiqué : le service nécessaire, un hôpital militaire pour un
+militaire, l'hôpital de rattachement pour un départ d'hôpital de campagne, la
+réanimation pour un rouge, puis la distance. L'équipe choisit.
 
-Accepter un transfert de corps **crée la fiche** dans le registre de la morgue :
-référence dérivée de la mission (`AH-M-0012`), **incident d'origine**, lieu de
-provenance, statut `unidentified`. Le responsable morgue ressaisissait jusque-là
-tout depuis une fiche vierge, sans lien avec l'incident.
+**Un établissement sans compte dans IRIS** ne peut pas répondre : le lit est
+réservé aussitôt sur sa dernière déclaration, et l'écran demande de confirmer par
+téléphone.
+
+**Un hôpital de campagne qui a son responsable est tenu par lui seul** : lits,
+tri d'entrée, personnel, véhicules. Les autres lisent.
+
+### Décès — la fiche de morgue
+
+Un décès en établissement s'annonce depuis la fiche de l'hôpital : la morgue
+choisie reçoit la fiche pré-remplie et la confirme à l'arrivée du corps
+([ADR 0012](adr/0012-service-morgue-chaine-de-garde.md)).
 
 ### Données de santé — le périmètre, arrêté
 
-Une boucle de transfert transporte **la catégorie de triage**
-(`red`/`yellow`/`green`/`black`) et les champs déjà présents au registre DVI
-(sexe, tranche d'âge estimée). **Aucune donnée nominative.** Ce n'est pas une
-convention : le type du domaine ne permet pas d'en transporter.
+Une fiche de tri porte l'étiquette, la catégorie, le service nécessaire et une
+observation. **Aucune donnée nominative** : le type du domaine n'a pas de champ
+pour en recevoir. Un compte civil ne sait ni qu'une victime est militaire, ni quel
+hôpital militaire la reçoit.
 
 ## 9. Le battement — niveau d'alerte et comptes rendus
 
@@ -554,7 +562,7 @@ l'appel sans réponse *avant* toute lecture de couleur — utile en vision
 nocturne, et pour les opérateurs daltoniens. La couleur confirme, la forme
 informe.
 
-Seuls les **ordres** sont tracés : une demande de moyen ou un transfert n'ont
+Seuls les **ordres** sont tracés : une demande de moyen ou une tâche n'ont
 pas de trajet d'unité à montrer. Les deux corbeilles sont fusionnées sans
 doublon — selon son rôle on est d'un côté ou de l'autre de la boucle, la carte
 doit montrer les deux.

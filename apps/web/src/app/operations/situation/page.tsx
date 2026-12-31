@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldFree } from "@/lib/field-hospitals";
 import { useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
@@ -89,7 +90,7 @@ export default function DashboardPage() {
   const reported = hospitals.filter(isReported);
   const unreported = hospitals.length - reported.length;
   const bedsFixed = reported.reduce((a, h) => a + (freeBeds(h) ?? 0), 0);
-  const bedsField = fieldHosps.reduce((a, f) => a + Math.max(0, f.cap - f.occ), 0);
+  const bedsField = fieldHosps.reduce((a, f) => a + fieldFree(f), 0);
   const hasBeds = reported.length > 0 || fieldHosps.length > 0;
   // Unités et effectifs : le registre des unités, rien d'autre.
   const effDeployed = units.reduce((a, u) => a + (u.dispo === "deployed" ? u.eff : 0), 0);

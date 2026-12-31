@@ -1,19 +1,22 @@
 // ============================================================================
 // IRIS — triage de DÉMONSTRATION (`SEED_DEMO_DATA=on`)
 //
-// Semé une seule fois, quand la station n'a encore rien enregistré : les trois
-// points de tri du séisme du Haut Atlas (mêmes effectifs que l'ancien écran
-// figé) et un point de regroupement déjà fermé. Les fiches sont tirées d'une
-// règle fixe, pas du hasard : la même station rejoue la même démonstration.
-// Les plus anciennes victimes sont déjà admises ou laissées libres, les plus
-// récentes attendent sur site.
+// Semé une seule fois, quand la station n'a encore rien enregistré : les points
+// de tri du séisme du Haut Atlas (dont un déjà fermé), celui des crues de
+// l'Ourika, et l'entrée de l'HMC Amizmiz. Les fiches sont tirées d'une règle
+// fixe, pas du hasard : la même station rejoue la même démonstration. Les plus
+// anciennes victimes sont déjà admises ou laissées libres, les plus récentes
+// attendent sur site ; trois demandes de lit sont en cours.
 //
 // Chaque point et chaque fiche porte `seeded: true` : passer à
 // `SEED_DEMO_DATA=off` retire ce qui en reste, et garde ce que les opérateurs
 // ont enregistré.
 // ============================================================================
 
+import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
 import type {
+  BedRequest,
+  SiteRef,
   TriageActor,
   TriageColor,
   TriageEvent,
@@ -32,21 +35,36 @@ interface DemoPoint {
   closedAgo?: number;
   medic: TriageActor;
   counts: Record<TriageColor, number>;
+  incidentId: string;
+  /** L'hôpital de campagne dont il trie les arrivées. */
+  entry?: SiteRef;
 }
+
+const hospital = (id: string): SiteRef => ({ kind: "hospital", id, nom: HOSPITALS_MA.find((h) => h.id === id)?.nom ?? id });
+const AMIZMIZ: SiteRef = { kind: "field_hospital", id: "FH-1", nom: "HMC Amizmiz" };
+const TALAT: SiteRef = { kind: "field_hospital", id: "FH-2", nom: "HMC Talat N'Yaaqoub" };
 
 const MEDICS = {
   bennani: { username: "demo-med-1", name: "Méd. Cne. H. Bennani" },
   ouazzani: { username: "demo-med-2", name: "Méd. Lt. K. Ouazzani" },
   idrissi: { username: "demo-inf-3", name: "Inf. Maj. N. Idrissi" },
+  tazi: { username: "demo-med-4", name: "Méd. Cne. S. Tazi" },
+  zerouali: { username: "n.zerouali", name: "Médecin-Cdt Nadia Zerouali" },
 } satisfies Record<string, TriageActor>;
 
 /** Le régulateur des évacuations : c'est lui qui fait partir et arriver les victimes. */
 const REGULATEUR: TriageActor = { username: "demo-regul", name: "Adj. R. Chraibi" };
 
+/** L'équipe opérations du PC tactique : elle demande les lits, et reçoit les réponses. */
+const OPERATIONS: TriageActor = { username: "z.lahlou", name: "Capitaine Zineb Lahlou" };
+
+const SEISME = "INC-2616";
+const CRUES = "INC-2617";
+
 const POINTS: DemoPoint[] = [
-  { id: "TP-1", name: "PMA Amizmiz", openedAgo: 7 * 60, medic: MEDICS.bennani, counts: { red: 6, yellow: 14, green: 31, black: 3 } },
-  { id: "TP-2", name: "PMA Talat N'Yaaqoub", openedAgo: 6 * 60 + 40, medic: MEDICS.ouazzani, counts: { red: 4, yellow: 9, green: 18, black: 2 } },
-  { id: "TP-3", name: "Point de tri Tizi N'Test", openedAgo: 6 * 60, medic: MEDICS.idrissi, counts: { red: 2, yellow: 6, green: 11, black: 1 } },
+  { id: "TP-1", name: "PMA Amizmiz", openedAgo: 7 * 60, medic: MEDICS.bennani, counts: { red: 6, yellow: 14, green: 31, black: 3 }, incidentId: SEISME },
+  { id: "TP-2", name: "PMA Talat N'Yaaqoub", openedAgo: 6 * 60 + 40, medic: MEDICS.ouazzani, counts: { red: 4, yellow: 9, green: 18, black: 2 }, incidentId: SEISME },
+  { id: "TP-3", name: "Point de tri Tizi N'Test", openedAgo: 6 * 60, medic: MEDICS.idrissi, counts: { red: 2, yellow: 6, green: 11, black: 1 }, incidentId: SEISME },
   {
     id: "TP-4",
     name: "Point de regroupement Ouirgane",
@@ -54,13 +72,16 @@ const POINTS: DemoPoint[] = [
     closedAgo: 2 * 60,
     medic: MEDICS.bennani,
     counts: { red: 1, yellow: 2, green: 3, black: 0 },
+    incidentId: SEISME,
   },
+  { id: "TP-5", name: "Entrée de l'HMC Amizmiz", openedAgo: 5 * 60, medic: MEDICS.zerouali, counts: { red: 1, yellow: 3, green: 2, black: 0 }, incidentId: SEISME, entry: AMIZMIZ },
+  { id: "TP-6", name: "Point de regroupement Setti Fatma", openedAgo: 4 * 60, medic: MEDICS.tazi, counts: { red: 2, yellow: 4, green: 6, black: 1 }, incidentId: CRUES },
 ];
 
-const DESTINATIONS: Record<Exclude<TriageColor, "black">, string[]> = {
-  red: ["HM Avicenne", "CHU Mohammed VI", "EVASAN-1"],
-  yellow: ["HMC Amizmiz", "CHU Mohammed VI", "HMC Talat N'Yaaqoub"],
-  green: ["HMC Amizmiz"],
+const DESTINATIONS: Record<Exclude<TriageColor, "black">, SiteRef[]> = {
+  red: [hospital("H4"), hospital("HC072")],
+  yellow: [AMIZMIZ, hospital("HC073"), TALAT],
+  green: [AMIZMIZ],
 };
 
 const NOTES: Record<TriageColor, string[]> = {
@@ -75,9 +96,10 @@ const NOTES: Record<TriageColor, string[]> = {
  * urgences absolues partent vite, les blessés légers sont souvent laissés
  * libres après soins, les décédés restent au point.
  */
-function stageOf(color: TriageColor, i: number, closed: boolean): TriageStage {
+function stageOf(color: TriageColor, i: number, point: DemoPoint): TriageStage {
   if (color === "black") return "site";
-  if (closed) return color === "green" ? "released" : "hospital";
+  if (point.entry) return color === "green" ? (["released", "site"] as const)[i % 2] : i < 2 ? "hospital" : "site";
+  if (point.closedAgo !== undefined) return color === "green" ? "released" : "hospital";
   if (color === "red") return (["hospital", "evacuating", "site"] as const)[i % 3];
   if (color === "yellow") return (["hospital", "hospital", "evacuating", "site"] as const)[i % 4];
   return (["hospital", "released", "released", "site", "site"] as const)[i % 5];
@@ -101,6 +123,8 @@ export function demoTriageState(now: Date): TriageState {
     id: p.id,
     name: p.name,
     open: p.closedAgo === undefined,
+    incidentId: p.incidentId,
+    ...(p.entry ? { fieldHospitalId: p.entry.id } : {}),
     createdAt: ago(p.openedAgo),
     by: p.medic.username,
     byName: p.medic.name,
@@ -113,7 +137,7 @@ export function demoTriageState(now: Date): TriageState {
   for (const point of POINTS) {
     for (const color of ["red", "yellow", "green", "black"] as const) {
       for (let i = 0; i < point.counts[color]; i++) {
-        const stage = stageOf(color, i, point.closedAgo !== undefined);
+        const stage = stageOf(color, i, point);
         drafts.push({ point, color, stage, i, order: drafts.length });
       }
     }
@@ -125,16 +149,21 @@ export function demoTriageState(now: Date): TriageState {
     // De 6 h 20 à 12 min avant maintenant, à intervalle régulier.
     const span = 380 - 12;
     const taggedAgo = Math.round(380 - (k * span) / Math.max(1, drafts.length - 1));
-    const destinations = d.color === "black" ? [] : DESTINATIONS[d.color];
-    const destination = d.stage === "evacuating" || d.stage === "hospital" ? destinations[d.i % destinations.length] : "";
+    const choices = d.color === "black" ? [] : DESTINATIONS[d.color];
+    const to = d.stage !== "evacuating" && d.stage !== "hospital" ? undefined : (d.point.entry ?? choices[d.i % choices.length]);
+    const destination = to?.nom ?? "";
     // Une urgence absolue sur quatre avait d'abord été classée en urgence relative.
     const upgraded = d.color === "red" && d.i % 4 === 3;
     const history: TriageEvent[] = [event("tagged", taggedAgo, d.point.medic, { color: upgraded ? "yellow" : d.color })];
     if (upgraded) history.push(event("retriaged", taggedAgo - 6, d.point.medic, { color: "red" }));
-    if (d.stage === "evacuating" || d.stage === "hospital") {
+    const reservedAgo = Math.max(9, taggedAgo - 18);
+    if (d.point.entry) {
+      if (d.stage === "hospital") history.push(event("moved", Math.max(4, taggedAgo - 15), d.point.medic, { stage: "hospital", destination }));
+    } else if (to) {
+      history.push(event("bed_reserved", reservedAgo, REGULATEUR, { destination }));
       history.push(event("moved", Math.max(8, taggedAgo - 25), REGULATEUR, { stage: "evacuating", destination }));
+      if (d.stage === "hospital") history.push(event("moved", Math.max(4, taggedAgo - 70), REGULATEUR, { stage: "hospital", destination }));
     }
-    if (d.stage === "hospital") history.push(event("moved", Math.max(4, taggedAgo - 70), REGULATEUR, { stage: "hospital", destination }));
     if (d.stage === "released") history.push(event("moved", Math.max(4, taggedAgo - 40), d.point.medic, { stage: "released" }));
     const notes = NOTES[d.color];
     return {
@@ -145,12 +174,39 @@ export function demoTriageState(now: Date): TriageState {
       stage: d.stage,
       destination,
       note: d.i % 4 === 0 ? notes[(d.i / 4) % notes.length] : "",
+      ...(d.i % 6 === 4 && d.color !== "green" ? { military: true } : {}),
+      ...(to && d.stage === "hospital" ? { admitted: to } : {}),
+      ...(to && d.stage === "evacuating"
+        ? { bed: { ...to, state: "reserved" as const, at: ago(reservedAgo), by: REGULATEUR.username, byName: REGULATEUR.name, answeredAt: ago(reservedAgo) } }
+        : {}),
       triagedAt: history[0].at,
       updatedAt: history[history.length - 1].at,
       history,
       seeded: true,
     };
   });
+
+  // Trois demandes en cours : un militaire que l'hôpital le plus proche n'a pas pu
+  // prendre, une fracture ouverte attendue à l'HMC, un départ prêt vers Marrakech.
+  const waiting = (pointId: string, color: TriageColor) => victims.find((v) => v.pointId === pointId && v.color === color && v.stage === "site" && !v.bed);
+  const ask = (v: TriageVictim | undefined, to: SiteRef, minutes: number, state: BedRequest["state"], patch: Partial<TriageVictim> = {}) => {
+    if (!v) return;
+    const at = ago(minutes);
+    const refusal = patch.refusals?.[0];
+    if (refusal) v.history.push({ kind: "bed_refused", at: refusal.at, by: "demo-h4", byName: refusal.byName, destination: refusal.nom, reason: refusal.reason });
+    v.history.push(event(state === "asked" ? "bed_asked" : "bed_reserved", minutes, OPERATIONS, { destination: to.nom }));
+    Object.assign(v, patch, {
+      bed: { ...to, state, at, by: OPERATIONS.username, byName: OPERATIONS.name, ...(state === "reserved" ? { answeredAt: at } : {}) },
+      updatedAt: at,
+    });
+  };
+  ask(waiting("TP-1", "red"), hospital("H2"), 9, "asked", {
+    military: true,
+    specialty: "orthopedie",
+    refusals: [{ ...hospital("H4"), reason: "Bloc d'orthopédie saturé jusqu'à ce soir.", at: ago(10), byName: "Cne. Y. Fadili" }],
+  });
+  ask(waiting("TP-1", "yellow"), AMIZMIZ, 6, "asked", { specialty: "chirurgie" });
+  ask(waiting("TP-2", "yellow"), hospital("HC073"), 5, "reserved", { specialty: "orthopedie" });
 
   return { points, victims, pointSeq: POINTS.length, victimSeq: victims.length };
 }

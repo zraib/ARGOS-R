@@ -33,7 +33,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points">): NoticeText {
+export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points" | "evacuation" | "conduite">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -58,6 +58,11 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       return { title: n.titre, what: tpl(m.dispositif.notice.command[n.step], { name: n.byName }), detail: n.note };
     case "signal":
       return { title: n.titre, what: tpl(m.dispositif.notice.signal[n.step], { name: n.byName }), detail: n.step === "received" ? n.region : n.note };
+    case "bed": {
+      const b = m.evacuation.notice;
+      const said = tpl(b[n.step], { site: n.site, name: n.byName, reason: n.note ?? "" });
+      return { title: `${n.tag} · ${m.conduite.triage.names[n.color]}`, what: n.next ? `${said} · ${tpl(b.next, { site: n.next })}` : said };
+    }
     case "sitrep":
       return { title: n.nom, what: [m.points.notice.sitrep[n.state], n.byName, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
     case "point":

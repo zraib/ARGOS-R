@@ -12,6 +12,7 @@
 // permissions, et le ScopeGuard ne cantonne que les rôles rattachés.
 // ============================================================================
 
+import { fieldFree } from "@/lib/field-hospitals";
 import { Suspense, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { freeBeds } from "@/lib/hospitals";
@@ -89,7 +90,7 @@ export default function SupervisionPage() {
       field_hospital: fieldHosps.map((x) => ({
         id: x.id,
         nom: x.nom,
-        sub: `${m.capacite.fieldHosp.kind[x.kind]} · ${tpl(s.sv_beds_free, { f: n(Math.max(0, x.cap - x.occ)), t: n(x.cap) })}`,
+        sub: `${m.capacite.fieldHosp.kind[x.kind]} · ${tpl(s.sv_beds_free, { f: n(fieldFree(x)), t: n(x.cap) })}`,
       })),
       unit: units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${tpl(s.sv_unit_line, { e: n(u.eff), r: pct(u.readiness) })}` })),
       shelter: shelters.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_shelter_line, { o: n(x.occupants), c: n(x.capacity) })}` })),

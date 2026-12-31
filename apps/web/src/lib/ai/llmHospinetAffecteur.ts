@@ -16,6 +16,7 @@
 //          langue de l'écran (gabarits du dictionnaire, nombres formatés)
 // ============================================================================
 
+import { fieldFree } from "@/lib/field-hospitals";
 import type { FieldHospital, Hospital, HospitalServiceKey } from "@/lib/types";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
 import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
@@ -181,7 +182,7 @@ export function rankHospitals(
       denom += sw;
       if (field) {
         const hasAny = true; // campagne = multi-service générique
-        const estFree = Math.max(0, (h as FieldHospital).cap - (h as FieldHospital).occ);
+        const estFree = fieldFree(h as FieldHospital);
         const freeVal = Math.min(estFree, 8);
         const pts = Math.min(sw * freeVal * 5, 100 * sw);
         svcPts += pts;
@@ -209,7 +210,7 @@ export function rankHospitals(
     ));
 
     const estFreeBeds = field
-      ? Math.max(0, (h as FieldHospital).cap - (h as FieldHospital).occ)
+      ? fieldFree(h as FieldHospital)
       : free + (Math.max(0, OCC_HARD_MAX - pctOcc) * (h as Hospital).rea) / 200;
 
     rows.push({

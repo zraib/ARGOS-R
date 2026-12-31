@@ -30,6 +30,9 @@ export const POSTE_FR = {
   act: { edit: "Mettre à jour", sitrep: "Rendre compte", request: "Demander" },
   signal: { crit: "Maintenant", warn: "Aujourd'hui", info: "À suivre" },
   todo: {
+    beds_asked: "Lits demandés pour des blessés : {n}. Le départ attend votre réponse.",
+    wounded_coming: "Blessés en route vers vous : {n}.",
+    entry_waiting: "À l'entrée, blessés triés sans admission ni lit demandé : {n}.",
     sitrep_never: "Aucun compte rendu n'a encore été publié.",
     sitrep_late: "Le compte rendu est en retard de {h} h.",
     request_refused: "Demande refusée : {label}",

@@ -67,10 +67,10 @@ describe.each(IMPLEMENTATIONS)("Contrat MissionRepository — %s", (_name, make)
     const repo = make();
     await repo.save(snap({ id: "M-0001" }));
     await repo.save(snap({ id: "M-0002", incidentId: "INC-2607", to: { role: "resp_unit", entity: "U5" } }));
-    await repo.save(snap({ id: "M-0003", kind: "transfer", payload: { kind: "transfer", subject: "casualty", toEntity: "H4" } }));
+    await repo.save(snap({ id: "M-0003", kind: "resource_request", payload: { kind: "resource_request", capability: "eau", urgency: "high" } }));
 
     expect((await repo.findAll({ incidentId: "INC-2613" })).map((m) => m.id).sort()).toEqual(["M-0001", "M-0003"]);
-    expect((await repo.findAll({ kind: "transfer" })).map((m) => m.id)).toEqual(["M-0003"]);
+    expect((await repo.findAll({ kind: "resource_request" })).map((m) => m.id)).toEqual(["M-0003"]);
     expect((await repo.findAll({ toEntity: "U5" })).map((m) => m.id)).toEqual(["M-0002"]);
     expect((await repo.findAll({ state: "issued" }))).toHaveLength(3);
   });

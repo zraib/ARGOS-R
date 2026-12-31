@@ -89,6 +89,7 @@ import type { SignalView, SignalsBoardView } from "@/modules/signals/application
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
+import type { BedOption } from "@/modules/triage/domain/beds";
 import type { IcsBoardView } from "@/modules/ics/application/ics.service";
 import type { CapacityHistoryView } from "@/modules/capacity-history/application/capacity-history.service";
 import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
@@ -219,6 +220,7 @@ export interface ContractTypes {
   VoiceJoined: VoiceJoined;
   VoiceRoomView: VoiceRoomView;
   TriageBoardView: TriageBoardView;
+  BedOption: BedOption;
   Unit: Unit;
   UpdatedProfile: UpdatedProfile;
   UserDeleted: UserDeleted;

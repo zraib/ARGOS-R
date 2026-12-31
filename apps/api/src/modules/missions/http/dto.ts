@@ -54,27 +54,6 @@ export class MissionPayloadDto {
   @IsOptional() @IsIn(["low", "medium", "high"])
   urgency?: "low" | "medium" | "high";
 
-  // --- kind: transfer ---
-  @ApiPropertyOptional({ enum: ["casualty", "body", "displaced"], description: "Objet du transfert" })
-  @IsOptional() @IsIn(["casualty", "body", "displaced"])
-  subject?: "casualty" | "body" | "displaced";
-
-  @ApiPropertyOptional({ description: "Entité de départ (kind=transfer)" })
-  @IsOptional() @IsString() @MaxLength(40)
-  fromEntity?: string;
-
-  @ApiPropertyOptional({ description: "Entité d'arrivée (kind=transfer)" })
-  @IsOptional() @IsString() @MaxLength(40)
-  toEntity?: string;
-
-  @ApiPropertyOptional({
-    enum: ["red", "yellow", "green", "black"],
-    description:
-      "Catégorie de triage. AUCUNE donnée nominative ne transite par un transfert (arbitrage Q3 du plan d'exécution).",
-  })
-  @IsOptional() @IsIn(["red", "yellow", "green", "black"])
-  triage?: "red" | "yellow" | "green" | "black";
-
   @ApiPropertyOptional({ description: "Précision libre" })
   @IsOptional() @IsString() @MaxLength(400)
   note?: string;

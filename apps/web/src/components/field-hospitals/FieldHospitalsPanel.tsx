@@ -24,7 +24,7 @@ import { occLevel } from "@/components/health/parts/shared";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
 import { FIELD } from "@/app/administration/_parts/AdminUI";
 import { hospitalHref } from "@/lib/hospitals";
-import { fieldOccupancy, readCount, splitBoard, type FieldBoardView, type FieldHospitalView } from "@/lib/field-hospitals";
+import { fieldFree, fieldOccupancy, readCount, splitBoard, type FieldHospitalView } from "@/lib/field-hospitals";
 import { FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { STANDALONE_BOARD, boardKeyOf } from "@/lib/store/slices/field-hospitals";
@@ -66,7 +66,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
   if (!view) return <EmptyState carte label={f.title} />;
 
   const cap = open.reduce((a, h) => a + h.cap, 0);
-  const free = open.reduce((a, h) => a + Math.max(0, h.cap - h.occ), 0);
+  const free = open.reduce((a, h) => a + fieldFree(h), 0);
 
   return (
     <div className="flex flex-col gap-3">
@@ -85,7 +85,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
       {open.length > 0 && (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {open.map((h) => (
-            <FieldCard key={h.id} hospital={h} view={view} />
+            <FieldCard key={h.id} hospital={h} />
           ))}
         </ul>
       )}
@@ -120,7 +120,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
 }
 
 /** Un hôpital de campagne ouvert : son état, son occupation, sa dernière déclaration. */
-function FieldCard({ hospital: h, view }: { hospital: FieldHospitalView; view: FieldBoardView }) {
+function FieldCard({ hospital: h }: { hospital: FieldHospitalView }) {
   const f = useModules().capacite.fieldHosp;
   const fmt = useFormat();
   const pct = fieldOccupancy(h);
@@ -158,7 +158,7 @@ function FieldCard({ hospital: h, view }: { hospital: FieldHospitalView; view: F
         <p>{tpl(f.since, { when: fmt.dayTime(h.deployedAt) })}</p>
         <p dir="auto" className="[text-align:match-parent]">{tpl(f.reported, { name: h.reportedByName || "—", when: fmt.dayTime(h.reportedAt) })}</p>
       </div>
-      {view.canEdit && <QuickReport hospital={h} />}
+      {h.canKeep && <QuickReport hospital={h} />}
     </li>
   );
 }

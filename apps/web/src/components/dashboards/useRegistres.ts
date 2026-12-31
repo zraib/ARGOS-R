@@ -14,6 +14,7 @@
 // le fait Hospinet.
 // ============================================================================
 
+import { fieldFree } from "@/lib/field-hospitals";
 import { useMemo } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { isReported } from "@/lib/hospitals";
@@ -123,7 +124,7 @@ export function useRegistres(records: readonly MortuaryRecord[] | null): Registr
     const sansLits = hospitals.length === 0 ? o.beds_empty : o.beds_unreported;
 
     const campTot = fieldHosps.reduce((s, f) => s + f.cap, 0);
-    const campLibres = fieldHosps.reduce((s, f) => s + Math.max(0, f.cap - f.occ), 0);
+    const campLibres = fieldHosps.reduce((s, f) => s + fieldFree(f), 0);
     const campEtat = etatSaturation(taux(campTot - campLibres, campTot));
 
     // Un site fermé ou une morgue mobile repliée ne reçoit pas : ses emplacements ne comptent pas.

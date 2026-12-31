@@ -6,6 +6,7 @@
 // établissement est tendu à 75 % et saturé à 92 %.
 // ============================================================================
 
+import { fieldFree } from "@/lib/field-hospitals";
 import { assignableBeds, freeIcu, hospitalLoad, hospitalOccupancy } from "@/lib/soins";
 import type { FieldHospital, Hospital } from "@/lib/types";
 
@@ -73,7 +74,7 @@ export function careRegions(hospitals: readonly Hospital[], none: string): CareR
 /** Les hôpitaux de campagne ouverts, le plus plein d'abord. */
 export function fieldRows(list: readonly FieldHospital[]): { field: FieldHospital; pct: number; free: number }[] {
   return list
-    .map((field) => ({ field, pct: share(field.occ, field.cap) ?? 0, free: Math.max(0, field.cap - field.occ) }))
+    .map((field) => ({ field, pct: share(field.occ, field.cap) ?? 0, free: fieldFree(field) }))
     .sort((a, b) => b.pct - a.pct || a.field.nom.localeCompare(b.field.nom, "fr"));
 }
 

@@ -2,10 +2,11 @@
 // IRIS — cas d'usage du triage de masse, avec des adaptateurs en mémoire
 // ============================================================================
 
-import { TriageService } from "@/modules/triage/application/triage.service";
-import { TriageStateError, emptyTriageState, type TriageState } from "@/modules/triage/domain/triage";
+import { TriageService, type TriageReader } from "@/modules/triage/application/triage.service";
+import type { BedSite } from "@/modules/triage/domain/beds";
+import { TriageAccessError, TriageNotFoundError, TriageStateError, emptyTriageState, type TriageState } from "@/modules/triage/domain/triage";
 import { demoTriageState, withoutDemo } from "@/modules/triage/infrastructure/demo-triage";
-import type { TriageStore } from "@/modules/triage/ports/triage.ports";
+import type { BedStep, TriageStore } from "@/modules/triage/ports/triage.ports";
 
 class MemoryStore implements TriageStore {
   saved: TriageState[] = [];
@@ -18,27 +19,58 @@ class MemoryStore implements TriageStore {
   }
 }
 
-const rights = { canRecord: true, canUpdate: true, canDelete: false };
+const reader = (username: string, patch: Partial<TriageReader> = {}): TriageReader => ({
+  username,
+  canRecord: true,
+  canUpdate: true,
+  canDelete: false,
+  civil: false,
+  reaches: (id) => id === "INC-1",
+  sees: () => true,
+  ...patch,
+});
+/** L'équipe opérations du PC tactique de l'incident INC-1. */
+const OPS = reader("m.bennani");
+/** Le responsable de l'hôpital de campagne FH-1, celui de FH-1 à l'hôpital H2, et un civil qui lit. */
+const CHEF_HMC = reader("n.hmc", { site: { kind: "field_hospital", id: "FH-1" }, reaches: () => false });
+const DIRECTEUR = reader("s.h2", { site: { kind: "hospital", id: "H2" }, canRecord: false, canUpdate: false, reaches: () => false });
+const CIVIL = reader("o.pco", { canRecord: false, canUpdate: false, civil: true, sees: (_k, id) => id !== "H2" });
+
+const bed = (kind: BedSite["kind"], id: string, answers: boolean): BedSite => ({
+  kind, id, nom: `Nom ${id}`, ville: "", military: id !== "HC1", ll: [-8, 31], free: 1, icuFree: null, specialties: [], answers,
+});
 
 function setup(initial?: TriageState) {
   const store = new MemoryStore(initial);
   let events = 0;
   let clock = Date.parse("2026-12-15T10:00:00Z");
+  const sites = [bed("hospital", "H2", true), bed("hospital", "HC1", false), bed("field_hospital", "FH-1", true)];
+  const beds = { reserved: new Map<string, number>(), shifts: [] as string[] };
+  const told: BedStep[] = [];
+  const free = (s: BedSite) => ({ ...s, free: s.free - (beds.reserved.get(`${s.kind}:${s.id}`) ?? 0) });
   const service = new TriageService(
     store,
     { nameOf: (u) => (u === "m.bennani" ? "Méd. Cne. H. Bennani" : "") },
-    { changed: () => void events++ },
+    { open: () => [{ id: "INC-1", titre: "Séisme" }, { id: "INC-2", titre: "Crues" }], titleOf: (id) => (id === "INC-1" ? "Séisme" : "Crues"), positionOf: () => [-8, 31] },
+    {
+      sites: () => sites.map(free),
+      site: (kind, id) => sites.filter((s) => s.kind === kind && s.id === id).map(free)[0],
+      field: (id) => (id === "FH-1" ? { id, nom: "Nom FH-1", ll: [-8, 31], parentId: "H2", open: true, answers: true } : undefined),
+      setReserved: (counts) => void (beds.reserved = new Map(counts)),
+      shift: (kind, id, delta) => void beds.shifts.push(`${kind}:${id}${delta > 0 ? "+" : ""}${delta}`),
+    },
+    { changed: () => void events++, bed: (step) => void told.push(step) },
     { now: () => new Date((clock += 60_000)) },
   );
-  return { service, store, events: () => events };
+  return { service, store, beds, told, events: () => events };
 }
 
 describe("TriageService", () => {
   it("ouvre des points et enregistre des victimes au nom du compte, à l'heure du serveur", () => {
     const { service, store, events } = setup();
-    service.openPoint("PMA Amizmiz", "m.bennani", rights);
-    service.openPoint("PMA Asni", "m.inconnu", rights);
-    const v = service.record({ tag: "T-1", color: "red", pointId: "TP-2" }, "m.bennani", rights);
+    service.openPoint({ name: "PMA Amizmiz" }, OPS);
+    service.openPoint({ name: "PMA Asni" }, reader("m.inconnu"));
+    const v = service.record({ tag: "T-1", color: "red", pointId: "TP-2" }, OPS);
     expect(v.points.map((p) => [p.id, p.name, p.byName])).toEqual([
       ["TP-1", "PMA Amizmiz", "Méd. Cne. H. Bennani"],
       ["TP-2", "PMA Asni", "m.inconnu"],
@@ -46,46 +78,47 @@ describe("TriageService", () => {
     expect(v.victims.map((x) => [x.id, x.tag, x.pointId, x.triagedAt, x.history[0].byName])).toEqual([
       ["TV-1", "T-1", "TP-2", "2026-12-15T10:03:00.000Z", "Méd. Cne. H. Bennani"],
     ]);
-    expect(v).toMatchObject(rights);
+    expect(v.points[0]).toMatchObject({ incidentId: "INC-1", serves: "Séisme", canKeep: true });
+    expect(v.victims[0]).toMatchObject({ pointName: "PMA Asni", incidentId: "INC-1", gestures: ["release", "ask_bed", "retriage"] });
     expect(store.saved.at(-1)).toMatchObject({ pointSeq: 2, victimSeq: 1 });
     expect(events()).toBe(3);
   });
 
   it("range les points ouverts d'abord, et les fiches par étape, catégorie, puis la plus ancienne", () => {
     const { service } = setup();
-    service.openPoint("A", "m.bennani", rights);
-    service.openPoint("B", "m.bennani", rights);
+    service.openPoint({ name: "A" }, OPS);
+    service.openPoint({ name: "B" }, OPS);
     for (const [tag, color] of [["T-1", "green"], ["T-2", "red"], ["T-3", "black"], ["T-4", "red"], ["T-5", "yellow"]] as const) {
-      service.record({ tag, color, pointId: "TP-2" }, "m.bennani", rights);
+      service.record({ tag, color, pointId: "TP-2" }, OPS);
     }
-    service.move("TV-2", { stage: "evacuating", destination: "HM Avicenne" }, "m.bennani", rights);
-    const v = service.changePoint("TP-1", { open: false }, rights);
+    service.askBed("TV-2", { kind: "hospital", id: "HC1" }, OPS);
+    service.move("TV-2", "depart", OPS);
+    const v = service.changePoint("TP-1", { open: false }, OPS);
     expect(v.points.map((p) => p.id)).toEqual(["TP-2", "TP-1"]);
     expect(v.victims.map((x) => x.tag)).toEqual(["T-4", "T-5", "T-1", "T-3", "T-2"]);
   });
 
   it("un changement nul n'enregistre ni ne diffuse rien ; un refus non plus", () => {
     const { service, store, events } = setup();
-    service.openPoint("PMA Amizmiz", "m.bennani", rights);
-    service.changePoint("TP-1", { name: "PMA Amizmiz", open: true }, rights);
+    service.openPoint({ name: "PMA Amizmiz" }, OPS);
+    service.changePoint("TP-1", { name: "PMA Amizmiz", open: true }, OPS);
     expect(store.saved).toHaveLength(1);
-    expect(() => service.openPoint("pma amizmiz", "m.bennani", rights)).toThrow(TriageStateError);
+    expect(() => service.openPoint({ name: "pma amizmiz" }, OPS)).toThrow(TriageStateError);
     expect(store.saved).toHaveLength(1);
     expect(events()).toBe(1);
   });
 
   it("retirer une fiche ne libère pas son numéro de fiche", () => {
     const { service } = setup();
-    service.openPoint("PMA Amizmiz", "m.bennani", rights);
-    service.record({ tag: "T-1", color: "red", pointId: "TP-1" }, "m.bennani", rights);
-    expect(service.removeVictim("TV-1", rights).victims).toEqual([]);
-    expect(service.record({ tag: "T-1", color: "red", pointId: "TP-1" }, "m.bennani", rights).victims[0].id).toBe("TV-2");
+    service.openPoint({ name: "PMA Amizmiz" }, OPS);
+    service.record({ tag: "T-1", color: "red", pointId: "TP-1" }, OPS);
+    expect(service.removeVictim("TV-1", OPS).victims).toEqual([]);
+    expect(service.record({ tag: "T-1", color: "red", pointId: "TP-1" }, OPS).victims[0].id).toBe("TV-2");
   });
 
   it("la démonstration est marquée, cohérente, reprend la numérotation après elle, et sort d'un bloc", () => {
     const now = new Date("2026-12-15T10:00:00Z");
     const demo = demoTriageState(now);
-    // Les effectifs de l'ancien écran figé, plus un point fermé.
     const parPoint = (id: string) => demo.victims.filter((v) => v.pointId === id).length;
     expect([parPoint("TP-1"), parPoint("TP-2"), parPoint("TP-3")]).toEqual([54, 33, 20]);
     expect(demo.points.find((p) => p.id === "TP-4")?.open).toBe(false);
@@ -97,16 +130,20 @@ describe("TriageService", () => {
       const times = v.history.map((e) => Date.parse(e.at));
       expect([...times].sort((a, b) => a - b)).toEqual(times);
       expect(times.at(-1)! < now.getTime()).toBe(true);
-      // Une destination n'existe qu'en évacuation ou à l'hôpital ; un décédé reste au point.
+      // Une destination n'existe qu'en évacuation ou à l'hôpital ; un décédé reste au point ; personne n'est en route sans lit.
       expect(v.destination !== "").toBe(v.stage === "evacuating" || v.stage === "hospital");
       if (v.color === "black") expect(v.stage).toBe("site");
+      expect(v.bed?.state === "reserved" && v.stage !== "site").toBe(v.stage === "evacuating");
+      expect(v.admitted !== undefined).toBe(v.stage === "hospital");
     }
     // Un point fermé n'a plus personne sur site.
     expect(demo.victims.some((v) => v.pointId === "TP-4" && (v.stage === "site" || v.stage === "evacuating"))).toBe(false);
     expect(new Set(demo.victims.map((v) => v.tag)).size).toBe(demo.victims.length);
 
-    const { service } = setup(demo);
-    const v = service.record({ tag: "T-9001", color: "yellow", pointId: "TP-1" }, "m.bennani", rights);
+    expect(demo.victims.filter((v) => v.bed?.state === "asked").map((v) => v.bed?.id).sort()).toEqual(["FH-1", "H2"]);
+
+    const { service } = setup({ ...demo, points: demo.points.map((p) => ({ ...p, incidentId: "INC-1" })) });
+    const v = service.record({ tag: "T-9001", color: "yellow", pointId: "TP-1" }, OPS);
     const ajoutée = v.victims.find((x) => x.tag === "T-9001")!;
     expect(ajoutée.id).toBe(`TV-${demo.victims.length + 1}`);
     expect(v.victims.some((x) => "seeded" in x) || v.points.some((x) => "seeded" in x)).toBe(false);
@@ -117,5 +154,95 @@ describe("TriageService", () => {
     expect(state.victims.map((x) => x.tag)).toEqual(["T-9001"]);
     expect(state.points).toEqual([expect.not.objectContaining({ seeded: true })]);
     expect(state.points[0].id).toBe("TP-1");
+  });
+
+  it("le lit réservé, l'arrivée et le départ se comptent dans l'établissement, une seule fois", () => {
+    const { service, beds, told } = setup();
+    service.openPoint({ name: "PMA" }, OPS);
+    for (const tag of ["T-1", "T-2"]) service.record({ tag, color: "red", pointId: "TP-1" }, OPS);
+    service.askBed("TV-1", { kind: "hospital", id: "H2" }, OPS);
+    expect(beds.reserved.size).toBe(0);
+    expect(service.view(DIRECTEUR).victims.map((v) => [v.id, v.gestures])).toEqual([["TV-1", ["answer_bed"]]]);
+    service.answerBed("TV-1", { accept: true }, DIRECTEUR);
+    expect([...beds.reserved]).toEqual([["hospital:H2", 1]]);
+    // C'était le dernier lit : personne d'autre ne peut le demander.
+    expect(() => service.askBed("TV-2", { kind: "hospital", id: "H2" }, OPS)).toThrow(/Plus de lit libre/);
+    expect(service.optionsFor("TV-2", OPS).map((o) => o.id)).toEqual(["HC1", "FH-1"].sort((a, b) => a.localeCompare(b)));
+    service.move("TV-1", "depart", OPS);
+    // L'hôpital confirme lui-même l'arrivée ; il ne tient rien d'autre de la fiche.
+    expect(service.view(DIRECTEUR).victims[0].gestures).toEqual(["arrive"]);
+    expect(() => service.move("TV-1", "return", DIRECTEUR)).toThrow(TriageAccessError);
+    service.move("TV-1", "arrive", DIRECTEUR);
+    expect(beds.reserved.size).toBe(0);
+    expect(beds.shifts).toEqual(["hospital:H2+1"]);
+    expect(told.map((t) => t.step)).toEqual(["asked", "accepted", "departed"]);
+  });
+
+  it("un refus dit à celui qui a demandé quel établissement suit", () => {
+    const { service, told } = setup();
+    service.openPoint({ name: "PMA" }, OPS);
+    service.record({ tag: "T-1", color: "yellow", pointId: "TP-1", military: true }, OPS);
+    expect(service.optionsFor("TV-1", OPS).map((o) => o.id)).toEqual(["FH-1", "H2", "HC1"]);
+    service.askBed("TV-1", { kind: "field_hospital", id: "FH-1" }, OPS);
+    service.answerBed("TV-1", { accept: false, reason: "Plus de chirurgien." }, CHEF_HMC);
+    expect(told.at(-1)).toMatchObject({ step: "refused", reason: "Plus de chirurgien.", next: "Nom H2" });
+    expect(service.optionsFor("TV-1", OPS).at(-1)).toMatchObject({ id: "FH-1", refused: "Plus de chirurgien." });
+  });
+
+  it("le tri d'entrée d'un hôpital de campagne est tenu par son responsable, les autres le lisent (réponse 67)", () => {
+    const { service, beds } = setup();
+    expect(service.view(CHEF_HMC).opensFor).toEqual([{ kind: "field_hospital", id: "FH-1", nom: "Nom FH-1" }]);
+    expect(() => service.openPoint({ name: "PMA", incidentId: "INC-1" }, CHEF_HMC)).toThrow(TriageAccessError);
+    service.openPoint({ name: "Entrée" }, CHEF_HMC);
+    const v = service.record({ tag: "T-1", color: "yellow", pointId: "TP-1" }, CHEF_HMC);
+    expect(v.points[0]).toMatchObject({ fieldHospitalId: "FH-1", serves: "Nom FH-1", canKeep: true });
+    expect(v.victims[0].gestures).toEqual(["admit", "release", "ask_bed", "retriage"]);
+    expect(service.view(OPS)).toMatchObject({ points: [{ canKeep: false }], victims: [{ gestures: [] }] });
+    expect(() => service.record({ tag: "T-2", color: "red", pointId: "TP-1" }, OPS)).toThrow(TriageAccessError);
+    service.move("TV-1", "admit", CHEF_HMC);
+    // L'hôpital de rattachement est proposé d'abord, et lit le tri de son hôpital de campagne.
+    expect(service.optionsFor("TV-1", CHEF_HMC)[0]).toMatchObject({ id: "H2", attached: true });
+    expect(service.view(DIRECTEUR).victims).toHaveLength(1);
+    service.askBed("TV-1", { kind: "hospital", id: "HC1" }, CHEF_HMC);
+    service.move("TV-1", "depart", CHEF_HMC);
+    expect(beds.shifts).toEqual(["field_hospital:FH-1+1", "field_hospital:FH-1-1"]);
+  });
+
+  it("chaque opération a son tri : hors de portée, un point et ses fiches n'existent pas", () => {
+    const { service } = setup();
+    service.openPoint({ name: "PMA" }, OPS);
+    service.record({ tag: "T-1", color: "red", pointId: "TP-1" }, OPS);
+    const ailleurs = reader("z.autre", { reaches: (id) => id === "INC-2" });
+    expect(service.view(ailleurs)).toMatchObject({ points: [], victims: [], opensFor: [{ id: "INC-2" }] });
+    expect(() => service.openPoint({ name: "PMA 2", incidentId: "INC-1" }, ailleurs)).toThrow(TriageAccessError);
+    expect(() => service.record({ tag: "T-2", color: "red", pointId: "TP-1" }, ailleurs)).toThrow(TriageNotFoundError);
+    expect(() => service.move("TV-1", "release", ailleurs)).toThrow(TriageNotFoundError);
+  });
+
+  it("un compte civil suit la victime sans savoir qu'elle est militaire, ni où est l'hôpital militaire", () => {
+    const { service } = setup();
+    service.openPoint({ name: "PMA" }, OPS);
+    service.record({ tag: "T-1", color: "red", pointId: "TP-1", military: true }, OPS);
+    service.askBed("TV-1", { kind: "hospital", id: "H2" }, OPS);
+    expect(service.view(OPS).victims[0]).toMatchObject({ military: true, bed: { id: "H2" } });
+    const lu = service.view(CIVIL).victims[0];
+    expect(lu).not.toHaveProperty("military");
+    expect(lu.bed).toMatchObject({ id: "", nom: "Hôpital militaire" });
+    expect(lu.history.at(-1)).toMatchObject({ kind: "bed_asked", destination: "Hôpital militaire" });
+    expect(lu.gestures).toEqual([]);
+  });
+
+  it("l'entrée d'un hôpital de campagne militaire compte dans l'opération, sans que le civil sache lequel", () => {
+    const at = "2026-12-15T09:00:00.000Z";
+    const { service } = setup({
+      points: [{ id: "TP-1", name: "Entrée HMC", open: true, incidentId: "INC-1", fieldHospitalId: "FH-1", createdAt: at, by: "n.hmc", byName: "", updatedAt: at }],
+      victims: [], pointSeq: 1, victimSeq: 0,
+    });
+    service.record({ tag: "T-1", color: "yellow", pointId: "TP-1" }, CHEF_HMC);
+    const lu = service.view({ ...CIVIL, sees: (_k, id) => id !== "FH-1" });
+    expect(lu.points[0]).toMatchObject({ name: "Entrée d'un hôpital militaire", serves: "Séisme", incidentId: "INC-1", canKeep: false });
+    expect(lu.points[0]).not.toHaveProperty("fieldHospitalId");
+    expect(lu.victims[0]).toMatchObject({ pointName: "Entrée d'un hôpital militaire", incidentId: "INC-1" });
+    expect(service.view(OPS).points[0]).toMatchObject({ name: "Entrée HMC", serves: "Nom FH-1" });
   });
 });

@@ -4,19 +4,20 @@
 //
 // Règles pures, sans NestJS ni stockage (ADR 0021).
 //
-// Un point de tri (poste médical avancé, point de regroupement) s'ouvre et se
-// ferme ; on n'y enregistre une victime que tant qu'il est ouvert. Chaque
-// victime a une fiche : le numéro de l'étiquette accrochée sur elle (unique),
-// sa catégorie START (rouge, jaune, vert, noir), le point où elle a été triée,
-// et où elle en est de son parcours :
+// Un point de tri (poste médical avancé, point de regroupement) sert un
+// incident, ou reçoit les arrivées d'un hôpital de campagne. On n'y enregistre
+// une victime que tant qu'il est ouvert. Chaque victime a une fiche : le numéro
+// de l'étiquette accrochée sur elle (unique), sa catégorie START (rouge, jaune,
+// vert, noir), le point où elle a été triée, et où elle en est de son parcours :
 //
 //   sur site → en évacuation → admise à l'hôpital
 //          ↘ laissée libre après soins
 //
-// Une évacuation se lance vers une destination nommée ; elle peut être
-// annulée (retour sur site). Une victime en catégorie noire (décès constaté)
-// n'est ni évacuée ni laissée libre. Une victime admise ou laissée libre a
-// quitté le dispositif de triage : sa fiche ne change plus.
+// Personne ne part sans lit (ADR 0048) : on demande un lit à un établissement,
+// qui le réserve ou refuse en disant pourquoi ; la victime part une fois le lit
+// réservé. À l'entrée d'un hôpital de campagne, elle peut être admise sur place,
+// puis repartir de là vers un autre établissement. Une victime en catégorie
+// noire (décès constaté) n'est ni évacuée ni laissée libre.
 //
 // Chaque geste s'inscrit dans l'historique de la fiche, avec son auteur et
 // l'heure du serveur.
@@ -31,17 +32,40 @@ export type TriageStage = "site" | "evacuating" | "hospital" | "released";
 export const TRIAGE_STAGES: readonly TriageStage[] = ["site", "evacuating", "hospital", "released"];
 
 /**
- * Passages permis :
- * - sur site → en évacuation (vers une destination) ou → laissée libre ;
- * - en évacuation → admise à l'hôpital, ou → sur site (évacuation annulée) ;
- * - admise, laissée libre : la victime a quitté le triage.
+ * Les déplacements : partir vers le lit réservé, arriver, revenir d'où l'on est
+ * parti, être admise sur place (hôpital de campagne), être laissée libre.
  */
-export const STAGE_MOVES: Readonly<Record<TriageStage, readonly TriageStage[]>> = {
-  site: ["evacuating", "released"],
-  evacuating: ["hospital", "site"],
-  hospital: [],
-  released: [],
-};
+export const TRIAGE_MOVES = ["depart", "arrive", "return", "admit", "release"] as const;
+export type TriageMove = (typeof TRIAGE_MOVES)[number];
+
+/** Les établissements qui reçoivent des blessés. */
+export const BED_SITE_KINDS = ["hospital", "field_hospital"] as const;
+export type BedSiteKind = (typeof BED_SITE_KINDS)[number];
+
+export interface SiteRef {
+  kind: BedSiteKind;
+  id: string;
+  nom: string;
+}
+
+/** Le lit demandé pour une victime : en attente d'une réponse, ou réservé. */
+export interface BedRequest extends SiteRef {
+  state: "asked" | "reserved";
+  /** La demande (ISO 8601, heure du serveur) et son auteur. */
+  at: string;
+  by: string;
+  byName: string;
+  answeredAt?: string;
+  /** Qui a réservé ; absent quand personne n'y répond dans IRIS et que le lit est pris sur sa dernière déclaration. */
+  answeredByName?: string;
+}
+
+/** Un établissement qui n'a pas pu recevoir la victime. */
+export interface BedRefusal extends SiteRef {
+  reason: string;
+  at: string;
+  byName: string;
+}
 
 /** Qui agit : le compte de la session, jamais un nom saisi dans la requête. */
 export interface TriageActor {
@@ -57,6 +81,10 @@ export interface TriagePoint {
   name: string;
   /** On y enregistre des victimes tant qu'il est ouvert. */
   open: boolean;
+  /** L'incident que le point sert. Absent sur les points d'avant l'ADR 0048. */
+  incidentId?: string;
+  /** L'hôpital de campagne dont le point trie les arrivées. */
+  fieldHospitalId?: string;
   /** Ouverture (ISO 8601, heure du serveur). */
   createdAt: string;
   by: string;
@@ -68,8 +96,8 @@ export interface TriagePoint {
 }
 
 /** Nature d'un geste de l'historique d'une fiche. */
-export type TriageEventKind = "tagged" | "retriaged" | "moved";
-export const TRIAGE_EVENT_KINDS: readonly TriageEventKind[] = ["tagged", "retriaged", "moved"];
+export const TRIAGE_EVENT_KINDS = ["tagged", "retriaged", "moved", "bed_asked", "bed_reserved", "bed_refused", "bed_cancelled"] as const;
+export type TriageEventKind = (typeof TRIAGE_EVENT_KINDS)[number];
 
 /** Un geste sur une fiche. */
 export interface TriageEvent {
@@ -82,8 +110,10 @@ export interface TriageEvent {
   color?: TriageColor;
   /** Étape prise (déplacement). */
   stage?: TriageStage;
-  /** Destination de l'évacuation (déplacement vers l'évacuation ou l'hôpital). */
+  /** L'établissement visé, demandé ou rejoint. */
   destination?: string;
+  /** Pourquoi un établissement ne peut pas recevoir. */
+  reason?: string;
 }
 
 /** La fiche d'une victime triée. */
@@ -98,6 +128,15 @@ export interface TriageVictim {
   stage: TriageStage;
   /** Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
   destination: string;
+  /** La victime est un militaire : elle va d'abord vers un hôpital militaire. */
+  military?: boolean;
+  /** Le service dont elle a besoin (clé des spécialités de soins). */
+  specialty?: string;
+  bed?: BedRequest;
+  /** Les établissements qui ont refusé, du plus ancien au plus récent. */
+  refusals?: BedRefusal[];
+  /** L'établissement où elle est admise, ou d'où elle repart. */
+  admitted?: SiteRef;
   /** Observation libre (lésions, gestes faits) ; peut être vide. */
   note: string;
   /** Premier tri (ISO 8601, heure du serveur). */
@@ -119,24 +158,42 @@ export interface TriageState {
   victimSeq: number;
 }
 
+/** Ce qu'on saisit pour ouvrir un point : son nom, et ce qu'il sert. */
+export interface NewPointInput {
+  name: string;
+  incidentId?: string;
+  fieldHospitalId?: string;
+}
+
 /** Ce qu'on saisit pour enregistrer une victime. */
 export interface NewVictimInput {
   tag: string;
   color: string;
   pointId: string;
   note?: string;
+  military?: boolean;
+  specialty?: string;
 }
 
-/** Un nouveau tri : la catégorie, et l'observation si elle change. */
+/** Un nouveau tri : la catégorie ; l'observation et le service demandé s'ils changent. */
 export interface RetriageInput {
   color: string;
   note?: string;
+  specialty?: string;
 }
 
-/** Un déplacement : l'étape visée, et la destination pour une évacuation. */
-export interface MoveInput {
-  stage: string;
-  destination?: string;
+/** Un établissement tel qu'on lui demande un lit. */
+export interface AskedSite extends SiteRef {
+  /** Lits libres : ni occupés, ni réservés. */
+  free: number;
+  /** Un responsable y répond dans IRIS ; sinon le lit se prend sur sa dernière déclaration. */
+  answers: boolean;
+}
+
+/** La réponse d'un établissement. */
+export interface BedAnswer {
+  accept: boolean;
+  reason?: string;
 }
 
 /** Ce qu'on change d'un point : son nom, son ouverture. */
@@ -148,8 +205,8 @@ export interface PointChange {
 export const TRIAGE_LIMITS = {
   tagChars: 20,
   nameChars: 120,
-  destinationChars: 120,
   noteChars: 300,
+  reasonChars: 200,
   /** Gestes gardés par fiche ; les plus anciens sortent au-delà (sauf l'enregistrement). */
   history: 30,
   /** Points de tri au plus. */
@@ -171,6 +228,9 @@ export class TriageNotFoundError extends Error {}
 /** Le geste n'a pas de sens dans l'état présent (point fermé, étiquette prise, étape finale…). */
 export class TriageStateError extends Error {}
 
+/** Le compte lit ce point ou cette fiche, mais ne les tient pas. */
+export class TriageAccessError extends Error {}
+
 /** Espaces de tête et de queue retirés, blancs internes ramenés à un seul. */
 const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
 
@@ -184,11 +244,6 @@ export const tagKey = (tag: string) => clean(tag).toLocaleUpperCase("fr");
 function colorOf(input: unknown): TriageColor {
   if (!TRIAGE_COLORS.includes(input as TriageColor)) throw new TriageValidationError("Catégorie attendue : red, yellow, green ou black.");
   return input as TriageColor;
-}
-
-function stageOf(input: unknown): TriageStage {
-  if (!TRIAGE_STAGES.includes(input as TriageStage)) throw new TriageValidationError("Étape attendue : site, evacuating, hospital ou released.");
-  return input as TriageStage;
 }
 
 function nameOf(input: unknown): string {
@@ -233,14 +288,27 @@ function replaceVictim(state: TriageState, index: number, victim: TriageVictim):
   return { ...state, victims };
 }
 
-/** Ouvre un point de tri. */
-export function openPoint(state: TriageState, name: unknown, actor: TriageActor, at: string, id: string): TriageState {
-  const label = nameOf(name);
+/** Ouvre un point de tri pour un incident, ou à l'entrée d'un hôpital de campagne. */
+export function openPoint(state: TriageState, input: NewPointInput, actor: TriageActor, at: string, id: string): TriageState {
+  const label = nameOf(input.name);
+  const incidentId = clean(input.incidentId);
+  const fieldHospitalId = clean(input.fieldHospitalId);
+  if (!incidentId && !fieldHospitalId) throw new TriageValidationError("Dites ce que sert le point : un incident, ou l'entrée d'un hôpital de campagne.");
   if (state.points.length >= TRIAGE_LIMITS.points) throw new TriageStateError(`${TRIAGE_LIMITS.points} points de tri au plus.`);
   if (state.points.some((p) => p.open && tagKey(p.name) === tagKey(label))) {
     throw new TriageStateError("Un point de tri ouvert porte déjà ce nom.");
   }
-  const point: TriagePoint = { id, name: label, open: true, createdAt: at, by: actor.username, byName: actor.name, updatedAt: at };
+  const point: TriagePoint = {
+    id,
+    name: label,
+    open: true,
+    ...(incidentId ? { incidentId } : {}),
+    ...(fieldHospitalId ? { fieldHospitalId } : {}),
+    createdAt: at,
+    by: actor.username,
+    byName: actor.name,
+    updatedAt: at,
+  };
   return { ...state, points: [...state.points, point] };
 }
 
@@ -292,63 +360,201 @@ export function recordVictim(state: TriageState, input: NewVictimInput, actor: T
     note,
     triagedAt: at,
     updatedAt: at,
+    ...(input.military === true ? { military: true } : {}),
+    ...(clean(input.specialty) ? { specialty: clean(input.specialty) } : {}),
     history: [{ kind: "tagged", at, by: actor.username, byName: actor.name, color }],
   };
   return { ...state, victims: [...state.victims, victim] };
 }
 
+/** La victime est soignée dans un hôpital de campagne : elle peut y être revue, en sortir ou en repartir. */
+export const inFieldHospital = (v: Pick<TriageVictim, "stage" | "admitted">) => v.stage === "hospital" && v.admitted?.kind === "field_hospital";
+
+/** Une évacuation peut se préparer : sur site, ou depuis un hôpital de campagne. */
+const mayLeave = (v: TriageVictim) => v.stage === "site" || inFieldHospital(v);
+
+const sameSite = (a: Pick<SiteRef, "kind" | "id"> | undefined, b: Pick<SiteRef, "kind" | "id">) => a?.kind === b.kind && a.id === b.id;
+
+/** Les déplacements possibles d'une victime. `entry` : son point est l'entrée d'un hôpital de campagne. */
+export function movesOf(v: TriageVictim, entry: boolean): TriageMove[] {
+  if (v.color === "black") return [];
+  const reserved = v.bed?.state === "reserved";
+  if (v.stage === "site") return [...(reserved ? (["depart"] as const) : []), ...(entry && !v.bed ? (["admit"] as const) : []), "release"];
+  if (inFieldHospital(v)) return [...(reserved ? (["depart"] as const) : []), "release"];
+  if (v.stage === "evacuating") return [...(reserved || (!v.bed && v.destination) ? (["arrive"] as const) : []), "return"];
+  return [];
+}
+
+/** Un lit peut se demander : pour partir, ou en route quand l'établissement prévu ne peut plus recevoir. */
+export const mayAskBed = (v: TriageVictim) => v.color !== "black" && (mayLeave(v) || v.stage === "evacuating");
+
+/** Le lit quitte la fiche ; en route, la destination s'en va avec lui. */
+function withoutBed(v: TriageVictim): TriageVictim {
+  const { bed: _bed, ...rest } = v;
+  return v.stage === "evacuating" ? { ...rest, destination: "" } : rest;
+}
+
+const signed = (kind: TriageEventKind, actor: TriageActor, at: string, extra: Partial<TriageEvent> = {}): TriageEvent => ({
+  kind,
+  at,
+  by: actor.username,
+  byName: actor.name,
+  ...extra,
+});
+
 /**
- * Un nouveau tri : la victime est réévaluée, sur site ou pendant son
- * évacuation. La même catégorie se confirme (le geste compte : il dit quand la
- * victime a été revue). Une victime admise ou laissée libre ne se retrie plus.
+ * Un nouveau tri : la victime est réévaluée tant qu'elle n'est pas arrivée dans
+ * un hôpital. La même catégorie se confirme (le geste compte : il dit quand la
+ * victime a été revue). Un décès rend le lit qui était demandé ou réservé.
  */
 export function retriageVictim(state: TriageState, id: string, input: RetriageInput, actor: TriageActor, at: string): TriageState {
   const index = victimIndex(state, id);
   const victim = state.victims[index];
   const color = colorOf(input.color);
   const note = input.note === undefined ? victim.note : noteOf(input.note);
-  if (victim.stage === "hospital" || victim.stage === "released") {
+  const { specialty: before, ...rest } = victim;
+  const specialty = input.specialty === undefined ? before : clean(input.specialty);
+  if (victim.stage === "released" || (victim.stage === "hospital" && !inFieldHospital(victim))) {
     throw new TriageStateError(victim.stage === "hospital" ? "La victime est admise : l'hôpital la prend en charge." : "La victime a été laissée libre.");
   }
   if (color === "black" && victim.stage === "evacuating") {
-    throw new TriageStateError("Un décès en cours d'évacuation : ramenez d'abord la victime sur site.");
+    throw new TriageStateError("Un décès en cours d'évacuation : ramenez d'abord la victime.");
   }
-  const event: TriageEvent = { kind: "retriaged", at, by: actor.username, byName: actor.name, color };
-  return replaceVictim(state, index, { ...victim, color, note, updatedAt: at, history: withEvent(victim.history, event) });
+  const next: TriageVictim = { ...rest, ...(specialty ? { specialty } : {}), color, note, updatedAt: at };
+  const history = withEvent(victim.history, signed("retriaged", actor, at, { color }));
+  if (color !== "black" || !victim.bed) return replaceVictim(state, index, { ...next, history });
+  return replaceVictim(state, index, { ...withoutBed(next), history: withEvent(history, signed("bed_cancelled", actor, at, { destination: victim.bed.nom })) });
 }
 
-/** Fait avancer (ou revenir) une victime dans son parcours. */
-export function moveVictim(state: TriageState, id: string, input: MoveInput, actor: TriageActor, at: string): TriageState {
+/**
+ * Demande un lit pour la victime. Une demande sans réponse se remplace : on
+ * n'attend pas un établissement qui se tait. Là où personne ne répond dans
+ * IRIS, le lit est réservé tout de suite, sur sa dernière déclaration.
+ */
+export function askBed(state: TriageState, id: string, site: AskedSite, actor: TriageActor, at: string): TriageState {
   const index = victimIndex(state, id);
   const victim = state.victims[index];
-  const stage = stageOf(input.stage);
-  const asked = clean(input.destination);
-  if (asked.length > TRIAGE_LIMITS.destinationChars) {
-    throw new TriageValidationError(`Destination : ${TRIAGE_LIMITS.destinationChars} caractères au plus.`);
+  if (victim.color === "black") throw new TriageStateError("Un décès constaté ne s'évacue pas vers un hôpital.");
+  if (!mayAskBed(victim)) throw new TriageStateError("Cette victime a quitté le dispositif.");
+  if (sameSite(victim.admitted, site)) throw new TriageStateError("La victime y est déjà.");
+  if (sameSite(victim.bed, site)) {
+    throw new TriageStateError(victim.bed?.state === "reserved" ? `Un lit y est déjà réservé (${site.nom}).` : `Le lit est déjà demandé à ${site.nom}.`);
   }
-  if (victim.stage === stage) throw new TriageStateError("La victime est déjà à cette étape.");
-  if (!STAGE_MOVES[victim.stage].includes(stage)) throw new TriageStateError(`Passage impossible : ${victim.stage} → ${stage}.`);
-  if (victim.color === "black") throw new TriageStateError("Un décès constaté ne quitte pas le point de tri par ce registre.");
-  let destination: string;
-  if (stage === "evacuating") {
-    if (!asked) throw new TriageValidationError("Une évacuation se lance vers une destination nommée.");
-    destination = asked;
-  } else if (stage === "hospital") {
-    // L'admission confirme la destination, ou la corrige (déroutement).
-    destination = asked || victim.destination;
-  } else {
-    // Retour sur site, sortie : plus de destination.
-    destination = "";
-  }
-  const event: TriageEvent = {
-    kind: "moved",
+  if (site.free <= 0) throw new TriageStateError(`Plus de lit libre à ${site.nom}.`);
+  const bed: BedRequest = {
+    kind: site.kind,
+    id: site.id,
+    nom: site.nom,
+    state: site.answers ? "asked" : "reserved",
     at,
     by: actor.username,
     byName: actor.name,
-    stage,
-    ...(destination ? { destination } : {}),
+    ...(site.answers ? {} : { answeredAt: at }),
   };
-  return replaceVictim(state, index, { ...victim, stage, destination, updatedAt: at, history: withEvent(victim.history, event) });
+  const history = withEvent(victim.history, signed(site.answers ? "bed_asked" : "bed_reserved", actor, at, { destination: site.nom }));
+  const next = withoutBed(victim);
+  return replaceVictim(state, index, {
+    ...next,
+    bed,
+    ...(victim.stage === "evacuating" && !site.answers ? { destination: site.nom } : {}),
+    updatedAt: at,
+    history,
+  });
+}
+
+/** L'établissement réserve le lit demandé, ou dit pourquoi il ne peut pas recevoir la victime. */
+export function answerBed(state: TriageState, id: string, site: SiteRef & { free: number }, answer: BedAnswer, actor: TriageActor, at: string): TriageState {
+  const index = victimIndex(state, id);
+  const victim = state.victims[index];
+  if (!victim.bed || !sameSite(victim.bed, site) || victim.bed.state !== "asked") throw new TriageStateError("Cette demande n'attend plus de réponse.");
+  if (answer.accept) {
+    if (site.free <= 0) throw new TriageStateError(`Plus de lit libre à ${site.nom} : refusez, IRIS propose le suivant.`);
+    return replaceVictim(state, index, {
+      ...victim,
+      bed: { ...victim.bed, state: "reserved", answeredAt: at, answeredByName: actor.name },
+      ...(victim.stage === "evacuating" ? { destination: site.nom } : {}),
+      updatedAt: at,
+      history: withEvent(victim.history, signed("bed_reserved", actor, at, { destination: site.nom })),
+    });
+  }
+  const reason = clean(answer.reason);
+  if (!reason) throw new TriageValidationError("Dites pourquoi vous ne pouvez pas la recevoir.");
+  if (reason.length > TRIAGE_LIMITS.reasonChars) throw new TriageValidationError(`Motif : ${TRIAGE_LIMITS.reasonChars} caractères au plus.`);
+  const refusal: BedRefusal = { kind: site.kind, id: site.id, nom: site.nom, reason, at, byName: actor.name };
+  return replaceVictim(state, index, {
+    ...withoutBed(victim),
+    refusals: [...(victim.refusals ?? []).filter((r) => !sameSite(r, site)), refusal],
+    updatedAt: at,
+    history: withEvent(victim.history, signed("bed_refused", actor, at, { destination: site.nom, reason })),
+  });
+}
+
+/** Retire la demande, ou rend le lit réservé, avant le départ. */
+export function cancelBed(state: TriageState, id: string, actor: TriageActor, at: string): TriageState {
+  const index = victimIndex(state, id);
+  const victim = state.victims[index];
+  if (!victim.bed) throw new TriageStateError("Aucun lit n'est demandé pour cette victime.");
+  if (victim.stage === "evacuating") throw new TriageStateError("La victime est en route : ramenez-la, ou demandez un lit ailleurs.");
+  return replaceVictim(state, index, {
+    ...withoutBed(victim),
+    updatedAt: at,
+    history: withEvent(victim.history, signed("bed_cancelled", actor, at, { destination: victim.bed.nom })),
+  });
+}
+
+/** Fait avancer (ou revenir) une victime dans son parcours. `entry` : l'hôpital de campagne dont son point trie les arrivées. */
+export function moveVictim(state: TriageState, id: string, asked: unknown, entry: AskedSite | undefined, actor: TriageActor, at: string): TriageState {
+  const index = victimIndex(state, id);
+  const victim = state.victims[index];
+  if (!TRIAGE_MOVES.includes(asked as TriageMove)) throw new TriageValidationError(`Geste attendu : ${TRIAGE_MOVES.join(", ")}.`);
+  const move = asked as TriageMove;
+  if (!movesOf(victim, entry !== undefined).includes(move)) {
+    if (victim.color === "black") throw new TriageStateError("Un décès constaté ne quitte pas le point de tri par ce registre.");
+    if (move === "depart" && mayLeave(victim)) {
+      throw new TriageStateError(victim.bed ? `${victim.bed.nom} n'a pas encore réservé le lit.` : "Personne ne part sans lit : demandez-en un d'abord.");
+    }
+    throw new TriageStateError("La victime n'en est pas là de son parcours.");
+  }
+  const { bed, admitted, ...rest } = victim;
+  const here: SiteRef | undefined = bed && { kind: bed.kind, id: bed.id, nom: bed.nom };
+  const put = (stage: TriageStage, destination: string, patch: Partial<TriageVictim>) =>
+    replaceVictim(state, index, {
+      ...rest,
+      ...patch,
+      stage,
+      destination,
+      updatedAt: at,
+      history: withEvent(victim.history, signed("moved", actor, at, { stage, ...(destination ? { destination } : {}) })),
+    });
+  if (move === "depart") return put("evacuating", bed!.nom, { bed, ...(admitted ? { admitted } : {}) });
+  if (move === "arrive") return put("hospital", here?.nom ?? victim.destination, here ? { admitted: here } : {});
+  if (move === "release") return put("released", "", {});
+  if (move === "admit") {
+    if (entry!.free <= 0) throw new TriageStateError(`Plus de lit libre à ${entry!.nom}.`);
+    return put("hospital", entry!.nom, { admitted: { kind: entry!.kind, id: entry!.id, nom: entry!.nom } });
+  }
+  // Retour : au point de tri, ou à l'hôpital de campagne d'où elle était partie.
+  return admitted ? put("hospital", admitted.nom, { admitted }) : put("site", "", {});
+}
+
+const siteKey = (s: Pick<SiteRef, "kind" | "id">) => `${s.kind}:${s.id}`;
+
+/** Les lits réservés, par établissement (`kind:id`) : ceux des victimes qui ne sont pas encore arrivées. */
+export function reservedBeds(state: TriageState): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const { bed } of state.victims) {
+    if (bed?.state === "reserved") out.set(siteKey(bed), (out.get(siteKey(bed)) ?? 0) + 1);
+  }
+  return out;
+}
+
+/** Les lits occupés par des victimes suivies ici : admises et pas reparties. */
+export function occupiedBeds(state: TriageState): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const v of state.victims) {
+    if (v.stage === "hospital" && v.admitted) out.set(siteKey(v.admitted), (out.get(siteKey(v.admitted)) ?? 0) + 1);
+  }
+  return out;
 }
 
 /** Retire une fiche (saisie en double, erreur d'étiquette). */
@@ -378,6 +584,8 @@ export function restoreTriageState(raw: unknown): TriageState {
       id: p.id,
       name: str(p.name),
       open: p.open === true,
+      ...(str(p.incidentId) ? { incidentId: p.incidentId } : {}),
+      ...(str(p.fieldHospitalId) ? { fieldHospitalId: p.fieldHospitalId } : {}),
       createdAt: p.createdAt,
       by: str(p.by),
       byName: str(p.byName),
@@ -396,8 +604,32 @@ export function restoreTriageState(raw: unknown): TriageState {
       byName: str(e.byName),
       ...(TRIAGE_COLORS.includes(e.color as TriageColor) ? { color: e.color } : {}),
       ...(TRIAGE_STAGES.includes(e.stage as TriageStage) ? { stage: e.stage } : {}),
-      ...(typeof e.destination === "string" && e.destination ? { destination: e.destination } : {}),
+      ...(str(e.destination) ? { destination: e.destination } : {}),
+      ...(str(e.reason) ? { reason: e.reason } : {}),
     };
+  };
+  const site = (v: unknown): SiteRef | null => {
+    const x = (v ?? {}) as Partial<SiteRef>;
+    return BED_SITE_KINDS.includes(x.kind as BedSiteKind) && str(x.id) && str(x.nom) ? { kind: x.kind as BedSiteKind, id: str(x.id), nom: str(x.nom) } : null;
+  };
+  const bed = (v: unknown): BedRequest | null => {
+    const at = site(v);
+    const x = (v ?? {}) as Partial<BedRequest>;
+    if (!at || (x.state !== "asked" && x.state !== "reserved") || typeof x.at !== "string") return null;
+    return {
+      ...at,
+      state: x.state,
+      at: x.at,
+      by: str(x.by),
+      byName: str(x.byName),
+      ...(str(x.answeredAt) ? { answeredAt: x.answeredAt } : {}),
+      ...(str(x.answeredByName) ? { answeredByName: x.answeredByName } : {}),
+    };
+  };
+  const refusal = (v: unknown): BedRefusal | null => {
+    const at = site(v);
+    const x = (v ?? {}) as Partial<BedRefusal>;
+    return at && typeof x.at === "string" ? { ...at, reason: str(x.reason), at: x.at, byName: str(x.byName) } : null;
   };
   const victims: TriageVictim[] = [];
   const tags = new Set<string>();
@@ -422,6 +654,9 @@ export function restoreTriageState(raw: unknown): TriageState {
       .map(event)
       .filter((e): e is TriageEvent => e !== null)
       .slice(-TRIAGE_LIMITS.history);
+    const lit = x.stage === "released" || (x.stage === "hospital" && x.admitted?.kind !== "field_hospital") ? null : bed(x.bed);
+    const admise = x.stage === "hospital" || x.stage === "evacuating" ? site(x.admitted) : null;
+    const refus = (Array.isArray(x.refusals) ? x.refusals : []).map(refusal).filter((r): r is BedRefusal => r !== null);
     victims.push({
       id: x.id,
       tag: str(x.tag),
@@ -430,6 +665,11 @@ export function restoreTriageState(raw: unknown): TriageState {
       stage: x.stage as TriageStage,
       destination: x.stage === "site" || x.stage === "released" ? "" : str(x.destination),
       note: str(x.note),
+      ...(x.military === true ? { military: true } : {}),
+      ...(str(x.specialty) ? { specialty: x.specialty } : {}),
+      ...(lit ? { bed: lit } : {}),
+      ...(refus.length > 0 ? { refusals: refus } : {}),
+      ...(admise ? { admitted: admise } : {}),
       triagedAt: x.triagedAt,
       updatedAt: typeof x.updatedAt === "string" ? x.updatedAt : x.triagedAt,
       history,
