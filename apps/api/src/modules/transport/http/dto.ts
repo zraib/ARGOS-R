@@ -67,6 +67,12 @@ class TransportFieldsDto {
   @MaxLength(40, { each: true })
   vehicleIds?: string[];
 
+  @ApiPropertyOptional({ example: "TRC-3", maxLength: 40, description: "Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  routeId?: string;
+
   @ApiPropertyOptional({ maxLength: TRANSPORT_LIMITS.cargoChars, description: "Ce qui est transporté." })
   @IsOptional()
   @IsString()

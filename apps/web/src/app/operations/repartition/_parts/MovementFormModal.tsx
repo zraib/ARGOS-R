@@ -12,6 +12,8 @@
 // ============================================================================
 
 import { useId, useMemo, useState } from "react";
+import { useTracingWords } from "@/components/tracings/useTracingWords";
+import { obstaclesOf, type TracingView } from "@/lib/tracings";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { Pill } from "@/components/ui/Pill";
@@ -77,6 +79,8 @@ function Form({
   const units = useArgos((s) => s.units);
   const cities = useArgos((s) => s.cities);
   const fleet = useArgos((s) => s.transportBoard?.fleet ?? EMPTY_FLEET);
+  const tracings = useArgos((s) => s.tracingsBoard?.tracings ?? NO_TRACING);
+  const traceWords = useTracingWords();
   const createTransport = useArgos((s) => s.createTransport);
   const updateTransport = useArgos((s) => s.updateTransport);
   const showToast = useArgos((s) => s.showToast);
@@ -125,6 +129,11 @@ function Form({
   const toggleVehicle = (id: string, on: boolean) =>
     edit({ vehicleIds: on ? [...draft.vehicleIds, id] : draft.vehicleIds.filter((x) => x !== id) });
 
+  // Les itinéraires ouverts ou prévus de l'opération ; celui qu'il suit déjà reste au choix, même fermé depuis.
+  const routes = tracings.filter((t) => t.kind === "route" && t.incidentId === draft.incidentId && (t.state !== "lifted" || t.id === movement?.route?.id));
+  const followed = routes.find((t) => t.id === draft.routeId);
+  const cut = followed && followed.state !== "lifted" ? obstaclesOf({ ...followed, rule: "rescue" }, tracings.filter((t) => t.incidentId === draft.incidentId)) : [];
+
   const placed = (p: PlaceDraft) => !!p.label.trim() && readPlace(p) !== null;
   const minutes = readDuration(draft.hours, draft.minutes);
   const lasting = minutes !== null && minutes >= 1 && minutes <= TRANSPORT_LIMITS.maxMinutes;
@@ -139,6 +148,7 @@ function Form({
         { label: tr.f_incident, value: <span dir="ltr">{draft.incidentId || "—"}</span> },
         { label: tr.f_origin, value: <span dir="auto">{draft.origin.label.trim() || "—"}</span> },
         { label: tr.f_destination, value: <span dir="auto">{draft.destination.label.trim() || "—"}</span> },
+        ...(followed ? [{ label: tr.f_route, value: <span dir="auto">{followed.name}</span> }] : []),
         { label: tr.f_duration, value: lasting ? duree(minutes) : "—" },
         ...(loaded ? [{ label: tr.col_means, value: <span dir="auto">{[...named, draft.means.trim()].filter(Boolean).join(" · ") || "—"}</span> }] : []),
         ...(draft.cargo.trim() ? [{ label: tr.f_cargo, value: <span dir="auto">{draft.cargo.trim()}</span> }] : []),
@@ -171,7 +181,7 @@ function Form({
           enCours.length === 0 ? (
             <p className="rounded-lg border border-line p-3 text-sm text-fg-2">{tr.no_incident}</p>
           ) : (
-            <SelectField label={tr.f_incident} value={draft.incidentId} onChange={(incidentId) => edit({ incidentId })} options={enCours.map((i) => ({ value: i.id, label: `${i.id} · ${i.titre}` }))} />
+            <SelectField label={tr.f_incident} value={draft.incidentId} onChange={(incidentId) => edit({ incidentId, routeId: "" })} options={enCours.map((i) => ({ value: i.id, label: `${i.id} · ${i.titre}` }))} />
           )
         ) : (
           <p className="text-[13px] text-fg-2">
@@ -189,6 +199,23 @@ function Form({
         </datalist>
         <PlaceFields legend={tr.f_origin} list={`${uid}-places`} value={draft.origin} places={places} tr={tr} onChange={(origin) => edit({ origin })} />
         <PlaceFields legend={tr.f_destination} list={`${uid}-places`} value={draft.destination} places={places} tr={tr} onChange={(destination) => edit({ destination })} />
+        {routes.length === 0 ? (
+          draft.incidentId !== "" && <FieldNote>{tr.f_route_empty}</FieldNote>
+        ) : (
+          <div>
+            <SelectField
+              label={tr.f_route}
+              value={draft.routeId}
+              onChange={(routeId) => edit({ routeId })}
+              options={[
+                { value: "", label: tr.f_route_none },
+                ...routes.map((t) => ({ value: t.id, label: t.state === "planned" ? tpl(tr.f_route_planned, { name: t.name }) : t.name })),
+              ]}
+            />
+            <FieldNote>{tr.f_route_hint}</FieldNote>
+            {cut.length > 0 && <FieldNote error>{tpl(m.traces.compose.crosses, { names: traceWords.names(cut) })}</FieldNote>}
+          </div>
+        )}
       </ComposerStep>
       <ComposerStep index={3} title={tr.f_duration} hint={enRoute ? tr.f_duration_locked : undefined} done={lasting}>
         {!enRoute && (
@@ -228,6 +255,7 @@ function Form({
 }
 
 const EMPTY_FLEET: FleetVehicle[] = [];
+const NO_TRACING: TracingView[] = [];
 
 /** Un lieu : son nom (un lieu connu remplit sa position) et sa position. */
 function PlaceFields({ legend, list, value, places, tr, onChange }: { legend: string; list: string; value: PlaceDraft; places: readonly KnownPlace[]; tr: TransportDict; onChange: (p: PlaceDraft) => void }) {

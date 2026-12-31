@@ -239,6 +239,11 @@ export function channelHref(id: string): string {
 /** Les convois et les transports, sur le bureau de répartition. */
 export const MOVEMENTS_HREF = `${HREF.dispatch}?vue=mouvements`;
 
+/** Un convoi, ouvert dans les mouvements. */
+export function movementHref(id: string): string {
+  return `${MOVEMENTS_HREF}&mouvement=${encodeURIComponent(id)}`;
+}
+
 /** Les renforts classés pour une opération, sur le bureau de répartition. */
 export function dispatchHref(incidentId: string): string {
   return `${HREF.dispatch}?incident=${encodeURIComponent(incidentId)}`;

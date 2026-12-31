@@ -85,6 +85,8 @@ export const TRACES_AR: TracesDict = {
     inside_morgues: "مستودعات الأموات",
     blocked: "يقطعه {names}",
     blocks: "يقطع {names}",
+    convoys: "تتبعه: {names}",
+    convoys_stopped: "يوقف: {names}",
     history: "السجل",
     steps: { drawn: "رسم", active: "وضع في مكانه", moved: "نقل", lifted: "رفع" },
   },

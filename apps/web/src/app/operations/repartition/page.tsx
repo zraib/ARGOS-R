@@ -162,6 +162,11 @@ function RepartitionDesk() {
   const params = useSearchParams();
   const asked = params.get("besoin");
   const about = params.get("incident");
+  // `?vue=mouvements&mouvement=TR-…` : une alerte mène droit au convoi.
+  const convoy = params.get("mouvement");
+  useEffect(() => {
+    if (convoy) setView("moves");
+  }, [convoy]);
   const [picked, setPicked] = useState<Sel | null>(null);
   useEffect(() => {
     if (!about || asked) return;
@@ -811,7 +816,7 @@ function RepartitionDesk() {
         </>
       )}
 
-      {view === "moves" && <MovesView defaultIncident={selectedIncidentId} />}
+      {view === "moves" && <MovesView defaultIncident={selectedIncidentId} asked={convoy} />}
 
       {confirm && (
         <EngageModal

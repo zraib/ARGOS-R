@@ -87,6 +87,8 @@ export const TRACES_FR = {
     inside_morgues: "Morgues",
     blocked: "Coupé par {names}",
     blocks: "Coupe {names}",
+    convoys: "Suivi par : {names}",
+    convoys_stopped: "Arrête : {names}",
     history: "Historique",
     steps: { drawn: "Tracé", active: "Mis en place", moved: "Déplacé", lifted: "Levé" },
   },

@@ -32,5 +32,7 @@ import { TRACINGS_STORE, TRACING_CLOCK, TRACING_DIRECTORY, TRACING_EVENTS, TRACI
     TracingsService,
     TracingsRegistrar,
   ],
+  // Les convois suivent un itinéraire tracé (ADR 0073).
+  exports: [TracingsService],
 })
 export class TracingsModule {}

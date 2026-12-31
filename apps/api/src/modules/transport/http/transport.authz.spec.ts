@@ -8,6 +8,7 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { NoticesService } from "@/modules/realtime/notices.service";
 
 interface Movement {
   id: string;
@@ -163,5 +164,40 @@ describe("Mouvements de transport — droits, portée et gestes via HTTP", () =>
     await base().post("/api/tracking/trackers/trk-app-n.fassi/position").set(await auth("resp_unit", "n.fassi")).send({ ll: [-7.9, 31.9] }).expect(201);
     const after = (await board(await auth("admin"))).movements.find((x) => x.id === "TR-1")!;
     expect(after.position).toMatchObject({ source: "tracker", ll: [-7.9, 31.9] });
+  });
+
+  it("ADR 0073 : un barrage fermé sur son itinéraire s'annonce à ceux qui conduisent le convoi, une fois", async () => {
+    const who = await bleue();
+    const securite = await auth("superadmin", "m.zraib");
+    type Suivi = Movement & { route?: { id: string; name: string }; bars: { id: string; name: string; state: string }[]; road: number[][] };
+    const lire = async (id: string) => (await board(who)).movements.find((x) => x.id === id) as Suivi;
+    // Le ravitaillement de démonstration suit l'accès des secours : le barrage « secours seulement » le laisse passer.
+    const tr4 = await lire("TR-4");
+    expect(tr4).toMatchObject({ route: { id: "TRC-3", name: "Accès des secours par Asni" }, bars: [] });
+    expect(tr4.road.length).toBeGreaterThan(10);
+
+    const alertes = () => app.get(NoticesService).listFor("y.tazi").filter((n) => n.kind === "convoy");
+    const barrage = (await base().post("/api/tracings").set(securite).send({ incidentId: SEISME, kind: "roadblock", rule: "closed", name: "Éboulement d'Ijoukak", points: [[-8.1408, 31.0664]] }).expect(201)).body as { id: string };
+    // Prévu, il se lit sur la fiche du convoi ; personne n'est encore arrêté.
+    expect((await lire("TR-4")).bars).toEqual([expect.objectContaining({ id: barrage.id, state: "planned" })]);
+    expect(alertes()).toHaveLength(0);
+    await base().post(`/api/tracings/${barrage.id}/place`).set(securite).expect(200);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(alertes()).toEqual([expect.objectContaining({ step: "barred", movementId: "TR-4", bar: "Éboulement d'Ijoukak", road: "Accès des secours par Asni", tracingId: barrage.id })]);
+    // Renommé, il ne sonne pas une deuxième fois ; un autre, ouvert aux secours, ne sonne pas.
+    await base().patch(`/api/tracings/${barrage.id}`).set(securite).send({ name: "Éboulement au pont d'Ijoukak" }).expect(200);
+    await base().post("/api/tracings").set(securite).send({ incidentId: SEISME, kind: "roadblock", rule: "rescue", name: "Filtrage d'Asni", points: [[-7.9968, 31.2321]], active: true }).expect(201);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(alertes()).toHaveLength(1);
+    await base().post(`/api/tracings/${barrage.id}/lift`).set(securite).send({}).expect(200);
+    expect((await lire("TR-4")).bars).toEqual([]);
+
+    // L'itinéraire d'une autre opération ne se suit pas.
+    await base().post("/api/transport/movements").set(who).send(nouveau({ routeId: "TRC-6" })).expect(400);
+    await base().post("/api/tracings/TRC-3/lift").set(securite).send({ note: "Pont emporté" }).expect(200);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(alertes()).toHaveLength(2);
+    expect(alertes().map((n) => (n as { step: string }).step)).toContain("road_closed");
+    expect(await lire("TR-4")).toMatchObject({ route: { state: "lifted" }, bars: [], road: [] });
   });
 });

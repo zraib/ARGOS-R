@@ -9,7 +9,7 @@ import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UNIT_PARAM, occupancyLevel } from "@/lib/entites";
-import { HREF, MOVEMENTS_HREF, incidentHref, morgueHref, trackerHref } from "@/lib/nav";
+import { HREF, incidentHref, morgueHref, movementHref, trackerHref } from "@/lib/nav";
 import { hasPermission } from "@/lib/permissions";
 import { motionOf, trackedName } from "@/lib/tracking/tracker";
 import { postCaption } from "@/lib/posts";
@@ -19,6 +19,7 @@ import type { SelInfo } from "@/components/map/parts/shared";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 import { useTracingWords, STATE_BADGE } from "@/components/tracings/useTracingWords";
 import { heldByUnit } from "@/lib/tracings";
+import { roadTrouble } from "@/lib/transport";
 import { sideOfHospital, sideOfMorgue, sideOfShelter, sideOfUnit } from "@/lib/sides";
 import { useOpens } from "@/lib/useNavContext";
 import { responsibleOf } from "@/lib/responsibles";
@@ -232,9 +233,13 @@ export function useSelection(): SelInfo | null {
     if (!v) return null;
     const tr = m.conduite.transport;
     const enRetard = v.overdue || v.delayMin > 0;
+    const road = roadTrouble(v);
+    const coupee = road.lifted || road.now.length > 0;
     const lines = [
       { k: tr.f_origin, v: v.origin.label },
       { k: tr.f_destination, v: v.destination.label },
+      ...(v.route ? [{ k: tr.f_route, v: v.route.name }] : []),
+      ...(road.now.length > 0 ? [{ k: tr.barred, v: road.now.join(", ") }] : []),
       { k: tr.col_progress, v: f.pct(v.progress) },
       ...(v.etaAt ? [{ k: tr.col_arrival, v: tpl(tr.expected, { time: f.dayTime(v.etaAt) }) }] : []),
       ...(v.position ? [{ k: tr.position, v: tpl(tr.position_at, { source: tr.sources[v.position.source], time: f.dayTime(v.position.at) }) }] : []),
@@ -242,10 +247,10 @@ export function useSelection(): SelInfo | null {
     return {
       titre: v.label,
       sub: `${v.id} · ${tr.kinds[v.kind]}`,
-      badgeType: enRetard ? "on_hold" : "active",
-      badgeLabel: v.overdue ? tr.overdue : enRetard ? tpl(tr.late, { n: f.n(v.delayMin) }) : tr.statuses.en_route,
+      badgeType: coupee || enRetard ? "on_hold" : "active",
+      badgeLabel: coupee ? tr.barred : v.overdue ? tr.overdue : enRetard ? tpl(tr.late, { n: f.n(v.delayMin) }) : tr.statuses.en_route,
       lines,
-      action: to(MOVEMENTS_HREF),
+      action: to(movementHref(v.id)),
     };
   }
 

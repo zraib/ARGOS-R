@@ -83,6 +83,13 @@ export interface TracingsReader {
   incidentIds: string[];
 }
 
+/** Un tracé avant et après un geste ; `was` absent quand il vient d'être tracé, `now` quand il est effacé. */
+export interface TracingChange {
+  was?: Tracing;
+  now?: Tracing;
+  by: { username: string; name: string };
+}
+
 export class TracingForbiddenError extends Error {}
 
 const WHO: Record<TracingAct, string> = {
@@ -102,6 +109,7 @@ const SAID: Record<Tracing["kind"], { active: string; lifted: string }> = {
 @Injectable()
 export class TracingsService {
   private state: TracingsState;
+  private readonly watchers: ((change: TracingChange) => void)[] = [];
 
   constructor(
     @Inject(TRACINGS_STORE) private readonly store: TracingsStore,
@@ -130,6 +138,7 @@ export class TracingsService {
     if (tracing.state === "active") this.tell(tracing, "active", reader);
     // Le PC FAR prévoit, le PC tactique met en place : il doit le savoir.
     else if (tracing.desk === "far") this.tell(tracing, "drawn", reader);
+    this.changed({ now: tracing }, reader);
     return this.shown(tracing, reader);
   }
 
@@ -139,14 +148,16 @@ export class TracingsService {
     this.commit(editTracing(this.state, id, edit, this.actor(reader), this.now()));
     const t = findTracing(this.state, id);
     if (t.steps.length > was.steps.length) this.tell(t, "moved", reader);
+    this.changed({ was, now: t }, reader);
     return this.shown(t, reader);
   }
 
   place(id: string, reader: TracingsReader): TracingView {
-    this.assertMay("place", id, reader);
+    const was = this.assertMay("place", id, reader);
     this.commit(placeTracing(this.state, id, this.actor(reader), this.now()));
     const t = findTracing(this.state, id);
     this.tell(t, "active", reader);
+    this.changed({ was, now: t }, reader);
     return this.shown(t, reader);
   }
 
@@ -156,12 +167,24 @@ export class TracingsService {
     this.commit(liftTracing(this.state, id, note, this.actor(reader), this.now()));
     const t = findTracing(this.state, id);
     this.tell(t, "lifted", reader);
+    this.changed({ was, now: t }, reader);
     return this.shown(t, reader);
   }
 
   erase(id: string, reader: TracingsReader): void {
-    this.assertMay("erase", id, reader);
+    const was = this.assertMay("erase", id, reader);
     this.commit(eraseTracing(this.state, id));
+    this.changed({ was }, reader);
+  }
+
+  /** Ce qui dépend d'un tracé (les convois qui suivent un itinéraire) s'inscrit ici. */
+  onChange(watch: (change: TracingChange) => void): void {
+    this.watchers.push(watch);
+  }
+
+  /** Un tracé, levé ou non. */
+  find(id: string): Tracing | undefined {
+    return this.state.items.find((t) => t.id === id);
   }
 
   /** Les tracés de l'opération qui ne sont pas levés. */
@@ -183,6 +206,11 @@ export class TracingsService {
     }
     const hidden = this.incidents.hiddenNameIn(incidentId, `${input.name ?? ""}\n${input.note ?? ""}`);
     if (hidden) throw new TracingValidationError(`Les autorités civiles liront ce texte, et il nomme « ${hidden} ». Choisissez plutôt l'unité dans la liste.`);
+  }
+
+  private changed(change: Omit<TracingChange, "by">, reader: TracingsReader): void {
+    const { by, byName } = this.actor(reader);
+    for (const watch of this.watchers) watch({ ...change, by: { username: by, name: byName } });
   }
 
   private commit(state: TracingsState): void {

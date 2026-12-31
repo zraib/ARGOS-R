@@ -12,6 +12,7 @@
 // ============================================================================
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -22,8 +23,9 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_MUTED, TD_MONO } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { UI_ICONS } from "@/lib/icons";
+import { MOVEMENTS_HREF } from "@/lib/nav";
 import { splitMovements, type TransportMovement } from "@/lib/transport";
-import { MovementStatusPill, Punctuality, Route, meansText } from "./MovementParts";
+import { MovementStatusPill, Punctuality, RoadPill, Route, meansText } from "./MovementParts";
 import { MovementDetailModal, useArrivalText, type MovementGesture } from "./MovementDetailModal";
 import { MovementFormModal } from "./MovementFormModal";
 import { CancelMovementModal, ReportModal } from "./MovementGestureModals";
@@ -32,7 +34,7 @@ type Tab = "open" | "closed";
 /** Relecture tant que la vue est ouverte : les positions estimées et les temps restants avancent avec l'heure. */
 const REFRESH_MS = 60_000;
 
-export function MovesView({ defaultIncident }: { defaultIncident: string }) {
+export function MovesView({ defaultIncident, asked }: { defaultIncident: string; /** Le mouvement qu'une alerte ou la carte demande d'ouvrir. */ asked?: string | null }) {
   const m0 = useModules();
   const tr = m0.conduite.transport;
   const f = useFormat();
@@ -46,18 +48,33 @@ export function MovesView({ defaultIncident }: { defaultIncident: string }) {
     return () => window.clearInterval(id);
   }, [loadTransport]);
 
+  // Les itinéraires qu'un convoi peut suivre (ADR 0073).
+  const loadTracings = useArgos((s) => s.loadTracings);
+  useEffect(() => {
+    void loadTracings();
+  }, [loadTracings]);
+
   const { open, closed } = useMemo(() => splitMovements(board?.movements ?? []), [board]);
   const [tab, setTab] = useState<Tab>("open");
   const list = tab === "open" ? open : closed;
 
   // La fiche suit le mouvement choisi dans la liste relue : elle reste à jour.
   const [selId, setSelId] = useState<string | null>(null);
+  useEffect(() => {
+    if (asked) setSelId(asked);
+  }, [asked]);
   const [gesture, setGesture] = useState<{ kind: MovementGesture | "new"; id: string | null } | null>(null);
   const find = (id: string | null) => (id ? board?.movements.find((m) => m.id === id) ?? null : null);
   const selected = find(selId);
   const target = gesture ? find(gesture.id) : null;
 
   const ouvrir = (m: TransportMovement) => setSelId(m.id);
+  // La fiche fermée quitte l'adresse : la même alerte la rouvre.
+  const router = useRouter();
+  const fermer = () => {
+    setSelId(null);
+    if (asked) router.replace(MOVEMENTS_HREF, { scroll: false });
+  };
   const onGesture = (g: MovementGesture, m: TransportMovement) => {
     setSelId(null);
     setGesture({ kind: g, id: m.id });
@@ -130,6 +147,7 @@ export function MovesView({ defaultIncident }: { defaultIncident: string }) {
                     <div className="flex flex-col items-start gap-1">
                       <MovementStatusPill status={m.status} size="sm" />
                       <Punctuality m={m} />
+                      <RoadPill m={m} />
                     </div>
                   </td>
                 </tr>
@@ -152,6 +170,7 @@ export function MovesView({ defaultIncident }: { defaultIncident: string }) {
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <MovementStatusPill status={m.status} size="sm" />
                     <Punctuality m={m} />
+                    <RoadPill m={m} />
                   </div>
                 </div>
                 <div className="text-[13px] text-fg-2"><Route from={m.origin.label} to={m.destination.label} /></div>
@@ -172,7 +191,7 @@ export function MovesView({ defaultIncident }: { defaultIncident: string }) {
         </ul>
       </div>
 
-      <MovementDetailModal movement={selected} canEdit={board?.canEdit ?? false} onClose={() => setSelId(null)} onGesture={onGesture} />
+      <MovementDetailModal movement={selected} canEdit={board?.canEdit ?? false} onClose={fermer} onGesture={onGesture} />
       <MovementFormModal
         open={gesture?.kind === "new" || (gesture?.kind === "edit" && target !== null)}
         movement={gesture?.kind === "edit" ? target : null}

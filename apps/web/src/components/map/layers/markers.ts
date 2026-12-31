@@ -180,9 +180,9 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
 }
 
 /**
- * Le trajet de chaque convoi en route, en GeoJSON : du départ à sa position du
- * moment, puis jusqu'à la destination. Le serveur ne connaît pas la route
- * suivie : la ligne relie les points, elle ne dessine pas l'itinéraire.
+ * Le trajet de chaque convoi en route, en GeoJSON : par l'itinéraire tracé
+ * qu'il suit (ADR 0073). Sans itinéraire, la ligne relie le départ, sa position
+ * du moment et la destination : elle ne dessine pas une route.
  */
 function routesData(): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   return {
@@ -190,7 +190,7 @@ function routesData(): GeoJSON.FeatureCollection<GeoJSON.LineString> {
     features: onTheRoad(useArgos.getState().movements).map((v) => ({
       type: "Feature" as const,
       properties: { id: v.id },
-      geometry: { type: "LineString" as const, coordinates: [v.origin.ll, v.position.ll, v.destination.ll] },
+      geometry: { type: "LineString" as const, coordinates: v.road.length > 1 ? v.road : [v.origin.ll, v.position.ll, v.destination.ll] },
     })),
   };
 }
