@@ -33,6 +33,7 @@ const wording: SummaryWording = {
   etat: { ok: "nominal", tight: "tendu", critical: "saturé" },
   n: (v) => String(v),
   pct: (p) => `${p} %`,
+  service: (nom) => nom,
 };
 
 const facts = aggregateHospitalsFacts([hop("H1", 150), hop("H2", 50)], []);

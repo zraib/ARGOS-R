@@ -1,7 +1,7 @@
 // ============================================================================
 // ARGOS — compte des unités par statut
 //
-// Le statut d'une unité est tenu par le serveur : il suit les ordres (accepté :
+// Le statut d'une unité est tenu par le serveur : il suit les ordres (reçu :
 // en alerte ; en route : déployée ; terminé, refusé ou annulé : prête) et son
 // responsable peut le corriger. Chaque écran compte sur ce seul statut, avec la
 // règle du tableau ORSEC. Module pur.

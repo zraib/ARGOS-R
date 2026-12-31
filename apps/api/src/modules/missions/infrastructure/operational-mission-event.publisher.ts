@@ -97,7 +97,8 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
 
     const dispo =
       event.type === "mission.milestone" || event.type === "mission.arrived" ? "deployed" :
-      event.type === "mission.accepted" ? "standby" :
+      // Un ordre reçu met en alerte, avant même l'accusé de réception : l'unité n'est plus à prendre (ADR 0074).
+      event.type === "mission.issued" || event.type === "mission.accepted" ? "standby" :
       event.type === "mission.completed" || event.type === "mission.declined" || event.type === "mission.cancelled"
         ? "ready"
         : null;

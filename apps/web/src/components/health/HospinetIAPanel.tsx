@@ -2,6 +2,7 @@
 
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { useServiceName } from "@/lib/useServiceName";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { kindLabel } from "@/lib/hospitals";
@@ -62,6 +63,7 @@ export function HospinetIAPanel() {
   const wardsByHosp = useHospitalWards();
 
   const { n: nombre, pct: pourcent } = useFormat();
+  const serviceName = useServiceName();
 
   const facts = useMemo(() => aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp), [hospitals, fieldHosps, wardsByHosp]);
   // Formulation de la synthèse calculée : gabarits, paliers et formateurs de
@@ -72,8 +74,9 @@ export function HospinetIAPanel() {
       etat: { ok: m.hospinet.occ_comfortable, tight: m.hospinet.occ_tight, critical: m.hospinet.occ_saturated },
       n: (v) => nombre(v),
       pct: (points) => pourcent(points),
+      service: serviceName,
     }),
-    [s, m, nombre, pourcent],
+    [s, m, nombre, pourcent, serviceName],
   );
   const fallback = useMemo(() => generateSummaryFallback(facts, wording), [facts, wording]);
 
@@ -303,7 +306,7 @@ export function HospinetIAPanel() {
                   const level = occLevel(sv.pct);
                   return (
                     <tr key={sv.name} className={TR}>
-                      <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{sv.name}</td>
+                      <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{serviceName(sv.name)}</td>
                       <td className={`${TD} text-end tabular-nums text-fg-2`}>{fmtInt(sv.total)}</td>
                       <td className={`${TD} text-end tabular-nums text-fg-2`}>{fmtInt(sv.occ)}</td>
                       <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{fmtInt(sv.free)}</td>

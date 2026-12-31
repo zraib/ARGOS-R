@@ -63,6 +63,9 @@ export function wardServiceKey(nom: string): HospitalServiceKey | null {
   return BY_LABEL.get(n) ?? BY_KEY.get(n) ?? KEYWORDS.find(([re]) => re.test(n))?.[1] ?? null;
 }
 
+/** Clé du référentiel quand le nom est exactement celui du référentiel : lui seul se traduit. */
+export const referenceService = (nom: string): HospitalServiceKey | null => BY_LABEL.get(norm(nom ?? "")) ?? null;
+
 function row(key: HospitalServiceKey | null, name: string, total: number, occ: number, source: ServiceBeds["source"]): ServiceBeds {
   const t = Math.max(0, total);
   const o = Math.max(0, Math.min(t, occ));

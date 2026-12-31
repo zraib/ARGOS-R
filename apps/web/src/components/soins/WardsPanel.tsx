@@ -20,6 +20,7 @@ import { Pill } from "@/components/ui/Pill";
 import { ChoiceTiles, COMPOSE_INPUT, COMPOSE_LABEL, ComposerModal, ComposerStep, ComposerSummary, Stepper, TickMeter, loadSignal, type Signal } from "@/components/console";
 import { IconButton, WARD_STATUSES, WARD_TONES, type Ward } from "@/components/responsibility/Shared";
 import { HOSP_SATURATED, HOSP_TIGHT } from "@/lib/soins";
+import { useServiceName } from "@/lib/useServiceName";
 import type { Hospital } from "@/lib/types";
 
 const STATUS_SIGNAL: Record<Ward["statut"], Signal> = { open: "ok", saturated: "crit", closed: "idle" };
@@ -59,6 +60,7 @@ export function WardsPanel({ hospital, wards, reload, canEdit }: { hospital: Hos
   const [editing, setEditing] = useState<Ward | "new" | null>(null);
   const [removing, setRemoving] = useState<Ward | null>(null);
   const uid = useId();
+  const serviceName = useServiceName();
   if (wards === null) return null;
   return (
     <>
@@ -85,19 +87,19 @@ export function WardsPanel({ hospital, wards, reload, canEdit }: { hospital: Hos
                 <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                   <div className="min-w-0 flex-1 basis-44">
                     <p className="flex flex-wrap items-center gap-2">
-                      <span dir="auto" className="min-w-0 break-words text-[13px] font-medium text-fg">{s.nom}</span>
+                      <span dir="auto" className="min-w-0 break-words text-[13px] font-medium text-fg">{serviceName(s.nom)}</span>
                       {s.statut !== "open" && <Pill tone={WARD_TONES[s.statut]} label={m.resp.ward_status[s.statut]} size="sm" />}
                     </p>
                     <p className="mt-0.5 text-xs text-fg-3"><bdi>{s.chef ? tpl(w.chief, { name: s.chef }) : w.chief_none}</bdi></p>
                   </div>
                   <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-                    <TickMeter value={load} signal={loadSignal(load, HOSP_SATURATED, HOSP_TIGHT)} label={s.nom} display={pct(Math.round(load))} size="sm" ticks={30} className="min-w-0 flex-1" />
+                    <TickMeter value={load} signal={loadSignal(load, HOSP_SATURATED, HOSP_TIGHT)} label={serviceName(s.nom)} display={pct(Math.round(load))} size="sm" ticks={30} className="min-w-0 flex-1" />
                     <span className="shrink-0 font-mono text-xs tabular-nums text-fg-2">{n(s.occ)}/{n(s.lits)}</span>
                   </div>
                   {canEdit && (
                     <div className="flex shrink-0 gap-1">
-                      <IconButton icon={UI_ICONS.edit} label={labelValue(t, m.resp.edit, s.nom)} onClick={() => setEditing(s)} />
-                      <IconButton icon={UI_ICONS.trash} label={labelValue(t, w.remove, s.nom)} danger onClick={() => setRemoving(s)} />
+                      <IconButton icon={UI_ICONS.edit} label={labelValue(t, m.resp.edit, serviceName(s.nom))} onClick={() => setEditing(s)} />
+                      <IconButton icon={UI_ICONS.trash} label={labelValue(t, w.remove, serviceName(s.nom))} danger onClick={() => setRemoving(s)} />
                     </div>
                   )}
                 </li>

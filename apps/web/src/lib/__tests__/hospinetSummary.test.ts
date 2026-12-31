@@ -34,6 +34,7 @@ const wording = (lang: Lang): SummaryWording => ({
   etat: ETATS[lang],
   n: (v) => formatNumber(v, undefined, lang),
   pct: (p) => formatPercent(p, 0, lang),
+  service: (nom) => nom,
 });
 
 /** Espaces insécables ramenées à l'espace simple, pour comparer des phrases. */

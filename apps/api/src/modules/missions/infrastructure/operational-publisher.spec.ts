@@ -79,7 +79,10 @@ describe("Publieur opérationnel — la boucle devient visible", () => {
 
   it("la posture de l'unité SUIT les jalons au lieu d'être ressaisie", async () => {
     const { publisher, domain } = await build();
-    const unit = domain.listUnits()[0];
+    const unit = domain.listUnits().find((u) => u.dispo === "ready")!;
+
+    await publisher.publish(ev("mission.issued", snap({ state: "issued", payload: { kind: "order", unitId: unit.id } })));
+    expect(domain.listUnits().find((u) => u.id === unit.id)?.dispo).toBe("standby");
 
     await publisher.publish(ev("mission.accepted", snap({ state: "accepted", payload: { kind: "order", unitId: unit.id } })));
     expect(domain.listUnits().find((u) => u.id === unit.id)?.dispo).toBe("standby");

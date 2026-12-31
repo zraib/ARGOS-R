@@ -201,7 +201,9 @@ function RepartitionDesk() {
 
   // Le statut tenu par le serveur, pas les ordres ouverts : une unité déployée
   // sans ordre suivi ici n'est pas disponible pour autant.
-  const statut = useMemo(() => unitCounts(units), [units]);
+  // Qui affecte des unités compte les siennes : celles de son côté, et de sa région pour la Place d'Armes.
+  const { holds: mayAssign, sides, assigns } = useAssigner();
+  const statut = useMemo(() => unitCounts(mayAssign ? units.filter(assigns) : units), [mayAssign, units, assigns]);
   const commitments = useMemo(() => commitmentsOf(incidents, engagements), [incidents, engagements]);
   const engagedIds = useMemo(() => new Set(commitments.map((x) => x.unitId)), [commitments]);
 
@@ -218,8 +220,6 @@ function RepartitionDesk() {
   const selectedIncidentId = !sel ? "" : sel.kind === "incident" ? sel.id : sel.incidentId;
   // Le besoin de la file choisi (pas une demande du terrain) : il se sert par le serveur.
   const selNeed = sel?.kind === "queue" ? (board?.needs.find((n) => n.id === sel.id && n.status === "open") ?? null) : null;
-  // Affecter une unité : le droit de la matrice, puis le côté de l'unité.
-  const { holds: mayAssign, sides, assigns } = useAssigner();
   const engageAllowed = mayAssign && (!selNeed || selNeed.canServe);
   const mayEngage = (u: { corps?: string; region?: string }) => engageAllowed && assigns(u);
 
