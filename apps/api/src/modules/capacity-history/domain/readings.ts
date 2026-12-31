@@ -86,6 +86,8 @@ export interface ReadingSeries {
 /** Un relevé tel que la station le garde : toutes les séries, et l'heure. */
 export interface CapacityReading extends ReadingSeries {
   at: string;
+  /** La part des moyens civils : la seule qu'un compte civil lise. Absente des relevés pris avant qu'on la compte. */
+  civil?: ReadingSeries;
   /** Relevé du jeu de démonstration, retiré quand il est coupé. */
   seeded?: boolean;
 }
@@ -119,6 +121,17 @@ function readCounts<T extends object>(raw: unknown, shape: T): T {
   return Object.fromEntries(Object.keys(shape).map((k) => [k, count(src[k])])) as T;
 }
 
+const readSeries = (r: Partial<ReadingSeries>): ReadingSeries => ({
+  beds: readCounts(r.beds, EMPTY.beds),
+  icu: readCounts(r.icu, EMPTY.icu),
+  field: readCounts(r.field, EMPTY.field),
+  shelters: readCounts(r.shelters, EMPTY.shelters),
+  morgues: readCounts(r.morgues, EMPTY.morgues),
+  units: readCounts(r.units, EMPTY.units),
+  people: readCounts(r.people, EMPTY.people),
+  vehicles: readCounts(r.vehicles, EMPTY.vehicles),
+});
+
 /** Relit l'état enregistré ; ce qui n'est pas un relevé daté est laissé de côté. */
 export function restoreReadings(raw: unknown): ReadingsState {
   const list = raw && typeof raw === "object" && Array.isArray((raw as ReadingsState).readings) ? (raw as ReadingsState).readings : [];
@@ -126,14 +139,8 @@ export function restoreReadings(raw: unknown): ReadingsState {
     .filter((r): r is CapacityReading => !!r && typeof r === "object" && typeof r.at === "string" && Number.isFinite(Date.parse(r.at)))
     .map((r) => ({
       at: new Date(r.at).toISOString(),
-      beds: readCounts(r.beds, EMPTY.beds),
-      icu: readCounts(r.icu, EMPTY.icu),
-      field: readCounts(r.field, EMPTY.field),
-      shelters: readCounts(r.shelters, EMPTY.shelters),
-      morgues: readCounts(r.morgues, EMPTY.morgues),
-      units: readCounts(r.units, EMPTY.units),
-      people: readCounts(r.people, EMPTY.people),
-      vehicles: readCounts(r.vehicles, EMPTY.vehicles),
+      ...readSeries(r),
+      ...(r.civil && typeof r.civil === "object" ? { civil: readSeries(r.civil) } : {}),
       ...(r.seeded ? { seeded: true } : {}),
     }))
     .sort((a, b) => a.at.localeCompare(b.at));
@@ -177,7 +184,9 @@ export function readableHours(hours: number | undefined): number {
 
 /**
  * La suite lue par un compte : les relevés de la durée demandée, puis l'état
- * du moment, réduits aux séries ouvertes. Vide quand aucune ne l'est.
+ * du moment, réduits aux séries ouvertes. Vide quand aucune ne l'est. Un compte
+ * civil (`civil`) ne reçoit que la part civile, et rien des relevés qui ne la
+ * comptent pas.
  */
 export function readableReadings(
   readings: readonly CapacityReading[],
@@ -185,14 +194,17 @@ export function readableReadings(
   hours: number,
   now: Date,
   open: (key: ReadingKey) => boolean,
+  civil = false,
 ): ReadableReading[] {
   const keys = READING_KEYS.filter(open);
   if (keys.length === 0) return [];
   const from = now.getTime() - hours * HOUR;
   const past = thinReadings(readings, now).filter((r) => Date.parse(r.at) >= from && r.at < current.at);
-  return [...past, current].map((r) => {
+  return [...past, current].flatMap((r) => {
+    const series = civil ? r.civil : r;
+    if (!series) return [];
     const out: ReadableReading = { at: r.at };
-    for (const k of keys) Object.assign(out, { [k]: r[k] });
-    return out;
+    for (const k of keys) Object.assign(out, { [k]: series[k] });
+    return [out];
   });
 }

@@ -54,7 +54,7 @@ export const MATRIX_FEATURES = [
  */
 export const LEGACY_FEATURES = [
   "dispatch",   // Répartiteur : besoins et mouvements
-  "assignments", // Affectation d'un moyen à un incident (COIA et PC FAR)
+  "assignments", // Affectation d'un moyen à un incident (chaque côté les siens)
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -210,7 +210,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   pct_operations: "PC tactique · Équipe opérations",
   pct_logistique: "PC tactique · Équipe logistique",
   interieur: "Ministère de l'Intérieur",
-  wali: "Wali / Gouverneur",
+  wali: "Wali",
   pco_secretariat: "PC opérationnel · Secrétariat et synthèse",
   pco_operations: "PC opérationnel · Cellule opérations",
   pco_logistique: "PC opérationnel · Cellule logistique",
@@ -264,35 +264,42 @@ const a = (cell: Cell, ...groupes: (readonly Role[])[]): Row => Object.fromEntri
  * IRIS est une plateforme MILITAIRE (doctrine du commandement, 31 décembre
  * 2026) : le COIA active un PC FAR et affecte les unités, le PC FAR conduit, le
  * PC tactique met les unités en œuvre sur le terrain. Les civils COLLABORENT :
- * ils déclarent, demandent un concours, tiennent leurs comptes rendus, le bilan
- * de la population, les abris et l'expertise des bâtiments. Ils n'engagent ni
- * ne commandent aucun moyen militaire.
+ * ils déclarent, tiennent la fiche de l'incident avec les militaires, engagent
+ * LEURS unités (Protection civile, Sûreté nationale, Forces auxiliaires) et
+ * demandent aux militaires celles qu'ils n'ont pas.
+ *
+ * Une case ne dit pas QUELS moyens : un compte civil ne lit, sur toutes ces
+ * lignes, que les moyens civils et les militaires que le PC FAR partage avec
+ * lui (`MeansViewService`), et chacun n'engage que ceux de son côté
+ * (`shared/sides.ts`, ADR 0041).
  */
 const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
-  dashboard: { admin: ALL, coia: V, strategic: V, interieur: V },
+  // La synthèse nationale compte les moyens militaires : aucun civil ne l'ouvre.
+  dashboard: { admin: ALL, coia: V, strategic: V },
   dash_incident: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
   dash_hospital: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital"]) },
   dash_shelter: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_shelter"]) },
   dash_morgue: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]) },
-  dash_unit: { admin: ALL, ...a(V, MILITAIRES, ["resp_unit", "resp_equipment"]) },
+  dash_unit: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
   map: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
   // Déclarer : le COIA, les chefs du PC FAR et du PC tactique, et côté civil le
-  // Ministère de l'Intérieur et la Cellule opérations du PC opérationnel. Le
+  // Ministère de l'Intérieur, le Wali et la Cellule opérations du PC
+  // opérationnel. Le PC opérationnel tient la fiche comme les militaires ; le
   // Secrétariat Général valide la clôture : il modifie et archive. LESQUELS
   // chacun voit est l'affaire du `VisibilityService`.
   incidents: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
-    coia: ALL, far_chef: ALL, pct_chef: AMV, interieur: AV, pco_operations: AV, pco_secretariat: "VMR",
+    coia: ALL, far_chef: ALL, pct_chef: AMV, interieur: AV, wali: AMV, pco_operations: AMV, pco_secretariat: "VMR",
   },
   subincidents: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS),
-    coia: ALL, far_chef: ALL, far_operations: AMV, pct_chef: ALL, pct_operations: AMV,
+    coia: ALL, far_chef: ALL, pct_chef: ALL, ...a(AMV, ["far_operations", "pct_operations", "wali", "pco_secretariat", "pco_operations"]),
   },
   // Le bilan s'affine par ceux qui sont sur place ; le PC opérationnel y tient
   // celui de la population.
   victims: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_morgue", "resp_mobile_morgue"]),
-    pct_chef: ALL, ...a(AMV, ["pct_operations", "pct_logistique", "far_operations", "pco_operations", "resp_unit", "resp_hospital", "resp_field_hospital"]),
+    pct_chef: ALL, ...a(AMV, ["pct_operations", "pct_logistique", "far_operations", "wali", "pco_secretariat", "pco_operations", "resp_unit", "resp_hospital", "resp_field_hospital"]),
   },
   // Le Soutien médical militaire tient le réseau et déploie les hôpitaux de campagne.
   hospinet: {
@@ -311,10 +318,10 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   },
   units: { admin: ALL, ...a(V, MILITAIRES, CIVILS), resp_unit: AMV },
   equipment: {
-    admin: ALL, ...a(V, ["coia", "place_arme"], FAR, PCT), ...a(AMV, SOUTIEN),
+    admin: ALL, ...a(V, ["coia", "place_arme"], FAR, PCT, ["wali", "pco_operations", "pco_logistique"]), ...a(AMV, SOUTIEN),
     resp_unit: V, resp_equipment: AMV,
   },
-  teams: { admin: ALL, ...a(V, MILITAIRES, ["resp_unit", "resp_equipment"]) },
+  teams: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
   comms: { admin: ALL, ...a(VM, MILITAIRES, CIVILS, RESPONSABLES) },
   reports: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS),
@@ -328,22 +335,24 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
 
 /** Les modules que l'ancien tableur ne portait pas. Mêmes règles, même notation. */
 const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
-  // La file des besoins et les mouvements. `A` inscrit un besoin : le PC
-  // tactique demande des moyens, la cellule d'en face au PC opérationnel
-  // demande un concours. `M` conduit un mouvement. SERVIR un besoin, c'est
-  // affecter : voir la ligne suivante.
+  // La file des demandes et les mouvements. `A` inscrit une demande : le PC
+  // tactique demande des moyens au PC FAR ou au PC opérationnel, celui-ci en
+  // demande aux militaires. `M` conduit un mouvement et refuse une demande.
+  // SERVIR une demande, c'est affecter : voir la ligne suivante.
   dispatch: {
-    admin: V, strategic: V, place_arme: V, wali: V, pco_secretariat: V, pct_securite: V,
-    ...a(AV, ["pco_operations", "pco_logistique"]),
+    admin: V, strategic: V, place_arme: V, pco_secretariat: V, pct_securite: V,
+    ...a(AMV, ["wali", "pco_operations", "pco_logistique"]),
     ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique", "pct_chef", "pct_operations", "pct_logistique"]),
   },
   // AFFECTER une unité, une personne, un véhicule ou du matériel à un incident
-  // (`A`), l'en retirer (`M`) : « à partir du COIA ou PC FAR » (doctrine du
-  // commandement). Le PC tactique met ensuite en œuvre ce qu'on lui a affecté,
-  // avec `missions:create`.
+  // (`A`), l'en retirer (`M`) : « à partir du COIA ou PC FAR » pour les moyens
+  // militaires, par le Wali et la Cellule opérations du PC opérationnel pour
+  // les moyens civils (doctrine du commandement). Le PC tactique met ensuite en
+  // œuvre ce qu'on lui a affecté, avec `missions:create`.
   assignments: {
     admin: V, ...a(V, ["strategic", "place_arme"], PCT),
-    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique"]),
+    ...a(V, ["pco_secretariat", "pco_logistique"]),
+    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique", "wali", "pco_operations"]),
   },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne.
@@ -375,11 +384,11 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, ...a(V, MILITAIRES, CIVILS),
     ...a(AMV, ["far_planification", "pco_technique"]), ...a(VM, ["coia", "far_chef"]),
   },
-  // Les listes nominatives des militaires : ceux qui affectent et ceux qui
-  // mettent en œuvre les lisent, le soutien, l'Administration et le chef
-  // d'unité (pour SON unité, ADR 0034) les tiennent. Aucun civil.
+  // Les listes nominatives : ceux qui affectent et ceux qui mettent en œuvre
+  // les lisent, le soutien, l'Administration et le chef d'unité (pour SON
+  // unité, ADR 0034) les tiennent. Un civil n'y trouve que des civils.
   personnel: {
-    admin: ALL, ...a(V, ["coia", "pct_chef", "pct_operations", "far_chef", "far_operations"]),
+    admin: ALL, ...a(V, ["coia", "pct_chef", "pct_operations", "far_chef", "far_operations", "wali", "pco_operations"]),
     ...a(AMV, SOUTIEN), resp_unit: AMV,
   },
   workorders: { admin: V, ...a(AMV, SOUTIEN), resp_equipment: AMV },
@@ -404,13 +413,13 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // NRBC : déclarer la substance et choisir le référentiel du panache revient à
   // la conduite et à la Cellule technique (risques technologiques).
   nrbc: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
-  // Boucles : la conduite militaire ordonne, les civils demandent un concours,
-  // les responsables demandent, acceptent et jalonnent. Un civil n'émet jamais
-  // d'ordre (`MissionsController`) ; qui peut agir sur QUELLE boucle reste
+  // Boucles : chaque côté donne ses ordres d'affectation aux unités qu'il
+  // engage, le PC tactique met en œuvre, les responsables demandent, acceptent
+  // et jalonnent (`MissionsController`) ; qui peut agir sur QUELLE boucle reste
   // tranché par le domaine, pas par cette table.
   missions: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS),
-    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique"], PCT, ["pco_secretariat", "pco_operations", "pco_logistique"], RESPONSABLES),
+    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique"], PCT, ["wali", "pco_secretariat", "pco_operations", "pco_logistique"], RESPONSABLES),
   },
 };
 
@@ -546,6 +555,31 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-resp_equipment-teams", role: "resp_equipment", feature: "teams" },
   { id: "2026-12-31-resp_equipment-comms", role: "resp_equipment", feature: "comms" },
   { id: "2026-12-31-resp_equipment-assistant", role: "resp_equipment", feature: "assistant" },
+  // Chaque côté engage les siens (ADR 0041) : les civils lisent les unités
+  // civiles, ceux qui les engagent aussi leurs listes et leurs parcs.
+  { id: "2026-12-31-interieur-teams", role: "interieur", feature: "teams" },
+  { id: "2026-12-31-interieur-dash_unit", role: "interieur", feature: "dash_unit" },
+  { id: "2026-12-31-wali-teams", role: "wali", feature: "teams" },
+  { id: "2026-12-31-wali-dash_unit", role: "wali", feature: "dash_unit" },
+  { id: "2026-12-31-pco_secretariat-teams", role: "pco_secretariat", feature: "teams" },
+  { id: "2026-12-31-pco_secretariat-dash_unit", role: "pco_secretariat", feature: "dash_unit" },
+  { id: "2026-12-31-pco_operations-teams", role: "pco_operations", feature: "teams" },
+  { id: "2026-12-31-pco_operations-dash_unit", role: "pco_operations", feature: "dash_unit" },
+  { id: "2026-12-31-pco_logistique-teams", role: "pco_logistique", feature: "teams" },
+  { id: "2026-12-31-pco_logistique-dash_unit", role: "pco_logistique", feature: "dash_unit" },
+  { id: "2026-12-31-pco_technique-teams", role: "pco_technique", feature: "teams" },
+  { id: "2026-12-31-pco_technique-dash_unit", role: "pco_technique", feature: "dash_unit" },
+  { id: "2026-12-31-pco_communication-teams", role: "pco_communication", feature: "teams" },
+  { id: "2026-12-31-pco_communication-dash_unit", role: "pco_communication", feature: "dash_unit" },
+  { id: "2026-12-31-wali-assignments", role: "wali", feature: "assignments" },
+  { id: "2026-12-31-wali-equipment", role: "wali", feature: "equipment" },
+  { id: "2026-12-31-wali-personnel", role: "wali", feature: "personnel" },
+  { id: "2026-12-31-pco_operations-assignments", role: "pco_operations", feature: "assignments" },
+  { id: "2026-12-31-pco_operations-equipment", role: "pco_operations", feature: "equipment" },
+  { id: "2026-12-31-pco_operations-personnel", role: "pco_operations", feature: "personnel" },
+  { id: "2026-12-31-pco_logistique-assignments", role: "pco_logistique", feature: "assignments" },
+  { id: "2026-12-31-pco_logistique-equipment", role: "pco_logistique", feature: "equipment" },
+  { id: "2026-12-31-pco_secretariat-assignments", role: "pco_secretariat", feature: "assignments" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

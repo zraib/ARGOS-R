@@ -36,6 +36,7 @@ import {
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
+import { sideOfShelter } from "@/lib/sides";
 
 // ============================================================================
 // Abris — le réseau d'hébergement d'urgence (ADR 0032)
@@ -352,6 +353,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
                     id={s.id}
                     title={s.nom}
                     place={[s.ville, s.province, s.incidentId].filter(Boolean).join(" · ")}
+                    side={sideOfShelter(s)}
                     openLabel={tpl(k.open_record, { name: s.nom })}
                     status={{ label: a.saturation[rd.occupancy], signal: sig }}
                     insignia={r.key === "unknown" ? undefined : <Insignia size="xs" code={fam.code} title={fam.long} />}

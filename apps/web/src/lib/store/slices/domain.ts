@@ -36,6 +36,8 @@ import { mayRead, type Permissions } from "@/lib/permissions";
 import type { TransportMovement } from "@/lib/transport";
 import { EMPTY_CATALOG, type Analytics, type Catalog, Shelter } from "@/lib/data/modules";
 import { throttledReload } from "@/lib/realtime/throttle";
+import { tpl } from "@/lib/i18n/format";
+import type { MeansKind } from "@/lib/sides";
 import {
   CommMembers,
   EMPTY_MEMBERS,
@@ -121,6 +123,8 @@ export interface DomainSlice {
    */
   loadDomain: (opts?: { ai?: boolean }) => Promise<void>;
   addIncident: (inc: Incident) => void;
+  /** Partage (ou cache) des moyens militaires aux civils d'un incident ; `false` si l'un d'eux n'a pas été enregistré. */
+  setMeansShared: (incidentId: string, items: readonly { kind: MeansKind; id: string }[], shared: boolean) => Promise<boolean>;
   /** Mise à jour locale optimiste d'un hôpital (services, capacités…) */
   patchHospital: (id: string, patch: Partial<Hospital>) => void;
   selectChannel: (id: string) => void;
@@ -388,6 +392,17 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     // Recalcul IA prédictions
     get().recomputeRiskPredictions();
   },
+  setMeansShared: async (incidentId, items, shared) => {
+    let ok = true;
+    // L'un après l'autre : chaque réponse porte la fiche entière, la dernière fait foi.
+    for (const { kind, id } of items) {
+      const res = await (shared ? api.shareMeans(incidentId, kind, id) : api.unshareMeans(incidentId, kind, id)).catch(() => null);
+      const inc = res?.data;
+      if (!inc) ok = false;
+      else set((s) => ({ incidents: s.incidents.map((i) => (i.id === inc.id ? inc : i)) }));
+    }
+    return ok;
+  },
   patchHospital: (id, patch) => {
     set((s) => ({
       hospitals: s.hospitals.map((h) => (h.id === id ? { ...h, ...patch } : h)),
@@ -578,7 +593,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       // Émission refusée (droits, incident inconnu) : on le dit plutôt que de
       // laisser croire qu'un ordre est parti.
       set((st) => ({ engagements: st.engagements.filter((e) => e.id !== provisoire.id) }));
-      get().showToast(`Ordre non émis pour ${unitId}`);
+      get().showToast(tpl(get().modulesDict.conduite.dispatch.order_failed, { unit: unit?.nom ?? unitId }));
       return false;
     }
     await get().loadMissions();

@@ -180,6 +180,18 @@ Un rôle absent d'une ligne n'a **aucun droit** sur la fonctionnalité
 (default-deny). Les sous-cellules de l'organigramme sont les attributions des
 cellules : elles se lisent, aucun contrôle ne les emploie.
 
+### Moyens militaires et civils
+
+Les droits disent quel geste, la portée sur quel incident ou quelle entité, et une
+troisième règle dit **quels moyens** : un compte civil (Ministère de l'Intérieur,
+Wali, PC opérationnel, responsable d'une entité civile) ne reçoit rien d'un moyen
+militaire, sauf ceux que le COIA ou le PC FAR partage sur un incident qu'il voit
+([ADR 0041](adr/0041-moyens-militaires-et-civils.md)). `MeansViewService` tranche
+seul ; une nouvelle lecture qui nomme un moyen passe par lui, et se déclare dans
+`domain/http/means-privacy.authz.spec.ts`. La même règle des côtés borne
+l'affectation : le COIA et le PC FAR affectent les unités militaires, le Wali et
+la Cellule opérations du PC opérationnel les unités civiles.
+
 ### Visibilité du registre des comptes
 
 Un compte **Super Administrateur est invisible** à tout autre rôle. Le filtrage
@@ -439,7 +451,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**1151 tests, 133 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**1334 tests, 149 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -458,6 +470,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |
 | `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali, place d'armes et PC opérationnel → leur région, PC FAR et PC tactique → leur opération, responsable → les opérations où son entité sert |
+| `domain/http/means-privacy.authz.spec.ts` · `shared/sides.spec.ts` | un nom, un identifiant ou une position de moyen militaire dans une réponse servie à un compte civil, sur **toutes** les lectures de l'API ; un partage par un civil ; une unité affectée par l'autre côté |
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `orders/http/orders.authz.spec.ts` · `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des bons de travail et des missions, cycle de vie via HTTP |
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |

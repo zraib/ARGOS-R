@@ -61,6 +61,7 @@ import { MORGUE_LEVEL_ICONS, MORGUE_LEVEL_ORDER, MORGUE_LOADS, MORGUE_LOAD_SIGNA
 import { MorguesDashboard } from "@/components/dashboards/MorguesDashboard";
 import { useMortuaryRegistry } from "@/components/dashboards/useMortuaryRegistry";
 import { useView } from "@/components/dashboards/useView";
+import { sideOfMorgue } from "@/lib/sides";
 
 const VUES = ["tableau", "reseau", "corps"] as const;
 type Vue = (typeof VUES)[number];
@@ -421,6 +422,7 @@ function MorgueConsole({
                           id={x.id}
                           title={x.nom}
                           place={[x.ville, x.region].filter(Boolean).join(" · ")}
+                          side={sideOfMorgue(x, hospitals)}
                           openLabel={tpl(k.open_record, { name: x.nom })}
                           status={{ label: km.load[l], signal: MORGUE_LOAD_SIGNAL[l] }}
                           insignia={<Insignia size="xs" code={km.code[r.level]} title={levelLabel[r.level]} />}

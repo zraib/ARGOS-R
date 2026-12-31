@@ -17,6 +17,7 @@ import type { AuthUser } from "@/common/types/auth-user";
 import { CreatePostDto, UpdatePostDto } from "@/modules/domain/dto";
 import { DomainService } from "@/modules/domain/domain.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { UsersService } from "@/modules/iam/users.service";
@@ -34,6 +35,7 @@ export class PostsController {
     private readonly realtime: RealtimeService,
     private readonly deployment: DeploymentService,
     private readonly users: UsersService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** Le compte existe et tient ce rôle — ce que les règles d'un poste demandent. */
@@ -49,7 +51,13 @@ export class PostsController {
   list(@CurrentUser() user: AuthUser) {
     const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
     const visibles = this.visibility.filterIncidents(this.domain.listIncidents(), scope, (id) => this.domain.entitiesOnIncident(id));
-    return this.domain.listPosts(visibles.map((i) => i.id));
+    // Un parc militaire ou un abri militaire posé sur la carte se tait pour un civil ; le PC, lui, se voit.
+    const reader = this.means.readerOf(user);
+    const kindOf = { equipment: "unit", shelter: "shelter" } as const;
+    return this.domain.listPosts(visibles.map((i) => i.id)).filter((p) => {
+      const kind = p.kind === "equipment" || p.kind === "shelter" ? kindOf[p.kind] : undefined;
+      return !kind || !p.entityId || reader.sees(kind, p.entityId);
+    });
   }
 
   @Post("incidents/:id/posts")

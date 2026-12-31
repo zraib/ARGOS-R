@@ -2,7 +2,7 @@
 // IRIS — ports de la file du répartiteur : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { DispatchState } from "@/modules/dispatch/domain/needs";
+import type { DispatchNeed, DispatchState, NeedSide } from "@/modules/dispatch/domain/needs";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface DispatchStore {
@@ -34,6 +34,10 @@ export const DISPATCH_INCIDENTS = Symbol("DISPATCH_INCIDENTS");
 export interface DispatchUnits {
   /** Le nom de l'unité, ou `undefined` si elle n'existe pas. */
   nameOf(unitId: string): string | undefined;
+  /** De quel côté est l'unité : chacun engage les siennes. */
+  sideOf(unitId: string): NeedSide | undefined;
+  /** Laisse voir une unité militaire aux civils de l'incident. */
+  share(incidentId: string, unitId: string, by: string): void;
 }
 export const DISPATCH_UNITS = Symbol("DISPATCH_UNITS");
 
@@ -72,6 +76,18 @@ export interface DispatchEvents {
   changed(): void;
 }
 export const DISPATCH_EVENTS = Symbol("DISPATCH_EVENTS");
+
+/** La réponse à une demande : l'unité qui part, ou le motif du refus. */
+export type NeedAnswer = { outcome: "served"; unitName: string } | { outcome: "refused"; note: string };
+
+/** Prévient les comptes concernés : une demande n'attend pas qu'on ouvre la file. */
+export interface DispatchNotices {
+  /** Une demande est inscrite : ceux qui la servent, sauf son auteur. */
+  requested(need: DispatchNeed): void;
+  /** Quelqu'un d'autre a répondu : l'auteur de la demande. */
+  answered(need: DispatchNeed, answer: NeedAnswer): void;
+}
+export const DISPATCH_NOTICES = Symbol("DISPATCH_NOTICES");
 
 /** L'heure du serveur. */
 export interface DispatchClock {

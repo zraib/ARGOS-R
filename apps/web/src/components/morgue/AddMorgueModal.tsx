@@ -35,11 +35,13 @@ import {
   NodeCard,
   PointPicker,
   Preflight,
+  SidePicker,
   Stepper,
   type PreflightItem,
 } from "@/components/console";
 import type { LeadChoice } from "@/lib/leads";
 import { MORGUE_LEVEL_ICONS, MORGUE_TYPE_ICONS } from "@/components/morgue/morgueConsole";
+import { sideOfMorgue, type Side } from "@/lib/sides";
 
 export function MorgueField({ label, aide, children }: { label: string; aide?: ReactNode; children: ReactNode }) {
   return (
@@ -106,6 +108,8 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
   const [nom, setNom] = useState("");
   const [level, setLevel] = useState<MorgueLevel>("city");
   const [type, setType] = useState<MorgueType>("hospital");
+  /** Choisi à la main ; tant qu'il ne l'est pas, il suit l'établissement qui abrite la morgue. */
+  const [chosenSide, setChosenSide] = useState<Side | null>(null);
   const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   /** Un point posé sur la carte prime sur l'établissement et la commune. */
   const [pin, setPin] = useState<[number, number] | null>(null);
@@ -122,6 +126,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
     [hospitals, loc.region],
   );
   const hosp = hospitals.find((h) => h.id === hospitalId) ?? null;
+  const side = chosenSide ?? sideOfMorgue({ kind: "fixed", hospitalId }, hospitals);
   const p = locationProvince(loc, provinces);
   const region = loc.region || hosp?.region || "";
   const ville = loc.city || hosp?.ville || "";
@@ -158,6 +163,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
         nom: nom.trim(),
         type,
         level,
+        side,
         region,
         province: p?.v ?? hosp?.province,
         ville,
@@ -200,6 +206,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
                 place={lieu || kc.place_pending}
                 status={{ label: km.load.free, signal: "ok" }}
                 insignia={<Insignia size="xs" code={km.code[level]} title={level === "regional" ? mo.level_regional : mo.level_city} />}
+                side={side}
                 meter={{ label: km.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
                 stats={[
                   { label: km.stat_free, value: n(capacity), sub: tpl(k.of, { t: n(capacity) }) },
@@ -252,6 +259,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
               ))}
             </select>
           </MorgueField>
+          <SidePicker value={side} onChange={setChosenSide} />
         </ComposerStep>
 
         <ComposerStep index={3} title={kc.s_place} hint={kc.s_morgue_place_hint} done={!!region && !!ville && !!ll}>

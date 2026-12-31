@@ -48,6 +48,7 @@ import type { Feature, Permission } from "@/shared/permissions";
 import { responsibilityOfRole, type ResponsibilityKind } from "@/shared/responsibilities";
 import { RosterService, type MembersView, type RosterReader, type VehiclesView } from "@/modules/roster/application/roster.service";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { RosterConflictError, RosterNotFoundError, RosterValidationError, type HolderKind } from "@/modules/roster/domain/roster";
@@ -124,11 +125,12 @@ function rosterController(def: HolderDef): Type<unknown> {
       readonly roster: RosterService,
       readonly domain: DomainService,
       readonly visibility: VisibilityService,
+      readonly means: MeansViewService,
     ) {}
 
     /** Le lecteur de cette requête, avec la portée de ses incidents. */
     reader(user: AuthUser, holderId: string, register: Register): RosterReader {
-      return readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility));
+      return { ...readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility)), seesHolder: this.means.readerOf(user).sees };
     }
 
     // --- liste nominative ----------------------------------------------------------

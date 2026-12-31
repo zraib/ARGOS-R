@@ -15,6 +15,8 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatTile } from "@/components/ui/StatTile";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { SideMark } from "@/components/console";
+import { CivilSharing } from "@/components/incidents/CivilSharing";
 import { DeployedPosts } from "@/components/incidents/DeployedPosts";
 import { ageLabel } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
@@ -26,6 +28,8 @@ import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
 import { useCan } from "@/lib/usePermissions";
+import { mayShareMeans, sideOfHospital, sideOfShelter, sideOfUnit, type Side } from "@/lib/sides";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { mayRead } from "@/lib/permissions";
 import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
@@ -92,6 +96,12 @@ export default function IncidentDashboardPage() {
   // La fiche du magasin sert aux gestes (modifier) ; les chiffres, eux, ne
   // viennent que de l'agrégat gardé par l'API.
   const stored = useArgos((s) => s.incidents.find((x) => x.id === id));
+  const role = useArgos((s) => s.role);
+  const mayShare = mayShareMeans(role, useCan("assignments:create"));
+  const civil = useAccountSide() === "civil";
+  const units = useArgos((s) => s.units);
+  const hospitals = useArgos((s) => s.hospitals);
+  const shelters = useArgos((s) => s.shelters);
   const openWizardEdit = useArgos((s) => s.openWizardEdit);
   const select = useArgos((s) => s.select);
   const showPlume = useArgos((s) => s.showPlume);
@@ -206,6 +216,11 @@ export default function IncidentDashboardPage() {
   // Les abris rattachés (ADR 0036) : où vont les sinistrés de l'opération.
   const abris = dash.engagement.shelters ?? [];
   const lireAbris = mayRead(permissions, "shelters:view");
+  // L'agrégat ne dit pas le côté d'un moyen : il se lit sur sa fiche, quand ce compte la lit.
+  const mark = (side: Side | undefined) => (side ? <SideMark side={side} size="xs" /> : null);
+  const unitSide = (uid: string) => { const u = units.find((x) => x.id === uid); return u && sideOfUnit(u); };
+  const hospSide = (hid: string) => { const h = hospitals.find((x) => x.id === hid); return h && sideOfHospital(h); };
+  const shelterSide = (sid: string) => { const a = shelters.find((x) => x.id === sid); return a && sideOfShelter(a); };
   const noMeans = dash.engagement.units.length + dash.engagement.hospitals.length + abris.length === 0;
   const timeline = filEntier ? dash.timeline : dash.timeline.slice(0, TIMELINE_CAP);
 
@@ -322,6 +337,7 @@ export default function IncidentDashboardPage() {
           title={t.idash_engagement}
           subtitle={tpl(d.vehicles, { amb: n(dash.engagement.ambulances), heli: n(dash.engagement.helicopteres) })}
         >
+          {civil && <p className="mb-3 text-xs leading-snug text-fg-2">{m.moyens.civil_view}</p>}
           {noMeans ? (
             <EmptyState label={tpl(d.means_none, { screen: t.nav_dispatch })} />
           ) : (
@@ -332,7 +348,10 @@ export default function IncidentDashboardPage() {
                   <ul className="flex flex-col gap-1.5">
                     {dash.engagement.units.map((u) => (
                       <li key={u.id} className={`${ROW} flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5`}>
-                        <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{u.nom}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{u.nom}</span>
+                          {mark(unitSide(u.id))}
+                        </span>
                         <span className="shrink-0 text-xs tabular-nums text-fg-2">
                           {tpl(d.unit_line, { eff: n(u.eff), pct: f.pct(u.readiness) })}
                         </span>
@@ -348,7 +367,10 @@ export default function IncidentDashboardPage() {
                     {dash.engagement.hospitals.map((h) => (
                       <li key={h.id} className={ROW}>
                         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                          <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{h.nom}</span>
+                          <span className="flex min-w-0 items-center gap-2">
+                            <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{h.nom}</span>
+                            {mark(hospSide(h.id))}
+                          </span>
                           <span className="shrink-0 text-xs tabular-nums text-fg-2">
                             {/* Sans déclaration de l'établissement : ni lits libres ni saturation. */}
                             {h.libres === null ? t.hosp_not_reported : tpl(d.beds_free, { n: n(h.libres) })}
@@ -390,7 +412,8 @@ export default function IncidentDashboardPage() {
                                 {a.nom} <span className="font-normal text-fg-3">· {a.ville}</span>
                               </span>
                             )}
-                            <span className="shrink-0 text-xs tabular-nums text-fg-2">{tpl(d.shelter_line, { occ: n(a.occupants), cap: n(a.capacity) })}</span>
+                            {mark(shelterSide(a.id))}
+                            <span className="ms-auto shrink-0 text-xs tabular-nums text-fg-2">{tpl(d.shelter_line, { occ: n(a.occupants), cap: n(a.capacity) })}</span>
                           </div>
                           {a.capacity > 0 && (
                             <div className="mt-1.5 flex items-center gap-2">
@@ -407,6 +430,9 @@ export default function IncidentDashboardPage() {
             </div>
           )}
         </Panel>
+
+        {/* --- ce que les civils voient des moyens militaires (ADR 0041) --- */}
+        {mayShare && stored && <CivilSharing incident={stored} />}
 
         {/* --- boucles opérationnelles ---------------------------------- */}
         <Panel

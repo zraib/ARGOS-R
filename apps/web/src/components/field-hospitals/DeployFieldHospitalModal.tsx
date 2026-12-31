@@ -50,6 +50,7 @@ import { CARE_SPECIALTIES, FIELD_LIMITS, fieldOccupancy, type CareSpecialty, typ
 import { failureText } from "@/components/field-hospitals/FieldParts";
 import { loadOfOccupancy } from "@/lib/soins";
 import { LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
+import { sideOfHospital } from "@/lib/sides";
 
 type Attach = "hospital" | "none";
 type Statut = "op" | "partial";
@@ -219,6 +220,7 @@ export function DeployFieldHospitalModal({
                 place={lieu || kc.place_pending}
                 status={{ label: f.status[statut], signal: STATUT_SIGNAL[statut] }}
                 insignia={<Insignia size="xs" code={code} title={net.kinds[kindRetenu].name} />}
+                side={sideOfHospital({ kind: kindRetenu })}
                 meter={{ label: net.card_occupancy, value: taux, signal: charge, display: pct(taux) }}
                 stats={[
                   { label: net.stat_free_beds, value: n(Math.max(0, cap - occ)), sub: tpl(m.console.of, { t: n(cap) }) },

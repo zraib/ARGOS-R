@@ -3,7 +3,9 @@ import { DomainService, unitsNamedOn, type FeedItem, type Incident, type SubInci
 import { DeploymentService, type DeployedPost } from "@/modules/domain/deployment.service";
 import { tollOf, type Toll } from "@/shared/casualties";
 import { MissionService } from "@/modules/missions/application/mission.service";
-import type { Role } from "@/shared/permissions";
+import { civilReads } from "@/modules/missions/application/mission-means";
+import type { MissionSnapshot } from "@/modules/missions/domain/mission";
+import { MeansViewService, type MeansViewer } from "@/modules/domain/means-view.service";
 
 // ============================================================================
 // ARGOS — TABLEAU DE BORD D'UNE OPÉRATION (lot V-3)
@@ -66,13 +68,18 @@ export class IncidentDashboardService {
     private readonly domain: DomainService,
     private readonly deployment: DeploymentService,
     private readonly missions: MissionService,
+    private readonly means: MeansViewService,
   ) {}
 
-  async build(incidentId: string, viewer: Role): Promise<IncidentDashboard> {
-    const incident = this.domain.listIncidents().find((i) => i.id === incidentId);
-    if (!incident) throw new NotFoundException(`Incident inconnu : ${incidentId}`);
+  /** L'opération telle que CE compte la lit : un civil n'y trouve pas les moyens militaires qu'on ne lui a pas partagés. */
+  async build(incidentId: string, viewer: MeansViewer): Promise<IncidentDashboard> {
+    const fiche = this.domain.listIncidents().find((i) => i.id === incidentId);
+    if (!fiche) throw new NotFoundException(`Incident inconnu : ${incidentId}`);
+    const reader = this.means.readerOf(viewer);
+    const incident = this.means.incident(fiche, reader);
+    const reads = (m: MissionSnapshot) => !reader.civil || civilReads(m, (kind, id) => this.domain.sideOf(kind, id), reader.sees);
 
-    const open = await this.missions.list({ incidentId, openOnly: true });
+    const open = (await this.missions.list({ incidentId, openOnly: true })).filter(reads);
     // Au travail : les unités que la fiche nomme et celles qu'un ordre ouvert
     // envoie ici, chacune une fois (même règle que les écrans).
     const engagedUnits = new Set([...unitsNamedOn(incident), ...open.flatMap((m) => (m.payload.kind === "order" ? [m.payload.unitId] : []))]);
@@ -80,7 +87,7 @@ export class IncidentDashboardService {
     const units = this.domain.listUnits().filter((u) => engagedUnits.has(u.id));
     const hospitals = this.domain.listHospitals().filter((h) => engagedHosps.includes(h.id));
 
-    const all = await this.missions.list({ incidentId });
+    const all = (await this.missions.list({ incidentId })).filter(reads);
     const byState: Record<string, number> = {};
     const byKind: Record<string, number> = {};
     for (const m of all) {
@@ -111,13 +118,13 @@ export class IncidentDashboardService {
         }),
         shelters: this.domain
           .listShelters()
-          .filter((s) => s.incidentId === incident.id)
+          .filter((s) => s.incidentId === incident.id && reader.sees("shelter", s.id))
           .map((s) => ({ id: s.id, nom: s.nom, ville: s.ville, capacity: s.capacity, occupants: s.occupants, supplies: s.supplies })),
         personnel: units.reduce((n, u) => n + u.eff, 0),
         ambulances: hospitals.reduce((n, h) => n + h.amb, 0),
         helicopteres: hospitals.reduce((n, h) => n + h.heli, 0),
       },
-      posts: this.deployment.listDeployed(incidentId, viewer),
+      posts: this.deployment.listDeployed(incidentId, viewer.role),
       missions: {
         total: all.length,
         open: open.length,
@@ -132,7 +139,7 @@ export class IncidentDashboardService {
         })),
       },
       subIncidents: incident.subIncidents ?? [],
-      timeline: this.domain.listIncidentFeed(incidentId, TIMELINE_MAX),
+      timeline: this.domain.listIncidentFeed(incidentId, TIMELINE_MAX, (line) => this.means.readsFeed(line, reader)),
     };
   }
 }

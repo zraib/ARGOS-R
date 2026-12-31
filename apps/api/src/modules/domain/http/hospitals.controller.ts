@@ -15,6 +15,7 @@ import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { removalOutcome } from "@/modules/domain/http/removal";
 import { LeadsService } from "@/modules/domain/leads.service";
@@ -27,14 +28,16 @@ export class HospitalsController {
   constructor(
     private readonly domain: DomainService,
     private readonly leads: LeadsService,
+    private readonly means: MeansViewService,
   ) {}
 
   @Get("hospitals")
   @ApiReturns("Hospital", { array: true })
   @RequirePermission("hospinet:view")
-  @ApiOperation({ summary: "Liste des hôpitaux" })
-  hospitals() {
-    return this.domain.listHospitals();
+  @ApiOperation({ summary: "Liste des hôpitaux", description: "Un compte civil n'y lit que le réseau public, et les hôpitaux militaires que le PC FAR lui partage." })
+  hospitals(@CurrentUser() user: AuthUser) {
+    const reader = this.means.readerOf(user);
+    return this.domain.listHospitals().filter((h) => reader.sees("hospital", h.id));
   }
 
   @Post("hospitals")
@@ -78,8 +81,8 @@ export class HospitalsController {
   @ApiReturns("HospitalWard", { array: true })
   @RequirePermission("hospinet:view")
   @ApiOperation({ summary: "Services de soins d'un établissement" })
-  listWards(@Param("id") id: string) {
-    if (!this.domain.findHospital(id)) throw new NotFoundException(`Établissement introuvable : ${id}`);
+  listWards(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    if (!this.domain.findHospital(id) || !this.means.readerOf(user).sees("hospital", id)) throw new NotFoundException(`Établissement introuvable : ${id}`);
     return this.domain.listWards(id);
   }
 

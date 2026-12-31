@@ -47,6 +47,7 @@ import { shelterFamily, shelterReading } from "@/lib/entites";
 import type { HolderKind } from "@/lib/roster";
 import type { Shelter } from "@/lib/data/modules";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
+import { sideOfShelter } from "@/lib/sides";
 
 export function useCanEditShelter(shelterId: string): boolean {
   const permissions = useArgos((s) => s.permissions);
@@ -152,6 +153,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
                 )}
               </>
             }
+            side={sideOfShelter(shelter)}
             status={{ label: a.saturation[r.occupancy], signal: sat }}
             gauge={
               <ArcGauge

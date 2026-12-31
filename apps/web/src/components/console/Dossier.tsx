@@ -15,6 +15,8 @@
 // ============================================================================
 
 import type { ReactNode } from "react";
+import type { Side } from "@/lib/sides";
+import { SideMark } from "@/components/console/SideMark";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useModules } from "@/lib/store";
@@ -64,6 +66,7 @@ export function DossierIdentity({
   code,
   title,
   place,
+  side,
   status,
   gauge,
   children,
@@ -72,6 +75,8 @@ export function DossierIdentity({
   code: string;
   title: string;
   place?: ReactNode;
+  /** Militaire ou civil : qui le tient, donc qui l'engage et qui le voit. */
+  side?: Side;
   status: { label: string; signal: Signal };
   gauge?: ReactNode;
   /** Faits, puces, carte du responsable… sous le cadran. */
@@ -95,6 +100,7 @@ export function DossierIdentity({
         <p className="flex items-center gap-2">
           <span aria-hidden className={`h-2 w-2 rounded-full ${SIGNAL_FILL[status.signal]} ${SIGNAL_HALO[status.signal]}`} />
           <span className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${SIGNAL_TEXT[status.signal]}`}>{status.label}</span>
+          {side && <SideMark side={side} className="ms-auto" />}
         </p>
       </div>
       {gauge && <div className="border-t border-line px-5 py-4">{gauge}</div>}

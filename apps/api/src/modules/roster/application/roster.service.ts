@@ -117,7 +117,8 @@ export interface FleetEntry {
   kind: string;
   model: string;
   status: string;
-  /** L'entité qui tient le véhicule (une unité le plus souvent ; nom historique du champ). */
+  /** L'entité qui tient le véhicule (une unité le plus souvent ; nom historique du champ), et sa sorte. */
+  holderKind: HolderKind;
   unitId: string;
   unitName: string;
 }
@@ -127,6 +128,8 @@ export interface RosterReader extends RosterRights {
   username: string;
   /** Les incidents que le lecteur voit ; absent : tous (gestes internes, tests). */
   sees?: (incidentId: string) => boolean;
+  /** Les entités que le lecteur voit ; absent : toutes. Un civil ne lit pas celles des militaires (ADR 0041). */
+  seesHolder?: (kind: HolderKind, id: string) => boolean;
 }
 
 /** Ce qu'un incident hors de portée devient sur une fiche (le même mot que les recherches). */
@@ -157,20 +160,20 @@ export class RosterService {
   // --- liste nominative --------------------------------------------------------
 
   members(kind: HolderKind, holderId: string, reader: RosterReader): MembersView {
-    const holder = this.holder(kind, holderId);
+    const holder = this.holder(kind, holderId, reader);
     return {
       holderKind: kind,
       holderId: holder.id,
       holderName: holder.name,
       declared: holder.declared,
       members: this.state.members.filter((m) => m.holderKind === kind && m.holderId === holder.id).sort(compareMembers).map((m) => this.seen(m, reader)),
-      holders: this.holderRefs(kind),
+      holders: this.holderRefs(kind, reader),
       ...this.rights(reader),
     };
   }
 
   addMember(kind: HolderKind, holderId: string, input: MemberInput, reader: RosterReader): MembersView {
-    this.holder(kind, holderId);
+    this.holder(kind, holderId, reader);
     const { holderId: _ignored, ...fields } = readMemberInput(input);
     const { state } = addMember(this.state, kind, holderId, fields, this.context(reader.username));
     this.commit(state, [holderId]);
@@ -178,9 +181,10 @@ export class RosterService {
   }
 
   updateMember(kind: HolderKind, holderId: string, memberId: string, input: MemberInput, reader: RosterReader): MembersView {
-    this.holder(kind, holderId);
+    this.holder(kind, holderId, reader);
     this.memberOf(kind, holderId, memberId);
     const fields = readMemberInput(input);
+    if (fields.holderId) this.holder(kind, fields.holderId, reader);
     if (Object.keys(fields).length === 0) throw new RosterValidationError("Rien à modifier.");
     const before = this.state;
     const { state, member } = updateMember(this.state, memberId, fields, this.context(reader.username));
@@ -189,7 +193,7 @@ export class RosterService {
   }
 
   removeMember(kind: HolderKind, holderId: string, memberId: string, reader: RosterReader): MembersView {
-    this.holder(kind, holderId);
+    this.holder(kind, holderId, reader);
     this.memberOf(kind, holderId, memberId);
     const { state } = removeMember(this.state, memberId);
     this.commit(state, [holderId]);
@@ -204,19 +208,19 @@ export class RosterService {
   // --- parc de véhicules ---------------------------------------------------------
 
   vehicles(kind: HolderKind, holderId: string, reader: RosterReader): VehiclesView {
-    const holder = this.holder(kind, holderId);
+    const holder = this.holder(kind, holderId, reader);
     return {
       holderKind: kind,
       holderId: holder.id,
       holderName: holder.name,
       vehicles: this.state.vehicles.filter((v) => v.holderKind === kind && v.holderId === holder.id).sort(compareVehicles).map((v) => this.seen(v, reader)),
-      holders: this.holderRefs(kind),
+      holders: this.holderRefs(kind, reader),
       ...this.rights(reader),
     };
   }
 
   addVehicle(kind: HolderKind, holderId: string, input: VehicleInput, reader: RosterReader): VehiclesView {
-    this.holder(kind, holderId);
+    this.holder(kind, holderId, reader);
     const { holderId: _ignored, ...fields } = readVehicleInput(input);
     const { state } = addVehicle(this.state, kind, holderId, fields, this.context(reader.username));
     this.commit(state, [holderId]);
@@ -224,9 +228,10 @@ export class RosterService {
   }
 
   updateVehicle(kind: HolderKind, holderId: string, vehicleId: string, input: VehicleInput, reader: RosterReader): VehiclesView {
-    this.holder(kind, holderId);
+    this.holder(kind, holderId, reader);
     this.vehicleOf(kind, holderId, vehicleId);
     const fields = readVehicleInput(input);
+    if (fields.holderId) this.holder(kind, fields.holderId, reader);
     if (Object.keys(fields).length === 0) throw new RosterValidationError("Rien à modifier.");
     const before = this.state;
     const { state, vehicle } = updateVehicle(this.state, vehicleId, fields, this.context(reader.username));
@@ -235,7 +240,7 @@ export class RosterService {
   }
 
   removeVehicle(kind: HolderKind, holderId: string, vehicleId: string, reader: RosterReader): VehiclesView {
-    this.holder(kind, holderId);
+    this.holder(kind, holderId, reader);
     this.vehicleOf(kind, holderId, vehicleId);
     const { state } = removeVehicle(this.state, vehicleId);
     this.commit(state, [holderId]);
@@ -281,14 +286,14 @@ export class RosterService {
    * de transport, ADR 0028) : chacun garde ses propres droits.
    */
   fleet(): FleetEntry[] {
-    return this.allVehicles().map((v) => ({ id: v.id, plate: v.plate, kind: v.kind, model: v.model, status: v.status, unitId: v.holderId, unitName: v.holderName }));
+    return this.allVehicles().map((v) => ({ id: v.id, plate: v.plate, kind: v.kind, model: v.model, status: v.status, holderKind: v.holderKind, unitId: v.holderId, unitName: v.holderName }));
   }
 
   /** Un véhicule de la station, quelle que soit son entité. */
   findVehicle(vehicleId: string): FleetEntry | undefined {
     const v = this.state.vehicles.find((x) => x.id === vehicleId);
     if (!v) return undefined;
-    return { id: v.id, plate: v.plate, kind: v.kind, model: v.model, status: v.status, unitId: v.holderId, unitName: this.holders.find(v.holderKind, v.holderId)?.name ?? v.holderId };
+    return { id: v.id, plate: v.plate, kind: v.kind, model: v.model, status: v.status, holderKind: v.holderKind, unitId: v.holderId, unitName: this.holders.find(v.holderKind, v.holderId)?.name ?? v.holderId };
   }
 
   // --- engagements (appelés par le registre des engagements) ------------------------
@@ -373,9 +378,10 @@ export class RosterService {
 
   // --- interne ---------------------------------------------------------------------
 
-  private holder(kind: HolderKind, holderId: string): RosterHolder {
+  /** L'entité doit exister ET être visible du lecteur : sinon, pour lui, elle n'existe pas. */
+  private holder(kind: HolderKind, holderId: string, reader: RosterReader): RosterHolder {
     const holder = this.holders.find(kind, holderId);
-    if (!holder) throw new RosterNotFoundError(`${KIND_LABEL[kind]} ${holderId} introuvable.`);
+    if (!holder || reader.seesHolder?.(kind, holderId) === false) throw new RosterNotFoundError(`${KIND_LABEL[kind]} ${holderId} introuvable.`);
     return holder;
   }
 
@@ -396,9 +402,10 @@ export class RosterService {
     return v;
   }
 
-  private holderRefs(kind: HolderKind): HolderRef[] {
+  private holderRefs(kind: HolderKind, reader: RosterReader): HolderRef[] {
     return this.holders
       .list(kind)
+      .filter((h) => reader.seesHolder?.(kind, h.id) !== false)
       .map((h) => ({ kind: h.kind, id: h.id, name: h.name, city: h.city }))
       .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   }

@@ -45,6 +45,7 @@ import type { ResponsibilityKind } from "@/shared/responsibilities";
 import { stamp } from "@/shared/stamp";
 import { leadLabel, type EntityLead, type LeadKind } from "@/shared/leads";
 import { orderNeeds, splitShelterNeeds, type ShelterNeed } from "@/shared/shelter-needs";
+import { sideOfCorps, sideOfHospitalKind, type MeansKind, type Side } from "@/shared/sides";
 
 /** Les capacités du domaine qui ont un responsable désigné (l'hôpital de campagne a son module). */
 export type DomainLeadKind = Exclude<LeadKind, "field_hospital">;
@@ -71,6 +72,8 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v15 — une unité des Forces auxiliaires (U15) ; le camp de toile AB-06 est
+ *       tenu par les militaires (`side`).
  * v14 — abris de démonstration d'Al Haouz rattachés au séisme INC-2616 (ADR 0036).
  * v13 — besoins des abris de démonstration choisis dans la liste (`needItems`).
  * v12 — typologie et province des abris de démonstration (tentes / dur).
@@ -85,7 +88,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 14;
+export const DOMAIN_SEED_VERSION = 15;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -923,12 +926,82 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     }
   }
 
-  /** Où est un hôpital de campagne : donné par son module, que le domaine ne connaît pas. */
-  private fieldPlace: (id: string) => { hid: string; ll: [number, number] } | undefined = () => undefined;
+  /**
+   * De quel côté est un moyen (`shared/sides.ts`) : le corps d'une unité, le
+   * réseau d'un hôpital, fixe ou de campagne, ce que dit la fiche d'une morgue
+   * ou d'un abri, à défaut l'établissement de rattachement de la morgue.
+   * `undefined` si le moyen n'existe pas.
+   */
+  sideOf(kind: MeansKind | "equipment", id: string): Side | undefined {
+    switch (kind) {
+      case "unit":
+      case "equipment": {
+        const u = this.units.find((x) => x.id === id);
+        return u && sideOfCorps(u.corps);
+      }
+      case "hospital": {
+        const h = this.hospitals.find((x) => x.id === id);
+        return h && sideOfHospitalKind(h.kind);
+      }
+      case "field_hospital": {
+        const f = this.fieldPlace(id);
+        return f && sideOfHospitalKind(f.kind);
+      }
+      case "morgue": {
+        const m = this.morgues.find((x) => x.id === id);
+        return m && (m.side ?? (m.hospitalId ? this.sideOf("hospital", m.hospitalId) : undefined) ?? (m.kind === "mobile" ? "military" : "civil"));
+      }
+      case "shelter": {
+        const s = this.shelters.find((x) => x.id === id);
+        return s && (s.side ?? "civil");
+      }
+    }
+  }
+
+  /** Partage un moyen militaire avec les civils d'un incident ; sans effet s'il l'est déjà. */
+  shareMeans(incidentId: string, kind: MeansKind, id: string, by: string): Incident | undefined {
+    const inc = this.incidents.find((i) => i.id === incidentId);
+    if (!inc) return undefined;
+    if (!inc.shares?.some((s) => s.kind === kind && s.id === id)) {
+      inc.shares = [...(inc.shares ?? []), { kind, id, by, at: new Date().toISOString() }];
+      touched(inc);
+      this.persist();
+    }
+    return inc;
+  }
+
+  /** Retire un partage ; sans effet s'il n'existe pas. */
+  unshareMeans(incidentId: string, kind: MeansKind, id: string): Incident | undefined {
+    const inc = this.incidents.find((i) => i.id === incidentId);
+    if (!inc) return undefined;
+    if (inc.shares?.some((s) => s.kind === kind && s.id === id)) {
+      inc.shares = inc.shares.filter((s) => s.kind !== kind || s.id !== id);
+      touched(inc);
+      this.persist();
+    }
+    return inc;
+  }
+
+  /** Où est un hôpital de campagne, et de quel réseau : donné par son module, que le domaine ne connaît pas. */
+  private fieldPlace: (id: string) => { hid: string; ll: [number, number]; kind: string } | undefined = () => undefined;
+  private fieldNames: () => { id: string; nom: string }[] = () => [];
 
   /** Inscrit la source des hôpitaux de campagne — même inversion que les gardes de retrait. */
-  registerFieldPlaces(fn: (id: string) => { hid: string; ll: [number, number] } | undefined): void {
+  registerFieldPlaces(fn: (id: string) => { hid: string; ll: [number, number]; kind: string } | undefined, names: () => { id: string; nom: string }[]): void {
     this.fieldPlace = fn;
+    this.fieldNames = names;
+  }
+
+  /** Le nom de tout ce que la station tient comme moyens, avec sa nature : de quoi reconnaître un moyen cité dans un texte. */
+  listMeansNames(): { kind: MeansKind; id: string; nom: string }[] {
+    const named = (kind: MeansKind, rows: readonly { id: string; nom: string }[]) => rows.map(({ id, nom }) => ({ kind, id, nom }));
+    return [
+      ...named("unit", this.units),
+      ...named("hospital", this.hospitals),
+      ...named("field_hospital", this.fieldNames()),
+      ...named("morgue", this.morgues),
+      ...named("shelter", this.shelters),
+    ];
   }
 
   /** L'entité affectée à un compte existe-t-elle ? `undefined` si oui, sinon ce qui manque. */
@@ -1276,7 +1349,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     };
     this.sitreps.unshift(rec);
     saveDevState("sitreps", this.sitreps);
-    this.pushFeed(`${rec.id} — compte rendu de ${rec.entityId} (${rec.state})`, "bg-blue-500");
+    this.pushFeed(`${rec.id} — compte rendu de ${rec.entityId} (${rec.state})`, "bg-blue-500", undefined, { kind: rec.entityKind, id: rec.entityId });
     return rec;
   }
 
@@ -1455,6 +1528,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     needs?: string;
     lead?: EntityLead;
     incidentId?: string;
+    side?: Side;
   }): Shelter {
     // La typologie décide de la capacité — et refuse ce qui ne tient pas.
     const typo = resolveShelterTypology(input);
@@ -1470,6 +1544,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       ...(input.province ? { province: input.province } : {}),
       ...(input.ll ? { ll: input.ll } : {}),
       kind: typo.value.kind,
+      side: input.side ?? "civil",
       ...(typo.value.kind === "dur" ? { building: typo.value.building } : { tents: typo.value.tents, perTent: typo.value.perTent }),
       capacity: typo.value.capacity,
       occupants: Math.min(input.occupants ?? 0, typo.value.capacity),
@@ -1489,6 +1564,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       incidentId ? `${incidentId} — abri ouvert pour l'opération : ${shelter.nom} (${shelter.ville})` : `Abri ouvert : ${shelter.nom} (${shelter.ville})`,
       "bg-green-500",
       incidentId,
+      { kind: "shelter", id: shelter.id },
     );
     this.persist();
     return shelter;
@@ -1621,8 +1697,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     if (apres !== avant) {
       if (apres) sh.incidentId = apres;
       else delete sh.incidentId;
-      if (avant) this.writeFeed(`${avant} — abri détaché de l'opération : ${sh.nom} (${sh.ville})`, "bg-gray-400", avant);
-      if (apres) this.writeFeed(`${apres} — abri rattaché à l'opération : ${sh.nom} (${sh.ville})`, "bg-green-500", apres);
+      if (avant) this.writeFeed(`${avant} — abri détaché de l'opération : ${sh.nom} (${sh.ville})`, "bg-gray-400", avant, { kind: "shelter", id: sh.id });
+      if (apres) this.writeFeed(`${apres} — abri rattaché à l'opération : ${sh.nom} (${sh.ville})`, "bg-green-500", apres, { kind: "shelter", id: sh.id });
     }
     // Les besoins se lisent toujours dans l'ordre de la liste (ADR 0035).
     if (patch.needItems !== undefined) sh.needItems = orderNeeds(patch.needItems);
@@ -1703,14 +1779,14 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * extérieur (comme le publieur d'événements des missions) n'a pas à savoir
    * comment il est ordonné ni persisté.
    */
-  pushFeed(txt: string, colorClass = "bg-or-500", incidentId?: string): void {
-    this.writeFeed(txt, colorClass, incidentId);
+  pushFeed(txt: string, colorClass = "bg-or-500", incidentId?: string, about?: FeedItem["about"]): void {
+    this.writeFeed(txt, colorClass, incidentId, about);
     this.persist();
   }
 
   /** Une ligne datée en tête du fil ; l'appelant enregistre. */
-  private writeFeed(txt: string, c: string, incidentId?: string): void {
-    this.feed.unshift({ ...stamp(), c, txt, ...(incidentId ? { incidentId } : {}) });
+  private writeFeed(txt: string, c: string, incidentId?: string, about?: FeedItem["about"]): void {
+    this.feed.unshift({ ...stamp(), c, txt, ...(incidentId ? { incidentId } : {}), ...(about ? { about } : {}) });
   }
 
   updateUnit(id: string, patch: Partial<Omit<Unit, "id">>): Unit | undefined {
@@ -2052,7 +2128,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Un site mortuaire fixe de plus — de ville ou régional, rattaché à un établissement, à sa position. */
-  createMorgue(input: { nom: string; type: MorgueType; level?: "regional" | "city"; region: string; province?: string; ville: string; hospitalId?: string; capacity: number; staff?: number; ll?: [number, number]; lead?: EntityLead }): { site?: MorgueSite; error?: string } {
+  createMorgue(input: { nom: string; type: MorgueType; level?: "regional" | "city"; region: string; province?: string; ville: string; hospitalId?: string; capacity: number; staff?: number; ll?: [number, number]; lead?: EntityLead; side?: Side }): { site?: MorgueSite; error?: string } {
     const hospital = input.hospitalId ? this.hospitals.find((h) => h.id === input.hospitalId) : undefined;
     if (input.hospitalId && !hospital) return { error: `Établissement introuvable : ${input.hospitalId}.` };
     let n = this.morgues.filter((m) => m.kind !== "mobile").length + 1;
@@ -2077,6 +2153,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       kind: "fixed",
       code,
       ll: input.ll ?? hospital?.ll,
+      ...(input.side ? { side: input.side } : {}),
       ...(input.lead ? { lead: input.lead } : {}),
     };
     this.morgues.push(m);
@@ -2281,8 +2358,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * commandement vidait celui d'un incident dès que d'autres événements
    * arrivaient ailleurs.
    */
-  listIncidentFeed(incidentId: string, max: number): FeedItem[] {
-    return this.feed.filter((f) => f.incidentId === incidentId).slice(0, max);
+  listIncidentFeed(incidentId: string, max: number, reads: (line: FeedItem) => boolean = () => true): FeedItem[] {
+    return this.feed.filter((f) => f.incidentId === incidentId && reads(f)).slice(0, max);
   }
 
   // --- données de référence (géographie) ------------------------------------

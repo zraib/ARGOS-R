@@ -11,10 +11,11 @@ import { UI_ICONS } from "@/lib/icons";
 import { AddUnitModal } from "@/components/org/AddEntityModals";
 import { OpsnetAffecteurIA } from "@/components/opsnet/OpsnetAffecteurIA";
 import { Chargement, DISPOS, Recherche } from "@/components/opsnet/OpsnetParts";
-import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal } from "@/components/console";
+import { ComposeLauncher, ConsoleBand, DISPO_SIGNAL, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal } from "@/components/console";
+import { sideOfUnit } from "@/lib/sides";
 import { CORPS_ICONS, CORPS_ORDER, corpsOf, type CorpsKey } from "@/lib/corps";
 import type { ConsoleDict } from "@/lib/i18n/areas/console.fr";
-import { DISPO_SIGNAL, UnitRecord } from "@/components/entites/UnitRecord";
+import { UnitRecord } from "@/components/entites/UnitRecord";
 import { OpsnetDashboard } from "@/components/dashboards/OpsnetDashboard";
 import { useView } from "@/components/dashboards/useView";
 import { UnitsEngagements } from "@/app/capacite/opsnet/_parts/UnitsEngagements";
@@ -357,6 +358,7 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
                     id={u.id}
                     title={u.nom}
                     place={u.ville}
+                    side={sideOfUnit(u)}
                     openLabel={tpl(k.open_record, { name: u.nom })}
                     status={{ label: dispoLabel(u.dispo, t), signal: DISPO_SIGNAL[u.dispo] }}
                     insignia={r.key === "none" ? undefined : <Insignia size="xs" code={nom.short} title={nom.long} />}

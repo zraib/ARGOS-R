@@ -3,22 +3,26 @@
 // ============================================================================
 // IRIS — inscrire un besoin dans la file du répartiteur
 //
-// On choisit l'opération (parmi celles que le compte voit, en cours), la
-// nature et l'urgence, et on dit ce qui est demandé. Le besoin est placé au
-// point de l'opération ; l'auteur et l'heure sont ceux du serveur. Inscrit, il
-// est aussitôt choisi sur le bureau : les unités se classent pour lui.
+// On dit à qui l'on demande (le PC FAR pour un moyen militaire, le PC
+// opérationnel pour un moyen civil), pour quelle opération, ce qu'il faut et
+// avec quelle urgence. Le besoin est placé au point de l'opération ; l'auteur
+// et l'heure sont ceux du serveur, qui prévient aussitôt celui à qui l'on
+// demande. Inscrit, il est choisi sur le bureau : les unités se classent pour lui.
 // ============================================================================
 
-import { useId, useMemo, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useMemo, useState } from "react";
+import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, COMPOSE_INPUT, COMPOSE_LABEL, SIDE_ICONS, SideMark } from "@/components/console";
+import { Pill, type Tone } from "@/components/ui/Pill";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
-import { Segmented } from "@/components/ui/Segmented";
-import { UI_ICONS } from "@/lib/icons";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { NEED_KINDS, NEED_LIMITS, URGENCIES, type QueueKind, type Urgency } from "@/lib/data/dispatch";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
+import { sideOfRole, type Side } from "@/lib/sides";
 import { failureText } from "./failure";
+
+const KIND_ICON: Record<QueueKind, string> = { evac: NAV_ICONS.hospitals, logistics: UI_ICONS.truck, shelter: NAV_ICONS.shelters };
+export const URGENCY_TONE: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "blue" };
+const URGENCY_SIGNAL = { urgent: "crit", high: "warn", medium: "info" } as const;
 
 export function NewNeedModal({
   open,
@@ -34,12 +38,14 @@ export function NewNeedModal({
 }) {
   const m = useModules();
   const c = m.conduite.dispatch;
-  const t = useDict();
-  const uid = useId();
+  const r = m.moyens.request;
+  const role = useArgos((s) => s.role);
   const incidents = useArgos((s) => s.incidents);
   const createNeed = useArgos((s) => s.createNeed);
   const showToast = useArgos((s) => s.showToast);
   const enCours = useMemo(() => incidents.filter((i) => i.st !== "closed"), [incidents]);
+  // Un besoin va d'abord à ceux qui affectent les moyens militaires ; un militaire peut aussi demander un moyen civil.
+  const [to, setTo] = useState<Side>("military");
   const [incidentId, setIncidentId] = useState("");
   const [kind, setKind] = useState<QueueKind>("logistics");
   const [urgency, setUrgency] = useState<Urgency>("high");
@@ -50,86 +56,106 @@ export function NewNeedModal({
   const incident =
     incidentId || (enCours.some((i) => i.id === defaultIncident) ? defaultIncident : enCours.length === 1 ? enCours[0].id : "");
   const texte = label.trim();
-  const ok = incident !== "" && texte.length > 0 && texte.length <= NEED_LIMITS.label;
+  const demandeur = sideOfRole(role);
 
   const fermer = () => {
-    if (busy) return;
     setErreur(null);
     onClose();
   };
 
-  const inscrire = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
-    if (!ok || busy) return;
+  const inscrire = async () => {
     setBusy(true);
     setErreur(null);
-    const r = await createNeed({ kind, urgency, label: texte, incidentId: incident });
+    const res = await createNeed({ kind, urgency, label: texte, incidentId: incident, to });
     setBusy(false);
-    if (!r.ok) {
-      setErreur(failureText(r.reason, c));
+    if (!res.ok) {
+      setErreur(failureText(res.reason, c));
       return;
     }
     setLabel("");
     setIncidentId("");
-    showToast(tpl(c.need_created, { id: r.id ?? "" }));
+    showToast(tpl(c.need_created, { id: res.id ?? "" }));
     onClose();
-    if (r.id) onCreated(r.id, incident);
+    if (res.id) onCreated(res.id, incident);
   };
 
   return (
-    <Modal open={open} title={c.new_need_title} onClose={fermer} size="md">
-      <form className="flex flex-col gap-4" onSubmit={(e) => void inscrire(e)} noValidate>
-        <div>
-          <label htmlFor={`${uid}-incident`} className={LABEL}>{c.need_incident}</label>
-          {enCours.length === 0 ? (
-            <p className={`${HINT} mt-0`}>{c.need_no_incident}</p>
-          ) : (
-            <select id={`${uid}-incident`} className={FIELD} value={incident} onChange={(e) => setIncidentId(e.target.value)}>
-              {incident === "" && <option value="" disabled>—</option>}
-              {enCours.map((i) => (
-                <option key={i.id} value={i.id}>{`${i.id} · ${i.titre}`}</option>
-              ))}
-            </select>
-          )}
-          <p className={HINT}>{c.need_point_hint}</p>
-        </div>
-        <div>
-          {/* Libellé visible ; le groupe porte le sien pour les lecteurs d'écran. */}
-          <p aria-hidden className={LABEL}>{c.need_kind}</p>
-          <Segmented<QueueKind> label={c.need_kind} value={kind} onChange={setKind} options={NEED_KINDS.map((k) => ({ value: k, label: c.kinds[k] }))} />
-        </div>
-        <div>
-          <p aria-hidden className={LABEL}>{c.need_urgency}</p>
-          <Segmented<Urgency>
-            label={c.need_urgency}
-            value={urgency}
-            onChange={setUrgency}
-            options={URGENCIES.map((u) => ({ value: u, label: m.dispatch[`urg_${u}` as const] }))}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-label`} className={LABEL}>{c.need_label}</label>
-          <input
-            id={`${uid}-label`}
-            dir="auto"
-            className={FIELD}
-            value={label}
-            maxLength={NEED_LIMITS.label}
-            placeholder={c.need_label_ph}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-        </div>
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-            {t.cancel}
-          </button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={!ok || busy} aria-busy={busy}>
-            <Icon path={UI_ICONS.check} size={14} />
-            {c.submit_need}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <ComposerModal
+      open={open}
+      title={c.new_need_title}
+      eyebrow={c.need_eyebrow}
+      onClose={fermer}
+      onSubmit={() => void inscrire()}
+      submitLabel={c.submit_need}
+      busy={busy}
+      error={erreur}
+      checks={[
+        { key: "incident", label: c.check_incident, ok: incident !== "" },
+        { key: "label", label: c.check_label, ok: texte.length > 0 && texte.length <= NEED_LIMITS.label },
+      ]}
+      preview={
+        <ComposerSummary
+          title={texte || c.need_untitled}
+          marks={
+            <>
+              <Pill tone={URGENCY_TONE[urgency]} label={m.dispatch[`urg_${urgency}` as const]} />
+              <SideMark side={to} />
+            </>
+          }
+          facts={[
+            { label: r.to_fact, value: to === "military" ? r.to_military : r.to_civil },
+            { label: c.need_kind, value: c.kinds[kind] },
+            { label: c.need_incident, value: incident || "—" },
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={r.to} done>
+        <ChoiceTiles
+          label={r.to}
+          hideLabel
+          columns="grid-cols-1 sm:grid-cols-2"
+          tiles={[
+            { value: "military", icon: SIDE_ICONS.military, title: r.to_military, sub: r.to_military_sub },
+            { value: "civil", icon: SIDE_ICONS.civil, title: r.to_civil, sub: demandeur === "civil" ? r.to_civil_own_sub : r.to_civil_sub },
+          ]}
+          value={to}
+          onChange={setTo}
+        />
+      </ComposerStep>
+      <ComposerStep index={2} title={c.need_incident} hint={c.need_point_hint} done={incident !== ""}>
+        {enCours.length === 0 ? (
+          <p className="text-sm text-fg-2">{c.need_no_incident}</p>
+        ) : (
+          <select aria-label={c.need_incident} className={COMPOSE_INPUT} value={incident} onChange={(e) => setIncidentId(e.target.value)}>
+            {incident === "" && <option value="" disabled>—</option>}
+            {enCours.map((i) => (
+              <option key={i.id} value={i.id}>{`${i.id} · ${i.titre}`}</option>
+            ))}
+          </select>
+        )}
+      </ComposerStep>
+      <ComposerStep index={3} last title={c.need_what} hint={c.need_what_hint} done={texte.length > 0}>
+        <label className="block">
+          <span className={COMPOSE_LABEL}>{c.need_label}</span>
+          <input dir="auto" className={COMPOSE_INPUT} value={label} maxLength={NEED_LIMITS.label} placeholder={c.need_label_ph} onChange={(e) => setLabel(e.target.value)} />
+        </label>
+        <ChoiceTiles
+          label={c.need_kind}
+          columns="grid-cols-1 sm:grid-cols-3"
+          tiles={NEED_KINDS.map((v) => ({ value: v, icon: KIND_ICON[v], title: c.kinds[v] }))}
+          value={kind}
+          onChange={setKind}
+        />
+        <ChoiceTiles
+          label={c.need_urgency}
+          compact
+          columns="grid-cols-1 sm:grid-cols-3"
+          tiles={URGENCIES.map((u) => ({ value: u, title: m.dispatch[`urg_${u}` as const], signal: URGENCY_SIGNAL[u] }))}
+          value={urgency}
+          onChange={setUrgency}
+        />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

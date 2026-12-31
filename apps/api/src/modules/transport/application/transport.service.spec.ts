@@ -8,8 +8,8 @@ import type { FleetVehicle, TransportStore } from "@/modules/transport/ports/tra
 
 const NOW = new Date("2026-12-15T08:00:00.000Z");
 const FLEET: FleetVehicle[] = [
-  { id: "VH-1", plate: "21-0147", kind: "truck", model: "Renault Kerax", status: "available", unitId: "U1", unitName: "1er RIM" },
-  { id: "VH-3", plate: "21-0233", kind: "ambulance", model: "Toyota", status: "available", unitId: "U2", unitName: "Protection civile Agadir" },
+  { id: "VH-1", plate: "21-0147", kind: "truck", model: "Renault Kerax", status: "available", holderKind: "unit", unitId: "U1", unitName: "1er RIM" },
+  { id: "VH-3", plate: "21-0233", kind: "ambulance", model: "Toyota", status: "available", holderKind: "unit", unitId: "U2", unitName: "Protection civile Agadir" },
 ];
 const TITLES: Record<string, string> = { "INC-2616": "Séisme Al Haouz", "INC-2617": "Crue Ourika" };
 const RABAT = { label: "Rabat", ll: [-6.84, 34.02] as [number, number] };
@@ -45,6 +45,8 @@ const reader = (over: Partial<TransportReader> = {}): TransportReader => ({
   canEdit: true,
   seesFleet: true,
   sees: () => true,
+  side: "military",
+  seesHolder: () => true,
   ...over,
 });
 

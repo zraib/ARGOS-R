@@ -19,6 +19,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { CommsService } from "@/modules/domain/comms.service";
 import { DomainService } from "@/modules/domain/domain.service";
+import { meansOf } from "@/modules/missions/application/mission-means";
 import type { MissionEvent, MissionEventPublisher } from "@/modules/missions/ports/mission-events.port";
 
 /** Libellé lisible de la transition, pour le fil et le canal. */
@@ -58,7 +59,7 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
       const reason = mission.reason ? ` — ${mission.reason}` : "";
       const txt = `${mission.id} · ${LABEL[event.type]}${detail} — ${mission.label}${reason}`;
 
-      this.domain.pushFeed(txt, TINT[event.type], mission.incidentId);
+      this.domain.pushFeed(txt, TINT[event.type], mission.incidentId, meansOf(mission, (kind, id) => this.domain.sideOf(kind, id)));
       this.comms.postSystem(mission.incidentId, txt);
       this.syncUnitPosture(event);
       this.applyTransfer(event);

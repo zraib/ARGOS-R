@@ -95,6 +95,7 @@ describe("modifier un abri : le rattachement dans ce qui est envoyé", () => {
     needs: "",
     needItems: [],
     incidentId,
+    side: "civil" as const,
   });
 
   it("rattacher, détacher, ne rien changer", () => {

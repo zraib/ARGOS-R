@@ -14,6 +14,7 @@ import { canEditMap } from "@/lib/roles";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import type { SelInfo } from "@/components/map/parts/shared";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
+import { sideOfHospital, sideOfMorgue, sideOfShelter, sideOfUnit } from "@/lib/sides";
 
 /**
  * La fiche de l'élément sélectionné sur la carte — unité, hôpital, site
@@ -55,7 +56,7 @@ export function useSelection(): SelInfo | null {
     if (!u) return null;
     const etat = dispoBadge(u.dispo, t);
     return {
-      titre: u.nom, sub: u.ville, badgeType: etat.type, badgeLabel: etat.label,
+      titre: u.nom, sub: u.ville, side: sideOfUnit(u), badgeType: etat.type, badgeLabel: etat.label,
       lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }],
       responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => i.responders?.units?.includes(u.id))?.id },
       // La fiche d'une unité vit dans OPSnet, ouverte par son adresse (ADR 0032).
@@ -67,7 +68,7 @@ export function useSelection(): SelInfo | null {
     const site = morgues.find((x) => x.id === id);
     if (!site) return null;
     return {
-      titre: site.nom, sub: site.ville, badgeType: site.statut === "op" ? "active" : site.statut === "partial" ? "on_hold" : site.statut === "full" ? "high" : "completed", badgeLabel: m.resp.morgue_statut[site.statut],
+      titre: site.nom, sub: site.ville, side: sideOfMorgue(site, hospitals), badgeType: site.statut === "op" ? "active" : site.statut === "partial" ? "on_hold" : site.statut === "full" ? "high" : "completed", badgeLabel: m.resp.morgue_statut[site.statut],
       lines: [
         { k: m.morgue.f_type, v: site.type ? m.morgue.types[site.type] : site.kind === "mobile" ? m.morgue.site_mobile : m.morgue.site_fixed },
         { k: m.morgue.col_status, v: m.resp.morgue_statut[site.statut] },
@@ -88,6 +89,7 @@ export function useSelection(): SelInfo | null {
     const niveau = occupancyLevel(pct);
     return {
       titre: a.nom,
+      side: sideOfShelter(a),
       sub: a.province ? `${a.ville} · ${a.province}` : a.ville,
       badgeType: niveau === "critique" ? "high" : niveau === "tendu" ? "on_hold" : "active",
       badgeLabel: m.entites.ab.saturation[niveau],
@@ -111,7 +113,7 @@ export function useSelection(): SelInfo | null {
     const lits = freeBeds(h);
     const rea = freeIcuBeds(h);
     return {
-      titre: h.nom, sub: h.region ? `${h.ville} · ${h.region}` : h.ville, badgeType: "active", badgeLabel: t.op_ok,
+      titre: h.nom, side: sideOfHospital(h), sub: h.region ? `${h.ville} · ${h.region}` : h.ville, badgeType: "active", badgeLabel: t.op_ok,
       lines: [
         { k: t.lg_health_kind, v: hospitalTypeLabel(h, m.sante) },
         // Sans déclaration de l'établissement : « non renseigné », pas ses lits armés comme libres.
@@ -196,7 +198,7 @@ export function useSelection(): SelInfo | null {
     const fh = fieldHosps.find((x) => x.nom === id);
     if (!fh) return null;
     return {
-      titre: fh.nom, sub: t.field, badgeType: fh.statut === "op" ? "active" : "on_hold", badgeLabel: fh.statut === "op" ? t.op_ok : t.op_partial,
+      titre: fh.nom, side: sideOfHospital(fh), sub: t.field, badgeType: fh.statut === "op" ? "active" : "on_hold", badgeLabel: fh.statut === "op" ? t.op_ok : t.op_partial,
       lines: [
         { k: t.capacity, v: tpl(c.sel_beds, { n: f.n(fh.cap) }) },
         // Sans capacité déclarée, le taux n'a pas de sens : un tiret, pas « NaN ».

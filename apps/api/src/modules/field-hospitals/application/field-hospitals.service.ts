@@ -152,9 +152,14 @@ export class FieldHospitalsService {
   }
 
   /** Où se trouve un hôpital de campagne, replié compris ; `undefined` s'il n'existe pas. */
-  placeOf(fieldId: string): { hid: string; ll: [number, number] } | undefined {
+  placeOf(fieldId: string): { hid: string; ll: [number, number]; kind: FieldKind } | undefined {
     const h = this.state.hospitals.find((x) => x.id === fieldId);
-    return h && { hid: h.hid, ll: h.ll };
+    return h && { hid: h.hid, ll: h.ll, kind: h.kind };
+  }
+
+  /** Le nom de chaque hôpital de campagne, replié compris. */
+  names(): { id: string; nom: string }[] {
+    return this.state.hospitals.map(({ id, nom }) => ({ id, nom }));
   }
 
   board(hid: string, reader: FieldReader): FieldBoardView {

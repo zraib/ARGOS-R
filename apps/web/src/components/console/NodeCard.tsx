@@ -10,7 +10,9 @@
 // ============================================================================
 
 import type { ReactNode } from "react";
+import type { Side } from "@/lib/sides";
 import { TickMeter } from "@/components/console/TickMeter";
+import { SideMark } from "@/components/console/SideMark";
 import { SIGNAL_EDGE, SIGNAL_FILL, SIGNAL_TEXT, type Signal } from "@/components/console/signal";
 
 export interface NodeStat {
@@ -27,6 +29,7 @@ export function NodeCard({
   place,
   status,
   insignia,
+  side,
   meter,
   stats,
   note,
@@ -38,6 +41,8 @@ export function NodeCard({
   place?: string;
   status: { label: string; signal: Signal };
   insignia?: ReactNode;
+  /** Militaire ou civil : écrit au bout de la ligne du lieu. */
+  side?: Side;
   meter: { label: string; value: number | null; signal: Signal; display?: string };
   stats: NodeStat[];
   /** Une ligne d'alerte sous les chiffres (« Relève à prévoir · 3 »). */
@@ -81,10 +86,13 @@ export function NodeCard({
               <span dir="auto">{title}</span>
             )}
           </h3>
-          {place && (
-            <p dir="auto" className="mt-0.5 truncate text-xs text-fg-2 [text-align:match-parent]">
-              {place}
-            </p>
+          {(place || side) && (
+            <div className="mt-1 flex items-center gap-2">
+              <p dir="auto" className="min-w-0 flex-1 truncate text-xs text-fg-2 [text-align:match-parent]">
+                {place}
+              </p>
+              {side && <SideMark side={side} size="xs" />}
+            </div>
           )}
         </div>
 

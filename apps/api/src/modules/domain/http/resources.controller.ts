@@ -16,12 +16,14 @@ import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
 import type { MorgueSite, Shelter, Unit } from "@/modules/domain/domain.types";
 import { incidentReach, shelterForReader } from "@/modules/domain/incident-reach";
+import { responsibilityOfRole } from "@/shared/responsibilities";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -32,6 +34,7 @@ export class ResourcesController {
     private readonly visibility: VisibilityService,
     private readonly users: UsersService,
     private readonly leads: LeadsService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** Le responsable saisi, lu dans le registre des comptes (ADR 0035) ; `undefined` s'il n'est pas saisi. */
@@ -44,10 +47,11 @@ export class ResourcesController {
   @RequirePermission("teams:view")
   @ApiOperation({
     summary: "Liste des unités visibles.",
-    description: "Seule la place d'armes est restreinte — à sa zone de compétence.",
+    description: "Tout le pays, pour demander des renforts extérieurs. Un compte civil n'y lit que les unités civiles, et les militaires que le PC FAR lui partage.",
   })
   units(@CurrentUser() user: AuthUser) {
-    return this.visibility.filterUnits(this.domain.listUnits(), this.scopeFor(user));
+    const reader = this.means.readerOf(user);
+    return this.domain.listUnits().filter((u) => reader.sees("unit", u.id));
   }
 
   @Post("units")
@@ -91,7 +95,8 @@ export class ResourcesController {
   @ApiOperation({ summary: "Liste des abris d'hébergement — l'incident d'un abri rattaché hors de la portée du compte est tu (`incidentElsewhere`)" })
   shelters(@CurrentUser() user: AuthUser) {
     const reach = incidentReach(user, this.domain, this.visibility);
-    return this.domain.listShelters().map((s) => shelterForReader(s, reach));
+    const reader = this.means.readerOf(user);
+    return this.domain.listShelters().filter((s) => reader.sees("shelter", s.id)).map((s) => shelterForReader(s, reach));
   }
 
   /**
@@ -126,6 +131,7 @@ export class ResourcesController {
   @RequireScope("shelter")
   @ApiOperation({ summary: "Mettre à jour un abri — un responsable ne peut agir que sur le sien" })
   updateShelter(@Param("id") id: string, @Body() dto: UpdateShelterDto, @CurrentUser() user: AuthUser) {
+    this.assertMayChangeSide(dto.side, user);
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
     // Détacher (chaîne vide) reste permis : c'est rendre l'abri à lui-même.
@@ -206,8 +212,9 @@ export class ResourcesController {
   @ApiReturns("MorgueSite", { array: true })
   @RequirePermission("morgue:view")
   @ApiOperation({ summary: "Sites mortuaires" })
-  morgues() {
-    return this.domain.listMorgues();
+  morgues(@CurrentUser() user: AuthUser) {
+    const reader = this.means.readerOf(user);
+    return this.domain.listMorgues().filter((m) => reader.sees("morgue", m.id));
   }
 
   @Patch("morgues/:id")
@@ -215,7 +222,8 @@ export class ResourcesController {
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Mettre à jour un site mortuaire — le sien uniquement" })
-  updateMorgue(@Param("id") id: string, @Body() dto: UpdateMorgueDto) {
+  updateMorgue(@Param("id") id: string, @Body() dto: UpdateMorgueDto, @CurrentUser() user: AuthUser) {
+    this.assertMayChangeSide(dto.side, user);
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
     const m = this.domain.updateMorgue(id, patch);
@@ -238,8 +246,8 @@ export class ResourcesController {
   @ApiReturns("MortuaryRecord", { array: true })
   @RequirePermission("morgue:view")
   @ApiOperation({ summary: "Registre d'identification d'un site mortuaire" })
-  mortuaryRecords(@Param("id") id: string) {
-    if (!this.domain.findMorgue(id)) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
+  mortuaryRecords(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    if (!this.domain.findMorgue(id) || !this.means.readerOf(user).sees("morgue", id)) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
     return this.domain.listMortuaryRecords(id);
   }
 
@@ -280,8 +288,9 @@ export class ResourcesController {
   @RequirePermission("morgue:view")
   @ApiOperation({ summary: "Registre mortuaire de tous les sites — par incident au besoin" })
   @ApiQuery({ name: "incidentId", required: false })
-  mortuaryRegistry(@Query("incidentId") incidentId?: string) {
-    return this.domain.listMortuaryRegistry(incidentId || undefined);
+  mortuaryRegistry(@CurrentUser() user: AuthUser, @Query("incidentId") incidentId?: string) {
+    const reader = this.means.readerOf(user);
+    return this.domain.listMortuaryRegistry(incidentId || undefined).filter((r) => reader.sees("morgue", r.mid));
   }
 
   @Post("morgues")
@@ -342,12 +351,12 @@ export class ResourcesController {
   }
 
   /**
-   * Portée du compte courant — doctrine de visibilité (lot V-1).
-   *
-   * Résolue à CHAQUE requête depuis le rôle et les affectations de la session,
-   * jamais depuis la requête : un client ne peut pas revendiquer une portée.
+   * Dire qu'un site est militaire ou civil décide de qui le voit : son
+   * responsable ne le change pas lui-même.
    */
-  private scopeFor(user: AuthUser) {
-    return this.visibility.scopeOfUser(user.role, user.scope);
+  private assertMayChangeSide(side: unknown, user: AuthUser): void {
+    if (side !== undefined && responsibilityOfRole(user.role)) {
+      throw new ForbiddenException("Le côté militaire ou civil d'un site se change par ceux qui tiennent le réseau, pas par son responsable.");
+    }
   }
 }

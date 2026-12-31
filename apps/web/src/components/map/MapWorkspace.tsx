@@ -27,6 +27,7 @@ import { NrbcPanel } from "@/components/map/parts/NrbcPanel";
 import { useEtroit } from "@/components/map/parts/useEtroit";
 import { useSelection } from "@/components/map/parts/useSelection";
 import { useHomeDescent } from "@/components/map/parts/homeDescent";
+import { SideMark } from "@/components/console/SideMark";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
 export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "edit" | "flood" | "fire";
@@ -459,6 +460,7 @@ export function MapWorkspace({
                 <PanelBody>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Badge type={sel.badgeType} label={sel.badgeLabel} />
+                    {sel.side && <SideMark side={sel.side} />}
                     {/* Ville, région, intitulé d'incident : du texte de données, qui garde son sens de lecture. */}
                     <bdi className="min-w-0 text-fg-2">{sel.sub}</bdi>
                   </div>

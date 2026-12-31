@@ -18,8 +18,8 @@ import {
 } from "@/lib/map/markers";
 import type { FieldHospital, Hospital, Incident, Unit } from "@/lib/types";
 
-const FR: MarkerWording = { t: FR_DICT, c: FR_MODULES.carte, sante: FR_MODULES.sante };
-const AR: MarkerWording = { t: AR_DICT, c: AR_MODULES.carte, sante: AR_MODULES.sante };
+const FR: MarkerWording = { t: FR_DICT, c: FR_MODULES.carte, sante: FR_MODULES.sante, moyens: FR_MODULES.moyens };
+const AR: MarkerWording = { t: AR_DICT, c: AR_MODULES.carte, sante: AR_MODULES.sante, moyens: AR_MODULES.moyens };
 
 const incident = (over: Partial<Incident>): Incident =>
   ({ id: "INC-1", titre: "Crue de l'Ourika", sev: "high", st: "prog", ll: [-7.9, 31.3], type: "flood", region: "Marrakech-Safi" , ...over }) as Incident;
@@ -66,8 +66,9 @@ describe("noms des repères, lus par les lecteurs d'écran", () => {
   });
 
   it("nomme une unité par son nom et sa disponibilité", () => {
-    const u = { id: "U-12", nom: "3e bataillon du génie", dispo: "ready" } as Unit;
-    expect(unitMarkerName(u, FR)).toBe(`3e bataillon du génie — unité, ${FR_DICT.u_ready}`);
+    const u = { id: "U-12", nom: "3e bataillon du génie", dispo: "ready", corps: "far" } as Unit;
+    expect(unitMarkerName(u, FR)).toBe(`3e bataillon du génie — unité, militaire, ${FR_DICT.u_ready}`);
+    expect(unitMarkerName({ ...u, corps: "pc" }, FR)).toContain("civil");
   });
 
   it("nomme un établissement de santé par son nom et son type, dans la langue de l'écran", () => {

@@ -3313,6 +3313,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId": {
         "type": "string",
         "description": "Incident concerné, quand la ligne en concerne un.\n\nSans ce champ, reconstituer le fil d'une opération obligerait à chercher son\nidentifiant DANS le texte — une heuristique qui rate dès qu'une formulation\nchange, et qui rate en silence. Sur une plateforme de commandement, une\nligne de journal manquante ne se remarque pas."
+      },
+      "about": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital",
+              "morgue",
+              "shelter",
+              "unit"
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "description": "Le moyen dont parle la ligne : elle se tait pour un compte qui ne le voit pas."
       }
     },
     "required": [
@@ -3694,6 +3717,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canEdit"
     ]
   },
+  "FleetHolderKind": {
+    "description": "Les entités qui tiennent un parc.",
+    "type": "string",
+    "enum": [
+      "hospital",
+      "morgue",
+      "shelter",
+      "unit"
+    ]
+  },
   "FleetVehicle": {
     "description": "Un véhicule nommé du parc des unités.",
     "type": "object",
@@ -3713,6 +3746,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "status": {
         "type": "string"
       },
+      "holderKind": {
+        "$ref": "#/components/schemas/FleetHolderKind"
+      },
       "unitId": {
         "type": "string"
       },
@@ -3726,6 +3762,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind",
       "model",
       "status",
+      "holderKind",
       "unitId",
       "unitName"
     ]
@@ -4766,6 +4803,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Sous-incidents (aléas secondaires rattachés après la déclaration)."
       },
+      "shares": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MeansShare"
+        },
+        "description": "Les moyens militaires que le PC FAR laisse voir aux civils de cet incident.\nLu par les seuls militaires : un compte civil reçoit les moyens partagés,\npas la liste des partages (`MeansViewService`)."
+      },
       "nrbc": {
         "$ref": "#/components/schemas/NrbcDetails"
       },
@@ -5666,6 +5710,55 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "resetRequestedAt"
     ]
   },
+  "MeansAnsweredNotice": {
+    "description": "La réponse à une demande de moyen, pour celui qui l'a faite.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "means_answered"
+        ]
+      },
+      "needId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "refused",
+          "served"
+        ]
+      },
+      "detail": {
+        "type": "string",
+        "description": "L'unité qui part, ou le motif du refus."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "needId",
+      "incidentId",
+      "label",
+      "outcome",
+      "detail",
+      "id",
+      "at"
+    ]
+  },
   "MeansDirectoryView": {
     "description": "La recherche des moyens.",
     "type": "object",
@@ -5723,6 +5816,91 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "reliefHours",
       "incidents",
       "holders"
+    ]
+  },
+  "MeansRequestedNotice": {
+    "description": "On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le\nCOIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "means_requested"
+        ]
+      },
+      "needId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "urgency": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ],
+        "description": "Le côté qui demande."
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "needId",
+      "incidentId",
+      "label",
+      "urgency",
+      "from",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "MeansShare": {
+    "description": "Un moyen militaire que le PC FAR laisse voir aux civils d'un incident.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string",
+        "description": "Matricule de celui qui a partagé, et l'heure du serveur (ISO 8601)."
+      },
+      "at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "by",
+      "at"
     ]
   },
   "Member": {
@@ -6268,6 +6446,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "description": "Fixe (institut, chambre mortuaire) ou mobile (conteneur réfrigéré déployable) ; absent = fixe."
       },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ],
+        "description": "Tenu par un militaire ou par un civil. Absent : celui de l'établissement de\nrattachement ; une morgue mobile est militaire, un autre site est civil."
+      },
       "level": {
         "type": "string",
         "enum": [
@@ -6653,6 +6839,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName": {
         "type": "string"
       },
+      "from": {
+        "type": "string",
+        "description": "D'où vient le matériel, tel qu'affiché."
+      },
+      "to": {
+        "type": "string",
+        "description": "Où il va, tel qu'affiché."
+      },
       "qty": {
         "type": "number",
         "description": "Quantité déplacée, toujours positive (pour une correction : l'écart)."
@@ -6715,14 +6909,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "nullable": true,
         "description": "Transfert : l'article qui a reçu (créé s'il n'existait pas)."
-      },
-      "from": {
-        "type": "string",
-        "description": "D'où vient le matériel, tel qu'affiché."
-      },
-      "to": {
-        "type": "string",
-        "description": "Où il va, tel qu'affiché."
       }
     },
     "required": [
@@ -6732,6 +6918,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId",
       "by",
       "byName",
+      "from",
+      "to",
       "qty",
       "type",
       "cause",
@@ -6744,9 +6932,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "stockAfter",
       "toUnitId",
       "toUnitName",
-      "toItemId",
-      "from",
-      "to"
+      "toItemId"
     ]
   },
   "MyTracker": {
@@ -6865,6 +7051,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "shelter"
     ]
   },
+  "NeedSide": {
+    "description": "Les deux côtés d'une demande (`shared/sides.ts`) : le PC FAR et le COIA\nservent un besoin avec des moyens militaires, le PC opérationnel avec des\nmoyens civils.",
+    "type": "string",
+    "enum": [
+      "civil",
+      "military"
+    ]
+  },
   "NeedStatus": {
     "description": "Où en est le besoin : dans la file, servi, annulé.",
     "type": "string",
@@ -6923,6 +7117,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string",
             "description": "Dernier geste (ISO 8601)."
           },
+          "from": {
+            "$ref": "#/components/schemas/NeedSide"
+          },
+          "to": {
+            "$ref": "#/components/schemas/NeedSide"
+          },
           "urgency": {
             "$ref": "#/components/schemas/NeedUrgency"
           },
@@ -6963,6 +7163,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "by",
           "byName",
           "updatedAt",
+          "from",
+          "to",
           "urgency",
           "label",
           "target",
@@ -7030,6 +7232,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/PasswordResetNotice"
+      },
+      {
+        "$ref": "#/components/schemas/MeansRequestedNotice"
+      },
+      {
+        "$ref": "#/components/schemas/MeansAnsweredNotice"
       }
     ]
   },
@@ -9541,6 +9749,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "description": "Typologie : camp de tentes ou bâtiment en dur. Absent sur les abris\nenregistrés avant la typologie — lus comme « en dur, nature inconnue »."
       },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ],
+        "description": "Tenu par un militaire ou par un civil ; absent = civil. Un abri militaire se cache aux civils comme tout moyen militaire."
+      },
       "building": {
         "type": "string",
         "enum": [
@@ -10968,6 +11184,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "cancelNote": {
             "type": "string"
           },
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ],
+            "description": "Qui l'a inscrit ; absent : les militaires."
+          },
           "means": {
             "type": "string",
             "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
@@ -11392,11 +11616,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "dgsn",
+          "fa",
           "far",
           "gr",
           "pc"
         ],
-        "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré."
+        "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile, Forces auxiliaires) ; absent tant qu'il n'est pas déclaré."
       },
       "lead": {
         "$ref": "#/components/schemas/EntityLead"

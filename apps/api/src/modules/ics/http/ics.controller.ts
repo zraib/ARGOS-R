@@ -35,6 +35,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { IcsService, type IcsBoardView, type IcsReader } from "@/modules/ics/application/ics.service";
 import { IcsNotFoundError, IcsStateError, IcsValidationError } from "@/modules/ics/domain/ics";
@@ -64,6 +65,7 @@ export class IcsController {
     private readonly ics: IcsService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** Le compte : ses droits ici, et les incidents qu'il voit (portée relue à chaque requête). */
@@ -71,6 +73,7 @@ export class IcsController {
     const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
     const seen = new Map<string, boolean>();
     return {
+      cites: this.means.readerOf(user).cites,
       username: user.username,
       rights: {
         canCreate: holds(user, "ics:create"),

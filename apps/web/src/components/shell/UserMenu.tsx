@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
+import { SIDE_ICONS } from "@/components/console/SideMark";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
@@ -23,6 +25,7 @@ const ITEM =
 export function UserMenu() {
   const t = useDict();
   const m = useModules();
+  const civil = useAccountSide() === "civil";
   const sh = m.shell;
   const ctx = useNavContext();
   const sessionUser = useArgos((s) => s.sessionUser);
@@ -97,6 +100,12 @@ export function UserMenu() {
               <span aria-hidden>·</span>
               <span className="truncate">{m.roles[role]}</span>
             </div>
+            {civil && (
+              <p title={m.moyens.account_civil_hint} className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-[11px] font-medium text-fg-2">
+                <Icon path={SIDE_ICONS.civil} size={12} strokeWidth={2} className="text-sec" />
+                {m.moyens.account_civil}
+              </p>
+            )}
           </div>
           {/* Bascule de rôle (uniquement pour les comptes multi-rôles) */}
           {roles.length > 1 && (

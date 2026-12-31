@@ -35,7 +35,9 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { responsibilityOfRole } from "@/shared/responsibilities";
+import { assignableSides } from "@/shared/sides";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DispatchService, type DispatchBoardView, type DispatchReader } from "@/modules/dispatch/application/dispatch.service";
 import { NeedNotFoundError, NeedOwnerError, NeedStateError, NeedValidationError } from "@/modules/dispatch/domain/needs";
@@ -66,6 +68,7 @@ export class DispatchController {
     private readonly dispatch: DispatchService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** Le compte : ses droits ici, son rôle d'émetteur, et les incidents qu'il voit (portée relue à chaque requête). */
@@ -75,8 +78,12 @@ export class DispatchController {
     // L'entité de l'émetteur vient de la portée résolue côté serveur, jamais du corps de la requête.
     const kind = responsibilityOfRole(user.role);
     const entity = kind ? user.scope?.[kind] : undefined;
+    const means = this.means.readerOf(user);
     return {
       username: user.username,
+      side: means.civil ? "civil" : "military",
+      engages: assignableSides(user.role),
+      seesUnit: (unitId) => means.sees("unit", unitId),
       issuer: { role: user.role, userId: user.username, ...(entity ? { entity } : {}) },
       rights: {
         canCreate: holds(user, "dispatch:create"),
@@ -107,7 +114,10 @@ export class DispatchController {
   @HttpCode(201)
   @ApiReturns("DispatchBoardView", { status: 201 })
   @RequirePermission("dispatch:create")
-  @ApiOperation({ summary: "Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée" })
+  @ApiOperation({
+    summary: "Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée",
+    description: "`to` dit à qui l'on demande. Une demande aux militaires prévient le chef du PC FAR de l'incident et le COIA ; une demande au PC opérationnel, sa cellule opérations et sa cellule logistique.",
+  })
   create(@Body() dto: NewNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {
     return run(() => this.dispatch.create(dto, this.readerOf(user)));
   }
@@ -117,8 +127,8 @@ export class DispatchController {
   @ApiReturns("DispatchBoardView")
   @RequirePermission("assignments:create")
   @ApiOperation({
-    summary: "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file (COIA, PC FAR)",
-    description: "Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.",
+    summary: "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file",
+    description: "Le COIA et le PC FAR engagent les unités militaires, le PC opérationnel les unités civiles (403 sinon). Une unité militaire qui sert une demande civile est partagée avec les civils de l'incident. Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.",
   })
   serve(@Param("id") id: string, @Body() dto: ServeNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {
     return run(() => this.dispatch.serve(id, dto, this.readerOf(user)));
@@ -130,7 +140,7 @@ export class DispatchController {
   @RequirePermission("dispatch:create")
   @ApiOperation({
     summary: "Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé",
-    description: "Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres.",
+    description: "Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres, et refuse une demande adressée à son côté : l'auteur est prévenu du motif.",
   })
   @ApiResponse({ status: 403, description: "Le besoin d'un autre, sans `dispatch:update`." })
   cancel(@Param("id") id: string, @Body() dto: CancelNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {

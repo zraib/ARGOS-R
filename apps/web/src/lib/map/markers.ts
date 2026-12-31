@@ -27,6 +27,8 @@ import {
   MAP_SELECT_RING,
   MAP_STATE,
 } from "@/lib/map/palette";
+import { sideOfUnit } from "@/lib/sides";
+import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
 
 /**
  * Anneau de sélection. Il épouse le symbole : rond par défaut, mais un carré
@@ -57,10 +59,16 @@ export function postMarkerHTML(code: string, fill: string, sel: boolean, caption
   );
 }
 
+/**
+ * Même grammaire que la santé : une forme à angles dit « militaire » (carré
+ * doré), un rond dit « civil » (rond clair).
+ */
 export function unitMarkerHTML(u: Unit, sel: boolean): string {
+  const civil = sideOfUnit(u) === "civil";
+  const forme = civil ? `background:${MAP_PAPER};border-radius:9999px;` : `background:${MAP_GOLD};`;
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="width:16px;height:16px;background:${MAP_GOLD};border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);${selRing(sel, false)}"></div>` +
+    `<div style="width:16px;height:16px;${forme}border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);${selRing(sel, civil)}"></div>` +
     `${labelHTML(esc(u.id))}</div>`
   );
 }
@@ -204,6 +212,7 @@ export interface MarkerWording {
   t: Dict;
   c: CarteDict;
   sante: KindWording;
+  moyens: Pick<MoyensDict, "side">;
 }
 
 export function incidentMarkerName(i: Incident, w: MarkerWording): string {
@@ -211,7 +220,7 @@ export function incidentMarkerName(i: Incident, w: MarkerWording): string {
 }
 
 export function unitMarkerName(u: Unit, w: MarkerWording): string {
-  return tpl(w.c.mk_unit, { nom: u.nom || u.id, etat: dispoLabel(u.dispo, w.t) });
+  return tpl(w.c.mk_unit, { nom: u.nom || u.id, side: w.moyens.side[sideOfUnit(u)].toLocaleLowerCase(), etat: dispoLabel(u.dispo, w.t) });
 }
 
 export function hospMarkerName(h: Hospital, w: MarkerWording): string {

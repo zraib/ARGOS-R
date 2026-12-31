@@ -74,10 +74,22 @@ export interface NeedEvent {
   note?: string;
 }
 
+/**
+ * Les deux côtés d'une demande (`shared/sides.ts`) : le PC FAR et le COIA
+ * servent un besoin avec des moyens militaires, le PC opérationnel avec des
+ * moyens civils.
+ */
+export type NeedSide = "military" | "civil";
+export const NEED_SIDES: readonly NeedSide[] = ["military", "civil"];
+
 /** Un besoin de la file. */
 export interface DispatchNeed {
   /** « REQ-<n> », attribué par le serveur. */
   id: string;
+  /** Le côté qui demande. */
+  from: NeedSide;
+  /** Le côté à qui l'on demande : c'est lui qui sert, ou refuse avec un motif. */
+  to: NeedSide;
   kind: NeedKind;
   urgency: NeedUrgency;
   /** Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
@@ -116,6 +128,8 @@ export interface NewNeedInput {
   label: unknown;
   incidentId: unknown;
   target?: unknown;
+  /** À qui l'on demande ; par défaut, aux militaires. */
+  to?: unknown;
 }
 
 /** L'unité engagée et l'ordre émis vers elle. */
@@ -164,6 +178,12 @@ function kindOf(input: unknown): NeedKind {
 function urgencyOf(input: unknown): NeedUrgency {
   if (!NEED_URGENCIES.includes(input as NeedUrgency)) throw new NeedValidationError(`Urgence attendue : ${NEED_URGENCIES.join(", ")}.`);
   return input as NeedUrgency;
+}
+
+function sideOf(input: unknown): NeedSide {
+  if (input === undefined || input === null) return "military";
+  if (!NEED_SIDES.includes(input as NeedSide)) throw new NeedValidationError(`Destinataire attendu : ${NEED_SIDES.join(", ")}.`);
+  return input as NeedSide;
 }
 
 function labelOf(input: unknown): string {
@@ -228,7 +248,7 @@ export function createNeed(
   state: DispatchState,
   input: NewNeedInput,
   incidentPoint: [number, number],
-  actor: NeedActor,
+  actor: NeedActor & { side: NeedSide },
   at: string,
   id: string,
 ): DispatchState {
@@ -241,6 +261,8 @@ export function createNeed(
   if (state.needs.length >= NEED_LIMITS.needs) throw new NeedStateError(`La station tient ${NEED_LIMITS.needs} besoins au plus.`);
   const need: DispatchNeed = {
     id,
+    from: actor.side,
+    to: sideOf(input.to),
     kind,
     urgency,
     label,
@@ -393,6 +415,9 @@ export function restoreDispatchState(raw: unknown): DispatchState {
     seen.add(n.id);
     needs.push({
       id: n.id,
+      // Un besoin inscrit avant que son côté soit noté est militaire, de part et d'autre : il se tait pour les civils.
+      from: NEED_SIDES.includes(n.from as NeedSide) ? (n.from as NeedSide) : "military",
+      to: NEED_SIDES.includes(n.to as NeedSide) ? (n.to as NeedSide) : "military",
       kind: n.kind as NeedKind,
       urgency: n.urgency as NeedUrgency,
       label: str(n.label),

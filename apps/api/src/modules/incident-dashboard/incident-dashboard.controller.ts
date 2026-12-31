@@ -40,6 +40,6 @@ export class IncidentDashboardController {
       throw new NotFoundException(`Incident inconnu : ${id}`);
     }
 
-    return this.dashboard.build(id, user.role);
+    return this.dashboard.build(id, user);
   }
 }

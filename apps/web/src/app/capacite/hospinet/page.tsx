@@ -57,6 +57,7 @@ import { useResponsibility } from "@/lib/responsibility";
 import { recordHref } from "@/components/entites/useRecordParam";
 import { HospinetDashboard } from "@/components/dashboards/HospinetDashboard";
 import { useView } from "@/components/dashboards/useView";
+import { sideOfHospital } from "@/lib/sides";
 
 const VUES = ["tableau", "reseau", "engagements"] as const;
 type Vue = (typeof VUES)[number];
@@ -469,6 +470,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
                     id={h.id}
                     title={h.nom}
                     place={[h.ville, h.region].filter(Boolean).join(" · ")}
+                    side={sideOfHospital(h)}
                     openLabel={tpl(k.open_record, { name: h.nom })}
                     status={{ label: net.load[load], signal: LOAD_SIGNAL[load] }}
                     insignia={<Insignia size="xs" code={cat.code} title={cat.name} />}
@@ -494,6 +496,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
                     id={c.id}
                     title={c.nom}
                     place={parent ? tpl(f.attached_to, { nom: parent }) : f.standalone}
+                    side={sideOfHospital(c)}
                     openLabel={tpl(k.open_record, { name: c.nom })}
                     status={{ label: net.load[load], signal: LOAD_SIGNAL[load] }}
                     insignia={<Insignia size="xs" code={cat.code} title={cat.name} />}

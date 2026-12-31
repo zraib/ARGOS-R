@@ -45,8 +45,8 @@ interface People {
   canAssign: boolean;
 }
 interface Means {
-  vehicles: { id: string; plate: string; status: string; engagement: unknown }[];
-  stock: { id: string; desig: string; stock: number; engaged: number }[];
+  vehicles: { id: string; plate: string; status: string; holderId: string; engagement: unknown }[];
+  stock: { id: string; desig: string; unitId: string; stock: number; engaged: number }[];
 }
 
 describe("Engagements et recherches — droits, portée et gestes via HTTP", () => {
@@ -95,10 +95,10 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
     for (const path of ["/api/directory/people", "/api/directory/means", "/api/engagements"]) await base().get(path).expect(401);
     await base().post("/api/engagements").send({}).expect(401);
     for (const role of ["admin", "coia", "far_chef", "far_operations", "pct_chef", "pct_operations", "pct_logistique", "resp_unit"]) await people(await auth(role));
-    for (const role of ["strategic", "place_arme", "interieur", "wali", "pco_operations", "pct_securite", "resp_hospital", "resp_equipment", "pco_communication"]) await people(await auth(role), 403);
+    for (const role of ["strategic", "place_arme", "interieur", "pco_logistique", "pct_securite", "resp_hospital", "resp_equipment", "pco_communication"]) await people(await auth(role), 403);
     for (const role of ["admin", "coia", "far_operations", "pct_logistique", "resp_unit", "resp_equipment", "place_arme"]) await base().get("/api/directory/means").set(await auth(role)).expect(200);
-    for (const role of ["strategic", "wali", "pco_logistique", "resp_hospital", "resp_shelter"]) await base().get("/api/directory/means").set(await auth(role)).expect(403);
-    for (const role of ["interieur", "wali", "pco_operations", "pco_communication", "resp_unit"]) await base().get("/api/engagements").set(await auth(role)).expect(403);
+    for (const role of ["strategic", "interieur", "pco_secretariat", "resp_hospital", "resp_shelter"]) await base().get("/api/directory/means").set(await auth(role)).expect(403);
+    for (const role of ["interieur", "pco_technique", "pco_communication", "resp_unit"]) await base().get("/api/engagements").set(await auth(role)).expect(403);
   });
 
   it("la recherche du personnel couvre toute la station ; la démonstration est engagée au séisme", async () => {
@@ -130,10 +130,12 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
     const b = await conduite();
     const dir = await people(b);
     expect(dir).toMatchObject({ canAssign: true });
-    const free = dir.people.filter((p) => p.status === "available" && !p.engagement).slice(0, 2);
+    // Le PC FAR engage les militaires : U2 à U6 sont des FAR.
+    const military = (p: { holderId: string }) => /^U[2-6]$/.test(p.holderId);
+    const free = dir.people.filter((p) => p.status === "available" && !p.engagement && military(p)).slice(0, 2);
     const means = (await base().get("/api/directory/means").set(b).expect(200)).body as Means;
-    const truck = means.vehicles.find((v) => v.status === "available" && !v.engagement)!;
-    const item = means.stock.find((s) => s.stock >= 5)!;
+    const truck = means.vehicles.find((v) => v.status === "available" && !v.engagement && military(v))!;
+    const item = means.stock.find((s) => s.stock >= 5 && military({ holderId: s.unitId }))!;
 
     // Hors de portée (les crues) : inconnu. Inconnu : 404. Lot invalide : 400.
     await base().post("/api/engagements").set(b).send({ incidentId: CRUES, items: [{ kind: "person", id: free[0].id }] }).expect(404);
@@ -146,7 +148,7 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
       await base().post("/api/engagements").set(lecteur).send({ incidentId: SEISME, items: [{ kind: "person", id: free[0].id }] }).expect(403);
     }
     // Une personne déjà engagée fait tomber le lot.
-    const busy = dir.people.find((p) => p.engagement)!;
+    const busy = dir.people.find((p) => p.engagement && military(p))!;
     await base().post("/api/engagements").set(b).send({ incidentId: SEISME, items: [{ kind: "person", id: free[0].id }, { kind: "person", id: busy.id }] }).expect(409);
     expect((await people(b)).people.find((p) => p.id === free[0].id)?.engagement).toBeNull();
 

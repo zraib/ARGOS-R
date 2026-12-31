@@ -30,6 +30,7 @@ import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { responsibilityOfRole } from "@/shared/responsibilities";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { InventoryService, type InventoryBoardView, type InventoryReader } from "@/modules/inventory/application/inventory.service";
 import {
@@ -65,6 +66,7 @@ export class InventoryController {
     private readonly inventory: InventoryService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** Le compte : son droit d'écrire, son parc s'il en répond, et les incidents qu'il voit (portée relue à chaque requête). */
@@ -72,7 +74,9 @@ export class InventoryController {
     const restricted = responsibilityOfRole(user.role) === "equipment";
     const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
     const seen = new Map<string, boolean>();
+    const means = this.means.readerOf(user);
     return {
+      seesPark: (unitId) => means.sees("unit", unitId),
       username: user.username,
       canRecord: holds(user, "equipment:create"),
       restricted,

@@ -13,6 +13,7 @@ import {
   ANALYTICS_SOURCES,
   type AnalyticsClock,
   type AnalyticsSources,
+  type SeesMeans,
 } from "@/modules/analytics/ports/analytics.ports";
 
 export type { AnalyticsView } from "@/modules/analytics/domain/analytics";
@@ -24,8 +25,9 @@ export class AnalyticsService {
     @Inject(ANALYTICS_CLOCK) private readonly clock: AnalyticsClock,
   ) {}
 
-  async view(): Promise<AnalyticsView> {
-    const orders = await this.sources.orders();
-    return computeAnalytics(this.sources.domain(), orders, this.sources.triage(), this.clock.now());
+  /** `sees` : les moyens que le lecteur voit ; absent : tous. */
+  async view(sees: SeesMeans = () => true): Promise<AnalyticsView> {
+    const orders = await this.sources.orders(sees);
+    return computeAnalytics(this.sources.domain(sees), orders, this.sources.triage(), this.clock.now());
   }
 }

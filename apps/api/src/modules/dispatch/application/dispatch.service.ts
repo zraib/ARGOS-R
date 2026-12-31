@@ -34,6 +34,7 @@ import {
   type DispatchState,
   type NeedActor,
   type NeedReopenCause,
+  type NeedSide,
   type NewNeedInput,
 } from "@/modules/dispatch/domain/needs";
 import {
@@ -41,6 +42,7 @@ import {
   DISPATCH_DIRECTORY,
   DISPATCH_EVENTS,
   DISPATCH_INCIDENTS,
+  DISPATCH_NOTICES,
   DISPATCH_ORDERS,
   DISPATCH_STORE,
   DISPATCH_UNITS,
@@ -48,11 +50,14 @@ import {
   type DispatchDirectory,
   type DispatchEvents,
   type DispatchIncidents,
+  type DispatchNotices,
   type DispatchOrders,
   type DispatchStore,
   type DispatchUnits,
+  type NeedAnswer,
   type OrderIssuer,
 } from "@/modules/dispatch/ports/dispatch.ports";
+import { assignRefusal } from "@/shared/sides";
 
 /** Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident. */
 export type NeedView = Omit<DispatchNeed, "seeded"> & {
@@ -79,9 +84,14 @@ export interface DispatchRights {
   canEngage: boolean;
 }
 
-/** Le compte qui lit ou agit : son matricule, son rôle d'émetteur, ses droits, les incidents qu'il voit. */
+/** Le compte qui lit ou agit : son matricule, son côté, son rôle d'émetteur, ses droits, les incidents et les unités qu'il voit. */
 export interface DispatchReader {
   username: string;
+  /** Un civil ne lit que les demandes faites ou adressées à son côté ; un militaire les lit toutes. */
+  side: NeedSide;
+  /** Les côtés dont ce compte engage les unités. */
+  engages: readonly NeedSide[];
+  seesUnit(unitId: string): boolean;
   issuer: OrderIssuer;
   rights: DispatchRights;
   sees(incidentId: string): boolean;
@@ -94,6 +104,8 @@ export interface ServeNeedInput {
   etaMin?: unknown;
 }
 
+/** Ce que devient l'unité qui sert, pour un lecteur qui ne la voit pas. */
+const HIDDEN_UNIT = { unitId: "", unitName: "", missionId: "" } as const;
 const needId = (n: number) => `REQ-${n}`;
 /** Longueur d'objet d'une mission (boucle des missions). */
 const ORDER_LABEL_CHARS = 200;
@@ -115,6 +127,7 @@ export class DispatchService {
     @Inject(DISPATCH_UNITS) private readonly units: DispatchUnits,
     @Inject(DISPATCH_ORDERS) private readonly orders: DispatchOrders,
     @Inject(DISPATCH_EVENTS) private readonly events: DispatchEvents,
+    @Inject(DISPATCH_NOTICES) private readonly notices: DispatchNotices,
     @Inject(DISPATCH_CLOCK) private readonly clock: DispatchClock,
   ) {
     this.state = store.load();
@@ -122,13 +135,14 @@ export class DispatchService {
 
   view(reader: DispatchReader): DispatchBoardView {
     const needs = this.state.needs
-      .filter((n) => reader.sees(n.incidentId))
+      .filter((n) => this.reads(n, reader))
       .sort(compareNeeds)
       .map(({ seeded: _seeded, ...n }) => ({
         ...n,
         target: [n.target[0], n.target[1]] as [number, number],
-        served: n.served ? { ...n.served } : null,
-        history: n.history.map((e) => ({ ...e })),
+        // L'unité qui sert se tait si le lecteur ne la voit pas ; qu'elle serve, il le sait.
+        served: n.served ? { ...n.served, ...(reader.seesUnit(n.served.unitId) ? {} : HIDDEN_UNIT) } : null,
+        history: n.history.map(({ unitId, ...e }) => ({ ...e, ...(unitId && reader.seesUnit(unitId) ? { unitId } : {}) })),
         incidentType: this.incidents.find(n.incidentId)?.type ?? "",
       }));
     return { needs, ...reader.rights };
@@ -144,11 +158,12 @@ export class DispatchService {
       this.state,
       { ...input, incidentId },
       incident?.point ?? [0, 0],
-      this.actor(reader.username),
+      { ...this.actor(reader.username), side: reader.side },
       this.at(),
       needId(this.state.seq + 1),
     );
     this.commit({ ...next, seq: this.state.seq + 1 });
+    this.notices.requested(next.needs[next.needs.length - 1]);
     return this.view(reader);
   }
 
@@ -166,7 +181,9 @@ export class DispatchService {
     const unitId = typeof input.unitId === "string" ? input.unitId.trim() : "";
     if (!unitId) throw new NeedValidationError("L'unité est requise.");
     const unitName = this.units.nameOf(unitId);
-    if (unitName === undefined) throw new NeedNotFoundError(`Unité ${unitId} inconnue.`);
+    if (unitName === undefined || !reader.seesUnit(unitId)) throw new NeedNotFoundError(`Unité ${unitId} inconnue.`);
+    const side = this.units.sideOf(unitId) ?? "military";
+    if (!reader.engages.includes(side)) throw new NeedOwnerError(assignRefusal(side));
 
     this.serving.add(id);
     try {
@@ -180,6 +197,9 @@ export class DispatchService {
         from: reader.issuer,
       });
       this.commit(serveNeed(this.state, id, { unitId, unitName: unitName || unitId, missionId, reason }, this.actor(reader.username), this.at()));
+      // Une demande civile servie par une unité militaire : celui qui l'attend doit la voir venir.
+      if (need.from === "civil" && side === "military") this.units.share(need.incidentId, unitId, reader.username);
+      this.answer(need, reader, { outcome: "served", unitName: unitName || unitId });
     } finally {
       this.serving.delete(id);
     }
@@ -191,7 +211,12 @@ export class DispatchService {
     if (!reader.rights.canEdit && need.by !== reader.username) {
       throw new NeedOwnerError(`Le besoin ${id} a été inscrit par ${need.byName || need.by} : lui seul, ou la conduite, le retire.`);
     }
+    // On retire une demande de son côté, on refuse une demande qu'on reçoit ; une affaire entre civils ne regarde pas le PC FAR.
+    if (need.by !== reader.username && need.from !== reader.side && need.to !== reader.side) {
+      throw new NeedOwnerError(`Le besoin ${id} est une demande faite au PC opérationnel : c'est lui qui y répond.`);
+    }
     this.commit(cancelNeed(this.state, id, note, this.actor(reader.username), this.at()));
+    this.answer(need, reader, { outcome: "refused", note: reasonOf(note, "Motif de l'annulation") });
     return this.view(reader);
   }
 
@@ -226,8 +251,18 @@ export class DispatchService {
   /** Le besoin existe et le compte voit son incident ; sinon, introuvable. */
   private visible(id: string, reader: DispatchReader): DispatchState["needs"][number] {
     const need = this.state.needs.find((n) => n.id === id);
-    if (!need || !reader.sees(need.incidentId)) throw new NeedNotFoundError(`Besoin ${id} introuvable.`);
+    if (!need || !this.reads(need, reader)) throw new NeedNotFoundError(`Besoin ${id} introuvable.`);
     return need;
+  }
+
+  /** L'incident est dans la portée du compte, et la demande vient de son côté ou lui est adressée. */
+  private reads(need: DispatchState["needs"][number], reader: DispatchReader): boolean {
+    return reader.sees(need.incidentId) && (reader.side === "military" || need.from === "civil" || need.to === "civil");
+  }
+
+  /** Prévient l'auteur, sauf s'il se répond à lui-même. */
+  private answer(need: DispatchState["needs"][number], reader: DispatchReader, answer: NeedAnswer): void {
+    if (need.by !== reader.username) this.notices.answered(need, answer);
   }
 
   private actor(username: string): NeedActor {

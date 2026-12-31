@@ -7,8 +7,8 @@ import { unitChange, type UnitEditState } from "@/components/entites/EditUnitMod
 
 describe("corps d'appartenance des unités", () => {
   it("range les corps dans l'ordre du terrain, « non déclaré » en dernier", () => {
-    expect(CORPS).toEqual(["far", "gr", "dgsn", "pc"]);
-    expect(CORPS_ORDER).toEqual(["far", "gr", "dgsn", "pc", "none"]);
+    expect(CORPS).toEqual(["far", "gr", "dgsn", "pc", "fa"]);
+    expect(CORPS_ORDER).toEqual(["far", "gr", "dgsn", "pc", "fa", "none"]);
   });
 
   it("lit le corps déclaré, et « none » pour un corps absent ou inconnu", () => {
@@ -44,7 +44,7 @@ describe("modification d'une unité depuis sa fiche", () => {
     expect(unitChange({ ...base, corps: "far" }, { ...base, corps: "far" })).toBeNull();
   });
 
-  it("n'efface jamais un corps déclaré (le serveur n'en accepte pas d'autre que les quatre)", () => {
+  it("n'efface jamais un corps déclaré (le serveur n'en accepte pas d'autre que les cinq)", () => {
     expect(unitChange({ ...base, corps: "far" }, { ...base, corps: "" })).toBeNull();
   });
 });

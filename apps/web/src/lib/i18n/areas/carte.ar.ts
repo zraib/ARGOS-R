@@ -37,7 +37,9 @@ export const CARTE_AR: CarteDict = {
   situation_open: "النزول إلى خريطة البلاد",
 
   mk_incident: "{nom} — حادث، الخطورة {sev}، {etat}",
-  mk_unit: "{nom} — وحدة، {etat}",
+  lg_units_military: "الوحدات العسكرية",
+  lg_units_civil: "الوحدات المدنية",
+  mk_unit: "{nom} — وحدة، {side}، {etat}",
   mk_health: "{nom} — {type}",
   mk_post: "{nom} — مركز عملية",
   mk_vehicle: "{nom} — قافلة",

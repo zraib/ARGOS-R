@@ -122,6 +122,7 @@ export function ChoiceTiles<T extends string>({
   onChange,
   columns = "grid-cols-2 sm:grid-cols-4",
   compact = false,
+  hideLabel = false,
 }: {
   label: string;
   tiles: readonly Tile<T>[];
@@ -130,6 +131,8 @@ export function ChoiceTiles<T extends string>({
   columns?: string;
   /** Tuiles basses, sans pictogramme (posture, nature d'un abri). */
   compact?: boolean;
+  /** Le titre de l'étape dit déjà la question : le libellé ne reste que pour un lecteur d'écran. */
+  hideLabel?: boolean;
 }) {
   const labelId = useId();
   const focusable = tiles.some((t) => t.value === value) ? value : tiles[0]?.value;
@@ -147,7 +150,7 @@ export function ChoiceTiles<T extends string>({
   };
   return (
     <div>
-      <span id={labelId} className={COMPOSE_LABEL}>
+      <span id={labelId} className={hideLabel ? "sr-only" : COMPOSE_LABEL}>
         {label}
       </span>
       <div role="radiogroup" aria-labelledby={labelId} onKeyDown={onKey} className={`grid gap-2 ${columns}`}>
@@ -329,13 +332,13 @@ export function RangeMeter({ label, value, onChange, signal }: { label: string; 
 // ---------------------------------------------------------------------------
 
 /** L'encadré de l'aperçu : un titre discret et la carte. */
-export function ComposerPreview({ children }: { children: ReactNode }) {
+export function ComposerPreview({ title, hint, children }: { title?: string; hint?: string; children: ReactNode }) {
   const k = useModules().console.compose;
   return (
     <div className="trame-console relative flex flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface-2/40 p-3">
       <div>
-        <p className="surtitre">{k.preview}</p>
-        <p className="mt-0.5 text-[11px] text-fg-3">{k.preview_hint}</p>
+        <p className="surtitre">{title ?? k.preview}</p>
+        <p className="mt-0.5 text-[11px] text-fg-3">{hint ?? k.preview_hint}</p>
       </div>
       {children}
     </div>
@@ -350,7 +353,7 @@ export interface PreflightItem {
 }
 
 /** Ce qui manque avant de créer : chaque condition cochée ou non, le compte en tête. */
-export function Preflight({ items }: { items: readonly PreflightItem[] }) {
+export function Preflight({ title, items }: { title?: string; items: readonly PreflightItem[] }) {
   const k = useModules().console.compose;
   const required = items.filter((i) => !i.optional);
   const ok = required.filter((i) => i.ok).length;
@@ -358,7 +361,7 @@ export function Preflight({ items }: { items: readonly PreflightItem[] }) {
   return (
     <div className="rounded-xl border border-line p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="surtitre">{k.checks}</p>
+        <p className="surtitre">{title ?? k.checks}</p>
         <span className={`font-mono text-[11px] font-semibold tabular-nums ${ok === required.length ? "text-sec" : "text-fg-3"}`}>
           {tpl(k.checks_count, { n: ok, total: required.length })}
         </span>

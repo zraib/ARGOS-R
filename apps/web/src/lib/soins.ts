@@ -26,6 +26,7 @@ import { fold, type MemberView, type VehicleView } from "@/lib/roster";
 import type { EngagementView } from "@/lib/registres";
 import type { HolderKind, UpdateHospitalBody, UpdateMorgueBody } from "@/lib/api-client";
 import type { Hospital, MorgueSite } from "@/lib/types";
+import type { Side } from "@/lib/sides";
 
 /** Libre : disponible et sans engagement (la règle du serveur pour engager). */
 export const isFreeCard = (c: { status: string; engagement: unknown }) => c.status === "available" && !c.engagement;
@@ -218,6 +219,8 @@ export interface MorgueDraft {
   staff: number;
   /** « Plein » se constate, il ne se déclare pas. */
   statut: MorgueDeclaredStatus;
+  /** Choisi à la main ; absent, il suit l'hôpital qui abrite la morgue (`sideOfMorgue`). */
+  side?: Side;
 }
 
 export const morgueDraftOf = (s: MorgueSite): MorgueDraft => ({
@@ -226,6 +229,7 @@ export const morgueDraftOf = (s: MorgueSite): MorgueDraft => ({
   capacity: s.capacity,
   staff: s.staff,
   statut: s.statut === "full" ? "op" : s.statut,
+  side: s.side,
 });
 
 export function morgueProblem(d: MorgueDraft): "name" | null {
@@ -241,6 +245,7 @@ export function morgueChangeBody(before: MorgueSite, d: MorgueDraft): UpdateMorg
   if (Math.floor(d.capacity) !== before.capacity) body.capacity = Math.max(0, Math.floor(d.capacity));
   if (Math.floor(d.staff) !== before.staff) body.staff = Math.max(0, Math.floor(d.staff));
   if (d.statut !== (before.statut === "full" ? "op" : before.statut)) body.statut = d.statut;
+  if (d.side && d.side !== before.side) body.side = d.side;
   return Object.keys(body).length > 0 ? body : null;
 }
 

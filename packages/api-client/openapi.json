@@ -1139,7 +1139,7 @@
     },
     "/api/incidents": {
       "get": {
-        "description": "Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.",
+        "description": "Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien. Un compte civil ne lit pas sur la fiche les moyens militaires que le PC FAR ne lui a pas partagés.",
         "operationId": "IncidentsController_incidents",
         "parameters": [],
         "responses": {
@@ -1168,7 +1168,7 @@
         ]
       },
       "post": {
-        "description": "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR seulement.",
+        "description": "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.",
         "operationId": "IncidentsController_createIncident",
         "parameters": [],
         "requestBody": {
@@ -1805,6 +1805,114 @@
           }
         ],
         "summary": "Détacher un sous-incident (audité)",
+        "tags": [
+          "domain"
+        ]
+      }
+    },
+    "/api/incidents/{id}/shares": {
+      "post": {
+        "description": "Sans partage, un compte civil ne voit pas ce moyen : ni sur la fiche, ni sur la carte, ni dans les registres. Sans effet s'il est déjà partagé.",
+        "operationId": "IncidentsController_shareMeans",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareMeansDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Le moyen est civil : les civils le voient déjà."
+          },
+          "403": {
+            "description": "Un compte civil ne partage pas un moyen militaire."
+          },
+          "404": {
+            "description": "Incident ou moyen inconnu."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)",
+        "tags": [
+          "domain"
+        ]
+      }
+    },
+    "/api/incidents/{id}/shares/{kind}/{means}": {
+      "delete": {
+        "operationId": "IncidentsController_unshareMeans",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "means",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Incident",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)",
         "tags": [
           "domain"
         ]
@@ -2560,7 +2668,7 @@
     },
     "/api/units": {
       "get": {
-        "description": "Seule la place d'armes est restreinte — à sa zone de compétence.",
+        "description": "Tout le pays, pour demander des renforts extérieurs. Un compte civil n'y lit que les unités civiles, et les militaires que le PC FAR lui partage.",
         "operationId": "ResourcesController_units",
         "parameters": [],
         "responses": {
@@ -3529,6 +3637,7 @@
     },
     "/api/hospitals": {
       "get": {
+        "description": "Un compte civil n'y lit que le réseau public, et les hôpitaux militaires que le PC FAR lui partage.",
         "operationId": "HospitalsController_hospitals",
         "parameters": [],
         "responses": {
@@ -5728,7 +5837,7 @@
         ]
       },
       "post": {
-        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA, PC FAR) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.",
+        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.",
         "operationId": "MissionsController_issue",
         "parameters": [],
         "requestBody": {
@@ -9401,6 +9510,7 @@
         ]
       },
       "post": {
+        "description": "`to` dit à qui l'on demande. Une demande aux militaires prévient le chef du PC FAR de l'incident et le COIA ; une demande au PC opérationnel, sa cellule opérations et sa cellule logistique.",
         "operationId": "DispatchController_create",
         "parameters": [],
         "requestBody": {
@@ -9438,7 +9548,7 @@
     },
     "/api/dispatch/needs/{id}/serve": {
       "post": {
-        "description": "Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.",
+        "description": "Le COIA et le PC FAR engagent les unités militaires, le PC opérationnel les unités civiles (403 sinon). Une unité militaire qui sert une demande civile est partagée avec les civils de l'incident. Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.",
         "operationId": "DispatchController_serve",
         "parameters": [
           {
@@ -9477,7 +9587,7 @@
             "bearer": []
           }
         ],
-        "summary": "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file (COIA, PC FAR)",
+        "summary": "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file",
         "tags": [
           "dispatch"
         ]
@@ -9485,7 +9595,7 @@
     },
     "/api/dispatch/needs/{id}/cancel": {
       "post": {
-        "description": "Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres.",
+        "description": "Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres, et refuse une demande adressée à son côté : l'auteur est prévenu du motif.",
         "operationId": "DispatchController_cancel",
         "parameters": [
           {
@@ -10531,7 +10641,7 @@
             "bearer": []
           }
         ],
-        "summary": "Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente",
+        "summary": "Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils",
         "tags": [
           "capacity"
         ]
@@ -11635,6 +11745,31 @@
           "sev"
         ]
       },
+      "ShareMeansDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "hospital",
+              "field_hospital",
+              "morgue",
+              "shelter"
+            ],
+            "description": "Nature du moyen : unité, hôpital, hôpital de campagne, morgue ou abri."
+          },
+          "id": {
+            "type": "string",
+            "example": "U2",
+            "description": "Identifiant du moyen partagé."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
       "DeployPostDto": {
         "type": "object",
         "properties": {
@@ -11854,9 +11989,10 @@
               "far",
               "gr",
               "dgsn",
-              "pc"
+              "pc",
+              "fa"
             ],
-            "description": "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)"
+            "description": "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile), fa (Forces auxiliaires)"
           },
           "x": {
             "type": "number"
@@ -11940,9 +12076,10 @@
               "far",
               "gr",
               "dgsn",
-              "pc"
+              "pc",
+              "fa"
             ],
-            "description": "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)"
+            "description": "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile), fa (Forces auxiliaires)"
           },
           "lead": {
             "type": "string",
@@ -11983,6 +12120,14 @@
               "autre"
             ],
             "description": "En dur : nature du bâtiment — abri dédié, école, collège, lycée, autre établissement."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "military",
+              "civil"
+            ],
+            "description": "Tenu par un militaire (military) ou par un civil (civil). Un abri militaire ne se voit d'un compte civil que si le PC FAR le partage."
           },
           "tents": {
             "type": "number",
@@ -12095,6 +12240,14 @@
       "UpdateShelterDto": {
         "type": "object",
         "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "military",
+              "civil"
+            ],
+            "description": "Tenu par un militaire (military) ou par un civil (civil). Un abri militaire ne se voit d'un compte civil que si le PC FAR le partage."
+          },
           "tents": {
             "type": "number",
             "minimum": 1,
@@ -12252,6 +12405,14 @@
       "UpdateMorgueDto": {
         "type": "object",
         "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "military",
+              "civil"
+            ],
+            "description": "Tenu par un militaire (military) ou par un civil (civil) ; absent : le côté de l'établissement de rattachement. Un site militaire ne se voit d'un compte civil que si le PC FAR le partage."
+          },
           "nom": {
             "type": "string",
             "maxLength": 120
@@ -12495,6 +12656,14 @@
               "truck"
             ],
             "description": "field = champ mortuaire ; temporary = morgue temporaire ; hospital = morgue hospitalière ; truck = camion réfrigéré"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "military",
+              "civil"
+            ],
+            "description": "Tenu par un militaire (military) ou par un civil (civil) ; absent : le côté de l'établissement de rattachement. Un site militaire ne se voit d'un compte civil que si le PC FAR le partage."
           },
           "level": {
             "type": "string",
@@ -14476,6 +14645,15 @@
             "minItems": 2,
             "maxItems": 2,
             "description": "Où servir le besoin [longitude, latitude] ; par défaut, le point de l'incident."
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "military",
+              "civil"
+            ],
+            "default": "military",
+            "description": "À qui l'on demande : au PC FAR et au COIA (military), ou au PC opérationnel (civil)."
           }
         },
         "required": [
@@ -18304,6 +18482,29 @@
           "incidentId": {
             "type": "string",
             "description": "Incident concerné, quand la ligne en concerne un.\n\nSans ce champ, reconstituer le fil d'une opération obligerait à chercher son\nidentifiant DANS le texte — une heuristique qui rate dès qu'une formulation\nchange, et qui rate en silence. Sur une plateforme de commandement, une\nligne de journal manquante ne se remarque pas."
+          },
+          "about": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "field_hospital",
+                  "hospital",
+                  "morgue",
+                  "shelter",
+                  "unit"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "description": "Le moyen dont parle la ligne : elle se tait pour un compte qui ne le voit pas."
           }
         },
         "required": [
@@ -18685,6 +18886,16 @@
           "canEdit"
         ]
       },
+      "FleetHolderKind": {
+        "description": "Les entités qui tiennent un parc.",
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
       "FleetVehicle": {
         "description": "Un véhicule nommé du parc des unités.",
         "type": "object",
@@ -18704,6 +18915,9 @@
           "status": {
             "type": "string"
           },
+          "holderKind": {
+            "$ref": "#/components/schemas/FleetHolderKind"
+          },
           "unitId": {
             "type": "string"
           },
@@ -18717,6 +18931,7 @@
           "kind",
           "model",
           "status",
+          "holderKind",
           "unitId",
           "unitName"
         ]
@@ -19757,6 +19972,13 @@
             },
             "description": "Sous-incidents (aléas secondaires rattachés après la déclaration)."
           },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeansShare"
+            },
+            "description": "Les moyens militaires que le PC FAR laisse voir aux civils de cet incident.\nLu par les seuls militaires : un compte civil reçoit les moyens partagés,\npas la liste des partages (`MeansViewService`)."
+          },
           "nrbc": {
             "$ref": "#/components/schemas/NrbcDetails"
           },
@@ -20657,6 +20879,55 @@
           "resetRequestedAt"
         ]
       },
+      "MeansAnsweredNotice": {
+        "description": "La réponse à une demande de moyen, pour celui qui l'a faite.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "means_answered"
+            ]
+          },
+          "needId": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "refused",
+              "served"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "L'unité qui part, ou le motif du refus."
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "needId",
+          "incidentId",
+          "label",
+          "outcome",
+          "detail",
+          "id",
+          "at"
+        ]
+      },
       "MeansDirectoryView": {
         "description": "La recherche des moyens.",
         "type": "object",
@@ -20714,6 +20985,91 @@
           "reliefHours",
           "incidents",
           "holders"
+        ]
+      },
+      "MeansRequestedNotice": {
+        "description": "On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le\nCOIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "means_requested"
+            ]
+          },
+          "needId": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "urgency": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ],
+            "description": "Le côté qui demande."
+          },
+          "byName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "needId",
+          "incidentId",
+          "label",
+          "urgency",
+          "from",
+          "byName",
+          "id",
+          "at"
+        ]
+      },
+      "MeansShare": {
+        "description": "Un moyen militaire que le PC FAR laisse voir aux civils d'un incident.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital",
+              "morgue",
+              "shelter",
+              "unit"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Matricule de celui qui a partagé, et l'heure du serveur (ISO 8601)."
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "by",
+          "at"
         ]
       },
       "Member": {
@@ -21259,6 +21615,14 @@
             ],
             "description": "Fixe (institut, chambre mortuaire) ou mobile (conteneur réfrigéré déployable) ; absent = fixe."
           },
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ],
+            "description": "Tenu par un militaire ou par un civil. Absent : celui de l'établissement de\nrattachement ; une morgue mobile est militaire, un autre site est civil."
+          },
           "level": {
             "type": "string",
             "enum": [
@@ -21644,6 +22008,14 @@
           "byName": {
             "type": "string"
           },
+          "from": {
+            "type": "string",
+            "description": "D'où vient le matériel, tel qu'affiché."
+          },
+          "to": {
+            "type": "string",
+            "description": "Où il va, tel qu'affiché."
+          },
           "qty": {
             "type": "number",
             "description": "Quantité déplacée, toujours positive (pour une correction : l'écart)."
@@ -21706,14 +22078,6 @@
             "type": "string",
             "nullable": true,
             "description": "Transfert : l'article qui a reçu (créé s'il n'existait pas)."
-          },
-          "from": {
-            "type": "string",
-            "description": "D'où vient le matériel, tel qu'affiché."
-          },
-          "to": {
-            "type": "string",
-            "description": "Où il va, tel qu'affiché."
           }
         },
         "required": [
@@ -21723,6 +22087,8 @@
           "incidentId",
           "by",
           "byName",
+          "from",
+          "to",
           "qty",
           "type",
           "cause",
@@ -21735,9 +22101,7 @@
           "stockAfter",
           "toUnitId",
           "toUnitName",
-          "toItemId",
-          "from",
-          "to"
+          "toItemId"
         ]
       },
       "MyTracker": {
@@ -21856,6 +22220,14 @@
           "shelter"
         ]
       },
+      "NeedSide": {
+        "description": "Les deux côtés d'une demande (`shared/sides.ts`) : le PC FAR et le COIA\nservent un besoin avec des moyens militaires, le PC opérationnel avec des\nmoyens civils.",
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
       "NeedStatus": {
         "description": "Où en est le besoin : dans la file, servi, annulé.",
         "type": "string",
@@ -21914,6 +22286,12 @@
                 "type": "string",
                 "description": "Dernier geste (ISO 8601)."
               },
+              "from": {
+                "$ref": "#/components/schemas/NeedSide"
+              },
+              "to": {
+                "$ref": "#/components/schemas/NeedSide"
+              },
               "urgency": {
                 "$ref": "#/components/schemas/NeedUrgency"
               },
@@ -21954,6 +22332,8 @@
               "by",
               "byName",
               "updatedAt",
+              "from",
+              "to",
               "urgency",
               "label",
               "target",
@@ -22021,6 +22401,12 @@
           },
           {
             "$ref": "#/components/schemas/PasswordResetNotice"
+          },
+          {
+            "$ref": "#/components/schemas/MeansRequestedNotice"
+          },
+          {
+            "$ref": "#/components/schemas/MeansAnsweredNotice"
           }
         ]
       },
@@ -24532,6 +24918,14 @@
             ],
             "description": "Typologie : camp de tentes ou bâtiment en dur. Absent sur les abris\nenregistrés avant la typologie — lus comme « en dur, nature inconnue »."
           },
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ],
+            "description": "Tenu par un militaire ou par un civil ; absent = civil. Un abri militaire se cache aux civils comme tout moyen militaire."
+          },
           "building": {
             "type": "string",
             "enum": [
@@ -25959,6 +26353,14 @@
               "cancelNote": {
                 "type": "string"
               },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "civil",
+                  "military"
+                ],
+                "description": "Qui l'a inscrit ; absent : les militaires."
+              },
               "means": {
                 "type": "string",
                 "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
@@ -26383,11 +26785,12 @@
             "type": "string",
             "enum": [
               "dgsn",
+              "fa",
               "far",
               "gr",
               "pc"
             ],
-            "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré."
+            "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile, Forces auxiliaires) ; absent tant qu'il n'est pas déclaré."
           },
           "lead": {
             "$ref": "#/components/schemas/EntityLead"

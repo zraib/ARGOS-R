@@ -55,11 +55,6 @@ describe("Portée — wali : sa région, et rien d'autre", () => {
     expect(v.filterIncidents(all, scope, noServing)).toHaveLength(0);
   });
 
-  it("décision produit : les unités restent visibles au national", () => {
-    const scope = v.scopeOf("wali", { region: "Casablanca-Settat" });
-    const units = [{ id: "U1", ll: RABAT }, { id: "U2", ll: CASABLANCA }] as never;
-    expect(v.filterUnits(units, scope)).toHaveLength(2);
-  });
 });
 
 describe("Portée — PC FAR : l'opération pour laquelle le COIA l'a activé", () => {
@@ -87,11 +82,6 @@ describe("Portée — place d'armes : sa région, comme le wali", () => {
   it("un incident proche mais d'une AUTRE région lui est invisible", () => {
     const all = [inc({ id: "VOISIN", ll: MOHAMMEDIA, region: "Rabat-Salé-Kénitra" })];
     expect(v.filterIncidents(all, scope(), noServing)).toHaveLength(0);
-  });
-
-  it("décision produit : les unités restent visibles au national", () => {
-    const units = [{ id: "U1", ll: MOHAMMEDIA }, { id: "U2", ll: RABAT }] as never;
-    expect(v.filterUnits(units, scope())).toHaveLength(2);
   });
 
   it("DEFAULT-DENY : sans région, la place d'armes ne voit RIEN — pas le pays", () => {

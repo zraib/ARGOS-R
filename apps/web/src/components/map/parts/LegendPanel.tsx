@@ -15,6 +15,7 @@ import {
   FLOOD_SEVERITY_COLOR,
   MAP_GOLD,
   MAP_INK,
+  MAP_PAPER,
   MAP_STATE,
   MORGUE_COLOR,
   NRBC_LEVEL_COLOR,
@@ -100,7 +101,8 @@ export function LegendPanel() {
     <PanelBody>
       <PanelSection title={c.lg_symbols}>
         <ul className="flex flex-col gap-0.5">
-          <Ligne symbole={<Forme><rect x={-5.5} y={-5.5} width={11} height={11} fill={MAP_GOLD} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_units}</Ligne>
+          <Ligne symbole={<Forme><rect x={-5.5} y={-5.5} width={11} height={11} fill={MAP_GOLD} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{c.lg_units_military}</Ligne>
+          <Ligne symbole={<Forme><circle r={5.8} fill={MAP_PAPER} stroke={MAP_INK} strokeWidth={1.8} /></Forme>}>{c.lg_units_civil}</Ligne>
           <Ligne symbole={<Incident sev="high" />}>{tpl(c.lg_incident, { etat: t.sev_high })}</Ligne>
           <Ligne symbole={<Incident sev="medium" />}>{tpl(c.lg_incident, { etat: t.sev_med })}</Ligne>
           <Ligne symbole={<Incident sev="low" />}>{tpl(c.lg_incident, { etat: t.sev_low })}</Ligne>

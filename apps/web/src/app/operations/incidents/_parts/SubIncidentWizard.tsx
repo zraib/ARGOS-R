@@ -10,6 +10,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { sevBadge, subTypeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import type { Incident, Severity } from "@/lib/types";
+import { assignableSides, sideOfUnit } from "@/lib/sides";
 import { SEVS } from "@/app/operations/incidents/_parts/shared";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 import { StepRegion } from "@/components/incidents/wizard/StepRegion";
@@ -42,8 +43,10 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
       .filter((o) => o.label);
   }, [suggested, subCatalog.types, lang]);
 
-  // Affecter une unité revient au COIA et au PC FAR.
+  // Chaque côté affecte ses unités : le COIA et le PC FAR les militaires, le PC opérationnel les civiles.
+  const role = useArgos((s) => s.role);
   const mayAssign = useCan("assignments:create");
+  const sides = useMemo(() => (mayAssign ? assignableSides(role) : []), [mayAssign, role]);
   const [type, setType] = useState("");
   const [sev, setSev] = useState<Severity>("medium");
   const [note, setNote] = useState("");
@@ -187,9 +190,9 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
               </fieldset>
               <fieldset>
                 <legend className={sectionCls}>{t.lg_units}</legend>
-                {!mayAssign && <p className={hintCls}>{wz.units_by_command_sub}</p>}
+                {sides.length < 2 && <p className={`mb-2 ${hintCls}`}>{wz.units_by_command_sub}</p>}
                 <div className="flex flex-wrap gap-1.5">
-                  {(mayAssign ? units : []).map((u) => (
+                  {units.filter((u) => sides.includes(sideOfUnit(u))).map((u) => (
                     <button key={u.id} type="button" aria-pressed={selUnits.includes(u.id)} className={chip(selUnits.includes(u.id))} onClick={() => toggle(setSelUnits, u.id)}>
                       {tick(selUnits.includes(u.id))}
                       {u.nom}

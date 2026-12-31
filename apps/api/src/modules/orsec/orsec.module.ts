@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { Module } from "@nestjs/common";
+import { DomainModule } from "@/modules/domain/domain.module";
 import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
@@ -13,7 +14,7 @@ import { SnapshotOrsecStore } from "@/modules/orsec/infrastructure/snapshot-orse
 import { ORSEC_CLOCK, ORSEC_DIRECTORY, ORSEC_EVENTS, ORSEC_STORE } from "@/modules/orsec/ports/orsec.ports";
 
 @Module({
-  imports: [IamModule],
+  imports: [IamModule, DomainModule],
   controllers: [OrsecController],
   providers: [
     { provide: ORSEC_STORE, useFactory: () => new SnapshotOrsecStore() },

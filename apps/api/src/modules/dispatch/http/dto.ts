@@ -7,7 +7,7 @@
 
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
-import { NEED_KINDS, NEED_LIMITS, NEED_URGENCIES, type NeedKind, type NeedUrgency } from "@/modules/dispatch/domain/needs";
+import { NEED_KINDS, NEED_LIMITS, NEED_SIDES, NEED_URGENCIES, type NeedKind, type NeedSide, type NeedUrgency } from "@/modules/dispatch/domain/needs";
 
 export class NewNeedDto {
   @ApiProperty({ enum: NEED_KINDS, description: "Nature du besoin : logistique, évacuation sanitaire, abris." })
@@ -41,6 +41,11 @@ export class NewNeedDto {
   @ArrayMaxSize(2)
   @IsNumber({ allowNaN: false, allowInfinity: false }, { each: true })
   target?: [number, number];
+
+  @ApiPropertyOptional({ enum: NEED_SIDES, default: "military", description: "À qui l'on demande : au PC FAR et au COIA (military), ou au PC opérationnel (civil)." })
+  @IsOptional()
+  @IsIn(NEED_SIDES)
+  to?: NeedSide;
 }
 
 export class ServeNeedDto {

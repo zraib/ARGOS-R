@@ -20,7 +20,7 @@ import { HeatMatrix } from "@/components/charts/HeatMatrix";
 import { StackBars } from "@/components/charts/StackBars";
 import { BulletRows } from "@/components/charts/BulletRows";
 import { readinessSignal } from "@/components/console/signal";
-import { DISPO_SIGNAL } from "@/components/entites/UnitRecord";
+import { DISPO_SIGNAL } from "@/components/console";
 import { DashGrid, DashPanel, SPAN } from "@/components/dashboards/DashPanel";
 import { EngagementFlowPanel } from "@/components/dashboards/EngagementFlowPanel";
 import { TrendPanel } from "@/components/dashboards/TrendPanel";

@@ -21,6 +21,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import { LeadsService } from "@/modules/domain/leads.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 
 /** Initiales d'un nom affiché : « Cdt. H. Alami » → « HA ». */
 function initiales(nom: string): string {
@@ -40,6 +41,7 @@ export class CommsController {
     private readonly users: UsersService,
     private readonly notices: NoticesService,
     private readonly leads: LeadsService,
+    private readonly means: MeansViewService,
   ) {}
 
   /** « Nom Prénom » d'un compte ; à défaut, son matricule. */
@@ -222,7 +224,11 @@ export class CommsController {
   responsables(@CurrentUser() user: AuthUser) {
     // Le responsable DÉSIGNÉ d'abord (ADR 0035) : la fiche lit la première
     // ligne de l'entité ; le compte rattaché ne sert qu'à défaut.
-    return [...this.leads.responsibles(user.role), ...this.users.listResponsibles(user.role)];
+    // Qui commande un moyen militaire se tait avec ce moyen, pour un compte civil.
+    const reader = this.means.readerOf(user);
+    return [...this.leads.responsibles(user.role), ...this.users.listResponsibles(user.role)].filter(
+      (r) => r.kind === "incident" || reader.sees(r.kind === "equipment" ? "unit" : r.kind, r.entityId),
+    );
   }
 
   /**

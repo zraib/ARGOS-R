@@ -3,6 +3,8 @@ import { LEGACY_ROLE_MAP, ROLES, ROLE_LABELS, permissionsForRole, roleHasPermiss
 import {
   COLLABORATEURS_CIVILS, FAR_ROLES, MORGUE_TYPE_OF_ROLE, PCT_ROLES, REGIONAL_ROLES, ROLE_RESPONSIBILITY, ROLE_SCOPE_KEY, isCollaborateurCivil, mayDeploy,
 } from "@/shared/responsibilities";
+import { assignableSides, isRequested, sideOfCorps } from "@/shared/sides";
+import { UNIT_CORPS } from "@/shared/unit-corps";
 
 // ADR 0040 — l'organigramme du dispositif ORSEC, tel qu'il a été transmis.
 describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
@@ -64,24 +66,31 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
 describe("Organisation ORSEC — qui peut quoi", () => {
   const qui = (permission: Parameters<typeof roleHasPermission>[1]): Role[] => ROLES.filter((r) => r !== "superadmin" && roleHasPermission(r, permission));
 
-  it("déclarer un incident : le COIA et les chefs de PC, le Ministère de l'Intérieur et la Cellule opérations de la région", () => {
-    expect(qui("incidents:create")).toEqual(["admin", "coia", "far_chef", "pct_chef", "interieur", "pco_operations"]);
+  it("déclarer un incident : le COIA et les chefs de PC, le Ministère de l'Intérieur, le Wali et la Cellule opérations de la région", () => {
+    expect(qui("incidents:create")).toEqual(["admin", "coia", "far_chef", "pct_chef", "interieur", "wali", "pco_operations"]);
     expect(qui("incidents:archive")).toEqual(["admin", "coia", "far_chef", "pco_secretariat"]);
   });
 
-  it("affecter un moyen à un incident : le COIA et le PC FAR, personne d'autre", () => {
-    for (const p of ["assignments:create", "assignments:update"] as const) expect([p, qui(p)]).toEqual([p, ["coia", "far_chef", "far_operations", "far_logistique"]]);
+  it("affecter un moyen à un incident : le COIA et le PC FAR les militaires, le Wali et la Cellule opérations du PC opérationnel les civils", () => {
+    for (const p of ["assignments:create", "assignments:update"] as const) expect([p, qui(p)]).toEqual([p, ["coia", "far_chef", "far_operations", "far_logistique", "wali", "pco_operations"]]);
+    for (const r of ["coia", "far_chef", "far_operations", "far_logistique"] as const) expect([r, assignableSides(r)]).toEqual([r, ["military"]]);
+    for (const r of ["wali", "pco_operations"] as const) expect([r, assignableSides(r)]).toEqual([r, ["civil"]]);
+  });
+
+  it("Protection civile, Sûreté nationale et Forces auxiliaires relèvent du PC opérationnel ; la Gendarmerie royale reste militaire, on lui adresse une demande", () => {
+    expect(UNIT_CORPS.map((c) => [c, sideOfCorps(c)])).toEqual(expect.arrayContaining([["pc", "civil"], ["dgsn", "civil"], ["fa", "civil"], ["far", "military"], ["gr", "military"]]));
+    expect(UNIT_CORPS.filter(isRequested)).toEqual(["gr"]);
   });
 
   it("déclencher ou lever ORSEC : le COIA, l'état-major général, le chef du PC FAR, le Wali et son Secrétariat Général", () => {
     expect(qui("orsec:update")).toEqual(["coia", "strategic", "far_chef", "wali", "pco_secretariat"]);
   });
 
-  it("les civils collaborent : aucun n'affecte, ne lit les listes nominatives, le parc ni la position des moyens militaires", () => {
+  it("les civils collaborent : aucun ne lit la synthèse nationale ni la position des moyens militaires, ne met une unité en œuvre, ne tient le registre des unités", () => {
     expect([...COLLABORATEURS_CIVILS].sort()).toEqual(["interieur", "pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "wali"]);
     for (const role of COLLABORATEURS_CIVILS) {
       expect(isCollaborateurCivil(role)).toBe(true);
-      for (const p of ["assignments:view", "assignments:create", "personnel:view", "equipment:view", "tracking:view", "teams:view", "units:update", "comms_admin:create"] as const) {
+      for (const p of ["dashboard:view", "tracking:view", "units:update", "teams:create", "personnel:create", "equipment:create", "comms_admin:create"] as const) {
         expect([role, p, roleHasPermission(role, p)]).toEqual([role, p, false]);
       }
     }

@@ -4,11 +4,14 @@ import type { Role } from "@/lib/roles";
 import { type BadgeType } from "@/components/ui/Badge";
 import type { LayerState } from "@/lib/store";
 import type { MarkerKind } from "@/lib/types";
+import type { Side } from "@/lib/sides";
 
 export interface SelLine { k: string; v: string }
 
 export interface SelInfo {
   titre: string; sub: string; badgeType: BadgeType; badgeLabel: string;
+  /** Militaire ou civil, pour un moyen (unité, établissement, morgue, abri). */
+  side?: Side;
   lines: SelLine[]; action?: () => void;
   /** Le titulaire de l'élément (commandant, directeur, poste déployé…) : présence et contact. */
   responsible?: { kind: ResponsibleKind; entityId: string; role?: Role; matricule?: string; incidentId?: string };

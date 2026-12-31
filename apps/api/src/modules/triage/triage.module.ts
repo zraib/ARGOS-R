@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { Module } from "@nestjs/common";
+import { DomainModule } from "@/modules/domain/domain.module";
 import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
@@ -13,7 +14,7 @@ import { SnapshotTriageStore } from "@/modules/triage/infrastructure/snapshot-tr
 import { TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_STORE } from "@/modules/triage/ports/triage.ports";
 
 @Module({
-  imports: [IamModule],
+  imports: [IamModule, DomainModule],
   controllers: [TriageController],
   providers: [
     { provide: TRIAGE_STORE, useFactory: () => new SnapshotTriageStore() },

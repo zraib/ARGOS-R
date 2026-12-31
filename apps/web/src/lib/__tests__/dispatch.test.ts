@@ -20,7 +20,7 @@ const serveur = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ api: serveur }));
 
-import { closedNeeds, createdNeedId, lastReopen, queueOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
+import { closedNeeds, createdNeedId, crossesSides, lastReopen, mayAnswer, queueOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
 import type { Permissions } from "@/lib/permissions";
 import type { Mission } from "@/lib/types";
@@ -29,6 +29,8 @@ function besoin(over: Partial<DispatchNeed> = {}): DispatchNeed {
   return {
     id: "REQ-1",
     kind: "evac",
+    from: "military",
+    to: "military",
     urgency: "urgent",
     label: "Évacuation de 6 blessés",
     incidentId: "INC-1",
@@ -152,7 +154,7 @@ describe("file du répartiteur — tranche du magasin", () => {
     await store.getState().loadDispatch();
 
     serveur.createDispatchNeed.mockResolvedValueOnce(ok(file({ needs: [besoin(), besoin({ id: "REQ-2" })] })));
-    expect(await store.getState().createNeed({ kind: "evac", urgency: "urgent", label: "x", incidentId: "INC-1" })).toEqual({ ok: true, id: "REQ-2" });
+    expect(await store.getState().createNeed({ kind: "evac", urgency: "urgent", label: "x", incidentId: "INC-1", to: "military" })).toEqual({ ok: true, id: "REQ-2" });
 
     serveur.serveDispatchNeed.mockResolvedValueOnce(ok(file({ needs: [besoin({ status: "served" })] })));
     expect(await store.getState().serveNeed("REQ-1", { unitId: "U2", reason: "La plus proche", etaMin: 30 })).toEqual({ ok: true });
@@ -169,5 +171,22 @@ describe("file du répartiteur — tranche du magasin", () => {
     expect(await store.getState().cancelNeed("REQ-1", " ")).toMatchObject({ ok: false, reason: "invalid" });
     serveur.cancelDispatchNeed.mockRejectedValueOnce(new Error("hors ligne"));
     expect(await store.getState().cancelNeed("REQ-1", "Doublon")).toEqual({ ok: false, reason: "network" });
+  });
+});
+
+describe("d'un côté à l'autre", () => {
+  it("la file garde qui demande et à qui ; une demande du terrain ne le dit pas", () => {
+    const [field, need] = queueOf([besoin({ from: "civil", to: "military" })], [demande()], []);
+    expect(crossesSides(need)).toBe(true);
+    expect(crossesSides(field)).toBe(false);
+    expect(crossesSides({ from: "civil", to: "civil" })).toBe(false);
+  });
+
+  it("on retire le sien ; on refuse celui d'un autre s'il vient de son côté ou lui est adressé", () => {
+    const pco = { matricule: "a.naciri", side: "civil" as const, canEdit: true };
+    expect(mayAnswer(besoin({ by: "a.naciri", from: "civil", to: "military" }), { ...pco, canEdit: false })).toBe(true);
+    expect(mayAnswer(besoin({ from: "military", to: "civil" }), pco)).toBe(true);
+    expect(mayAnswer(besoin({ from: "military", to: "military" }), pco)).toBe(false);
+    expect(mayAnswer(besoin({ from: "military", to: "civil" }), { ...pco, canEdit: false })).toBe(false);
   });
 });

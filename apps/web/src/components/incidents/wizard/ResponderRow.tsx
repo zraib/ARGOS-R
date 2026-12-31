@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { Pill } from "@/components/ui/Pill";
@@ -11,11 +12,14 @@ export function ResponderRow({
   item,
   selected,
   suggested,
+  marks,
   onToggle,
 }: {
   item: { id: string; nom: string; ville: string; km: number | null };
   selected: boolean;
   suggested: boolean;
+  /** Une marque avant la mention « suggéré » (militaire ou civil). */
+  marks?: ReactNode;
   onToggle: (id: string) => void;
 }) {
   const t = useDict();
@@ -40,6 +44,7 @@ export function ResponderRow({
           {item.km != null ? tpl(wz.place_km, { place: item.ville, km: item.km }) : item.ville}
         </span>
       </span>
+      {marks}
       {suggested && <Pill tone="green" size="sm" label={t.wz_suggested} />}
     </button>
   );

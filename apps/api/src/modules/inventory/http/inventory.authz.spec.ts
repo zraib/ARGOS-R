@@ -95,8 +95,12 @@ describe("Journal des mouvements de stock — droits, parc et stock via HTTP", (
       const res = await base().get("/api/inventory/movements").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.movements)).toBe(true);
     }
-    // Le parc est militaire : aucun collaborateur civil ne le lit.
-    for (const role of ["strategic", "interieur", "wali", "pco_operations", "pco_logistique", "resp_hospital", "resp_shelter", "resp_morgue"]) {
+    // Ceux qui engagent les moyens civils lisent les parcs des unités civiles, et eux seuls.
+    for (const role of ["wali", "pco_operations", "pco_logistique"]) {
+      const res = await base().get("/api/inventory/movements").set(await auth(role)).expect(200);
+      expect((res.body.parks as { unitId: string }[]).map((p) => p.unitId).sort()).toEqual(["U1", "U11", "U13", "U14", "U15", "U7", "U8"]);
+    }
+    for (const role of ["strategic", "interieur", "pco_technique", "resp_hospital", "resp_shelter", "resp_morgue"]) {
       await base().get("/api/inventory/movements").set(await auth(role)).expect(403);
     }
   });

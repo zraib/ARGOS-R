@@ -38,10 +38,12 @@ describe("Comms — responsables et conversation directe", () => {
 
   type Resp = { kind: string; entityId: string; role: string; matricule: string; nom: string; grade?: string };
 
-  it("nomme le titulaire de chaque entité affectée, pour un wali comme pour un superadmin", async () => {
+  it("nomme le titulaire de chaque entité que le lecteur voit", async () => {
     const wali = await token("w.casa", "wali");
     const res = await base().get("/api/comms/responsables").set(auth(wali)).expect(200);
-    const list = res.body as Resp[];
+    // Le wali ne lit pas qui commande une unité militaire (ADR 0041) ; le COIA, si.
+    expect((res.body as Resp[]).some((r) => r.entityId === "U2")).toBe(false);
+    const list = (await base().get("/api/comms/responsables").set(auth(await token("a.berrami", "coia"))).expect(200)).body as Resp[];
     const u2 = list.find((r) => r.kind === "unit" && r.entityId === "U2");
     expect(u2).toMatchObject({ role: "resp_unit", matricule: "s.bennani", grade: "Commandant" });
     // Un rôle déployable sans déploiement ne tient aucun poste d'incident.

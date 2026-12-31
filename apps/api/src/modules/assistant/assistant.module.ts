@@ -15,6 +15,7 @@
 import { Module } from "@nestjs/common";
 import { DomainModule } from "@/modules/domain/domain.module";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
 import { SeismicService } from "@/modules/domain/seismic.service";
@@ -51,14 +52,15 @@ import { ModuleCopilotData } from "@/modules/assistant/infrastructure/module-cop
       useFactory: (
         domain: DomainService,
         visibility: VisibilityService,
+        means: MeansViewService,
         catalog: CatalogService,
         seismic: SeismicService,
         transport: TransportService,
         orsec: OrsecService,
         analytics: AnalyticsService,
         forecasts: ForecastsService,
-      ) => new ModuleCopilotData({ domain, visibility, catalog, seismic, transport, orsec, analytics, forecasts }),
-      inject: [DomainService, VisibilityService, CatalogService, SeismicService, TransportService, OrsecService, AnalyticsService, ForecastsService],
+      ) => new ModuleCopilotData({ domain, visibility, means, catalog, seismic, transport, orsec, analytics, forecasts }),
+      inject: [DomainService, VisibilityService, MeansViewService, CatalogService, SeismicService, TransportService, OrsecService, AnalyticsService, ForecastsService],
     },
     CopilotService,
   ],

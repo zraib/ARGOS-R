@@ -13,7 +13,7 @@ import type {
   Notice,
   PresenceUser,
   } from "@/lib/types";
-import { mergeNotice } from "@/lib/notices";
+import { mergeNotice, noticeText } from "@/lib/notices";
 import { directChannels } from "@/lib/chat";
 import { applyReceipt, lastForeignId } from "@/lib/comms/receipts";
 import { playMessageTone, playNotificationTone } from "@/lib/sound";
@@ -155,12 +155,9 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           const n = (e.data as { notice?: Notice }).notice;
           if (!n?.id) return;
           set({ rtNotices: mergeNotice(s.rtNotices, n) });
-          if (n.kind === "incident_declared") {
-            s.showToast(`${s.dict.notif_incident_declared} — ${n.titre}`);
-            void get().loadDomain({ ai: false });
-          } else {
-            s.showToast(`${s.dict.notif_reset_requested} — ${n.nom} (${n.matricule})`);
-          }
+          const dit = noticeText(n, s.dict, s.modulesDict.moyens.notice);
+          s.showToast(`${dit.what} — ${dit.title}${n.kind === "password_reset_requested" ? ` (${n.matricule})` : ""}`);
+          if (n.kind === "incident_declared") void get().loadDomain({ ai: false });
           if (s.sounds.alerts) playNotificationTone();
           return;
         }

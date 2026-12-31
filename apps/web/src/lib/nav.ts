@@ -179,6 +179,11 @@ export function incidentHref(id: string): string {
   return `${HREF.incidents}/${encodeURIComponent(id)}`;
 }
 
+/** Une demande de la file de répartition, ouverte sur le bureau. */
+export function needHref(id: string): string {
+  return `${HREF.dispatch}?besoin=${encodeURIComponent(id)}`;
+}
+
 const ICONS: Record<NavKey, string> = {
   watch: UI_ICONS.eye,
   seismic: NAV_ICONS.seismic,

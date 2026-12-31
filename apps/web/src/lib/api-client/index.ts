@@ -21,6 +21,8 @@ export type UpdateUserBody = Json<NonNullable<paths["/api/iam/users/{id}"]["patc
 export type RoleFeatureBody = Json<NonNullable<paths["/api/iam/role-features/{role}"]["patch"]["requestBody"]>>;
 export type ModuleFeature = RoleFeatureBody["feature"];
 export type CreateIncidentBody = Json<NonNullable<paths["/api/incidents"]["post"]["requestBody"]>>;
+export type MeansShareKind = CreateMeansShareBody["kind"];
+type CreateMeansShareBody = Json<NonNullable<paths["/api/incidents/{id}/shares"]["post"]["requestBody"]>>;
 export type UpdateIncidentBody = Json<NonNullable<paths["/api/incidents/{id}"]["patch"]["requestBody"]>>;
 export type CreateSubIncidentBody = Json<NonNullable<paths["/api/incidents/{id}/sub-incidents"]["post"]["requestBody"]>>;
 export type RegisterIncidentTypeBody = Json<NonNullable<paths["/api/incident-types"]["post"]["requestBody"]>>;
@@ -311,6 +313,12 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/incidents/{id}/deployments", { params: { path: { id } }, body: { matricule } }),
     withdrawPost: (id: string, matricule: string) =>
       client.DELETE("/api/incidents/{id}/deployments/{matricule}", { params: { path: { id, matricule } } }),
+
+    /** Partager un moyen militaire avec les civils d'un incident, ou ne plus le partager (ADR 0041). */
+    shareMeans: (id: string, kind: MeansShareKind, means: string) =>
+      client.POST("/api/incidents/{id}/shares", { params: { path: { id } }, body: { kind, id: means } }),
+    unshareMeans: (id: string, kind: MeansShareKind, means: string) =>
+      client.DELETE("/api/incidents/{id}/shares/{kind}/{means}", { params: { path: { id, kind, means } } }),
 
     updateIncident: (id: string, body: UpdateIncidentBody) => client.PATCH("/api/incidents/{id}", { params: { path: { id } }, body }),
     getUnits: () => client.GET("/api/units"),

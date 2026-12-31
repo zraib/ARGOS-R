@@ -182,11 +182,11 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
   const emettre = async (matricule: string, role: string, body: object) =>
     base().post("/api/missions").set("Authorization", `Bearer ${await devToken(matricule, role)}`).send(body);
 
-  it("affecter une unité revient au COIA et au PC FAR : le PC tactique, la planification et les civils reçoivent 403", async () => {
+  it("affecter une unité militaire revient au COIA et au PC FAR : le PC tactique, la planification et les civils reçoivent 403", async () => {
     for (const [m, role] of [["m.kettani", "pct_chef"], ["d.rami", "far_planification"], ["w.marrakech", "wali"], ["o.chraibi", "pco_operations"], ["s.guerraoui", "interieur"]]) {
-      expect([role, (await emettre(m, role, corps("order", "U7"))).status]).toEqual([role, 403]);
+      expect([role, (await emettre(m, role, corps("order", "U4"))).status]).toEqual([role, 403]);
     }
-    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U7"], ["b.haddad", "far_operations", "U8"], ["a.berrami", "coia", "U9"]]) {
+    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U4"], ["b.haddad", "far_operations", "U5"], ["a.berrami", "coia", "U9"], ["o.chraibi", "pco_operations", "U7"], ["w.marrakech", "wali", "U8"]]) {
       expect([role, (await emettre(m, role, corps("order", unite))).status]).toEqual([role, 201]);
     }
   });
@@ -195,7 +195,9 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     const refus = await emettre("m.kettani", "pct_chef", corps("task", "U13"));
     expect(refus.status).toBe(409);
     expect(String(refus.body.message)).toMatch(/n'est pas affectée à INC-2616/);
-    expect((await emettre("a.berrami", "coia", corps("order", "U13"))).status).toBe(201);
+    // Une unité de la Sûreté nationale : le PC opérationnel l'affecte, le PC tactique la met en œuvre.
+    expect((await emettre("a.berrami", "coia", corps("order", "U13"))).status).toBe(403);
+    expect((await emettre("o.chraibi", "pco_operations", corps("order", "U13"))).status).toBe(201);
     const mise = await emettre("m.kettani", "pct_chef", { ...corps("task", "U13"), payload: { kind: "task", unitId: "U13", zone: "Douar Tinzert", note: "Déblaiement" } });
     expect(mise.status).toBe(201);
     expect(mise.body).toMatchObject({ kind: "task", from: { role: "pct_chef", userId: "m.kettani" }, payload: { unitId: "U13", zone: "Douar Tinzert" } });

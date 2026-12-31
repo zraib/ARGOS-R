@@ -3,6 +3,8 @@
 - **Statut** : accepté, 31 décembre 2026
 - **Remplace** : la liste des rôles issue de `MATRICE ROLES.xlsx` (OPCOM, TACOM,
   cellules bleue, verte et orange)
+- **Amendé par** : [ADR 0041](0041-moyens-militaires-et-civils.md) — chaque côté
+  affecte ses unités ; un civil voit les moyens militaires qu'on lui partage
 
 ## Contexte
 

@@ -21,7 +21,7 @@ import {
   type NewNeedInput,
 } from "@/modules/dispatch/domain/needs";
 
-const ACTOR = { username: "y.tazi", name: "Cne. Y. Tazi" };
+const ACTOR = { username: "y.tazi", name: "Cne. Y. Tazi", side: "military" as const };
 const UNITE = { username: "s.bennani", name: "Lt. S. Bennani" };
 const POINT: [number, number] = [-8.25, 31.22];
 const AT = "2026-12-15T08:00:00.000Z";

@@ -162,6 +162,7 @@ export function DeployMobileModal({ onClose, onDone, onCreated }: { onClose: () 
                 place={lieu || kc.place_pending}
                 status={{ label: km.load.free, signal: "ok" }}
                 insignia={<Insignia size="xs" code={km.code.mobile} title={mo.level_mobile} />}
+                side="military"
                 meter={{ label: km.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
                 stats={[
                   { label: km.stat_free, value: n(capacity), sub: tpl(k.of, { t: n(capacity) }) },

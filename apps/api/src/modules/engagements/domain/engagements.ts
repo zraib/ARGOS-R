@@ -98,6 +98,8 @@ export class EngagementValidationError extends Error {}
 /** Incident, ressource ou engagement inconnu (404). */
 export class EngagementNotFoundError extends Error {}
 /** Incident clos, ressource indisponible ou déjà engagée, stock insuffisant, engagement déjà clos (409). */
+/** Ce compte n'engage pas les moyens de cette entité (403). */
+export class EngagementForbiddenError extends Error {}
 export class EngagementConflictError extends Error {}
 
 // --- relecture de la saisie ---------------------------------------------------

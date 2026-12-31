@@ -29,7 +29,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { CapabilityList } from "@/components/units/CapabilityPicker";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { EraseEntityButton } from "@/components/registres/EraseEntity";
-import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia, readinessSignal, type Signal } from "@/components/console";
+import { ArcGauge, DISPO_SIGNAL, Dossier, DossierIdentity, FactList, Insignia, readinessSignal, type Signal } from "@/components/console";
 import { CORPS_ICONS, corpsOf } from "@/lib/corps";
 import { dispoLabel } from "@/lib/helpers";
 import { namedCoverage } from "@/lib/entites";
@@ -37,9 +37,9 @@ import { EditUnitModal } from "@/components/entites/EditUnitModal";
 import { useHolderEngagements } from "@/components/entites/EngagementsPanel";
 import { HolderTabs } from "@/components/entites/HolderTabs";
 import type { Unit } from "@/lib/types";
+import { sideOfUnit } from "@/lib/sides";
 
 /** Disponibilité d'une unité vers le signal de la console (le même que la liste d'OPSnet). */
-export const DISPO_SIGNAL: Record<Unit["dispo"], Signal> = { ready: "ok", standby: "warn", deployed: "info" };
 
 /** Le compte peut-il modifier cette unité ? Le droit, et pour un responsable la sienne seulement. */
 export function useCanEditUnit(unitId: string): boolean {
@@ -123,6 +123,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
             code={unit.id}
             title={unit.nom}
             place={<bdi>{unit.ville}</bdi>}
+            side={sideOfUnit(unit)}
             status={{ label: dispoLabel(unit.dispo, t), signal: DISPO_SIGNAL[unit.dispo] }}
             gauge={<ArcGauge value={unit.readiness} signal={readinessSignal(unit.readiness)} label={k.opsnet.card_readiness} display={pct(unit.readiness)} />}
           >

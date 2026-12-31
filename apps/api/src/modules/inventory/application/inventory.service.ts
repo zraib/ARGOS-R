@@ -82,6 +82,8 @@ export interface InventoryReader {
   park: string | null;
   /** Les incidents qu'il voit (doctrine de visibilité). */
   sees(incidentId: string): boolean;
+  /** Les parcs qu'il voit : un civil ne lit pas ceux des unités militaires (ADR 0041). */
+  seesPark(unitId: string): boolean;
 }
 
 /** Un changement fait par la gestion d'un parc, tel que le domaine le décrit. */
@@ -113,16 +115,17 @@ export class InventoryService {
   }
 
   view(reader: InventoryReader): InventoryBoardView {
-    const movements = [...this.state.movements]
+    const readable = this.state.movements.filter((m) => reader.seesPark(m.unitId) && (!m.toUnitId || reader.seesPark(m.toUnitId)));
+    const movements = [...readable]
       .sort(compareMovements)
       .slice(0, MOVEMENT_LIMITS.served)
       .map(({ seeded: _seeded, ...m }) => ({ ...m }));
     return {
       movements,
-      total: this.state.movements.length,
+      total: readable.length,
       canRecord: reader.canRecord && (!reader.restricted || !!reader.park),
       park: reader.restricted ? reader.park : null,
-      parks: this.parks.list().sort((a, b) => a.name.localeCompare(b.name, "fr")),
+      parks: this.parks.list().filter((p) => reader.seesPark(p.unitId)).sort((a, b) => a.name.localeCompare(b.name, "fr")),
     };
   }
 
@@ -130,7 +133,7 @@ export class InventoryService {
   record(input: MovementInput, reader: InventoryReader): InventoryBoardView {
     const request = readMovementInput(input);
     const item = this.parks.item(request.itemId);
-    if (!item) throw new MovementNotFoundError(`Article ${request.itemId} introuvable.`);
+    if (!item || !reader.seesPark(item.unitId)) throw new MovementNotFoundError(`Article ${request.itemId} introuvable.`);
     if (reader.restricted) {
       if (!reader.park) throw new MovementScopeError("Aucun parc d'équipement n'est affecté à ce compte : contactez l'administrateur.");
       if (item.unitId !== reader.park) throw new MovementScopeError("Hors périmètre : cet article n'est pas dans votre parc.");
@@ -141,7 +144,7 @@ export class InventoryService {
     // Tout ce qui peut être refusé l'est AVANT de toucher au stock.
     let toUnitName: string | null = null;
     if (request.type === "transfer") {
-      toUnitName = this.parks.unitName(request.toUnitId) ?? null;
+      toUnitName = reader.seesPark(request.toUnitId) ? (this.parks.unitName(request.toUnitId) ?? null) : null;
       if (toUnitName === null) throw new MovementNotFoundError(`Parc ${request.toUnitId} inconnu.`);
     }
     let incidentLabel = "";

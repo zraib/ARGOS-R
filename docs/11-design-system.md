@@ -181,6 +181,32 @@ d'une section ; `screens={false}` quand la section présente elle-même ses
 mosaïque des Opérations), `components/emblems/SectionEmblem` (emblème d'une
 section).
 
+### La fenêtre d'ajout et de modification
+
+**Toute fenêtre qui ajoute ou modifie, sur n'importe quel écran, emploie
+`ComposerModal`** (`components/console`). Règle du commandement : elles suivent
+toutes celles d'une unité, d'un hôpital ou d'un abri.
+
+| Élément | Rôle |
+| --- | --- |
+| `eyebrow` | le domaine de la fiche, en petites capitales |
+| `ComposerStep` | une étape numérotée ; la pastille devient une coche quand elle est remplie |
+| `preview` | ce qu'on enregistre, tel qu'on le relira : `NodeCard` pour une entité, `ComposerSummary` (titre, marques, faits) pour le reste |
+| `checks` | ce qui manque ; le bouton reste éteint tant que la liste n'est pas complète |
+| `danger` | un geste qui retire ou refuse |
+| `error` | le refus du serveur, au-dessus du bouton, saisie gardée |
+
+Un choix parmi deux à six se fait en `ChoiceTiles`, pas dans un menu. Un geste sans
+saisie (relever, confirmer) garde une petite `Modal`.
+
+### Militaire ou civil
+
+`SideMark` écrit le côté d'un moyen à côté de son état, partout où il est nommé ;
+`SidePicker` le fait choisir. Le mot est toujours écrit. La forme le redouble (cadre
+plein et bouclier, cadre pointillé et bâtiment) ; aucune couleur d'état n'est
+employée, car un côté n'est pas un état. Sur la carte, une unité militaire est un
+carré doré, une unité civile un rond clair.
+
 ### Tableaux de bord et graphiques
 
 Les écrans de Capacité s'ouvrent sur un tableau de bord
