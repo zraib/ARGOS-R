@@ -101,7 +101,7 @@ export function VictimsSection({ board, onOpen }: { board: TriageBoardView; onOp
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
-        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+        <div className="relative min-w-0 flex-1 max-sm:basis-full sm:max-w-xs">
           <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input
             type="search"

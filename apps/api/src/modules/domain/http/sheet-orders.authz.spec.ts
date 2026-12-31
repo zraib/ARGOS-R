@@ -64,6 +64,8 @@ describe("La fiche d'un incident et les ordres disent la même chose", () => {
     expect(others).toEqual([]);
     expect(order).toMatchObject({ incidentId: res.body.id, state: "issued", from: { role: "coia" }, label: `${domain.findUnit("U3")!.nom} — Crue du Tensift` });
     expect(named(SEISME)).not.toContain("U3");
+    // Elle a un ordre : elle n'est plus « prête », même avant d'avoir répondu (ADR 0074).
+    expect(domain.findUnit("U3")!.dispo).toBe("standby");
     // Son responsable l'apprend, et répond.
     const chef = await as("resp_unit", "n.fassi");
     expect(((await base().get("/api/missions/inbox").set(chef).expect(200)).body.missions as Order[]).map((m) => m.id)).toContain(order.id);

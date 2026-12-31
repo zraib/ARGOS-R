@@ -154,7 +154,7 @@ M-0004 · JALON · en_route — Renfort feu de forêt
 
 | Transition | Posture de l'unité |
 | --- | --- |
-| `accepted` | `standby` |
+| `issued` · `accepted` | `standby` : un ordre reçu met en alerte ([ADR 0074](adr/0074-un-ordre-recu-met-en-alerte.md)) |
 | `milestone` (tout jalon) | `deployed` |
 | `completed` · `declined` · `cancelled` | `ready` |
 

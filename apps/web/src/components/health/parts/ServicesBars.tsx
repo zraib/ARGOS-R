@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { type HospinetFacts } from "@/lib/ai/llmHospinetSummary";
 import { useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
+import { useServiceName } from "@/lib/useServiceName";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
 import { fmtInt, fmtPct, occLabelKey, occLevel } from "@/components/health/parts/shared";
@@ -17,6 +18,7 @@ import { fmtInt, fmtPct, occLabelKey, occLevel } from "@/components/health/parts
  */
 export function ServicesBars({ services, big = false }: { services: HospinetFacts["services"]; big?: boolean }) {
   const m = useModules();
+  const serviceName = useServiceName();
   const rows = useMemo(() => [...services].sort((a, b) => b.pct - a.pct), [services]);
 
   // Aucun service déclaré dans le réseau : pas de barres inventées.
@@ -30,13 +32,13 @@ export function ServicesBars({ services, big = false }: { services: HospinetFact
         return (
           <li
             key={s.name}
-            title={`${s.name} · ${tpl(m.sante.hn_svc_free, { f: fmtInt(s.free), t: fmtInt(s.total) })}`}
+            title={`${serviceName(s.name)} · ${tpl(m.sante.hn_svc_free, { f: fmtInt(s.free), t: fmtInt(s.total) })}`}
             // Colonnes de largeur FIXE : en `auto`, chaque ligne calait sa barre
             // sur la longueur de son propre chiffre et les barres ne s'alignaient plus.
             className={`grid items-center gap-x-3 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_2.75rem] ${big ? "text-[13px] sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_12rem] sm:text-sm" : "text-xs"}`}
           >
             {/* Nom venu des données : sa direction suit son écriture, l'alignement celle de la ligne. */}
-            <span dir="auto" className="truncate font-medium text-fg [text-align:match-parent]">{s.name}</span>
+            <span dir="auto" className="truncate font-medium text-fg [text-align:match-parent]">{serviceName(s.name)}</span>
             <span className={`block overflow-hidden rounded-full bg-surface-3 ${big ? "h-2.5" : "h-2"}`} aria-hidden="true">
               <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.max(2, clamped)}%` }} />
             </span>

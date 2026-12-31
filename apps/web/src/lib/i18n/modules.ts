@@ -255,7 +255,7 @@ export interface ModulesDict {
     ch_peak: string;
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
-    note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
+    note_posture: string; note_ongoing: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
     /** Sous-ligne d'un délai : nombre de mesures ({n}) sur la fenêtre ({d} jours). */
     kpi_response_sub: string; kpi_evac_sub: string; kpi_no_measure: string;
     ch_steps: string; ch_triage_records: string; step_samples: string;

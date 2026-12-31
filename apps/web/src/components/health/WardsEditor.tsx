@@ -6,6 +6,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { useMemo, useState } from "react";
 import { ARGOS_WARD_REFERENCE, type HospitalStoredService, type HospitalServiceKey } from "@/lib/types";
 import { UI_ICONS } from "@/lib/icons";
+import { useServiceName } from "@/lib/useServiceName";
 import { FIELD, IconButton, LOAD_TEXT, loadLevel } from "@/components/responsibility/Shared";
 
 export interface WardsEditorValue extends HospitalStoredService {}
@@ -31,6 +32,7 @@ export function WardsEditor({
   const m = useModules();
   const t = useDict();
   const { pct: pourcent } = useFormat();
+  const serviceName = useServiceName();
   // Intitulé du service libre en cours de saisie.
   const [pendingCustom, setPendingCustom] = useState<string>("");
 
@@ -108,25 +110,25 @@ export function WardsEditor({
               return (
                 <li key={s.key} className={`${COLS} grid grid-cols-2 items-center px-3 py-2.5`}>
                   <div className="col-span-2 flex min-w-0 items-center gap-2 sm:contents">
-                    <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg [text-align:match-parent] sm:order-1">{s.name}</span>
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg [text-align:match-parent] sm:order-1">{serviceName(s.name)}</span>
                     <span className={`shrink-0 text-end text-[13px] font-semibold tabular-nums sm:order-4 ${s.total === 0 ? "text-fg-3" : LOAD_TEXT[loadLevel(pct, 92)]}`}>
                       {s.total > 0 ? pourcent(pct) : "—"}
                     </span>
                     <span className="flex shrink-0 justify-end sm:order-5">
-                      <IconButton icon={UI_ICONS.trash} label={labelValue(t, m.hospinet.remove_ward, s.name)} onClick={() => removeWard(s.key)} danger />
+                      <IconButton icon={UI_ICONS.trash} label={labelValue(t, m.hospinet.remove_ward, serviceName(s.name))} onClick={() => removeWard(s.key)} danger />
                     </span>
                   </div>
                   <label className="block min-w-0 sm:order-2">
                     <span className="mb-1 block text-xs text-fg-2 sm:sr-only">
                       {m.hospinet.col_beds}
-                      <span className="sr-only"> — {s.name}</span>
+                      <span className="sr-only"> — {serviceName(s.name)}</span>
                     </span>
                     <input type="number" min={0} inputMode="numeric" className={`${FIELD} tabular-nums`} value={s.total} onChange={(e) => updateField(s.key, "total", num(e.target.value))} />
                   </label>
                   <label className="block min-w-0 sm:order-3">
                     <span className="mb-1 block text-xs text-fg-2 sm:sr-only">
                       {m.hospinet.col_occupied}
-                      <span className="sr-only"> — {s.name}</span>
+                      <span className="sr-only"> — {serviceName(s.name)}</span>
                     </span>
                     <input type="number" min={0} max={s.total} inputMode="numeric" className={`${FIELD} tabular-nums`} value={s.occ} onChange={(e) => updateField(s.key, "occ", num(e.target.value))} />
                   </label>
@@ -157,7 +159,7 @@ export function WardsEditor({
           <option value="">{m.hospinet.add_from_ref}</option>
           {availableOptions.map((r) => (
             <option key={r.key} value={r.key}>
-              {r.label}
+              {serviceName(r.label)}
             </option>
           ))}
         </select>

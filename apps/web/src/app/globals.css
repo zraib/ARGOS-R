@@ -272,6 +272,10 @@ body {
   .input-champ {
     @apply w-full rounded-lg border border-line-field bg-surface px-4 py-[9px] text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-focus;
   }
+  /* Une invite plus longue que son champ se termine par des points, pas au milieu d'une lettre. */
+  .input-champ:placeholder-shown {
+    text-overflow: ellipsis;
+  }
   .dark .input-champ {
     @apply bg-surface-2;
   }

@@ -5,12 +5,9 @@
 // Rien n'y est fabriqué : une valeur sans source n'est pas calculée.
 // ============================================================================
 
-import type { Dict } from "@/lib/i18n/translations";
-import type { Hospital, Incident, IncidentType } from "@/lib/types";
+import type { Incident, IncidentType } from "@/lib/types";
 import { addTolls, sumTolls, tollOf, type Toll } from "@/lib/casualties";
-import { occBarClass } from "@/lib/helpers";
-import { formatDate, formatDateTime, formatPercent, formatTime, formatWhen } from "@/lib/i18n/format";
-import { hospitalServices, type WardLike } from "@/lib/wards";
+import { formatDate, formatDateTime, formatTime, formatWhen } from "@/lib/i18n/format";
 
 // ============================================================================
 // Dates d'incident robustes — jamais « Invalid Date » à l'écran
@@ -143,41 +140,6 @@ export const isFloodType = (type: string): boolean => /flood|inond|crue/i.test(t
  */
 export function isSimulable(i: { type: string; archived?: boolean; nrbc?: { family?: string } | null }): boolean {
   return isPlumeCandidate(i) || isFireType(i.type) || isFloodType(i.type);
-}
-
-// ============================================================================
-// Détail d'un établissement : lits par service
-// ----------------------------------------------------------------------------
-// Les lits par service viennent des services déclarés (`/hospitals/:id/wards`,
-// voir lib/wards.ts) : l'ancienne répartition par parts fixes, les listes de
-// soignants et le parc de véhicules fabriqués à partir de l'identifiant ont été
-// retirés — aucune route ne sert encore ni les soignants nommés ni le détail
-// des véhicules d'un établissement.
-// ============================================================================
-
-export interface BedService {
-  name: string;
-  total: string;
-  occ: string;
-  pct: string;
-  pctNum: number;
-  barCls: string;
-}
-/**
- * Lits par service (services déclarés) d'un établissement. Ses hôpitaux de
- * campagne ont leur propre panneau, tenu par le serveur (ADR 0027).
- */
-export function hospitalDetail(h: Hospital, wards: readonly WardLike[] | undefined, t: Dict) {
-  const beds: BedService[] = hospitalServices(h, wards).map((r): BedService => ({
-    name: r.key === "rea" ? t.icu : r.name,
-    total: String(r.total),
-    occ: String(r.occ),
-    pct: formatPercent(r.pct),
-    pctNum: r.pct,
-    barCls: occBarClass(r.pct),
-  }));
-
-  return { beds };
 }
 
 // ============================================================================

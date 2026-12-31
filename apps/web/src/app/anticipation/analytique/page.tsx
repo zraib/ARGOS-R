@@ -289,7 +289,7 @@ export default function AnalytiquePage() {
             </div>
           </Panel>
 
-          <Panel title={ma.note_posture} actions={<Pill tone={highCount > 0 ? "red" : "green"} label={highCount > 0 ? ma.note_fop : ma.note_watch} size="sm" />}>
+          <Panel title={ma.note_posture} actions={<Pill tone={highCount > 0 ? "red" : "green"} label={highCount > 0 ? ma.note_ongoing : ma.note_watch} size="sm" />}>
             <div className="flex h-full flex-col gap-4">
               <p className="text-sm leading-relaxed text-fg">
                 {highCount > 0

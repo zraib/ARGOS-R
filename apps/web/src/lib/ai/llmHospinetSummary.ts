@@ -191,6 +191,8 @@ export interface SummaryWording {
   n: (v: number) => string;
   /** Pourcentage à partir de points : 85 → « 85 % ». */
   pct: (points: number) => string;
+  /** Nom d'un service dans la langue de l'écran. */
+  service: (nom: string) => string;
 }
 
 /** Palier d'occupation : saturé à 92 %, tendu dès 75 % — les seuils des écrans. */
@@ -221,7 +223,7 @@ export function generateSummaryFallback(f: HospinetFacts, w: SummaryWording): st
       tpl(t.field, { n: n(f.fieldHosps.count), free: n(f.fieldHosps.free), cap: n(f.fieldHosps.cap), p: pct(100 - f.fieldHosps.pct) }),
     );
   }
-  const busy = f.services.filter((sv) => sv.pct >= 80).map((sv) => tpl(t.busy_item, { nom: sv.name, p: pct(sv.pct) }));
+  const busy = f.services.filter((sv) => sv.pct >= 80).map((sv) => tpl(t.busy_item, { nom: w.service(sv.name), p: pct(sv.pct) }));
   if (busy.length) parts.push(tpl(t.busy, { liste: busy.join(t.sep) }));
   parts.push(tpl(t.fleet, { amb: n(f.amb), heli: n(f.heli), staff: n(f.staff) }));
   return parts.join(" ");

@@ -58,7 +58,8 @@ leur mission.
 - Le domaine ignore toujours les ordres : le module `missions` s'inscrit auprès
   d'`AssignmentsService`, comme il le fait pour la clôture.
 - La posture ne suit plus la fiche, seulement l'ordre : une unité cochée est
-  « en alerte » quand elle accuse réception, « déployée » quand elle part.
+  « en alerte » dès l'ordre reçu ([ADR 0074](0074-un-ordre-recu-met-en-alerte.md)),
+  « déployée » quand elle part.
 - Au démarrage, un ordre ouvert d'avant cet ADR inscrit son unité sur la fiche.
 - Une unité nommée sans ordre n'existe plus que dans des données plus anciennes
   et dans le jeu de démonstration : la règle de l'ADR 0068 dit qui en dispose.

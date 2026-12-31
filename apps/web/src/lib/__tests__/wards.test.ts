@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hospitalServices, networkServices, servicesFromWards, wardServiceKey } from "@/lib/wards";
+import { CONSOLE_AR } from "@/lib/i18n/areas/console.ar";
+import { ARGOS_WARD_REFERENCE } from "@/lib/types";
+import { hospitalServices, networkServices, referenceService, servicesFromWards, wardServiceKey } from "@/lib/wards";
 
 const w = (nom: string, lits: number, occ: number) => ({ nom, lits, occ });
 
@@ -13,6 +15,12 @@ describe("services déclarés → lits par service", () => {
     expect(wardServiceKey("Orthopédie - Traumatologie")).toBe("orthopedie");
     expect(wardServiceKey("Unité Covid")).toBeNull();
     expect(wardServiceKey("")).toBeNull();
+  });
+
+  it("ne traduit que le nom exact du référentiel, et tous s'y trouvent", () => {
+    expect(ARGOS_WARD_REFERENCE.map((r) => referenceService(r.label))).toEqual(ARGOS_WARD_REFERENCE.map((r) => r.key));
+    expect(ARGOS_WARD_REFERENCE.filter((r) => !(r.key in CONSOLE_AR.care.items))).toEqual([]);
+    expect(referenceService("Réanimation néonatale")).toBeNull();
   });
 
   it("additionne les services d'une même clé et garde les noms libres", () => {

@@ -384,7 +384,7 @@ function IncidentsRegister() {
             à côté d'eux, il ne leur resterait qu'une demi-colonne. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-sm:basis-full">
           {tab !== "signalements" && <SearchBox
-            className="min-w-[9rem] flex-1 sm:min-w-[12rem] sm:max-w-xs"
+            className="min-w-[9rem] flex-1 max-sm:basis-full sm:min-w-[12rem] sm:max-w-xs"
             value={q}
             onChange={setQ}
             onPick={(s) => { const inc = rows.find((i) => i.id === s.id); if (inc) setViewInc(inc); }}

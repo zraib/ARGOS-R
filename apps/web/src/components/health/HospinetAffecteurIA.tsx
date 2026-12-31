@@ -24,6 +24,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Table, TD, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
 import type { HospitalServiceKey } from "@/lib/types";
+import { useServiceName } from "@/lib/useServiceName";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
 import {
   fallbackJustification,
@@ -287,7 +288,8 @@ export function HospinetAffecteurIA() {
   // Type d'un établissement fixe : saisi librement, ou sa catégorie dans la langue de l'écran.
   const typeOf = (r: AffecteurRow) => (r.field || !("ville" in r.hospital) ? m.hospinet.field_short : hospitalTypeLabel(r.hospital, s));
   const km = (v: number) => tpl(s.af_km_n, { n: nf(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
-  const svcLabel = (k: HospitalServiceKey) => ARGOS_WARD_REFERENCE.find((r) => r.key === k)?.label ?? String(k);
+  const serviceName = useServiceName();
+  const svcLabel = (k: HospitalServiceKey) => serviceName(ARGOS_WARD_REFERENCE.find((r) => r.key === k)?.label ?? String(k));
 
   return (
     <div className="flex flex-col gap-4">
@@ -385,7 +387,7 @@ export function HospinetAffecteurIA() {
               return (
                 <button key={String(r.key)} type="button" aria-pressed={on} onClick={() => toggleService(r.key)} className={choiceCls(on)}>
                   {on && <Icon path={UI_ICONS.check} size={12} strokeWidth={2.5} />}
-                  {r.label}
+                  {serviceName(r.label)}
                 </button>
               );
             })}
