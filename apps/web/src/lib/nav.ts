@@ -45,6 +45,8 @@ export type NavKey =
   | "morgue"
   // Recherche d'un proche (ADR 0051).
   | "relatives"
+  // Communiqués de presse (ADR 0055).
+  | "releases"
   // --- écrans nés avec les quatre sections ---
   /** Accueil d'Anticipation : la veille (niveau d'alerte, séismes, fil). */
   | "watch"
@@ -156,6 +158,7 @@ export const HREF: Record<ScreenKey, string> = {
   ics: "/operations/ics",
   reports: "/operations/rapports",
   comms: "/operations/communication",
+  releases: "/operations/communiques",
   // --- Simulation ---
   simulators: "/simulation",
   simNrbc: "/simulation/nrbc",
@@ -200,6 +203,11 @@ export function relativeHref(id: string): string {
   return `${HREF.relatives}?demande=${encodeURIComponent(id)}`;
 }
 
+/** Un communiqué, ouvert dans le registre. */
+export function releaseHref(id: string): string {
+  return `${HREF.releases}?cp=${encodeURIComponent(id)}`;
+}
+
 /** Un canal, ouvert au centre de communication. */
 export function channelHref(id: string): string {
   return `${HREF.comms}?canal=${encodeURIComponent(id)}`;
@@ -235,6 +243,7 @@ const ICONS: Record<NavKey, string> = {
   dispatch: NAV_ICONS.dispatch,
   triage: NAV_ICONS.triage,
   relatives: UI_ICONS.search,
+  releases: UI_ICONS.megaphone,
   workorders: NAV_ICONS.dis,
   damage: NAV_ICONS.damage,
   ics: NAV_ICONS.plans,
@@ -327,7 +336,7 @@ export const AREAS: NavArea[] = [
         items: [item("dashboard"), item("map", { bleed: true }), item("dispatch"), item("triage")],
       },
       { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports"), item("relatives", { needs: "relatives:view" })] },
-      { key: "liaison", items: [item("comms", { bleed: true })] },
+      { key: "liaison", items: [item("comms", { bleed: true }), item("releases", { needs: "releases:view" })] },
     ],
   },
   {
@@ -509,7 +518,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   equip: "nav_equip", units: "nav_units", personnel: "nav_pers", workorders: "nav_wo",
   hospitals: "nav_hosp", ics: "nav_ics", damage: "nav_damage", shelters: "nav_shelters",
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
-  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives",
+  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives", releases: "nav_releases",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
   simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air",
   admin: "nav_admin_home",

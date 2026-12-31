@@ -405,6 +405,22 @@ Chacun part numéroté (`PS-0001`), avec les chiffres de l'heure et l'heure du
 suivant. On les écrit depuis la fiche de l'incident ou depuis
 `/operations/rapports`, en reprenant d'un geste les derniers comptes rendus.
 
+### Le communiqué de presse
+
+La Cellule communication du PC opérationnel rédige, à partir du dernier point de
+situation si elle veut ([ADR 0055](adr/0055-le-circuit-d-un-communique.md)). À
+l'envoi, IRIS cherche si le texte parle des militaires :
+
+| | Où il va | Qui agit |
+|---|---|---|
+| Il en parle, ou la Cellule le demande | en vérification | le chef, la planification ou les opérations du PC FAR ; le COIA sans PC FAR en place |
+| Rien ne les concerne | droit au Wali | le Wali de la région approuve |
+| Approuvé | à diffuser | la Cellule le copie, l'envoie, et note par où il est sorti |
+
+Le PC FAR et le Wali renvoient le texte avec un motif tant qu'il n'est pas
+diffusé. La Cellule reprend le sien quand elle veut : il refait alors tout le
+chemin. Diffusé, il est figé ; une erreur se corrige par un rectificatif.
+
 ### Le silence devient un signal
 
 `GET /api/sitreps/missing` liste les entités **en retard**, et surtout celles

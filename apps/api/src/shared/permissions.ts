@@ -60,6 +60,7 @@ export const LEGACY_FEATURES = [
   "morgue_deployment", // Déployer une morgue mobile
   "identities", // Lire les noms des blessés et des morts
   "relatives",  // Recherche d'un proche
+  "releases",   // Communiqués de presse
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -119,6 +120,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   morgue_deployment: "Déploiement d'une morgue mobile",
   identities: "Noms des blessés et des morts",
   relatives: "Recherche d'un proche",
+  releases: "Communiqués de presse",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -399,6 +401,13 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // Une famille cherche quelqu'un : l'équipe chargée des Actions sociales inscrit
   // sa demande, cherche et la rappelle (réponse 74, ADR 0051).
   relatives: { admin: V, pct_chef: V, pct_operations: AMV },
+  // « La Cellule communication rédige, le PC FAR vérifie ce qui touche aux
+  // militaires, le Wali approuve » (réponse 80, ADR 0055). `A` écrit et diffuse,
+  // `M` relit et renvoie ; le COIA relit tant qu'aucun PC FAR n'est en place.
+  releases: {
+    admin: V, ...a(V, HAUT, ["pct_chef", "interieur", "pco_secretariat", "pco_operations"]),
+    ...a(VM, ["coia", "far_chef", "far_planification", "far_operations", "wali"]), pco_communication: AV,
+  },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne.
   triage: {
@@ -662,6 +671,20 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-admin-relatives", role: "admin", feature: "relatives" },
   { id: "2026-12-31-pct_chef-relatives", role: "pct_chef", feature: "relatives" },
   { id: "2026-12-31-pct_operations-relatives", role: "pct_operations", feature: "relatives" },
+  // Communiqués de presse (ADR 0055).
+  { id: "2026-12-31-admin-releases", role: "admin", feature: "releases" },
+  { id: "2026-12-31-coia-releases", role: "coia", feature: "releases" },
+  { id: "2026-12-31-strategic-releases", role: "strategic", feature: "releases" },
+  { id: "2026-12-31-place_arme-releases", role: "place_arme", feature: "releases" },
+  { id: "2026-12-31-far_chef-releases", role: "far_chef", feature: "releases" },
+  { id: "2026-12-31-far_planification-releases", role: "far_planification", feature: "releases" },
+  { id: "2026-12-31-far_operations-releases", role: "far_operations", feature: "releases" },
+  { id: "2026-12-31-pct_chef-releases", role: "pct_chef", feature: "releases" },
+  { id: "2026-12-31-interieur-releases", role: "interieur", feature: "releases" },
+  { id: "2026-12-31-wali-releases", role: "wali", feature: "releases" },
+  { id: "2026-12-31-pco_secretariat-releases", role: "pco_secretariat", feature: "releases" },
+  { id: "2026-12-31-pco_operations-releases", role: "pco_operations", feature: "releases" },
+  { id: "2026-12-31-pco_communication-releases", role: "pco_communication", feature: "releases" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

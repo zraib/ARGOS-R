@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, channelHref, incidentHref, needHref, relativeHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, channelHref, incidentHref, needHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -53,6 +53,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
   relative: { icon: UI_ICONS.search, urgent: false },
+  release: { icon: UI_ICONS.megaphone, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
 };
 
@@ -147,6 +148,10 @@ export function NotificationBell() {
       router.push(channels.some((c) => c.id === n.channelId) ? channelHref(n.channelId) : HREF.comms);
       return;
     }
+    if (n.kind === "release") {
+      router.push(releaseHref(n.releaseId));
+      return;
+    }
     if (n.kind === "relative") {
       router.push(relativeHref(n.requestId));
       return;
@@ -187,6 +192,7 @@ export function NotificationBell() {
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,
     relative: avis.open,
+    release: m.points.notice.open,
     channel_invite: m.comms.invitation.open,
   };
   // Ligne du panneau, dans le style des menus de la barre du haut.

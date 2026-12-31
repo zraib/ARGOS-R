@@ -27,6 +27,7 @@ import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
 import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
+import { COMMUNIQUES_FR } from "@/lib/i18n/areas/communiques.fr";
 import { EVACUATION_FR } from "@/lib/i18n/areas/evacuation.fr";
 import { CHAINE_FR } from "@/lib/i18n/areas/chaine.fr";
 import { COMMS_FR } from "@/lib/i18n/areas/comms.fr";
@@ -480,6 +481,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   demandes: DEMANDES_FR,
   ordres: ORDRES_FR,
   points: POINTS_FR,
+  communiques: COMMUNIQUES_FR,
   evacuation: EVACUATION_FR,
   chaine: CHAINE_FR,
   pertes: PERTES_FR,

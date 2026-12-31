@@ -132,6 +132,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'une morgue mobile | L A | · | · | · |
 | Noms des blessés et des morts | L | L | L | L |
 | Recherche d'un proche | L | · | · | · |
+| Communiqués de presse | L | L M | L | L |
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
@@ -181,6 +182,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'un hôpital de campagne | L A | · | · | L A |
 | Déploiement d'une morgue mobile | L A | · | · | L A |
 | Noms des blessés et des morts | L | · | L | · |
+| Communiqués de presse | L M | L M | L M | · |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
@@ -228,6 +230,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Affectation des unités aux incidents | L | L | L | L |
 | Noms des blessés et des morts | L | · | L | · |
 | Recherche d'un proche | L | · | L A M | · |
+| Communiqués de presse | L | · | · | · |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |
@@ -276,6 +279,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'un hôpital de campagne | · | · | · | · | L A | · | · |
 | Déploiement d'une morgue mobile | · | · | · | · | L A | · | · |
 | Noms des blessés et des morts | L | L | L | L | · | · | · |
+| Communiqués de presse | L | L M | L | L | · | · | L A |
 | Triage de masse | · | · | · | L | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |

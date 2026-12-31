@@ -198,7 +198,7 @@ export const FR_DICT: Dict = {
     trk_last_seen: "Dernier contact il y a", trk_never_seen: "Jamais vu depuis sa déclaration",
     trk_sats: "sat.",
     // OPSnet — réseau opérationnel (unités + abris)
-    nav_opsnet: "OPSnet", nav_morgue: "Morgues", nav_relatives: "Recherche d'un proche", lg_morgues: "Sites mortuaires", 
+    nav_opsnet: "OPSnet", nav_morgue: "Morgues", nav_relatives: "Recherche d'un proche", nav_releases: "Communiqués de presse", lg_morgues: "Sites mortuaires", 
     ops_tab_overview: "Vue d'ensemble", ops_tab_shelters: "Abris",
     ops_kpi_units: "Unités du réseau", ops_kpi_available: "Effectif engageable",
     ops_kpi_shelters: "Abris ouverts", 

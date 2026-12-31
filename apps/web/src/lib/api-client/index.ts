@@ -67,6 +67,9 @@ export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["re
 export type ActivateCommandBody = Json<NonNullable<paths["/api/incidents/{id}/command"]["post"]["requestBody"]>>;
 export type TacticalTeamBody = Json<NonNullable<paths["/api/incidents/{id}/command/tactical"]["post"]["requestBody"]>>;
 export type NewSignalBody = Json<NonNullable<paths["/api/signals"]["post"]["requestBody"]>>;
+export type NewReleaseBody = Json<NonNullable<paths["/api/releases"]["post"]["requestBody"]>>;
+export type EditReleaseBody = Json<NonNullable<paths["/api/releases/{id}"]["patch"]["requestBody"]>>;
+export type IssueReleaseBody = Json<NonNullable<paths["/api/releases/{id}/issue"]["post"]["requestBody"]>>;
 export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["requestBody"]>>;
 export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
@@ -345,6 +348,18 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // --- points d'opération (ADR 0047) ---
     getPoints: () => client.GET("/api/points", {}),
     publishPoint: (body: PublishPointBody) => client.POST("/api/points", { body }),
+    // --- communiqués de presse (ADR 0055) ---
+    getReleases: () => client.GET("/api/releases", {}),
+    draftRelease: (body: NewReleaseBody) => client.POST("/api/releases", { body }),
+    editRelease: (id: string, body: EditReleaseBody) => client.PATCH("/api/releases/{id}", { params: { path: { id } }, body }),
+    sendRelease: (id: string) => client.POST("/api/releases/{id}/send", { params: { path: { id } } }),
+    /** `version` : celle qu'on a sous les yeux ; le serveur refuse si le texte a changé depuis. */
+    checkRelease: (id: string, version: number) => client.POST("/api/releases/{id}/check", { params: { path: { id } }, body: { version } }),
+    approveRelease: (id: string, version: number) => client.POST("/api/releases/{id}/approve", { params: { path: { id } }, body: { version } }),
+    returnRelease: (id: string, note: string) => client.POST("/api/releases/{id}/return", { params: { path: { id } }, body: { note } }),
+    recallRelease: (id: string) => client.POST("/api/releases/{id}/recall", { params: { path: { id } } }),
+    issueRelease: (id: string, body: IssueReleaseBody) => client.POST("/api/releases/{id}/issue", { params: { path: { id } }, body }),
+    dropRelease: (id: string, note?: string) => client.POST("/api/releases/{id}/drop", { params: { path: { id } }, body: { note } }),
     // --- signalements (ADR 0042) ---
     getSignals: () => client.GET("/api/signals", {}),
     sendSignal: (body: NewSignalBody) => client.POST("/api/signals", { body }),

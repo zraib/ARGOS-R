@@ -28,7 +28,7 @@ const API_FEATURES = [
   "dashboard", "dash_incident", "dash_hospital", "dash_shelter", "dash_morgue", "dash_unit",
   "map", "incidents", "subincidents", "victims", "hospinet", "shelters", "morgue", "units",
   "equipment", "teams", "comms", "reports", "analytics", "assistant", "users", "settings",
-  "dispatch", "unit_assignments", "assignments", "field_deployment", "morgue_deployment", "identities", "relatives", "triage", "ics", "damage", "orsec", "orsec_roster", "plans", "personnel", "workorders",
+  "dispatch", "unit_assignments", "assignments", "field_deployment", "morgue_deployment", "identities", "relatives", "releases", "triage", "ics", "damage", "orsec", "orsec_roster", "plans", "personnel", "workorders",
   "seismic", "audit", "aviation", "nrbc", "signals", "command", "closure", "alert_level", "flash", "missions", "tracking", "map_edit",
 ] as const satisfies readonly ModuleFeature[];
 
@@ -40,7 +40,7 @@ const LISTE_COMPLETE: Exclude<ModuleFeature, (typeof API_FEATURES)[number]> exte
 const SANS_MODULE: ModuleFeature[] = [
   "dash_incident", "dash_hospital", "dash_shelter", "dash_morgue", "dash_unit",
   "subincidents", "victims", "morgue", "teams", "users", "settings", "unit_assignments", "assignments",
-  "field_deployment", "morgue_deployment", "identities", "relatives",
+  "field_deployment", "morgue_deployment", "identities", "relatives", "releases",
   "seismic", "audit", "aviation", "nrbc", "missions", "tracking", "map_edit",
   "signals", "command", "closure", "alert_level", "flash", "orsec_roster",
 ];
