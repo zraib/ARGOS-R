@@ -196,6 +196,17 @@ body {
   }
 }
 
+/* Chaîne de prise en charge : les tirets avancent vers l'établissement qui attend. */
+@keyframes chaine-flux {
+  to { stroke-dashoffset: -26; }
+}
+.chaine-flux {
+  animation: chaine-flux 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chaine-flux { animation: none; }
+}
+
 /* ==========================================================================
    Composants du design system
    ========================================================================== */

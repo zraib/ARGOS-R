@@ -7,6 +7,7 @@ export { Dossier, DossierIdentity, FactList, ArcGauge } from "@/components/conso
 export { TickMeter } from "@/components/console/TickMeter";
 export { Insignia } from "@/components/console/Insignia";
 export { SideMark, SIDE_ICONS } from "@/components/console/SideMark";
+export { ServedOperation, OperationSelect, useServesSomething } from "@/components/console/ServedOperation";
 export { SidePicker } from "@/components/console/SidePicker";
 export { SIGNAL_TEXT, SIGNAL_FILL, SIGNAL_EDGE, SIGNAL_HALO, DISPO_SIGNAL, loadSignal, readinessSignal, type Signal } from "@/components/console/signal";
 export { Composer, ComposerStep, ComposerPreview, ComposeLauncher, ChoiceTiles, Stepper, RangeMeter, Preflight, COMPOSE_INPUT, COMPOSE_LABEL, type Tile, type PreflightItem } from "@/components/console/Composer";

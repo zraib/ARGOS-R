@@ -342,6 +342,15 @@ téléphone.
 **Un hôpital de campagne qui a son responsable est tenu par lui seul** : lits,
 tri d'entrée, personnel, véhicules. Les autres lisent.
 
+### La chaîne d'une opération
+
+La fiche d'un incident ouvre sa chaîne de prise en charge en vue éclatée : secours, tri,
+évacuation, soins, suites, chaque étape ouverte sur ses pièces, et les trajets des victimes entre
+elles ([ADR 0049](adr/0049-chaque-operation-a-sa-chaine-de-prise-en-charge.md)). Choisir une
+pièce ne garde que ce qui lui est relié. Les manques viennent en tête : rouges sans lit demandé,
+demande sans réponse, établissement plein, corps encore au point de tri. Un hôpital de campagne y
+paraît dès qu'on lui donne l'opération qu'il sert.
+
 ### Décès — la fiche de morgue
 
 Un décès en établissement s'annonce depuis la fiche de l'hôpital : la morgue

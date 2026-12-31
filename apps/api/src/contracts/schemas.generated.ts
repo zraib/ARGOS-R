@@ -2129,6 +2129,496 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName"
     ]
   },
+  "CareChainView": {
+    "type": "object",
+    "properties": {
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "open": {
+        "type": "boolean"
+      },
+      "units": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CareUnit"
+        }
+      },
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CarePoint"
+        }
+      },
+      "sites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CareSite"
+        }
+      },
+      "morgues": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CareMorgue"
+        }
+      },
+      "shelters": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CareShelter"
+        }
+      },
+      "flows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CareFlow"
+        }
+      },
+      "totals": {
+        "$ref": "#/components/schemas/CareTotals"
+      },
+      "gaps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CareGap"
+        }
+      }
+    },
+    "required": [
+      "incidentId",
+      "titre",
+      "open",
+      "units",
+      "points",
+      "sites",
+      "morgues",
+      "shelters",
+      "flows",
+      "totals",
+      "gaps"
+    ]
+  },
+  "CareFlow": {
+    "description": "Des victimes parties, ou sur le point de partir, d'une pièce de la chaîne vers une autre.",
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "asked": {
+        "type": "number"
+      },
+      "reserved": {
+        "type": "number"
+      },
+      "coming": {
+        "type": "number"
+      },
+      "arrived": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "from",
+      "to",
+      "asked",
+      "reserved",
+      "coming",
+      "arrived"
+    ]
+  },
+  "CareGap": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "bodies_waiting",
+          "late_answer",
+          "no_morgue",
+          "no_point",
+          "shelter_full",
+          "shelter_supplies",
+          "site_full",
+          "unit_impeded",
+          "waiting_red"
+        ]
+      },
+      "level": {
+        "type": "string",
+        "enum": [
+          "now",
+          "soon"
+        ],
+        "description": "`now` : une vie en dépend. `soon` : la chaîne va se bloquer."
+      },
+      "count": {
+        "type": "number"
+      },
+      "keys": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les pièces en cause : l'écran les montre du doigt."
+      },
+      "nom": {
+        "type": "string",
+        "description": "Le nom de la pièce, quand il n'y en a qu'une."
+      },
+      "minutes": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "kind",
+      "level",
+      "count",
+      "keys"
+    ]
+  },
+  "CareMorgue": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "ville": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "mobile": {
+        "type": "boolean"
+      },
+      "capacity": {
+        "type": "number",
+        "nullable": true
+      },
+      "free": {
+        "type": "number",
+        "nullable": true
+      },
+      "bodies": {
+        "type": "number",
+        "description": "Corps de cette opération : reçus, attendus, identifiés."
+      },
+      "expected": {
+        "type": "number"
+      },
+      "identified": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "id",
+      "nom",
+      "ville",
+      "mobile",
+      "capacity",
+      "free",
+      "bodies",
+      "expected",
+      "identified"
+    ]
+  },
+  "CarePoint": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "« point:TP-1 », départ des flux."
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "open": {
+        "type": "boolean"
+      },
+      "entryOf": {
+        "type": "string",
+        "description": "L'établissement dont ce point tient l'entrée."
+      },
+      "colors": {
+        "type": "object",
+        "properties": {
+          "red": {
+            "type": "number"
+          },
+          "yellow": {
+            "type": "number"
+          },
+          "green": {
+            "type": "number"
+          },
+          "black": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "red",
+          "yellow",
+          "green",
+          "black"
+        ]
+      },
+      "onSite": {
+        "type": "number",
+        "description": "Encore au point, à soigner ou à évacuer."
+      },
+      "waiting": {
+        "type": "number",
+        "description": "Rouges et jaunes encore au point, sans lit demandé ni réservé."
+      },
+      "released": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "id",
+      "nom",
+      "open",
+      "colors",
+      "onSite",
+      "waiting",
+      "released"
+    ]
+  },
+  "CareShelter": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "ville": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "capacity": {
+        "type": "number"
+      },
+      "occupants": {
+        "type": "number"
+      },
+      "supplies": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "low",
+          "ok"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "id",
+      "nom",
+      "ville",
+      "capacity",
+      "occupants",
+      "supplies"
+    ]
+  },
+  "CareSite": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "« hospital:H4 » ; un établissement tu, ou connu seulement par son nom, a une clé sans numéro."
+      },
+      "kind": {
+        "$ref": "#/components/schemas/CareSiteKind"
+      },
+      "id": {
+        "type": "string",
+        "description": "Vide quand le compte n'a que le nom : établissement militaire tu à un civil, ou fiche d'avant l'ADR 0048."
+      },
+      "nom": {
+        "type": "string"
+      },
+      "ville": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "beds": {
+        "type": "number",
+        "nullable": true,
+        "description": "Lits armés ; `null` : inconnu de ce compte."
+      },
+      "free": {
+        "type": "number",
+        "nullable": true,
+        "description": "Libres = armés − occupés − réservés ; `null` tant que l'établissement n'a rien déclaré."
+      },
+      "icuFree": {
+        "type": "number",
+        "nullable": true
+      },
+      "named": {
+        "type": "boolean",
+        "description": "Nommé sur la fiche de l'incident, avant même la première victime."
+      },
+      "asked": {
+        "type": "number",
+        "description": "Victimes de CETTE opération : lit demandé, lit réservé, en route, admises."
+      },
+      "reserved": {
+        "type": "number"
+      },
+      "coming": {
+        "type": "number"
+      },
+      "admitted": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "kind",
+      "id",
+      "nom",
+      "ville",
+      "beds",
+      "free",
+      "icuFree",
+      "named",
+      "asked",
+      "reserved",
+      "coming",
+      "admitted"
+    ]
+  },
+  "CareSiteKind": {
+    "type": "string",
+    "enum": [
+      "field_hospital",
+      "hospital"
+    ]
+  },
+  "CareTotals": {
+    "type": "object",
+    "properties": {
+      "tagged": {
+        "type": "number",
+        "description": "Victimes triées, noires comprises."
+      },
+      "onSite": {
+        "type": "number"
+      },
+      "asked": {
+        "type": "number"
+      },
+      "reserved": {
+        "type": "number"
+      },
+      "coming": {
+        "type": "number"
+      },
+      "admitted": {
+        "type": "number"
+      },
+      "released": {
+        "type": "number"
+      },
+      "dead": {
+        "type": "number",
+        "description": "Catégorie noire, encore au point."
+      }
+    },
+    "required": [
+      "tagged",
+      "onSite",
+      "asked",
+      "reserved",
+      "coming",
+      "admitted",
+      "released",
+      "dead"
+    ]
+  },
+  "CareUnit": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "« unit:U3 »."
+      },
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "eff": {
+        "type": "number"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "impeded",
+          "moving",
+          "named",
+          "on_site",
+          "ordered"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "id",
+      "nom",
+      "side",
+      "eff",
+      "state"
+    ]
+  },
   "Casualties": {
     "description": "Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;\nles deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas\nde « blessés » au sens propre : infectés pour une épidémie, contaminés pour\nun incident NRBC ou industriel. L'assistant de déclaration les saisit.",
     "type": "object",
@@ -4020,6 +4510,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "lead": {
         "$ref": "#/components/schemas/FieldLead"
       },
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération servie (ADR 0049), quand ce compte la voit."
+      },
+      "incidentElsewhere": {
+        "type": "boolean",
+        "description": "Il sert une opération que ce compte ne voit pas."
+      },
       "deployedAt": {
         "type": "string"
       },
@@ -4050,6 +4548,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "number",
         "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
       },
+      "incidentElsewhere": {
+        "type": "boolean",
+        "description": "Il sert une opération que ce compte ne voit pas (ADR 0049)."
+      },
       "canKeep": {
         "type": "boolean",
         "description": "Ce compte tient la fiche : lits, occupation, position, spécialités. Faux\nquand elle a son responsable et que ce n'est pas lui (ADR 0048) : les\nautres la replient, la rouvrent ou lui désignent un directeur."
@@ -4073,6 +4575,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "civ_field",
           "mil_field"
         ]
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération servie (ADR 0049) ; absente d'un hôpital de campagne prépositionné."
       },
       "updatedAt": {
         "type": "string"

@@ -22,7 +22,7 @@ import { mayRead } from "@/lib/permissions";
 import { Chargement } from "@/components/opsnet/OpsnetParts";
 import { DashGrid, DashPanel, SPAN } from "@/components/dashboards/DashPanel";
 import { TrendPanel } from "@/components/dashboards/TrendPanel";
-import { CareChain } from "@/components/dashboards/CareChain";
+import { CareChainChoice } from "@/components/care-chain/CareChainChoice";
 import { EngagementFlowPanel } from "@/components/dashboards/EngagementFlowPanel";
 import { AlertsPanel } from "@/components/dashboards/AlertsPanel";
 import { RegistersPanel } from "@/components/dashboards/RegistersPanel";
@@ -139,7 +139,7 @@ export function CapacityDashboard() {
 
   return (
     <DashGrid>
-      <CareChain chain={chain} hrefOf={(key) => href(LINK_NAV[key])} />
+      <CareChainChoice chain={chain} hrefOf={(key) => href(LINK_NAV[key])} />
 
       {receives && (
         <TrendPanel

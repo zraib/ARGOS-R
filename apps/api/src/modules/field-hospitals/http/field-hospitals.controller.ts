@@ -61,7 +61,10 @@ import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/
 import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
 import { LeadsService } from "@/modules/domain/leads.service";
 import { sideOfHospitalKind } from "@/shared/sides";
+import { DomainService } from "@/modules/domain/domain.service";
+import { incidentReach, servingForReader } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
+import { VisibilityService } from "@/modules/domain/visibility.service";
 import type { FieldInput } from "@/modules/field-hospitals/domain/field-hospital";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -88,28 +91,47 @@ export class FieldHospitalsController {
     private readonly fields: FieldHospitalsService,
     private readonly leads: LeadsService,
     private readonly means: MeansViewService,
+    private readonly domain: DomainService,
+    private readonly visibility: VisibilityService,
   ) {}
 
-  /** Le tableau sans les hôpitaux de campagne militaires qu'un compte civil ne voit pas. */
+  /** Le tableau sans les hôpitaux de campagne militaires qu'un compte civil ne voit pas, ni l'opération hors de sa portée. */
   private visible(board: FieldBoardView, user: AuthUser): FieldBoardView {
     const reader = this.means.readerOf(user);
-    return reader.civil ? { ...board, fieldHospitals: board.fieldHospitals.filter((f) => reader.sees("field_hospital", f.id)) } : board;
+    const reach = this.reach(user);
+    return { ...board, fieldHospitals: board.fieldHospitals.filter((f) => reader.sees("field_hospital", f.id)).map((f) => servingForReader(f, reach)) };
+  }
+
+  private one(record: FieldRecordView, user: AuthUser): FieldRecordView {
+    return { ...record, field: servingForReader(record.field, this.reach(user)) };
+  }
+
+  private reach(user: AuthUser): (incidentId: string) => boolean {
+    return incidentReach(user, this.domain, this.visibility);
   }
 
   /**
    * La saisie, son directeur lu dans le registre des comptes (ADR 0035) : un
    * matricule inconnu refuse le geste (400) avant toute écriture.
    */
-  private input(dto: NewFieldHospitalDto | FieldHospitalChangeDto): FieldInput {
+  private input(dto: NewFieldHospitalDto | FieldHospitalChangeDto, user: AuthUser): FieldInput {
     const { lead, ...rest } = dto;
+    if (dto.incidentId) this.assertOperation(dto.incidentId, user);
     const designe = this.leads.read(lead);
     return designe === undefined ? rest : { ...rest, lead: designe };
   }
 
-  /** Ce qu'un compte écrit sur la fiche d'un autre : son état, son réseau, son directeur. Le reste revient à qui la tient. */
+  /** Une opération en cours, que ce compte voit : on ne rattache pas à un identifiant deviné. */
+  private assertOperation(id: string, user: AuthUser): void {
+    if (!this.reach(user)(id)) throw new NotFoundException(`Incident inconnu : ${id}`);
+    const inc = this.domain.findIncident(id);
+    if (inc?.st === "closed" || inc?.archived) throw new ConflictException(`${id} est clos : un hôpital de campagne sert une opération en cours.`);
+  }
+
+  /** Ce qu'un compte écrit sur la fiche d'un autre : son état, son réseau, son directeur, l'opération qu'il sert. Le reste revient à qui la tient. */
   private assertWrites(user: AuthUser, fid: string, dto: FieldHospitalChangeDto): void {
     this.means.assertMaintains(user, "field_hospital", fid);
-    const above: readonly string[] = ["statut", "kind", "lead"];
+    const above: readonly string[] = ["statut", "kind", "lead", "incidentId"];
     if (Object.entries(dto).some(([key, value]) => value !== undefined && !above.includes(key))) this.means.assertKeepsField(user, fid);
   }
 
@@ -138,7 +160,8 @@ export class FieldHospitalsController {
   })
   network(@CurrentUser() user: AuthUser): FieldHospital[] {
     const reader = this.means.readerOf(user);
-    return this.fields.network().filter((f) => reader.sees("field_hospital", f.id));
+    const reach = this.reach(user);
+    return this.fields.network().filter((f) => reader.sees("field_hospital", f.id)).map((f) => servingForReader(f, reach));
   }
 
   /**
@@ -199,7 +222,7 @@ export class FieldHospitalsController {
   })
   record(@Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldRecordView {
     if (!this.means.readerOf(user).sees("field_hospital", fid)) throw new NotFoundException(`Hôpital de campagne introuvable : ${fid}`);
-    return run(() => this.fields.record(fid, this.recordReader(user, fid)));
+    return this.one(run(() => this.fields.record(fid, this.recordReader(user, fid))), user);
   }
 
   @Patch("field-hospitals/:fid/record")
@@ -216,7 +239,7 @@ export class FieldHospitalsController {
       throw new ForbiddenException("Le réseau d'un hôpital de campagne se décide au-dessus de lui : PC FAR, cellules logistiques ou Administration.");
     }
     this.assertWrites(user, fid, dto);
-    return run(() => this.fields.updateRecord(fid, this.input(dto), this.recordReader(user, fid)));
+    return this.one(run(() => this.fields.updateRecord(fid, this.input(dto, user), this.recordReader(user, fid))), user);
   }
 
   @Post("field-hospitals")
@@ -232,7 +255,7 @@ export class FieldHospitalsController {
     this.refuseScoped(user);
     // Un compte civil déploie un hôpital de campagne civil ; sans précision, un militaire en déploie un militaire.
     const kind = this.means.sideToCreate(user, dto.kind && sideOfHospitalKind(dto.kind), "military") === "civil" ? "civ_field" : "mil_field";
-    return run(() => this.fields.deployStandalone({ ...this.input(dto), kind }, this.standaloneReader(user)));
+    return run(() => this.visible(this.fields.deployStandalone({ ...this.input(dto, user), kind }, this.standaloneReader(user)), user));
   }
 
   @Patch("field-hospitals/:fid")
@@ -245,7 +268,7 @@ export class FieldHospitalsController {
   updateStandalone(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
     this.assertWrites(user, fid, dto);
-    return run(() => this.fields.updateStandalone(fid, this.input(dto), this.standaloneReader(user)));
+    return run(() => this.visible(this.fields.updateStandalone(fid, this.input(dto, user), this.standaloneReader(user)), user));
   }
 
   @Delete("field-hospitals/:fid")
@@ -254,7 +277,7 @@ export class FieldHospitalsController {
   @ApiOperation({ summary: "Retirer la fiche d'un hôpital de campagne autonome saisie par erreur" })
   removeStandalone(@Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
-    return run(() => this.fields.removeStandalone(fid, this.standaloneReader(user)));
+    return run(() => this.visible(this.fields.removeStandalone(fid, this.standaloneReader(user)), user));
   }
 
   @Get("hospitals/:id/field-hospitals")
@@ -279,7 +302,7 @@ export class FieldHospitalsController {
   deploy(@Param("id") id: string, @Body() dto: NewFieldHospitalDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.means.assertMaintains(user, "hospital", id);
     if (dto.kind) this.means.sideToCreate(user, sideOfHospitalKind(dto.kind), "military");
-    return run(() => this.fields.deploy(id, this.input(dto), this.readerOf(user, id)));
+    return run(() => this.visible(this.fields.deploy(id, this.input(dto, user), this.readerOf(user, id)), user));
   }
 
   @Patch("hospitals/:id/field-hospitals/:fid")
@@ -298,7 +321,7 @@ export class FieldHospitalsController {
     @CurrentUser() user: AuthUser,
   ): FieldBoardView {
     this.assertWrites(user, fid, dto);
-    return run(() => this.fields.update(id, fid, this.input(dto), this.readerOf(user, id)));
+    return run(() => this.visible(this.fields.update(id, fid, this.input(dto, user), this.readerOf(user, id)), user));
   }
 
   @Delete("hospitals/:id/field-hospitals/:fid")
@@ -307,6 +330,6 @@ export class FieldHospitalsController {
   @RequireScope("hospital")
   @ApiOperation({ summary: "Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état)" })
   remove(@Param("id") id: string, @Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldBoardView {
-    return run(() => this.fields.remove(id, fid, this.readerOf(user, id)));
+    return run(() => this.visible(this.fields.remove(id, fid, this.readerOf(user, id)), user));
   }
 }

@@ -26,6 +26,10 @@
 // services d'un établissement) et son directeur désigné, un compte de la
 // plateforme ; changer l'un ou l'autre est un geste tracé comme les autres.
 //
+// Depuis l'ADR 0049, une fiche peut dire l'opération qu'elle sert : ses entrées
+// trient alors pour elle, et l'hôpital paraît dans sa chaîne de prise en charge.
+// L'adaptateur vérifie que l'opération existe et que le compte la voit.
+//
 // Ce fichier ne connaît ni NestJS, ni HTTP, ni stockage.
 // ============================================================================
 
@@ -101,6 +105,8 @@ export interface FieldHospitalRecord {
   specialties: CareSpecialty[];
   /** Directeur désigné (ADR 0035) ; absent tant que personne ne l'est. */
   lead?: FieldLead;
+  /** L'opération servie (ADR 0049) ; absente d'un hôpital de campagne prépositionné. */
+  incidentId?: string;
   deployedAt: string;
   /** Heure du repli, `null` tant qu'il est ouvert. */
   closedAt: string | null;
@@ -142,6 +148,8 @@ export interface FieldInput {
   specialties?: unknown;
   /** Directeur désigné, déjà lu par l'adaptateur dans le registre des comptes ; `null` le retire. */
   lead?: FieldLead | null;
+  /** Opération servie, déjà vérifiée par l'adaptateur ; une chaîne vide la retire. */
+  incidentId?: unknown;
 }
 
 /** Les champs lus et nettoyés ; une clé absente n'est pas touchée. */
@@ -156,6 +164,8 @@ export type FieldFields = Partial<{
   specialties: CareSpecialty[];
   /** Directeur désigné, déjà lu par l'adaptateur (le domaine ne connaît pas les comptes) ; `null` le retire. */
   lead: FieldLead | null;
+  /** Opération servie ; une chaîne vide la retire. */
+  incidentId: string;
 }>;
 
 /** Le contexte d'un geste : l'heure du serveur et son auteur. */
@@ -212,6 +222,7 @@ export function readFieldInput(input: FieldInput): FieldFields {
     out.specialties = list;
   }
   if (input.lead !== undefined) out.lead = input.lead;
+  if (input.incidentId !== undefined) out.incidentId = text(input.incidentId, "Opération servie", 40, false);
   return out;
 }
 
@@ -258,6 +269,7 @@ export function deployFieldHospital(
     note: fields.note ?? "",
     specialties: fields.specialties ?? [],
     ...(fields.lead ? { lead: fields.lead } : {}),
+    ...(fields.incidentId ? { incidentId: fields.incidentId } : {}),
     deployedAt: ctx.at,
     closedAt: null,
     reportedAt: ctx.at,
@@ -307,6 +319,11 @@ export function updateFieldHospital(
     else delete next.lead;
     changed.push("lead");
   }
+  if (fields.incidentId !== undefined && fields.incidentId !== (current.incidentId ?? "")) {
+    if (fields.incidentId) next.incidentId = fields.incidentId;
+    else delete next.incidentId;
+    changed.push("incidentId");
+  }
   if (fields.nom !== undefined && changed.includes("nom") && nameTaken(state, fields.nom, id)) {
     throw new FieldConflictError(`Le nom ${fields.nom} est déjà porté par un hôpital de campagne.`);
   }
@@ -339,6 +356,19 @@ export function updateFieldHospital(
   // Une fiche de démonstration changée par un opérateur devient la sienne : elle reste quand la démonstration s'en va.
   delete next.seeded;
   return { state: { ...state, hospitals: state.hospitals.map((h) => (h.id === id ? next : h)) }, hospital: next };
+}
+
+/** L'opération est supprimée : l'hôpital reste, il soigne encore du monde. Il perd seulement son rattachement. */
+export function forgetIncident(state: FieldState, incidentId: string): FieldState {
+  if (!state.hospitals.some((h) => h.incidentId === incidentId)) return state;
+  return {
+    ...state,
+    hospitals: state.hospitals.map((h) => {
+      if (h.incidentId !== incidentId) return h;
+      const { incidentId: _gone, ...rest } = h;
+      return rest;
+    }),
+  };
 }
 
 /** Retire une fiche (une erreur de saisie : un repli se fait par l'état). */
@@ -382,8 +412,10 @@ export function restoreFieldState(raw: unknown): FieldState {
   for (const h of Array.isArray(r.hospitals) ? r.hospitals : []) {
     if (!isRecord(h) || seen.has(h.id)) continue;
     seen.add(h.id);
+    const { incidentId, ...rest } = h;
     hospitals.push({
-      ...h,
+      ...rest,
+      ...(typeof incidentId === "string" && incidentId ? { incidentId } : {}),
       note: typeof h.note === "string" ? h.note : "",
       specialties: (Array.isArray(h.specialties) ? readSpecialties(h.specialties) : null) ?? [],
       closedAt: typeof h.closedAt === "string" ? h.closedAt : null,

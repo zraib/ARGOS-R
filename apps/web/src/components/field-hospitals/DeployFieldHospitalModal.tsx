@@ -38,9 +38,11 @@ import {
   Insignia,
   LeadPicker,
   NodeCard,
+  OperationSelect,
   PointPicker,
   Preflight,
   Stepper,
+  useServesSomething,
   type PreflightItem,
   type Signal,
 } from "@/components/console";
@@ -110,6 +112,8 @@ export function DeployFieldHospitalModal({
   const [note, setNote] = useState("");
   const [specialties, setSpecialties] = useState<CareSpecialty[]>([]);
   const [lead, setLead] = useState<LeadChoice | null>(null);
+  const [incidentId, setIncidentId] = useState("");
+  const serves = useServesSomething();
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -150,6 +154,7 @@ export function DeployFieldHospitalModal({
   const checks: PreflightItem[] = [
     { key: "name", label: kc.check_name, ok: !!nom.trim() && !doublon },
     { key: "attach", label: kc.check_attach, ok: attachOk },
+    ...(serves ? [{ key: "serves", label: m.console.shelter_op.label, ok: !!incidentId, optional: true }] : []),
     { key: "position", label: kc.check_position, ok: !!ll },
     { key: "occupancy", label: kc.check_occupancy, ok: occOk && cap >= 1 },
     { key: "specialties", label: m.console.care.legend, ok: specialties.length > 0, optional: true },
@@ -168,6 +173,7 @@ export function DeployFieldHospitalModal({
     setNote("");
     setSpecialties([]);
     setLead(null);
+    setIncidentId("");
     setErreur(null);
   };
   const fermer = () => {
@@ -189,6 +195,7 @@ export function DeployFieldHospitalModal({
       ...(note.trim() ? { note: note.trim().replace(/\s+/g, " ") } : {}),
       ...(specialties.length ? { specialties } : {}),
       ...(lead ? { lead: lead.matricule } : {}),
+      ...(incidentId ? { incidentId } : {}),
     });
     setBusy(false);
     if (!res.ok) {
@@ -207,7 +214,7 @@ export function DeployFieldHospitalModal({
   };
 
   const code = net.kinds[kindRetenu].code;
-  const lieu = [loc.city || loc.province, parent ? parent.nom : attach === "none" ? kc.standalone_place : ""].filter(Boolean).join(" · ");
+  const lieu = [loc.city || loc.province, parent ? parent.nom : attach === "none" ? kc.standalone_place : "", incidentId].filter(Boolean).join(" · ");
   const taux = fieldOccupancy({ cap, occ });
   const charge = LOAD_SIGNAL[loadOfOccupancy(taux)];
 
@@ -319,7 +326,13 @@ export function DeployFieldHospitalModal({
           )}
         </ComposerStep>
 
-        <ComposerStep index={3} title={kc.s_place} hint={kc.s_field_place_hint} done={!!ll}>
+        {serves && (
+          <ComposerStep index={3} title={m.console.shelter_op.label} hint={m.console.field_op.hint} optional={kc.optional} done={!!incidentId}>
+            <OperationSelect value={incidentId} onChange={setIncidentId} none={m.console.field_op.none_option} />
+          </ComposerStep>
+        )}
+
+        <ComposerStep index={serves ? 4 : 3} title={kc.s_place} hint={kc.s_field_place_hint} done={!!ll}>
           <LocationCascade
             value={loc}
             onChange={(next) => {
@@ -330,7 +343,7 @@ export function DeployFieldHospitalModal({
           <PointPicker value={pin} fallback={derived} onPick={onPick} onClear={() => setPin(null)} title={nom.trim() || undefined} />
         </ComposerStep>
 
-        <ComposerStep index={4} title={kc.s_field_beds} hint={kc.s_field_beds_hint} done={occOk && cap >= 1}>
+        <ComposerStep index={serves ? 5 : 4} title={kc.s_field_beds} hint={kc.s_field_beds_hint} done={occOk && cap >= 1}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Stepper label={f.f_cap} value={cap} onChange={(v) => setCap(v)} min={1} max={FIELD_LIMITS.beds} step={10} presets={[20, 50, 100, 200]} />
             <Stepper label={f.f_occ} value={occ} onChange={(v) => setOcc(v)} min={0} max={FIELD_LIMITS.beds} />
@@ -356,7 +369,7 @@ export function DeployFieldHospitalModal({
           </Field>
         </ComposerStep>
 
-        <ComposerStep index={5} last title={m.console.lead.step.field_hospital} hint={m.console.lead.hint} optional={kc.optional} done={!!lead}>
+        <ComposerStep index={serves ? 6 : 5} last title={m.console.lead.step.field_hospital} hint={m.console.lead.hint} optional={kc.optional} done={!!lead}>
           <LeadPicker kind="field_hospital" value={lead} onChange={setLead} showHint={false} />
         </ComposerStep>
       </Composer>

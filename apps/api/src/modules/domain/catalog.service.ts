@@ -1,4 +1,4 @@
-import { shelterForReader } from "@/modules/domain/incident-reach";
+import { servingForReader } from "@/modules/domain/incident-reach";
 import { Injectable } from "@nestjs/common";
 import {
   REPORTS,
@@ -72,7 +72,7 @@ export class CatalogService {
     // Un compte civil ne lit ni les abris ni les parcs militaires (ADR 0041) ;
     // l'incident d'un abri rattaché hors de la portée du lecteur se tait (ADR 0036).
     const vus = plein.shelters.filter((s) => sees("shelter", s.id));
-    const abris = reach ? vus.map((s) => shelterForReader(s, reach)) : vus;
+    const abris = reach ? vus.map((s) => servingForReader(s, reach)) : vus;
     return {
       equipment: ouvert("equipment") ? plein.equipment.filter((e) => sees("unit", e.unitId)) : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],

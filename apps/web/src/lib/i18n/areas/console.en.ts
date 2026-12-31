@@ -286,6 +286,10 @@ export const CONSOLE_EN: ConsoleDict = {
     rings: "The circles mark 3 and 15 km around the incident: a shelter goes up outside the stricken zone, but not too far from it.",
     distance: "{km} km from the incident",
   },
+  field_op: {
+    none_option: "None: hospital outside any operation",
+    hint: "The hospital shows in this operation's care chain, and casualties triaged at its entrance count towards it.",
+  },
   needs: {
     legend: "Known needs",
     hint: "Tick what is already lacking; give the rest as a remark.",

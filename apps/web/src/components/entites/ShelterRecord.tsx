@@ -23,7 +23,6 @@
 // ============================================================================
 
 import { useState } from "react";
-import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -34,7 +33,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { EraseEntityButton } from "@/components/registres/EraseEntity";
 import { useTypologie } from "@/components/opsnet/OpsnetParts";
-import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
+import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia, ServedOperation } from "@/components/console";
 import { FAMILY_ICON, NIVEAU_SIGNAL, SUPPLY_SIGNAL } from "@/components/abris/signals";
 import { ShelterModel } from "@/components/abris/maquette/ShelterModel";
 import { EditShelterModal } from "@/components/entites/EditShelterModal";
@@ -47,7 +46,6 @@ import { ROSTER_READ } from "@/lib/store/slices/roster";
 import { shelterFamily, shelterReading } from "@/lib/entites";
 import type { HolderKind } from "@/lib/roster";
 import type { Shelter } from "@/lib/data/modules";
-import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 import { maintainsSide, sideOfShelter } from "@/lib/sides";
 
 export function useCanEditShelter(shelterId: string): boolean {
@@ -69,7 +67,6 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
   const { n, pct } = useFormat();
   const permissions = useArgos((s) => s.permissions);
   const membres = useArgos((s) => s.holderMembers);
-  const incidents = useArgos((s) => s.incidents);
   const vehicules = useArgos((s) => s.holderVehicles);
   const canEdit = useCanEditShelter(shelter.id);
   const typologie = useTypologie()(shelter);
@@ -100,16 +97,6 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
 
   // L'opération servie (ADR 0036) : un lien vers son tableau de bord quand le poste la connaît.
   const so = mo.console.shelter_op;
-  const operation = shelterOperation(shelter, incidents);
-  const operationText = shelterOperationText(operation, so);
-  const operationValue =
-    operation.kind === "incident" && operation.href ? (
-      <Link href={operation.href} dir="auto" className="block truncate text-sec underline-offset-2 hover:underline" title={operationText}>
-        {operationText}
-      </Link>
-    ) : (
-      <span dir="auto" className="block truncate" title={operationText}>{operationText}</span>
-    );
 
   return (
     <>
@@ -162,7 +149,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
                 { label: a.fact_supplies, value: supplyLabel, signal: SUPPLY_SIGNAL[shelter.supplies] },
                 { label: a.fact_staffing, value: `${ratio} · ${e.level[r.staffing.level]}`, signal: NIVEAU_SIGNAL[r.staffing.level] },
                 { label: a.fact_type, value: <span dir="auto">{type}</span>, signal: famille === "unknown" ? "idle" : undefined },
-                { label: so.label, value: operationValue, signal: operation.kind === "none" ? "idle" : undefined },
+                { label: so.label, value: <ServedOperation of={shelter} />, signal: shelter.incidentId || shelter.incidentElsewhere ? undefined : "idle" },
               ]}
             />
             <ResponsibleCard kind="shelter" entityId={shelter.id} entityName={shelter.nom} mayDesignate={canEdit} />

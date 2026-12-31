@@ -91,6 +91,11 @@ describe("corps envoyés au serveur", () => {
     const h = camp();
     expect(fieldChangeBody(h, fieldDraftOf(board, h))).toBeNull();
     expect(fieldChangeBody(h, { ...fieldDraftOf(board, h), occ: "50", statut: "partial" })).toEqual({ occ: 50, statut: "partial" });
+    // L'opération servie : choisie, retirée, ou tue quand ce compte ne la voit pas.
+    expect(fieldChangeBody(h, { ...fieldDraftOf(board, h), incidentId: "INC-1" })).toEqual({ incidentId: "INC-1" });
+    const serves = { ...h, incidentId: "INC-1" };
+    expect(fieldChangeBody(serves, { ...fieldDraftOf(board, serves), incidentId: "" })).toEqual({ incidentId: "" });
+    expect(fieldChangeBody({ ...h, incidentElsewhere: true }, { ...fieldDraftOf(board, h), incidentId: "INC-1" })).toBeNull();
     expect(fieldChangeBody(h, { ...fieldDraftOf(board, h), lat: "31.3" })).toEqual({ ll: [-8.24, 31.3] });
   });
 });

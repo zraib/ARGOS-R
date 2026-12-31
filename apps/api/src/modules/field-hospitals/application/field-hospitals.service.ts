@@ -26,6 +26,7 @@ import {
   STANDALONE,
   compareFieldHospitals,
   deployFieldHospital,
+  forgetIncident,
   readFieldInput,
   removeFieldHospital,
   updateFieldHospital,
@@ -68,6 +69,10 @@ export interface FieldHospital {
   specialties: CareSpecialty[];
   /** Directeur désigné (ADR 0035) ; absent tant que personne ne l'est. */
   lead?: FieldLead;
+  /** L'opération servie (ADR 0049), quand ce compte la voit. */
+  incidentId?: string;
+  /** Il sert une opération que ce compte ne voit pas. */
+  incidentElsewhere?: boolean;
   deployedAt: string;
   reportedAt: string;
 }
@@ -76,6 +81,8 @@ export interface FieldHospital {
 export interface FieldHospitalView extends Omit<FieldHospitalRecord, "seeded"> {
   /** Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
   reserved: number;
+  /** Il sert une opération que ce compte ne voit pas (ADR 0049). */
+  incidentElsewhere?: boolean;
   /**
    * Ce compte tient la fiche : lits, occupation, position, spécialités. Faux
    * quand elle a son responsable et que ce n'est pas lui (ADR 0048) : les
@@ -159,6 +166,7 @@ export class FieldHospitalsService {
         ll: h.ll,
         specialties: h.specialties,
         ...(h.lead ? { lead: h.lead } : {}),
+        ...(h.incidentId ? { incidentId: h.incidentId } : {}),
         deployedAt: h.deployedAt,
         reportedAt: h.reportedAt,
       }));
@@ -171,7 +179,21 @@ export class FieldHospitalsService {
 
   /** Ce que le reste de la station doit savoir de chaque hôpital de campagne, repliés compris : où, de quel réseau, avec quelle charge. */
   facts(): FieldFacts[] {
-    return this.state.hospitals.map(({ id, nom, hid, kind, ll, cap, occ, statut }) => ({ id, nom, hid, kind, ll, cap, occ, open: statut !== "closed" }));
+    return this.state.hospitals.map(({ id, nom, hid, kind, ll, cap, occ, statut, incidentId }) => ({ id, nom, hid, kind, ll, cap, occ, open: statut !== "closed", ...(incidentId ? { incidentId } : {}) }));
+  }
+
+  /** Les hôpitaux de campagne qui servent une opération (ADR 0049). */
+  serving(incidentId: string): string[] {
+    return this.state.hospitals.filter((h) => h.incidentId === incidentId).map((h) => h.id);
+  }
+
+  /** Une opération supprimée : ceux qui la servaient restent, sans opération. */
+  forgetIncident(incidentId: string): void {
+    const hids = [...new Set(this.state.hospitals.filter((h) => h.incidentId === incidentId).map((h) => h.hid))];
+    if (hids.length === 0) return;
+    this.state = forgetIncident(this.state, incidentId);
+    this.store.save(this.state);
+    this.events.changed(hids);
   }
 
   board(hid: string, reader: FieldReader): FieldBoardView {

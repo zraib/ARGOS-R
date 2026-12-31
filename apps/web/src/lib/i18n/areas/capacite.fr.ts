@@ -234,7 +234,7 @@ export const CAPACITE_FR = {
     ev_changed: "Modification : {fields}",
     ev_status: "État : {from} → {to}",
     by_at: "{name} · {when}",
-    fields: { nom: "nom", kind: "réseau", cap: "capacité", ll: "position", note: "observation" },
+    fields: { nom: "nom", kind: "réseau", cap: "capacité", ll: "position", note: "observation", specialties: "spécialités", lead: "directeur", incidentId: "opération servie" },
     err_denied: "Geste refusé : ce compte n'a pas ce droit sur cet établissement.",
     err_missing: "Fiche introuvable : elle a pu changer sur un autre poste. La liste est relue.",
     err_conflict: "Geste refusé par le serveur.",

@@ -2559,6 +2559,341 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{id}/care-chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chaîne de prise en charge d'UNE opération, éclatée en ses pièces.
+         * @description Unités, points de tri, établissements, morgues et abris de l'opération, les victimes parties de l'un vers l'autre, et ce qui manque. Des nombres : ni étiquette ni nom de victime. Même double garde que le tableau de bord.
+         */
+        get: operations["IncidentDashboardController_careChain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom
+         * @description Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.
+         */
+        get: operations["FieldHospitalsController_network"];
+        put?: never;
+        /**
+         * Déployer un hôpital de campagne autonome, sans établissement de rattachement
+         * @description 409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).
+         */
+        post: operations["FieldHospitalsController_deployStandalone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/standalone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire */
+        get: operations["FieldHospitalsController_standalone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{fid}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable
+         * @description Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.
+         */
+        get: operations["FieldHospitalsController_record"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)
+         * @description 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
+         */
+        patch: operations["FieldHospitalsController_updateRecord"];
+        trace?: never;
+    };
+    "/api/field-hospitals/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer la fiche d'un hôpital de campagne autonome saisie par erreur */
+        delete: operations["FieldHospitalsController_removeStandalone"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)
+         * @description 404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.
+         */
+        patch: operations["FieldHospitalsController_updateStandalone"];
+        trace?: never;
+    };
+    "/api/hospitals/{id}/field-hospitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire */
+        get: operations["FieldHospitalsController_board"];
+        put?: never;
+        /**
+         * Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital
+         * @description 409 si le nom est déjà porté par un hôpital de campagne de la station.
+         */
+        post: operations["FieldHospitalsController_deploy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hospitals/{id}/field-hospitals/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) */
+        delete: operations["FieldHospitalsController_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir)
+         * @description 404 s'il n'est pas rattaché à cet établissement ; 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
+         */
+        patch: operations["FieldHospitalsController_update"];
+        trace?: never;
+    };
+    "/api/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tableau du triage : points de tri et fiches des victimes
+         * @description Les points des incidents que le compte voit ; pour le responsable d'un établissement, aussi les victimes à qui son lit est demandé ou réservé. `gestures` dit ce que le compte peut faire de chaque fiche.
+         */
+        get: operations["TriageController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir un point de tri pour un incident, ou à l'entrée de son hôpital de campagne
+         * @description Sans `incidentId` ni `fieldHospitalId`, le point sert le seul choix de `opensFor` s'il n'y en a qu'un ; sinon 400. 409 si un point ouvert porte déjà ce nom.
+         */
+        post: operations["TriageController_openPoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/points/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement */
+        delete: operations["TriageController_removePoint"];
+        options?: never;
+        head?: never;
+        /** Renommer, fermer ou rouvrir un point de tri */
+        patch: operations["TriageController_changePoint"];
+        trace?: never;
+    };
+    "/api/triage/victims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé */
+        post: operations["TriageController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/retriage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retrier une victime qui n'est pas encore à l'hôpital — 409 une fois admise ou laissée libre */
+        post: operations["TriageController_retriage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/beds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Où envoyer cette victime : les établissements qui ont un lit libre, le plus indiqué d'abord
+         * @description D'abord un hôpital militaire pour un militaire ; depuis un hôpital de campagne, d'abord son établissement de rattachement ; puis le service demandé, la réanimation pour une urgence absolue, et la distance.
+         */
+        get: operations["TriageController_beds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/bed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander un lit pour une victime ; remplace une demande restée sans réponse
+         * @description L'établissement répond. Si personne n'y a de compte, le lit est réservé tout de suite, sur sa dernière déclaration. 409 sans lit libre.
+         */
+        post: operations["TriageController_askBed"];
+        /** Retirer la demande de lit, ou rendre le lit réservé, avant le départ */
+        delete: operations["TriageController_cancelBed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/bed/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Réserver le lit demandé, ou refuser en disant pourquoi — le responsable de l'établissement sollicité */
+        post: operations["TriageController_answerBed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Faire avancer une victime : départ, arrivée, retour, admission sur place, sortie
+         * @description Le départ demande un lit réservé (409 sinon). L'arrivée se confirme aussi par l'établissement qui l'attend ; les autres gestes reviennent à ceux qui tiennent la victime.
+         */
+        post: operations["TriageController_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer une fiche (saisie en double) — Super Administrateur seulement */
+        delete: operations["TriageController_removeVictim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/status": {
         parameters: {
             query?: never;
@@ -3409,321 +3744,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/triage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Tableau du triage : points de tri et fiches des victimes
-         * @description Les points des incidents que le compte voit ; pour le responsable d'un établissement, aussi les victimes à qui son lit est demandé ou réservé. `gestures` dit ce que le compte peut faire de chaque fiche.
-         */
-        get: operations["TriageController_board"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/points": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Ouvrir un point de tri pour un incident, ou à l'entrée de son hôpital de campagne
-         * @description Sans `incidentId` ni `fieldHospitalId`, le point sert le seul choix de `opensFor` s'il n'y en a qu'un ; sinon 400. 409 si un point ouvert porte déjà ce nom.
-         */
-        post: operations["TriageController_openPoint"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/points/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement */
-        delete: operations["TriageController_removePoint"];
-        options?: never;
-        head?: never;
-        /** Renommer, fermer ou rouvrir un point de tri */
-        patch: operations["TriageController_changePoint"];
-        trace?: never;
-    };
-    "/api/triage/victims": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé */
-        post: operations["TriageController_record"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/victims/{id}/retriage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Retrier une victime qui n'est pas encore à l'hôpital — 409 une fois admise ou laissée libre */
-        post: operations["TriageController_retriage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/victims/{id}/beds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Où envoyer cette victime : les établissements qui ont un lit libre, le plus indiqué d'abord
-         * @description D'abord un hôpital militaire pour un militaire ; depuis un hôpital de campagne, d'abord son établissement de rattachement ; puis le service demandé, la réanimation pour une urgence absolue, et la distance.
-         */
-        get: operations["TriageController_beds"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/victims/{id}/bed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Demander un lit pour une victime ; remplace une demande restée sans réponse
-         * @description L'établissement répond. Si personne n'y a de compte, le lit est réservé tout de suite, sur sa dernière déclaration. 409 sans lit libre.
-         */
-        post: operations["TriageController_askBed"];
-        /** Retirer la demande de lit, ou rendre le lit réservé, avant le départ */
-        delete: operations["TriageController_cancelBed"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/victims/{id}/bed/answer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Réserver le lit demandé, ou refuser en disant pourquoi — le responsable de l'établissement sollicité */
-        post: operations["TriageController_answerBed"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/victims/{id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Faire avancer une victime : départ, arrivée, retour, admission sur place, sortie
-         * @description Le départ demande un lit réservé (409 sinon). L'arrivée se confirme aussi par l'établissement qui l'attend ; les autres gestes reviennent à ceux qui tiennent la victime.
-         */
-        post: operations["TriageController_move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/triage/victims/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer une fiche (saisie en double) — Super Administrateur seulement */
-        delete: operations["TriageController_removeVictim"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/field-hospitals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom
-         * @description Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.
-         */
-        get: operations["FieldHospitalsController_network"];
-        put?: never;
-        /**
-         * Déployer un hôpital de campagne autonome, sans établissement de rattachement
-         * @description 409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).
-         */
-        post: operations["FieldHospitalsController_deployStandalone"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/field-hospitals/standalone": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire */
-        get: operations["FieldHospitalsController_standalone"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/field-hospitals/{fid}/record": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable
-         * @description Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.
-         */
-        get: operations["FieldHospitalsController_record"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)
-         * @description 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
-         */
-        patch: operations["FieldHospitalsController_updateRecord"];
-        trace?: never;
-    };
-    "/api/field-hospitals/{fid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer la fiche d'un hôpital de campagne autonome saisie par erreur */
-        delete: operations["FieldHospitalsController_removeStandalone"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)
-         * @description 404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.
-         */
-        patch: operations["FieldHospitalsController_updateStandalone"];
-        trace?: never;
-    };
-    "/api/hospitals/{id}/field-hospitals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire */
-        get: operations["FieldHospitalsController_board"];
-        put?: never;
-        /**
-         * Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital
-         * @description 409 si le nom est déjà porté par un hôpital de campagne de la station.
-         */
-        post: operations["FieldHospitalsController_deploy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/hospitals/{id}/field-hospitals/{fid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) */
-        delete: operations["FieldHospitalsController_remove"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir)
-         * @description 404 s'il n'est pas rattaché à cet établissement ; 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
-         */
-        patch: operations["FieldHospitalsController_update"];
         trace?: never;
     };
     "/api/damage": {
@@ -5652,6 +5672,147 @@ export interface components {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
         };
+        FieldHospitalChangeDto: {
+            nom?: string;
+            cap?: number;
+            /** @description Déclaration d'occupation : datée et signée, même inchangée. */
+            occ?: number;
+            /**
+             * @description `closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre.
+             * @enum {string}
+             */
+            statut?: "op" | "partial" | "closed";
+            /** @description Position [longitude, latitude]. */
+            ll?: [
+                number,
+                number
+            ];
+            /** @enum {string} */
+            kind?: "mil_field" | "civ_field";
+            note?: string;
+            /**
+             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.moutaouakil
+             */
+            lead?: string;
+            /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
+            specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
+            /**
+             * @description Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer.
+             * @example INC-2616
+             */
+            incidentId?: string;
+        };
+        NewFieldHospitalDto: {
+            /** @description Nom, unique dans la station (casse ignorée). */
+            nom: string;
+            /** @description Capacité en lits. */
+            cap: number;
+            /** @description Position [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
+            /**
+             * @description Réseau ; celui de l'établissement de rattachement par défaut.
+             * @enum {string}
+             */
+            kind?: "mil_field" | "civ_field";
+            /** @description Patients présents ; 0 par défaut, au plus la capacité. */
+            occ?: number;
+            /**
+             * @description État au déploiement ; `op` par défaut.
+             * @enum {string}
+             */
+            statut?: "op" | "partial";
+            /** @description Observation libre. */
+            note?: string;
+            /**
+             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.moutaouakil
+             */
+            lead?: string;
+            /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
+            specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
+            /**
+             * @description Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer.
+             * @example INC-2616
+             */
+            incidentId?: string;
+        };
+        NewPointDto: {
+            /** @description Nom du point de tri (« PMA Amizmiz »). */
+            name: string;
+            /**
+             * @description L'incident servi, parmi `opensFor`.
+             * @example INC-2616
+             */
+            incidentId?: string;
+            /**
+             * @description L'hôpital de campagne dont le point trie les arrivées : celui du compte.
+             * @example FH-1
+             */
+            fieldHospitalId?: string;
+        };
+        PointChangeDto: {
+            /** @description Nouveau nom. */
+            name?: string;
+            /** @description true : rouvrir le point ; false : le fermer (plus d'enregistrement). */
+            open?: boolean;
+        };
+        NewVictimDto: {
+            /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
+            tag: string;
+            /**
+             * @description Catégorie START.
+             * @enum {string}
+             */
+            color: "red" | "yellow" | "green" | "black";
+            /** @description Point de tri ouvert où la victime est enregistrée (« TP-1 »). */
+            pointId: string;
+            /** @description Observation : lésions, gestes faits. */
+            note?: string;
+            /** @description La victime est un militaire : un hôpital militaire lui est proposé d'abord. Tu aux comptes civils. */
+            military?: boolean;
+            /**
+             * @description Le service dont elle a besoin.
+             * @enum {string}
+             */
+            specialty?: "urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation";
+        };
+        RetriageDto: {
+            /**
+             * @description Catégorie après le nouveau tri (la même la confirme).
+             * @enum {string}
+             */
+            color: "red" | "yellow" | "green" | "black";
+            /** @description Observation mise à jour ; absente, elle reste telle quelle. */
+            note?: string;
+            /**
+             * @description Le service dont elle a besoin ; vide, aucun ; absent, inchangé.
+             * @enum {string}
+             */
+            specialty?: "" | "urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation";
+        };
+        AskBedDto: {
+            /** @enum {string} */
+            kind: "hospital" | "field_hospital";
+            /** @example H4 */
+            id: string;
+        };
+        BedAnswerDto: {
+            /** @description true : le lit est réservé ; false : l'établissement ne peut pas la recevoir. */
+            accept: boolean;
+            /** @description Pourquoi ; requis pour refuser. */
+            reason?: string;
+        };
+        MoveDto: {
+            /**
+             * @description `depart` : elle part vers le lit réservé ; `arrive` : elle est arrivée ; `return` : elle revient d'où elle était partie ; `admit` : elle est admise dans l'hôpital de campagne qui l'a triée ; `release` : elle est laissée libre.
+             * @enum {string}
+             */
+            move: "depart" | "arrive" | "return" | "admit" | "release";
+        };
         CopilotTurnDto: {
             /** @enum {string} */
             role: "user" | "assistant";
@@ -5879,137 +6040,6 @@ export interface components {
         DecisionDto: {
             /** @description La décision, telle qu'elle est consignée. */
             text: string;
-        };
-        NewPointDto: {
-            /** @description Nom du point de tri (« PMA Amizmiz »). */
-            name: string;
-            /**
-             * @description L'incident servi, parmi `opensFor`.
-             * @example INC-2616
-             */
-            incidentId?: string;
-            /**
-             * @description L'hôpital de campagne dont le point trie les arrivées : celui du compte.
-             * @example FH-1
-             */
-            fieldHospitalId?: string;
-        };
-        PointChangeDto: {
-            /** @description Nouveau nom. */
-            name?: string;
-            /** @description true : rouvrir le point ; false : le fermer (plus d'enregistrement). */
-            open?: boolean;
-        };
-        NewVictimDto: {
-            /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
-            tag: string;
-            /**
-             * @description Catégorie START.
-             * @enum {string}
-             */
-            color: "red" | "yellow" | "green" | "black";
-            /** @description Point de tri ouvert où la victime est enregistrée (« TP-1 »). */
-            pointId: string;
-            /** @description Observation : lésions, gestes faits. */
-            note?: string;
-            /** @description La victime est un militaire : un hôpital militaire lui est proposé d'abord. Tu aux comptes civils. */
-            military?: boolean;
-            /**
-             * @description Le service dont elle a besoin.
-             * @enum {string}
-             */
-            specialty?: "urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation";
-        };
-        RetriageDto: {
-            /**
-             * @description Catégorie après le nouveau tri (la même la confirme).
-             * @enum {string}
-             */
-            color: "red" | "yellow" | "green" | "black";
-            /** @description Observation mise à jour ; absente, elle reste telle quelle. */
-            note?: string;
-            /**
-             * @description Le service dont elle a besoin ; vide, aucun ; absent, inchangé.
-             * @enum {string}
-             */
-            specialty?: "" | "urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation";
-        };
-        AskBedDto: {
-            /** @enum {string} */
-            kind: "hospital" | "field_hospital";
-            /** @example H4 */
-            id: string;
-        };
-        BedAnswerDto: {
-            /** @description true : le lit est réservé ; false : l'établissement ne peut pas la recevoir. */
-            accept: boolean;
-            /** @description Pourquoi ; requis pour refuser. */
-            reason?: string;
-        };
-        MoveDto: {
-            /**
-             * @description `depart` : elle part vers le lit réservé ; `arrive` : elle est arrivée ; `return` : elle revient d'où elle était partie ; `admit` : elle est admise dans l'hôpital de campagne qui l'a triée ; `release` : elle est laissée libre.
-             * @enum {string}
-             */
-            move: "depart" | "arrive" | "return" | "admit" | "release";
-        };
-        FieldHospitalChangeDto: {
-            nom?: string;
-            cap?: number;
-            /** @description Déclaration d'occupation : datée et signée, même inchangée. */
-            occ?: number;
-            /**
-             * @description `closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre.
-             * @enum {string}
-             */
-            statut?: "op" | "partial" | "closed";
-            /** @description Position [longitude, latitude]. */
-            ll?: [
-                number,
-                number
-            ];
-            /** @enum {string} */
-            kind?: "mil_field" | "civ_field";
-            note?: string;
-            /**
-             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
-             * @example s.moutaouakil
-             */
-            lead?: string;
-            /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
-            specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
-        };
-        NewFieldHospitalDto: {
-            /** @description Nom, unique dans la station (casse ignorée). */
-            nom: string;
-            /** @description Capacité en lits. */
-            cap: number;
-            /** @description Position [longitude, latitude]. */
-            ll: [
-                number,
-                number
-            ];
-            /**
-             * @description Réseau ; celui de l'établissement de rattachement par défaut.
-             * @enum {string}
-             */
-            kind?: "mil_field" | "civ_field";
-            /** @description Patients présents ; 0 par défaut, au plus la capacité. */
-            occ?: number;
-            /**
-             * @description État au déploiement ; `op` par défaut.
-             * @enum {string}
-             */
-            statut?: "op" | "partial";
-            /** @description Observation libre. */
-            note?: string;
-            /**
-             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
-             * @example s.moutaouakil
-             */
-            lead?: string;
-            /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
-            specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
         };
         NewAssessmentDto: {
             /** @description Grade de dommage EMS-98 : 1 négligeable … 5 destruction. */
@@ -7004,6 +7034,138 @@ export interface components {
             incidentId?: string;
             incidentLabel?: string;
         };
+        CareChainView: {
+            incidentId: string;
+            titre: string;
+            open: boolean;
+            units: components["schemas"]["CareUnit"][];
+            points: components["schemas"]["CarePoint"][];
+            sites: components["schemas"]["CareSite"][];
+            morgues: components["schemas"]["CareMorgue"][];
+            shelters: components["schemas"]["CareShelter"][];
+            flows: components["schemas"]["CareFlow"][];
+            totals: components["schemas"]["CareTotals"];
+            gaps: components["schemas"]["CareGap"][];
+        };
+        /** @description Des victimes parties, ou sur le point de partir, d'une pièce de la chaîne vers une autre. */
+        CareFlow: {
+            from: string;
+            to: string;
+            asked: number;
+            reserved: number;
+            coming: number;
+            arrived: number;
+        };
+        CareGap: {
+            /** @enum {string} */
+            kind: "bodies_waiting" | "late_answer" | "no_morgue" | "no_point" | "shelter_full" | "shelter_supplies" | "site_full" | "unit_impeded" | "waiting_red";
+            /**
+             * @description `now` : une vie en dépend. `soon` : la chaîne va se bloquer.
+             * @enum {string}
+             */
+            level: "now" | "soon";
+            count: number;
+            /** @description Les pièces en cause : l'écran les montre du doigt. */
+            keys: string[];
+            /** @description Le nom de la pièce, quand il n'y en a qu'une. */
+            nom?: string;
+            minutes?: number;
+        };
+        CareMorgue: {
+            key: string;
+            id: string;
+            nom: string;
+            ville: string;
+            /** @enum {string} */
+            side?: "civil" | "military";
+            mobile: boolean;
+            capacity: number | null;
+            free: number | null;
+            /** @description Corps de cette opération : reçus, attendus, identifiés. */
+            bodies: number;
+            expected: number;
+            identified: number;
+        };
+        CarePoint: {
+            /** @description « point:TP-1 », départ des flux. */
+            key: string;
+            id: string;
+            nom: string;
+            open: boolean;
+            /** @description L'établissement dont ce point tient l'entrée. */
+            entryOf?: string;
+            colors: {
+                red: number;
+                yellow: number;
+                green: number;
+                black: number;
+            };
+            /** @description Encore au point, à soigner ou à évacuer. */
+            onSite: number;
+            /** @description Rouges et jaunes encore au point, sans lit demandé ni réservé. */
+            waiting: number;
+            released: number;
+        };
+        CareShelter: {
+            key: string;
+            id: string;
+            nom: string;
+            ville: string;
+            /** @enum {string} */
+            side?: "civil" | "military";
+            capacity: number;
+            occupants: number;
+            /** @enum {string} */
+            supplies: "critical" | "low" | "ok";
+        };
+        CareSite: {
+            /** @description « hospital:H4 » ; un établissement tu, ou connu seulement par son nom, a une clé sans numéro. */
+            key: string;
+            kind: components["schemas"]["CareSiteKind"];
+            /** @description Vide quand le compte n'a que le nom : établissement militaire tu à un civil, ou fiche d'avant l'ADR 0048. */
+            id: string;
+            nom: string;
+            ville: string;
+            /** @enum {string} */
+            side?: "civil" | "military";
+            /** @description Lits armés ; `null` : inconnu de ce compte. */
+            beds: number | null;
+            /** @description Libres = armés − occupés − réservés ; `null` tant que l'établissement n'a rien déclaré. */
+            free: number | null;
+            icuFree: number | null;
+            /** @description Nommé sur la fiche de l'incident, avant même la première victime. */
+            named: boolean;
+            /** @description Victimes de CETTE opération : lit demandé, lit réservé, en route, admises. */
+            asked: number;
+            reserved: number;
+            coming: number;
+            admitted: number;
+        };
+        /** @enum {string} */
+        CareSiteKind: "field_hospital" | "hospital";
+        CareTotals: {
+            /** @description Victimes triées, noires comprises. */
+            tagged: number;
+            onSite: number;
+            asked: number;
+            reserved: number;
+            coming: number;
+            admitted: number;
+            released: number;
+            /** @description Catégorie noire, encore au point. */
+            dead: number;
+        };
+        CareUnit: {
+            /** @description « unit:U3 ». */
+            key: string;
+            id: string;
+            nom: string;
+            /** @enum {string} */
+            side: "civil" | "military";
+            eff: number;
+            /** @enum {string} */
+            state: "impeded" | "moving" | "named" | "on_site" | "ordered";
+        };
         /**
          * @description Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
          *     les deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas
@@ -7625,6 +7787,10 @@ export interface components {
             /** @description Spécialités de soins assurées (ADR 0035). */
             specialties: ("cardio" | "chir_digest" | "chirurgie" | "geriatrie" | "hepato" | "maternite" | "medecine" | "nephro" | "neuro" | "oncologie" | "ophtalmo" | "orl" | "orthopedie" | "pediatrie" | "pneumo" | "psychiatrie" | "rea" | "reeducation" | "rhumato" | "urgences")[];
             lead?: components["schemas"]["FieldLead"];
+            /** @description L'opération servie (ADR 0049), quand ce compte la voit. */
+            incidentId?: string;
+            /** @description Il sert une opération que ce compte ne voit pas. */
+            incidentElsewhere?: boolean;
             deployedAt: string;
             reportedAt: string;
         };
@@ -7632,6 +7798,8 @@ export interface components {
         FieldHospitalView: {
             /** @description Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
             reserved: number;
+            /** @description Il sert une opération que ce compte ne voit pas (ADR 0049). */
+            incidentElsewhere?: boolean;
             /**
              * @description Ce compte tient la fiche : lits, occupation, position, spécialités. Faux
              *     quand elle a son responsable et que ce n'est pas lui (ADR 0048) : les
@@ -7644,6 +7812,8 @@ export interface components {
             note: string;
             /** @enum {string} */
             kind: "civ_field" | "mil_field";
+            /** @description L'opération servie (ADR 0049) ; absente d'un hôpital de campagne prépositionné. */
+            incidentId?: string;
             updatedAt: string;
             nom: string;
             /** @description Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
@@ -15413,6 +15583,600 @@ export interface operations {
             };
         };
     };
+    IncidentDashboardController_careChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CareChainView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareChainView"];
+                };
+            };
+            /** @description Incident inconnu — ou hors de la portée du compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_network: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de FieldHospital */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldHospital"][];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_deployStandalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFieldHospitalDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+            /** @description Responsable Hôpital : un hôpital autonome n'est pas le sien. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_standalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldRecordView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldRecordView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_updateRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldHospitalChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldRecordView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldRecordView"];
+                };
+            };
+            /** @description Responsable d'une autre entité, ou hôpital de campagne qui a son responsable : lui seul en déclare le contenu. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_removeStandalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_updateStandalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldHospitalChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_deploy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFieldHospitalDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+            /** @description Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldHospitalChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_openPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPointDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_removePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_changePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointChangeDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVictimDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_retriage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetriageDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_beds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de BedOption */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BedOption"][];
+                };
+            };
+        };
+    };
+    TriageController_askBed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskBedDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_cancelBed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_answerBed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedAnswerDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_removeVictim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
     AssistantController_status: {
         parameters: {
             query?: never;
@@ -17018,571 +17782,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsView"];
-                };
-            };
-        };
-    };
-    TriageController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_openPoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewPointDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_removePoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_changePoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PointChangeDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_record: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVictimDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_retriage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RetriageDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_beds: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste de BedOption */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BedOption"][];
-                };
-            };
-        };
-    };
-    TriageController_askBed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AskBedDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_cancelBed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_answerBed: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BedAnswerDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_move: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoveDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_removeVictim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_network: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste de FieldHospital */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldHospital"][];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_deployStandalone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewFieldHospitalDto"];
-            };
-        };
-        responses: {
-            /** @description FieldBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-            /** @description Responsable Hôpital : un hôpital autonome n'est pas le sien. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FieldHospitalsController_standalone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description FieldBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_record: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description FieldRecordView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldRecordView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_updateRecord: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FieldHospitalChangeDto"];
-            };
-        };
-        responses: {
-            /** @description FieldRecordView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldRecordView"];
-                };
-            };
-            /** @description Responsable d'une autre entité, ou hôpital de campagne qui a son responsable : lui seul en déclare le contenu. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FieldHospitalsController_removeStandalone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description FieldBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_updateStandalone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FieldHospitalChangeDto"];
-            };
-        };
-        responses: {
-            /** @description FieldBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description FieldBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_deploy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewFieldHospitalDto"];
-            };
-        };
-        responses: {
-            /** @description FieldBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-            /** @description Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FieldHospitalsController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description FieldBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-        };
-    };
-    FieldHospitalsController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FieldHospitalChangeDto"];
-            };
-        };
-        responses: {
-            /** @description FieldBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldBoardView"];
                 };
             };
         };

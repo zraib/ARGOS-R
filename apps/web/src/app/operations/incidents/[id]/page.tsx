@@ -20,6 +20,7 @@ import { CivilSharing } from "@/components/incidents/CivilSharing";
 import { ClosureBanner } from "@/components/command/ClosureBanner";
 import { CommandButtons } from "@/components/command/CommandButtons";
 import { IncidentPoints } from "@/components/points/IncidentPoints";
+import { CareChainPanel } from "@/components/care-chain/CareChainPanel";
 import { DispositifPanel } from "@/components/command/DispositifPanel";
 import { UnitChainLine } from "@/components/command/UnitChainLine";
 import { useGestures } from "@/components/command/useGestures";
@@ -375,6 +376,9 @@ export default function IncidentDashboardPage() {
           />
         </div>
       </div>
+
+      {/* --- du terrain au lit, victime par victime : la chaîne de CETTE opération (ADR 0049) --- */}
+      <CareChainPanel incidentId={i.id} />
 
       {/* --- la prose : le seul récit de la fiche ------------------------ */}
       {i.desc && (

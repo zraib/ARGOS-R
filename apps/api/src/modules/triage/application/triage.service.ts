@@ -170,8 +170,21 @@ export class TriageService implements OnApplicationBootstrap {
     }
   }
 
+  /** Le tri d'une opération, tel que ce lecteur le voit : sans geste, pour qui compose un tableau de l'opération. */
+  ofIncident(incidentId: string, reader: Pick<TriageReader, "civil" | "sees">): Pick<TriageBoardView, "points" | "victims"> {
+    const { points, victims } = this.view({
+      ...reader,
+      username: "",
+      canRecord: false,
+      canUpdate: false,
+      canDelete: false,
+      reaches: (id) => id === incidentId,
+    });
+    return { points: points.filter((p) => p.incidentId === incidentId), victims: victims.filter((v) => v.incidentId === incidentId) };
+  }
+
   private board(reader: TriageReader): TriageBoardView {
-    const points = this.state.points.filter((p) => this.readsPoint(p, reader));
+    const points = this.state.points.map((p) => this.placed(p)).filter((p) => this.readsPoint(p, reader));
     const seen = new Set(points.map((p) => p.id));
     const hidden = new Set(reader.civil ? this.beds.sites().filter((x) => !reader.sees(x.kind, x.id)).map((x) => x.nom) : []);
     return {
@@ -217,13 +230,15 @@ export class TriageService implements OnApplicationBootstrap {
     for (const [kind, placeId] of [["incident", asked.incidentId], ["field_hospital", asked.fieldHospitalId]] as const) {
       if (placeId && !places.some((p) => p.kind === kind && p.id === placeId)) throw new TriageAccessError("Vous n'ouvrez un point de tri que pour votre opération ou votre hôpital de campagne.");
     }
-    const next = openPoint(this.state, asked, this.actor(reader), this.at(), pointId(this.state.pointSeq + 1));
+    // L'entrée garde l'opération du jour de son ouverture : l'hôpital peut en changer, ses blessés d'hier non.
+    const serves = this.field(asked.fieldHospitalId)?.incidentId;
+    const next = openPoint(this.state, { ...asked, ...(serves ? { incidentId: serves } : {}) }, this.actor(reader), this.at(), pointId(this.state.pointSeq + 1));
     this.commit({ ...next, pointSeq: this.state.pointSeq + 1 });
     return this.view(reader);
   }
 
   changePoint(id: string, change: PointChange, reader: TriageReader): TriageBoardView {
-    const point = this.state.points.find((p) => p.id === id);
+    const point = this.point(id);
     if (point) this.assertKeeps(point, reader);
     const next = changePoint(this.state, id, change, this.at());
     // Rien n'a changé : rien à inscrire ni à diffuser.
@@ -239,7 +254,7 @@ export class TriageService implements OnApplicationBootstrap {
   // --- victimes --------------------------------------------------------------------
 
   record(input: NewVictimInput, reader: TriageReader): TriageBoardView {
-    const point = this.state.points.find((p) => p.id === input.pointId);
+    const point = this.point(input.pointId);
     if (point) this.assertKeeps(point, reader);
     const next = recordVictim(this.state, input, this.actor(reader), this.at(), victimId(this.state.victimSeq + 1));
     this.commit({ ...next, victimSeq: this.state.victimSeq + 1 });
@@ -319,7 +334,18 @@ export class TriageService implements OnApplicationBootstrap {
   }
 
   private pointOf(v: TriageVictim): TriagePoint | undefined {
-    return this.state.points.find((p) => p.id === v.pointId);
+    return this.point(v.pointId);
+  }
+
+  private point(id: string): TriagePoint | undefined {
+    const p = this.state.points.find((x) => x.id === id);
+    return p && this.placed(p);
+  }
+
+  /** L'entrée d'un hôpital de campagne trie pour l'opération qu'il sert, tant qu'elle n'en a pas reçu une à son ouverture. */
+  private placed(p: TriagePoint): TriagePoint {
+    const incidentId = p.incidentId ?? this.field(p.fieldHospitalId)?.incidentId;
+    return incidentId && incidentId !== p.incidentId ? { ...p, incidentId } : p;
   }
 
   /** Son point trie les arrivées d'un hôpital de campagne ouvert : elle peut y être admise. */

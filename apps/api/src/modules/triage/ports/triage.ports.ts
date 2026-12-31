@@ -35,6 +35,8 @@ export interface FieldSite {
   ll: [number, number];
   /** L'établissement de rattachement ; vide pour un autonome. */
   parentId: string;
+  /** L'opération qu'il sert (ADR 0049). */
+  incidentId?: string;
   open: boolean;
   /** Il a un responsable dans IRIS : lui seul y tient le tri. */
   answers: boolean;

@@ -5,6 +5,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { DomainService } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
+import { CareChainService } from "@/modules/incident-dashboard/care-chain.service";
 import { IncidentDashboardService } from "@/modules/incident-dashboard/incident-dashboard.service";
 import type { AuthUser } from "@/common/types/auth-user";
 
@@ -14,6 +15,7 @@ import type { AuthUser } from "@/common/types/auth-user";
 export class IncidentDashboardController {
   constructor(
     private readonly dashboard: IncidentDashboardService,
+    private readonly chain: CareChainService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
   ) {}
@@ -30,16 +32,34 @@ export class IncidentDashboardController {
   })
   @ApiResponse({ status: 404, description: "Incident inconnu — ou hors de la portée du compte." })
   async incidentDashboard(@Param("id") id: string, @CurrentUser() user: AuthUser) {
-    const inc = this.domain.listIncidents().find((i) => i.id === id);
-    // 404 dans les DEUX cas, et volontairement : distinguer « inconnu » de
-    // « interdit » apprendrait à un compte hors portée qu'une opération existe.
-    if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    this.assertVisible(id, user);
+    return this.dashboard.build(id, user);
+  }
 
-    const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
-    if (!this.visibility.canSeeIncident(inc, scope, (x) => this.domain.entitiesOnIncident(x))) {
+  @Get("incidents/:id/care-chain")
+  @ApiReturns("CareChainView")
+  @RequirePermission("dash_incident:view")
+  @ApiOperation({
+    summary: "Chaîne de prise en charge d'UNE opération, éclatée en ses pièces.",
+    description:
+      "Unités, points de tri, établissements, morgues et abris de l'opération, les victimes parties de l'un vers " +
+      "l'autre, et ce qui manque. Des nombres : ni étiquette ni nom de victime. Même double garde que le tableau de bord.",
+  })
+  @ApiResponse({ status: 404, description: "Incident inconnu — ou hors de la portée du compte." })
+  careChain(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    this.assertVisible(id, user);
+    return this.chain.build(id, user);
+  }
+
+  /**
+   * 404 dans les DEUX cas, et volontairement : distinguer « inconnu » de
+   * « interdit » apprendrait à un compte hors portée qu'une opération existe.
+   */
+  private assertVisible(id: string, user: AuthUser): void {
+    const inc = this.domain.listIncidents().find((i) => i.id === id);
+    const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, x) => this.domain.regionOfEntity(kind, x));
+    if (!inc || !this.visibility.canSeeIncident(inc, scope, (x) => this.domain.entitiesOnIncident(x))) {
       throw new NotFoundException(`Incident inconnu : ${id}`);
     }
-
-    return this.dashboard.build(id, user);
   }
 }

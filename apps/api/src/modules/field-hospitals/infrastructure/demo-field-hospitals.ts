@@ -15,6 +15,9 @@ import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
 import type { FieldEvent, FieldHospitalRecord, FieldKind, FieldState, FieldStatus } from "@/modules/field-hospitals/domain/field-hospital";
 import type { CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 
+/** L'opération pour laquelle ils ont été déployés. */
+const QUAKE = "INC-2616";
+
 interface Person {
   by: string;
   byName: string;
@@ -34,18 +37,19 @@ const FIELDS: DemoField[] = [
 ];
 
 /**
- * Les spécialités des fiches de démonstration déjà semées avant l'ADR 0035 :
- * une fiche encore marquée de démonstration, sans spécialité, reçoit celles
- * du jeu (même établissement, même nom). Celles d'un opérateur ne bougent pas.
+ * Ce que les fiches de démonstration déjà semées ne disaient pas encore : leurs
+ * spécialités (ADR 0035) et l'opération servie (ADR 0049). Une fiche encore
+ * marquée de démonstration les reçoit du jeu (même établissement, même nom) ;
+ * celles d'un opérateur ne bougent pas.
  */
-export function withDemoSpecialties(state: FieldState): FieldState {
+export function withDemoDetails(state: FieldState): FieldState {
   let changed = false;
   const hospitals = state.hospitals.map((h) => {
-    if (h.seeded !== true || h.specialties.length > 0) return h;
+    if (h.seeded !== true || (h.specialties.length > 0 && h.incidentId)) return h;
     const demo = FIELDS.find(([hid, nom]) => hid === h.hid && nom === h.nom);
     if (!demo) return h;
     changed = true;
-    return { ...h, specialties: [...demo[9]] };
+    return { ...h, specialties: h.specialties.length > 0 ? h.specialties : [...demo[9]], incidentId: h.incidentId ?? QUAKE };
   });
   return changed ? { ...state, hospitals } : state;
 }
@@ -53,7 +57,7 @@ export function withDemoSpecialties(state: FieldState): FieldState {
 /** L'état de démonstration, daté par rapport à `now` (rien dans le futur). */
 export function demoFieldState(now: Date): FieldState {
   const HOUR = 3_600_000;
-  const quake = Date.parse(SEED_INCIDENTS.find((i) => i.id === "INC-2616")?.createdAt ?? "");
+  const quake = Date.parse(SEED_INCIDENTS.find((i) => i.id === QUAKE)?.createdAt ?? "");
   const origin = Number.isFinite(quake) && quake < now.getTime() ? quake : now.getTime() - 12 * HOUR;
   // Au plus tard dix minutes avant maintenant, dans l'ordre des déploiements.
   const latest = now.getTime() - 10 * 60_000;
@@ -74,6 +78,7 @@ export function demoFieldState(now: Date): FieldState {
       ll,
       note: "",
       specialties: [...specialties],
+      incidentId: QUAKE,
       deployedAt,
       closedAt: null,
       reportedAt,

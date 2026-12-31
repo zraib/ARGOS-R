@@ -23,7 +23,7 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
 import type { MorgueSite, MortuaryRecord, Shelter, Unit } from "@/modules/domain/domain.types";
 import { readsRecord, recordFor } from "@/modules/domain/names";
-import { incidentReach, shelterForReader } from "@/modules/domain/incident-reach";
+import { incidentReach, servingForReader } from "@/modules/domain/incident-reach";
 import { responsibilityOfRole } from "@/shared/responsibilities";
 import { assignableSides } from "@/shared/sides";
 
@@ -104,7 +104,7 @@ export class ResourcesController {
   shelters(@CurrentUser() user: AuthUser) {
     const reach = incidentReach(user, this.domain, this.visibility);
     const reader = this.means.readerOf(user);
-    return this.domain.listShelters().filter((s) => reader.sees("shelter", s.id)).map((s) => shelterForReader(s, reach));
+    return this.domain.listShelters().filter((s) => reader.sees("shelter", s.id)).map((s) => servingForReader(s, reach));
   }
 
   /**
@@ -150,7 +150,7 @@ export class ResourcesController {
     const sh = this.domain.updateShelter(id, patch);
     if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
     const out = designe === undefined ? sh : (this.domain.setLead("shelter", id, designe) as Shelter);
-    return shelterForReader(out, incidentReach(user, this.domain, this.visibility));
+    return servingForReader(out, incidentReach(user, this.domain, this.visibility));
   }
 
   @Delete("shelters/:id")

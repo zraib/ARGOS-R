@@ -224,4 +224,26 @@ describe("V-3 — tableau de bord par incident", () => {
     await base().patch(`/api/incidents/${CASA}`).set(auth(su)).send({ region: "Oriental" }).expect(400);
     await base().patch(`/api/incidents/${CASA}`).set(auth(su)).send({ region: "Casablanca-Settat" }).expect(200);
   });
+
+  // --- la chaîne de prise en charge (ADR 0049) --------------------------------
+
+  it("la chaîne de prise en charge s'ouvre sur les pièces de l'opération, sous la même garde", async () => {
+    const chain = async (t: string, id: string, status = 200) => (await base().get(`/api/incidents/${id}/care-chain`).set(auth(t)).expect(status)).body;
+    const pct = await token("z.lahlou", "pct_operations");
+    const vue = await chain(pct, "INC-2616");
+    expect(vue.points.length).toBeGreaterThan(2);
+    expect(vue.sites.map((x: { key: string }) => x.key)).toContain("field_hospital:FH-1");
+    const pieces = new Set([...vue.points, ...vue.sites, ...vue.morgues].map((x: { key: string }) => x.key));
+    expect(vue.flows.length).toBeGreaterThan(3);
+    for (const f of vue.flows) expect([pieces.has(f.from), pieces.has(f.to)]).toEqual([true, true]);
+    expect(JSON.stringify(vue)).not.toMatch(/"T-\d|TV-\d/);
+    await chain(pct, "INC-2612", 404);
+
+    // Un civil suit les victimes ; l'hôpital militaire n'a pour lui ni nom, ni numéro, ni lits.
+    const pco = await token("o.chraibi", "pco_operations");
+    const lue = await chain(pco, "INC-2616");
+    expect(lue.totals).toEqual(vue.totals);
+    expect(JSON.stringify(lue)).not.toMatch(/FH-1|HMC Amizmiz|Avicenne/);
+    expect(lue.sites).toContainEqual(expect.objectContaining({ nom: "Hôpital militaire", id: "", beds: null, free: null }));
+  });
 });
