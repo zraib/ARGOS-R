@@ -199,7 +199,7 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     expect(apres.field).toMatchObject({ occ: 1 });
     await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ occ: 99_999 }).expect(400);
     // Il désigne son directeur, comme tout responsable le sien (ADR 0035) ; son réseau et le retrait de la fiche se décident au-dessus de lui.
-    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ kind: "civ_field" }).expect(403);
+    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ kind: sien.kind === "civ_field" ? "mil_field" : "civ_field" }).expect(403);
     await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ lead: "resp.campagne" }).expect(200);
     expect(fiche).toMatchObject({ canRemove: false });
 
@@ -243,6 +243,47 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     expect(effectif).toMatchObject({ canAdd: false, canEdit: false });
     // L'Administration garde la main sur toutes les fiches.
     expect(await lit(await auth("admin"), tenu.id)).toMatchObject({ canEdit: true, field: { canKeep: true } });
+  });
+
+  it("ADR 0072 : le COIA suit ce qu'il a déployé, sans écrire ses lits ; le réseau se change à l'Administration", async () => {
+    const coia = await auth("coia");
+    const admin = await auth("admin");
+    type Fiche = { canEdit: boolean; canRemove: boolean; field: Field & { canKeep: boolean; incidentId?: string; lead?: { matricule: string } } };
+    const suit = (qui: Record<string, string>, fid: string, body: object, status = 200) => base().patch(`/api/field-hospitals/${fid}/deployment`).set(qui).send(body).expect(status);
+    const pose = (await base().post("/api/field-hospitals").set(coia).send({ nom: "HMC Tahannaout", cap: 40, ll: [-8.0, 31.35], incidentId: "INC-2616" }).expect(201)).body as Board;
+    const { id } = pose.fieldHospitals.find((f) => f.nom === "HMC Tahannaout")!;
+    const lu = async () => (await base().get(`/api/field-hospitals/${id}/record`).set(coia).expect(200)).body as Fiche;
+
+    // Personne ne le tient encore : le COIA le suit, il n'en déclare pas les lits pour autant.
+    expect(await lu()).toMatchObject({ canEdit: true, canRemove: false, field: { canKeep: false, incidentId: "INC-2616" } });
+    await suit(coia, id, { incidentId: "" });
+    expect((await lu()).field).not.toHaveProperty("incidentId");
+    await suit(coia, id, { incidentId: "INC-2616", lead: "s.moutaouakil" });
+    expect((await lu()).field).toMatchObject({ incidentId: "INC-2616", lead: { matricule: "s.moutaouakil" } });
+    await suit(coia, id, { statut: "closed" });
+    expect((await lu()).field).toMatchObject({ statut: "closed" });
+    await suit(coia, id, { statut: "op" });
+    await suit(coia, id, { occ: 3 }, 400);
+    await suit(coia, id, { kind: "civ_field" }, 400);
+    await base().patch(`/api/field-hospitals/${id}/record`).set(coia).send({ occ: 3 }).expect(403);
+    await suit(coia, "FH-999", { statut: "partial" }, 404);
+
+    // Un hôpital de campagne civil ne regarde pas le COIA ; un militaire ne regarde pas le PC opérationnel.
+    const civil = (await network(admin)).find((f) => f.kind === "civ_field")!;
+    await suit(coia, civil.id, { statut: "partial" }, 403);
+    const pco = await auth("pco_logistique", "k.filali");
+    await suit(pco, civil.id, { statut: "partial" });
+    await suit(pco, id, { statut: "partial" }, 404);
+    // Ni la logistique du PC tactique, qui ne déploie pas, ni un responsable, qui a sa fiche.
+    await suit(await auth("pct_logistique"), id, { statut: "partial" }, 403);
+    await suit(await directeur(), id, { statut: "partial" }, 403);
+
+    // Passer du réseau militaire au réseau civil change qui le voit et qui le tient.
+    const logistique = await auth("far_logistique", "far.log");
+    await base().patch(`/api/field-hospitals/${id}/record`).set(logistique).send({ kind: "civ_field" }).expect(403);
+    await base().patch(`/api/field-hospitals/${id}/record`).set(logistique).send({ kind: "mil_field", occ: 2 }).expect(200);
+    await base().patch(`/api/field-hospitals/${id}/record`).set(admin).send({ kind: "civ_field" }).expect(200);
+    await base().delete(`/api/field-hospitals/${id}`).set(admin).expect(200);
   });
 
   it("ADR 0049 : l'opération servie se choisit parmi celles que le compte voit, et se tait aux autres", async () => {

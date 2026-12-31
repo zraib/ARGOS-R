@@ -127,6 +127,7 @@ export type StockItemChangeBody = Json<NonNullable<paths["/api/field-hospitals/{
 export type NewStockSlipBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock/slips"]["post"]["requestBody"]>>;
 export type EntityRequestBody = Json<NonNullable<paths["/api/dispatch/requests"]["post"]["requestBody"]>>;
 export type NewFieldHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals"]["post"]["requestBody"]>>;
+export type FieldDeploymentChangeBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/deployment"]["patch"]["requestBody"]>>;
 export type FieldHospitalChangeBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals/{fid}"]["patch"]["requestBody"]>>;
 /** Mouvements de transport : inscription, modification, point de situation (contrat OpenAPI). */
 export type NewTransportBody = Json<NonNullable<paths["/api/transport/movements"]["post"]["requestBody"]>>;
@@ -811,6 +812,9 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getFieldRecord: (fid: string) => client.GET("/api/field-hospitals/{fid}/record", { params: { path: { fid } } }),
     updateFieldRecord: (fid: string, body: FieldHospitalChangeBody) =>
       client.PATCH("/api/field-hospitals/{fid}/record", { params: { path: { fid } }, body }),
+    /** Celui qui déploie sans tenir la fiche : replier, rouvrir, rattacher à une opération, désigner le directeur (ADR 0072). */
+    followFieldDeployment: (fid: string, body: FieldDeploymentChangeBody) =>
+      client.PATCH("/api/field-hospitals/{fid}/deployment", { params: { path: { fid } }, body }),
     // Son stock : articles, seuils et bons (ADR 0056).
     getFieldStock: (fid: string) => client.GET("/api/field-hospitals/{fid}/stock", { params: { path: { fid } } }),
     addStockItem: (fid: string, body: NewStockItemBody) => client.POST("/api/field-hospitals/{fid}/stock", { params: { path: { fid } }, body }),

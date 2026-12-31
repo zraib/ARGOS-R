@@ -153,7 +153,7 @@ export const EVACUATION_FR = {
   entry_none: "Aucun point de tri à l'entrée. Ouvrez-en un pour enregistrer les arrivées.",
 
   // --- hôpital de campagne tenu par son responsable ---
-  field_kept: "Tenu par son responsable, qui en déclare lui-même les lits et l'occupation. Vous pouvez le replier, le rouvrir, changer l'opération qu'il sert ou lui désigner un directeur.",
+  field_kept: "Ses lits et son occupation sont déclarés par ceux qui le tiennent. Vous pouvez le replier, le rouvrir, changer l'opération qu'il sert ou lui désigner un directeur.",
 
   // --- historique ---
   ev: {

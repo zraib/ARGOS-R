@@ -16,7 +16,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
-import { useResponsibility } from "@/lib/responsibility";
+import { useHeldSides } from "@/lib/useHeldSides";
 import {
   ChipPicker,
   ChoiceTiles,
@@ -63,7 +63,8 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
   const { n } = useFormat();
   const uid = useId();
   const h = record.field;
-  const held = useResponsibility().kind !== null;
+  /** Changer de réseau, c'est changer de côté : l'Administration seule tient les deux. */
+  const bothSides = useHeldSides().length > 1;
   const network = useArgos((s) => s.fieldHosps);
   const showToast = useArgos((s) => s.showToast);
   const { busy, error, setError, save } = useFieldGesture(record, onSaved);
@@ -75,7 +76,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
 
   const serves = useServesSomething(h);
   const replie = h.statut === "closed";
-  /** Le compte tient les chiffres de la fiche ; sinon il n'a que l'état, le réseau, l'opération servie et le directeur. */
+  /** Le compte tient les chiffres de la fiche ; sinon il n'a que l'état, l'opération servie et le directeur. */
   const keeps = h.canKeep;
   const problem = fieldProblem(draft, network.map((x) => x.nom).filter((x) => x !== h.nom));
   const change = fieldChangeBody(h, draft);
@@ -120,7 +121,9 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
           ? [{ key: "open", label: m.poste.fh.check_reopen, ok: draft.statut !== "closed" }]
           : [
               ...(keeps ? [{ key: "name", label: k.check_name, ok: problem !== "required" && problem !== "duplicate" }] : []),
-              { key: "occ", label: draft.statut === "closed" ? m.poste.fh.check_empty : k.check_occupancy, ok: problem !== "over" && problem !== "number" && problem !== "occupied" },
+              ...(keeps || draft.statut === "closed"
+                ? [{ key: "occ", label: draft.statut === "closed" ? m.poste.fh.check_empty : k.check_occupancy, ok: problem !== "over" && problem !== "number" && problem !== "occupied" }]
+                : []),
               ...(keeps
                 ? [
                     { key: "position", label: k.check_position, ok: problem !== "position" },
@@ -156,9 +159,8 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
       </ComposerStep>
       {!replie && !keeps && (
         <>
-          <ComposerStep index={2} title={f.f_kind} done>{kindTiles}</ComposerStep>
-          {serves && <ComposerStep index={3} title={m.console.shelter_op.label} hint={m.console.field_op.hint} optional={k.optional} done={!!draft.incidentId}>{operation}</ComposerStep>}
-          <ComposerStep index={serves ? 4 : 3} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>{leadPicker}</ComposerStep>
+          {serves && <ComposerStep index={2} title={m.console.shelter_op.label} hint={m.console.field_op.hint} optional={k.optional} done={!!draft.incidentId}>{operation}</ComposerStep>}
+          <ComposerStep index={serves ? 3 : 2} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>{leadPicker}</ComposerStep>
         </>
       )}
       {!replie && keeps && (
@@ -169,7 +171,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
               <input id={`${uid}-nom`} dir="auto" className={COMPOSE_INPUT} value={draft.nom} maxLength={FIELD_LIMITS.name} autoComplete="off" onChange={(e) => edit({ nom: e.target.value })} />
               {problem === "duplicate" && <p className="mt-1 text-xs text-red-700 dark:text-danger-400">{f.duplicate}</p>}
             </div>
-            {!held && kindTiles}
+            {bothSides && kindTiles}
           </ComposerStep>
           {serves && <ComposerStep index={3} title={m.console.shelter_op.label} hint={m.console.field_op.hint} optional={k.optional} done={!!draft.incidentId}>{operation}</ComposerStep>}
           <ComposerStep index={serves ? 4 : 3} title={k.s_field_beds} done={occ <= cap && cap > 0}>

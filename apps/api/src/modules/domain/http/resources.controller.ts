@@ -28,7 +28,6 @@ import type { MorgueSite, MortuaryRecord, Shelter, Unit } from "@/modules/domain
 import { leftFrom, readsRecord, recordFor } from "@/modules/domain/names";
 import { incidentReach, servingForReader } from "@/modules/domain/incident-reach";
 import { responsibilityOfRole } from "@/shared/responsibilities";
-import { assignableSides } from "@/shared/sides";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -148,7 +147,7 @@ export class ResourcesController {
   @RequireScope("shelter")
   @ApiOperation({ summary: "Mettre à jour un abri — un responsable ne peut agir que sur le sien" })
   updateShelter(@Param("id") id: string, @Body() dto: UpdateShelterDto, @CurrentUser() user: AuthUser) {
-    this.assertMayChangeSide(dto.side, user);
+    if (dto.side !== undefined) this.means.assertChangesSide(user);
     this.means.assertMaintains(user, "shelter", id);
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
@@ -280,7 +279,7 @@ export class ResourcesController {
   @RequireScope("morgue")
   @ApiOperation({ summary: "Mettre à jour un site mortuaire — le sien uniquement" })
   updateMorgue(@Param("id") id: string, @Body() dto: UpdateMorgueDto, @CurrentUser() user: AuthUser) {
-    this.assertMayChangeSide(dto.side, user);
+    if (dto.side !== undefined) this.means.assertChangesSide(user);
     this.means.assertMaintains(user, "morgue", id);
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
@@ -480,15 +479,5 @@ export class ResourcesController {
     const own = kind === "morgue" ? user.scope?.morgue === id : kind === "hospital" && deploys && !!site.hospitalId && user.scope?.hospital === site.hospitalId;
     if (kind ? !own : !deploys) throw new ForbiddenException("Replier une morgue mobile revient à ceux qui la déploient et à son responsable.");
     this.means.assertMaintains(user, "morgue", id);
-  }
-
-  /**
-   * Dire qu'un site est militaire ou civil décide de qui le voit et de qui le
-   * tient : seule l'Administration, qui tient les deux côtés, l'en fait changer.
-   */
-  private assertMayChangeSide(side: unknown, user: AuthUser): void {
-    if (side !== undefined && (responsibilityOfRole(user.role) || assignableSides(user.role).length < 2)) {
-      throw new ForbiddenException("Passer un site du côté militaire au côté civil, ou l'inverse, revient à l'Administration.");
-    }
   }
 }

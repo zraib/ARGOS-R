@@ -77,6 +77,7 @@ dépendance runtime.
 | [0069](0069-aucun-chemin-vers-un-ecran-ferme.md) | Aucun chemin vers un écran fermé : un lien, un bouton ou une alerte demande d'abord si l'écran s'ouvre à ce compte ; une unité n'a qu'un commandant |
 | [0070](0070-un-mort-a-un-chemin.md) | Un mort a un chemin, d'où qu'il parte : hôpital, hôpital de campagne ou point de tri le confient à une morgue, qui est prévenue ; il compte une fois au bilan, et un corps qui attend empêche de clore |
 | [0071](0071-cocher-une-unite-c-est-donner-l-ordre.md) | Cocher une unité sur la fiche, c'est lui donner l'ordre : la fiche nomme exactement les unités que l'opération tient, et une unité ne sert qu'un incident |
+| [0072](0072-qui-deploie-un-hopital-de-campagne-le-suit.md) | Qui déploie un hôpital de campagne le suit : il le replie, le rouvre, le rattache à une autre opération, sans en écrire les lits ; le passage d'un réseau à l'autre revient à l'Administration |
 
 ## Écrire un ADR
 

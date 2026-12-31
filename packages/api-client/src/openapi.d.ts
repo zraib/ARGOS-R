@@ -3356,7 +3356,7 @@ export interface paths {
         };
         /**
          * Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable
-         * @description Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.
+         * @description Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté. `field.canKeep` dit si le compte en écrit aussi les lits : celui qui déploie sans tenir de fiche n'a que l'état, l'opération servie et le directeur.
          */
         get: operations["FieldHospitalsController_record"];
         put?: never;
@@ -3369,6 +3369,26 @@ export interface paths {
          * @description 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
          */
         patch: operations["FieldHospitalsController_updateRecord"];
+        trace?: never;
+    };
+    "/api/field-hospitals/{fid}/deployment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Suivre un hôpital de campagne qu'on déploie : le replier, le rouvrir, le rattacher à une opération, désigner son directeur
+         * @description Pour ceux qui déploient, le COIA compris (ADR 0072). Les lits, l'occupation et la position reviennent à ceux qui le tiennent. 409 s'il reste des patients au repli.
+         */
+        patch: operations["FieldHospitalsController_followDeployment"];
         trace?: never;
     };
     "/api/field-hospitals/{fid}/deceased": {
@@ -6816,6 +6836,23 @@ export interface components {
             lead?: string;
             /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
             specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
+            /**
+             * @description Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer.
+             * @example INC-2616
+             */
+            incidentId?: string;
+        };
+        FieldDeploymentChangeDto: {
+            /**
+             * @description `closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre.
+             * @enum {string}
+             */
+            statut?: "op" | "partial" | "closed";
+            /**
+             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.moutaouakil
+             */
+            lead?: string;
             /**
              * @description Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer.
              * @example INC-2616
@@ -19576,6 +19613,39 @@ export interface operations {
                 };
             };
             /** @description Responsable d'une autre entité, ou hôpital de campagne qui a son responsable : lui seul en déclare le contenu. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_followDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldDeploymentChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldRecordView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldRecordView"];
+                };
+            };
+            /** @description Responsable d'une entité : le sien a sa fiche, ceux de son établissement passent par l'établissement. */
             403: {
                 headers: {
                     [name: string]: unknown;

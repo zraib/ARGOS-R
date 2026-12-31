@@ -161,6 +161,16 @@ export class MeansViewService {
   }
 
   /**
+   * Dire qu'un moyen est militaire ou civil décide de qui le voit et de qui le
+   * tient : seule l'Administration, qui tient les deux côtés, l'en fait changer.
+   */
+  assertChangesSide(user: AuthUser): void {
+    if (responsibilityOfRole(user.role) || assignableSides(user.role).length < 2) {
+      throw new ForbiddenException("Passer un moyen du côté militaire au côté civil, ou l'inverse, revient à l'Administration.");
+    }
+  }
+
+  /**
    * Le côté d'un moyen que ce compte crée ou déploie : le sien, puisqu'il ne
    * tiendrait pas la fiche de l'autre. L'Administration choisit.
    */
