@@ -1,4 +1,4 @@
-import { notInArray } from "drizzle-orm";
+import { desc, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { iamAccounts, iamSettings } from "@/db/schema";
 import type { IamSnapshot, IamStore } from "@/modules/iam/iam.store";
@@ -19,7 +19,8 @@ export class DrizzleIamStore implements IamStore {
   constructor(private readonly db: Db) {}
 
   async load(): Promise<IamSnapshot | null> {
-    const rows = await this.db.select({ data: iamAccounts.data }).from(iamAccounts);
+    // Le compte créé en dernier vient en tête, comme dans le registre ; sans ordre demandé, un compte modifié changerait de place à chaque redémarrage.
+    const rows = await this.db.select({ data: iamAccounts.data }).from(iamAccounts).orderBy(desc(sql`coalesce(${iamAccounts.data}->>'createdAt', '')`), iamAccounts.id);
     if (rows.length === 0) return null;
     const settings = await this.db.select().from(iamSettings);
     const features = settings.find((s) => s.key === ROLE_FEATURES_KEY)?.value as Record<Role, Record<string, boolean>> | undefined;
