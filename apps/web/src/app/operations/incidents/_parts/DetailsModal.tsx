@@ -30,7 +30,7 @@ import { incidentHref } from "@/lib/nav";
 import { unitsOn } from "@/lib/engagements";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents + IA évolution). */
-export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub, onVictims }: { incident: Incident; onClose: () => void; /** Absent : la carte n'est pas ouverte à ce compte. */ onMap?: (id: string) => void; onEdit?: (inc: Incident) => void; onSub: (inc: Incident, sub?: SubIncident) => void; onVictims?: (inc: Incident) => void }) {
+export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub, onVictims }: { incident: Incident; onClose: () => void; /** Absent : la carte n'est pas ouverte à ce compte. */ onMap?: (id: string) => void; onEdit?: (inc: Incident) => void; onSub: (inc: Incident, sub?: SubIncident, remove?: boolean) => void; onVictims?: (inc: Incident) => void }) {
   const t = useDict();
   const m = useModules();
   const dt = m.operations.detail;
@@ -214,7 +214,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
       {/* Qui conduit cette opération ; la composer se fait sur la fiche entière. */}
       <DispositifSummary incident={incident} />
 
-      <SubIncidentSection incident={incident} onAdd={() => onSub(incident)} onEdit={(sub) => onSub(incident, sub)} />
+      <SubIncidentSection incident={incident} onAdd={() => onSub(incident)} onEdit={(sub) => onSub(incident, sub)} onRemove={(sub) => onSub(incident, sub, true)} />
     </RecordModal>
   );
 }

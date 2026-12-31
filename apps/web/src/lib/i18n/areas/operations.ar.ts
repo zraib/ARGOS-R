@@ -79,6 +79,8 @@ export const OPERATIONS_AR: OperationsDict = {
     edited: "صُحِّح الحادث الفرعي.",
     remove: "حذف الحادث الفرعي",
     remove_named: "حذف الحادث الفرعي «{name}»",
+    remove_what: "ما الذي سيُحذف",
+    remove_hint: "نوعه وخطورته ووصفه ومكانه وحصيلته الخاصة. لا تتغير حصيلة الحادث، وتبقى وحداته في بطاقة الحادث.",
   },
   hazard: {
     title: "خطر NRBC",

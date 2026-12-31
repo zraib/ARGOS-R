@@ -120,7 +120,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/incidents/{id}/command/tactical` | `command:update` | Installer un PC tactique, avec son chef et sa zone (COIA, chef du PC FAR) |
 | `GET` | `/api/incidents/{id}/deployments` | `incidents:view` | Postes déployés sur cette opération. |
 | `POST` | `/api/incidents/{id}/deployments` | `incidents:update` | Déployer un poste sur l'opération. |
-| `DELETE` | `/api/incidents/{id}/deployments/{matricule}` | `incidents:update` | Retirer un poste de l'opération. |
+| `DELETE` | `/api/incidents/{id}/deployments/{matricule}` | `incidents:update` | Retirer un poste de l'opération, et le remplacer du même geste. |
 | `POST` | `/api/incidents/{id}/posts` | `map_edit:create` | Poser un poste sur la carte d'une opération — Super Administrateur (audité) |
 | `DELETE` | `/api/incidents/{id}/posts/{postId}` | `map_edit:delete` | Retirer un poste de la carte — Super Administrateur (audité) |
 | `PATCH` | `/api/incidents/{id}/posts/{postId}` | `map_edit:update` | Déplacer ou renommer un poste — Super Administrateur (audité) |

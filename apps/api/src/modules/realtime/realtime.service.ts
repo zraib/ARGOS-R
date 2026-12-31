@@ -186,7 +186,7 @@ export interface OrderNotice extends NoticeBase {
 
 /** Un pas du dispositif militaire ou de la clôture d'un incident (ADR 0042). */
 export const COMMAND_STEPS = [
-  "requested", "activated", "tactical_installed", "end_proposed", "ended", "handed_over",
+  "requested", "activated", "tactical_installed", "designated", "relieved", "joined", "left", "end_proposed", "ended", "handed_over",
   "closure_proposed", "closure_refused", "closed", "reopened", "aggravated",
 ] as const;
 export type CommandStep = (typeof COMMAND_STEPS)[number];
@@ -199,6 +199,8 @@ export interface CommandNotice extends NoticeBase {
   byName: string;
   /** Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique. */
   note?: string;
+  /** Une fonction change de mains : laquelle, et l'officier qui la prend ou la laisse. */
+  seat?: { name: string; role: string };
 }
 
 /** Un signalement à confirmer, ou la réponse à celui qu'on a envoyé. */

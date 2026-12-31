@@ -203,6 +203,19 @@ export const DISPOSITIF_AR: DispositifDict = {
     done: "التحق {name} بالعملية.",
     check: "اختيار حساب",
   },
+  relieve: {
+    title: "سحب ضابط",
+    who: "من يحل محله؟",
+    who_hint: "يتولى البديل المهمة فور تأكيدكم، ويُشعَر الضابطان معاً.",
+    nobody: "لا أحد حالياً",
+    loses: "لن يرى {name} بعد الآن {ids}.",
+    no_chief: "من دون بديل يبقى مركز القيادة بلا رئيس إلى حين تعيينكم رئيساً جديداً.",
+    vacant: "من دون بديل تبقى المهمة شاغرة.",
+    next: "البديل",
+    submit: "سحب",
+    submit_replace: "استبدال",
+    replaced: "{name} يتولى المهمة.",
+  },
 
   employ: {
     button: "تشغيل",
@@ -395,10 +408,15 @@ export const DISPOSITIF_AR: DispositifDict = {
   },
 
   notice: {
+    engaged: "{name} يستدعيكم إلى العملية",
     command: {
       requested: "يطلب {name} الجهاز العسكري",
       activated: "فعّل {name} مركز القيادة",
       tactical_installed: "نصب {name} مركزا تكتيكيا",
+      designated: "{name} يعيّنكم: {role}",
+      relieved: "{name} يسحبكم من العملية",
+      joined: "{who} يتولى مهمة: {role}",
+      left: "{who} يترك مهمة شاغرة: {role}",
       end_proposed: "يقترح {name} إنهاء مركز القيادة",
       ended: "أنهى {name} مركز القيادة",
       handed_over: "أنهى {name} مركز القيادة: المركز العملياتي يتولى العملية",

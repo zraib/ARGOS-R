@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useNow } from "@/components/incidents/useNow";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { Table, TR, TD, TD_MUTED, TD_STRONG } from "@/components/ui/Table";
@@ -35,7 +36,8 @@ export function LateReports({
 }) {
   const m = useModules();
   const c = m.conduite.reports;
-  const { n, when, dateTime } = useFormat();
+  const { n, when, time, dateTime } = useFormat();
+  const now = useNow(30_000);
   const cadence = useArgos((s) => s.sitrepCadenceMin);
   const remind = useArgos((s) => s.remindSitrep);
   const reminds = useCan("missions:create") && !isResponsibleRole(useArgos((s) => s.role));
@@ -62,10 +64,17 @@ export function LateReports({
   };
   const last = (x: MissingSitrep) => (x.lastAt === null ? "—" : dateTime(x.lastAt));
   const holders = (x: MissingSitrep) => x.holders.join(" · ") || "—";
+  /** Relancé à l'instant : le bouton revient quand le responsable a eu le temps de répondre. */
+  const waits = (x: MissingSitrep) => x.reminder !== undefined && now < Date.parse(x.reminder.againAt);
   const gesture = (x: MissingSitrep) => (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {x.reminder && <span className="text-xs text-fg-2">{tpl(c.reminded, { name: x.reminder.byName, when: when(x.reminder.at) })}</span>}
-      {reminds && (
+      {x.reminder && (
+        <span className="text-xs text-fg-2">
+          {tpl(c.reminded, { name: x.reminder.byName, when: when(x.reminder.at) })}
+          {reminds && waits(x) && <span className="block text-fg-3">{tpl(c.remind_again, { at: time(x.reminder.againAt) })}</span>}
+        </span>
+      )}
+      {reminds && !waits(x) && (
         <button type="button" className="btn-secondaire cible-tactile shrink-0 px-3 py-1.5 text-xs" disabled={busy !== null} aria-label={tpl(c.remind_named, { name: x.nom })} onClick={() => void send(x)}>
           <Icon path={UI_ICONS.bell} size={13} />
           {c.remind}

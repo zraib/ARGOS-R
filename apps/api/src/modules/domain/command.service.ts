@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   CommandInputError,
   CommandStateError,
@@ -13,21 +13,23 @@ import {
   refuseClosure,
   reopen,
   requestCommand,
+  seatHeld,
   seatIn,
   seatOut,
   seatRole,
+  seatSwap,
   type SeatWanted,
   validateClosure,
 } from "@/modules/domain/command.rules";
 import { ClosingService, type StandingEntry } from "@/modules/domain/closing.service";
-import { DeploymentService, type DeploymentMove } from "@/modules/domain/deployment.service";
+import { DeploymentService, type DeploymentChange, type DeploymentMove } from "@/modules/domain/deployment.service";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import type { CommandAct, CommandSeat, FeedTint, Incident } from "@/modules/domain/domain.types";
 import { accountName } from "@/modules/iam/account-name";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import type { CommandStep } from "@/modules/realtime/realtime.service";
-import { FAR_ROLES, PCT_ROLES, REGIONAL_ROLES, type ResponsibilityKind } from "@/shared/responsibilities";
+import { FAR_ROLES, mayDeploy, PCT_ROLES, REGIONAL_ROLES, type ResponsibilityKind } from "@/shared/responsibilities";
 import type { MeansKind } from "@/shared/sides";
 import type { Role } from "@/shared/permissions";
 
@@ -197,6 +199,31 @@ export class CommandService {
     return this.incident(id);
   }
 
+  /**
+   * Relève un officier de l'opération. Celui qui le remplace reprend sa fonction
+   * du même geste : tout est vérifié avant, un PC ne reste pas sans chef parce
+   * qu'une seconde désignation a échoué (ADR 0078).
+   */
+  relieve(id: string, matricule: string, actor: CommandActor, successor?: string): DeploymentChange & { successor?: string } {
+    if (!successor) return this.deployment.withdraw(id, matricule, actor.username, actor.role);
+    const inc = this.incident(id);
+    const a = this.act(actor);
+    const held = seatHeld(inc, matricule);
+    if (!held) throw new BadRequestException(`${matricule} ne tient aucune fonction d'un PC sur ${id} : retirez-le, puis désignez l'autre.`);
+    const role = held.seat.role as Role;
+    if (!mayDeploy(actor.role, [role])) throw new ForbiddenException(`${held.seat.name} ne relève pas de votre désignation.`);
+    const next = this.seatFor(successor, role);
+    const command = rule(() => seatSwap(inc, matricule, next));
+    const change = this.deployment.withdraw(id, matricule, actor.username, actor.role, { silent: true });
+    this.deployment.deploy(id, next.matricule, actor.username, actor.role, { silent: true });
+    this.record(inc, { command }, `${next.name} remplace ${held.seat.name} — par ${a.byName}`, "bg-or-500");
+    this.mirror(id);
+    this.tell([matricule], inc, "relieved", a);
+    this.tell([next.matricule], inc, "designated", a, undefined, next);
+    this.tellTeam(id, next, held.post?.id, "joined", a);
+    return { ...change, successor: next.matricule };
+  }
+
   /** Le chef du PC FAR juge l'opération terminée : le COIA est prévenu. */
   proposeEnd(id: string, actor: CommandActor, note?: string): Incident {
     const inc = this.incident(id);
@@ -341,15 +368,45 @@ export class CommandService {
 
   /** La composition des postes suit un déploiement ou un retrait fait par un autre chemin. */
   private reseat(move: DeploymentMove, actor: string): void {
+    const a = act(actor, this.nameOf(actor), new Date().toISOString());
     const left = this.domain.findIncident(move.withdrawn ? move.incidentId : (move.previousIncidentId ?? ""));
+    const held = left && seatHeld(left, move.matricule);
     const without = left && seatOut(left, move.matricule);
-    if (left && without) this.domain.recordCommand(left.id, { command: without });
+    if (left && without) {
+      this.domain.recordCommand(left.id, { command: without });
+      this.mirror(left.id);
+    }
+    // Appelé ailleurs ou retiré, il laisse une fonction à pourvoir ; une relève ou la fin du PC FAR préviennent elles-mêmes.
+    if (left && held && !(move.withdrawn && move.composed)) this.tellTeam(left.id, held.seat, held.post?.id, "left", a);
+    if (move.withdrawn && !move.composed && left) this.tell([move.matricule], left, "relieved", a);
     if (move.withdrawn || move.composed) return;
     const inc = this.domain.findIncident(move.incidentId);
-    const seat = inc && this.seatOf(inc, move.matricule, move.seat);
-    if (!inc || !seat) return;
-    const command = rule(() => seatIn(inc, seat, act(actor, this.nameOf(actor), new Date().toISOString()), move.seat?.postId));
-    if (command) this.domain.recordCommand(inc.id, { command });
+    if (!inc) return;
+    const seat = this.seatOf(inc, move.matricule, move.seat);
+    const command = seat && rule(() => seatIn(inc, seat, a, move.seat?.postId));
+    if (command) {
+      this.domain.recordCommand(inc.id, { command });
+      this.mirror(inc.id);
+    }
+    this.tell([move.matricule], inc, "designated", a, undefined, seat);
+    if (seat && command) this.tellTeam(inc.id, seat, seatHeld(this.incident(inc.id), seat.matricule)?.post?.id, "joined", a);
+  }
+
+  /** Les opérations qu'un PC FAR conduit en plus de la sienne montrent la même composition que lui. */
+  private mirror(leadId: string): void {
+    const seats = this.domain.findIncident(leadId)?.command?.far?.seats;
+    if (!seats) return;
+    for (const led of this.ledBy(leadId)) this.domain.recordCommand(led.id, { command: { ...led.command, far: { ...led.command!.far!, seats } } });
+  }
+
+  /** Une fonction change de mains : son chef le sait ; quand c'est le chef qui change, tout son PC, et le chef du PC FAR pour le terrain. */
+  private tellTeam(id: string, seat: CommandSeat, postId: string | undefined, step: CommandStep, a: CommandAct): void {
+    const inc = this.incident(id);
+    const far = inc.command?.far?.seats ?? [];
+    const pc = postId ? (inc.command?.tactical?.find((t) => t.id === postId)?.seats ?? []) : far;
+    const chefs = (seats: CommandSeat[]) => seats.filter((s) => s.role.endsWith("_chef"));
+    const to = seat.role.endsWith("_chef") ? [...pc, ...chefs(far)] : chefs(pc);
+    this.tell(to.map((s) => s.matricule).filter((m) => m !== seat.matricule), inc, step, a, undefined, seat);
   }
 
   private record(inc: Incident, patch: Parameters<DomainService["recordCommand"]>[1], line: string, tone: FeedTint): void {
@@ -372,15 +429,17 @@ export class CommandService {
 
   /** Chaque poste nommé est tenu par un compte qui a CE rôle ; sinon la composition est refusée. */
   private seats<K extends string>(team: Partial<Record<NoInfer<K>, string>>, roles: Record<K, Role>): CommandSeat[] {
-    const all = this.users.listDeployable();
     return (Object.keys(roles) as K[]).flatMap((k) => {
       const matricule = team[k]?.trim();
-      if (!matricule) return [];
-      const u = all.find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
-      if (!u) throw new NotFoundException(`Compte inconnu : ${matricule}`);
-      if (!u.roles.includes(roles[k])) throw new BadRequestException(`${matricule} ne tient pas ce poste.`);
-      return [{ matricule: u.matricule, name: this.nameOf(u.matricule), role: roles[k] }];
+      return matricule ? [this.seatFor(matricule, roles[k])] : [];
     });
+  }
+
+  private seatFor(matricule: string, role: Role): CommandSeat {
+    const u = this.users.listDeployable().find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
+    if (!u) throw new NotFoundException(`Compte inconnu : ${matricule}`);
+    if (!u.roles.includes(role)) throw new BadRequestException(`${matricule} ne tient pas ce poste.`);
+    return { matricule: u.matricule, name: this.nameOf(u.matricule), role };
   }
 
   private refuseDoubles(seats: CommandSeat[]): void {
@@ -433,7 +492,7 @@ export class CommandService {
   }
 
   /** Prévient ces comptes d'un pas du dispositif — jamais celui qui vient de le faire. */
-  private tell(matricules: string[], inc: Incident, step: CommandStep, a: CommandAct, about?: string[]): void {
+  private tell(matricules: string[], inc: Incident, step: CommandStep, a: CommandAct, about?: string[], seat?: CommandSeat): void {
     const to = [...new Set(matricules.map((m) => m.toLowerCase()))].filter((m) => m !== a.by.toLowerCase());
     if (to.length === 0) return;
     this.notices.push(to, {
@@ -443,6 +502,7 @@ export class CommandService {
       titre: inc.titre,
       byName: a.byName,
       ...(about ? { about } : {}),
+      ...(seat ? { seat: { name: seat.name, role: seat.role } } : {}),
       ...(a.note ? { note: a.note } : {}),
     });
   }

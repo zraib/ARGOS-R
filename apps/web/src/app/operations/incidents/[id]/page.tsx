@@ -49,7 +49,7 @@ import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
 import type { Incident, Mission, SubIncident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
-import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
+import { SubIncidentWindow } from "@/app/operations/incidents/_parts/SubIncidentWindow";
 import { ScreenLink } from "@/components/ui/ScreenLink";
 import { useOpens } from "@/lib/useNavContext";
 import { feedDot } from "@/lib/feed";
@@ -139,7 +139,7 @@ export default function IncidentDashboardPage() {
   const [relecture, setRelecture] = useState(0);
   const [bilan, setBilan] = useState(false);
   /** La fenêtre d'un sous-incident : à ajouter, ou à corriger (`sub`). */
-  const [subFor, setSubFor] = useState<{ sub?: SubIncident } | null>(null);
+  const [subFor, setSubFor] = useState<{ sub?: SubIncident; remove?: boolean } | null>(null);
   const mayAddSub = useCan("subincidents:create");
   const assistantVu = useRef(false);
   useEffect(() => {
@@ -196,10 +196,11 @@ export default function IncidentDashboardPage() {
         lu.current = id;
         setIssue(null);
         setDash(data);
-      } else if (lu.current !== id) {
+      } else if (lu.current !== id || status === 404 || status === 403) {
         // L'API renvoie 404 aussi bien pour « inconnu » que pour « hors portée » —
         // délibérément : distinguer les deux apprendrait qu'une opération existe.
-        // Une relecture qui échoue garde ce qui est affiché.
+        // Une relecture qui échoue garde ce qui est affiché ; une opération qu'on
+        // ne suit plus (relevé de sa fonction, PC FAR terminé) quitte l'écran.
         setIssue(status === 404 ? "missing" : status === 403 ? "denied" : "failed");
       }
     })();
@@ -578,14 +579,14 @@ export default function IncidentDashboardPage() {
             <ul className="grid gap-1.5 md:grid-cols-2">
               {dash.subIncidents.map((sub) => (
                 <li key={sub.id}>
-                  <SubIncidentCard incident={stored} sub={sub} onEdit={(s) => setSubFor({ sub: s })} />
+                  <SubIncidentCard incident={stored} sub={sub} onEdit={(s) => setSubFor({ sub: s })} onRemove={(s) => setSubFor({ sub: s, remove: true })} />
                 </li>
               ))}
             </ul>
           )}
         </Panel>
       )}
-      {subFor && stored && <SubIncidentWizard incident={stored} sub={subFor.sub} onClose={() => setSubFor(null)} />}
+      {subFor && stored && <SubIncidentWindow incident={stored} {...subFor} onClose={() => setSubFor(null)} />}
       {bilan && stored && (
         <VictimsModal
           incident={stored}

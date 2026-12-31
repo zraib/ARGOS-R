@@ -810,8 +810,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Retirer un poste de l'opération.
-         * @description Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé.
+         * Retirer un poste de l'opération, et le remplacer du même geste.
+         * @description Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé. Avec `successor`, un autre officier reprend aussitôt sa fonction, dans le même PC. Les deux sont prévenus, et leur chef.
          */
         delete: operations["IncidentsController_withdrawPost"];
         options?: never;
@@ -8837,12 +8837,17 @@ export interface components {
             /** @enum {string} */
             kind: "command";
             /** @enum {string} */
-            step: "activated" | "aggravated" | "closed" | "closure_proposed" | "closure_refused" | "end_proposed" | "ended" | "handed_over" | "reopened" | "requested" | "tactical_installed";
+            step: "activated" | "aggravated" | "closed" | "closure_proposed" | "closure_refused" | "designated" | "end_proposed" | "ended" | "handed_over" | "joined" | "left" | "relieved" | "reopened" | "requested" | "tactical_installed";
             incidentId: string;
             titre: string;
             byName: string;
             /** @description Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique. */
             note?: string;
+            /** @description Une fonction change de mains : laquelle, et l'officier qui la prend ou la laisse. */
+            seat?: {
+                name: string;
+                role: string;
+            };
             id: string;
             /** @description ISO 8601. */
             at: string;
@@ -9131,6 +9136,8 @@ export interface components {
             previousIncidentId: string | null;
             /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
             changed: boolean;
+            /** @description Celui qui a repris la fonction du même geste. */
+            successor?: string;
         };
         /** @description Ce que l'écran reçoit. */
         DispatchBoardView: {
@@ -12334,6 +12341,8 @@ export interface components {
         };
         SitrepReminder: {
             at: string;
+            /** @description À partir de quand l'entité peut être relancée de nouveau (ISO 8601). */
+            againAt: string;
             byName: string;
         };
         /** @description Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom. */
@@ -14803,6 +14812,13 @@ export interface operations {
                     "application/json": components["schemas"]["Incident"];
                 };
             };
+            /** @description L'opération est close. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     IncidentsController_updateSubIncident: {
@@ -15022,7 +15038,10 @@ export interface operations {
     };
     IncidentsController_withdrawPost: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Matricule de celui qui reprend la fonction. */
+                successor?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -15040,6 +15059,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeploymentChange"];
                 };
+            };
+            /** @description Le compte retiré ne tient aucune fonction d'un PC, ou son remplaçant ne tient pas ce poste. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Incident ou compte inconnu. */
             404: {

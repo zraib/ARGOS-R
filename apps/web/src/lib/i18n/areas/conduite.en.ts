@@ -505,6 +505,7 @@ export const CONDUITE_EN: ConduiteDict = {
     remind: "Remind",
     remind_named: "Remind the person in charge of {name}",
     reminded: "Reminded by {name} ({when})",
+    remind_again: "You can send another reminder at {at}.",
     remind_failed: "The reminder was not sent. Try again.",
     never: "Never reported",
     overdue_min: "{n} min",

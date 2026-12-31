@@ -15,6 +15,7 @@ import { ActivateFarModal } from "@/components/command/ActivateFarModal";
 import { AlertModal } from "@/components/command/AlertModal";
 import { DecideSignalModal } from "@/components/command/DecideSignalModal";
 import { EmployModal } from "@/components/command/EmployModal";
+import { RelieveModal } from "@/components/command/RelieveModal";
 import { SeatModal } from "@/components/command/SeatModal";
 import { SignalModal } from "@/components/command/SignalModal";
 import { TacticalModal } from "@/components/command/TacticalModal";
@@ -44,6 +45,8 @@ export function CommandWindows() {
       return <TacticalModal key={incident.id} incident={incident} onClose={close} />;
     case "seat":
       return <SeatModal key={`${incident.id}-${w.roles.join()}`} incident={incident} roles={w.roles} postId={w.postId} onClose={close} />;
+    case "relieve":
+      return <RelieveModal key={w.matricule} incident={incident} matricule={w.matricule} name={w.name} role={w.role} onClose={close} />;
     case "employ":
       return <EmployModal key={w.unitId} incident={incident} unitId={w.unitId} onClose={close} />;
     default:

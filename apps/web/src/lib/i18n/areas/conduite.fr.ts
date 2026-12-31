@@ -523,6 +523,7 @@ export const CONDUITE_FR = {
     remind: "Relancer",
     remind_named: "Relancer le responsable de {name}",
     reminded: "Relancé par {name} ({when})",
+    remind_again: "Nouvelle relance possible à {at}.",
     remind_failed: "La relance n'est pas partie. Réessayez.",
     never: "Jamais rendu compte",
     overdue_min: "{n} min",

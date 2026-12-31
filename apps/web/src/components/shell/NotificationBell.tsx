@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, morgueHref, movementHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, morgueHref, movementHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
@@ -117,6 +117,7 @@ export function NotificationBell() {
   };
 
   /** Sur la carte ; un compte qui n'a pas la carte lit la fiche de l'incident. */
+  const left = (n: Notice) => n.kind === "command" && (n.step === "relieved" || n.step === "ended") && !incidents.some((i) => i.id === n.incidentId);
   const onMap = (incidentId: string) => router.push(opens(HREF.map) ? HREF.map : incidentHref(incidentId));
 
   /** Ouvre une alerte : la carte se centre sur l'incident, la gestion des comptes ou la demande de moyens s'ouvre. */
@@ -165,6 +166,8 @@ export function NotificationBell() {
       openCommand({ kind: "alert" });
       return;
     }
+    // Relevé, ou son PC FAR terminé : l'opération n'est plus sous ses yeux.
+    if (left(n)) return router.push(HOME_HREF);
     if (n.kind === "command" || n.kind === "means") {
       // Le responsable d'un site, ou d'une unité relevée, trouve sur son poste ce qui le concerne.
       router.push(n.about && isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
@@ -332,7 +335,7 @@ export function NotificationBell() {
                 const dit = noticeText(n, t, lang, m);
                 return (
                   <li key={n.id}>
-                    <button onClick={() => void ouvrirAlerte(n)} title={ouvre[n.kind]} className={`${ligne} items-start`}>
+                    <button onClick={() => void ouvrirAlerte(n)} title={left(n) ? m.shell.locked_back : ouvre[n.kind]} className={`${ligne} items-start`}>
                       <span
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                           !fraiche

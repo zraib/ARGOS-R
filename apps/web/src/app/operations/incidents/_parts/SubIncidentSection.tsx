@@ -9,9 +9,9 @@ import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCa
 import { MICRO } from "@/app/operations/incidents/_parts/shared";
 
 /** Section « sous-incidents » de la modale de détails : la liste, et de quoi ajouter ou corriger (dans une modale SÉPARÉE). */
-export function SubIncidentSection({ incident, onAdd, onEdit }: { incident: Incident; onAdd: () => void; onEdit: (sub: SubIncident) => void }) {
+export function SubIncidentSection({ incident, onAdd, onEdit, onRemove }: { incident: Incident; onAdd: () => void; onEdit: (sub: SubIncident) => void; onRemove: (sub: SubIncident) => void }) {
   const t = useDict();
-  const canAdd = useCan("subincidents:create");
+  const canAdd = useCan("subincidents:create") && incident.st !== "closed" && !incident.archived;
   const subs = incident.subIncidents ?? [];
 
   return (
@@ -33,7 +33,7 @@ export function SubIncidentSection({ incident, onAdd, onEdit }: { incident: Inci
         <ul className="flex flex-col gap-1.5">
           {subs.map((s) => (
             <li key={s.id}>
-              <SubIncidentCard incident={incident} sub={s} onEdit={onEdit} />
+              <SubIncidentCard incident={incident} sub={s} onEdit={onEdit} onRemove={onRemove} />
             </li>
           ))}
         </ul>

@@ -124,6 +124,44 @@ describe("Dispositif militaire et clôture — droits et gestes via HTTP", () =>
     expect((await base().get("/api/incidents").set(await auth("pct_chef", "m.kettani"))).body.map((i: { id: string }) => i.id)).toEqual([feu]);
   });
 
+  it("relever un officier : son remplaçant prend la fonction du même geste, et chacun est prévenu", async () => {
+    const coia = await auth("coia", "a.berrami");
+    const seats = async (id: string) => {
+      const inc = (await base().get("/api/incidents").set(coia)).body.find((i: { id: string }) => i.id === id);
+      return [...inc.command.far.seats, ...(inc.command.tactical ?? []).flatMap((t: { seats: unknown[] }) => t.seats)].map((s: { matricule: string; role: string }) => `${s.role}:${s.matricule}`);
+    };
+    const relieve = (id: string, who: string, successor?: string) => base().delete(`/api/incidents/${id}/deployments/${who}${successor ? `?successor=${successor}` : ""}`).set(coia);
+    // Refusé, rien n'a bougé : le remplaçant n'a pas la fonction, ou n'existe pas.
+    await relieve(feu, "t.mansouri", "b.haddad").expect(400);
+    await relieve(feu, "t.mansouri", "x.inconnu").expect(404);
+    expect(await seats(feu)).toContain("far_chef:t.mansouri");
+
+    const res = await relieve(feu, "t.mansouri", "r.benjelloun").expect(200);
+    expect(res.body).toMatchObject({ matricule: "t.mansouri", successor: "r.benjelloun" });
+    expect(await seats(feu)).toEqual(expect.arrayContaining(["far_chef:r.benjelloun", "far_operations:b.haddad"]));
+    expect(await seats(feu)).not.toContain("far_chef:t.mansouri");
+    // L'opération que ce PC FAR conduit en plus montre le même chef.
+    const second = (await base().get("/api/incidents").set(coia)).body.find((i: { command?: { far?: { leadId?: string } } }) => i.command?.far?.leadId === feu);
+    expect(await seats(second.id)).toContain("far_chef:r.benjelloun");
+    expect((await base().get("/api/incidents").set(await auth("far_chef", "t.mansouri"))).body).toEqual([]);
+
+    expect(notices("t.mansouri")[0]).toMatchObject({ step: "relieved", incidentId: feu });
+    expect(notices("r.benjelloun")[0]).toMatchObject({ step: "designated", incidentId: feu, seat: { role: "far_chef" } });
+    // Le chef change : tout son PC l'apprend, une fois.
+    expect(notices("b.haddad")[0]).toMatchObject({ step: "joined", seat: { role: "far_chef" } });
+  });
+
+  it("retirer sans remplacer laisse la fonction à pourvoir, et le chef le sait", async () => {
+    const coia = await auth("coia", "a.berrami");
+    await base().delete(`/api/incidents/${feu}/deployments/b.haddad`).set(coia).expect(200);
+    expect(notices("b.haddad")[0]).toMatchObject({ step: "relieved", incidentId: feu });
+    expect(notices("r.benjelloun")[0]).toMatchObject({ step: "left", seat: { role: "far_operations" } });
+    await base().post(`/api/incidents/${feu}/deployments`).set(coia).send({ matricule: "b.haddad", role: "far_operations" }).expect(201);
+    expect(notices("b.haddad")[0]).toMatchObject({ step: "designated", seat: { role: "far_operations" } });
+    expect(notices("r.benjelloun")[0]).toMatchObject({ step: "joined", seat: { role: "far_operations" } });
+    await base().delete(`/api/incidents/${feu}/deployments/r.benjelloun?successor=t.mansouri`).set(coia).expect(200);
+  });
+
   it("ouvrir une mission sans incident : le COIA seul", async () => {
     const mission = { nature: "mission", type: "flood", titre: "Aide humanitaire", region: "Drâa-Tafilalet", sev: "low", st: "open", x: 1, y: 1, ll: [-5.8, 30.3] };
     for (const [role, who] of [["interieur", "s.guerraoui"], ["strategic", "r.idrissi"]]) await base().post("/api/incidents").set(await auth(role, who)).send(mission).expect(403);

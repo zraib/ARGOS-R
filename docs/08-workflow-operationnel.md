@@ -818,7 +818,7 @@ retirent une personne dans ce dispositif.
 | `GET /incidents/:id/deployments` | `incidents:view` | Les postes armés sur l'opération |
 | `GET /deployable-posts` | `incidents:update` | Les candidats, **avec leur affectation courante** |
 | `POST /incidents/:id/deployments` | `incidents:update` | Déploie ; remplace l'affectation précédente |
-| `DELETE /incidents/:id/deployments/:matricule` | `incidents:update` | Retire |
+| `DELETE /incidents/:id/deployments/:matricule` | `incidents:update` | Retire ; avec `?successor=`, remplace du même geste ([ADR 0078](adr/0078-relever-un-officier-et-le-remplacer.md)) |
 
 Le contrôle est **triple** : le RBAC (`incidents:update`), la visibilité de
 l'incident, puis **qui désigne qui** (`mayDeploy`) : le COIA compose le PC FAR et

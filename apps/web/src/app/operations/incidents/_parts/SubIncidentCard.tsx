@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -14,16 +12,14 @@ import type { Incident, SubIncident } from "@/lib/types";
 import { llTxt } from "@/app/operations/incidents/_parts/shared";
 import { tollOf } from "@/lib/casualties";
 import { tollFigures } from "@/components/incidents/incidentView";
-import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
-
 
 /**
  * Carte d'un sous-incident (gravité, type, précision, heure, bilan, moyens,
  * correction, retrait). Partagée entre la fiche de l'incident, sa modale de
  * détails et l'arborescence de la liste.
  */
-export function SubIncidentCard({ incident, sub, onEdit }: { incident: Incident; sub: SubIncident; onEdit: (sub: SubIncident) => void }) {
+export function SubIncidentCard({ incident, sub, onEdit, onRemove }: { incident: Incident; sub: SubIncident; onEdit: (sub: SubIncident) => void; onRemove: (sub: SubIncident) => void }) {
   const t = useDict();
   const m = useModules();
   const op = m.operations;
@@ -33,13 +29,10 @@ export function SubIncidentCard({ incident, sub, onEdit }: { incident: Incident;
   const subCatalog = useArgos((s) => s.subCatalog);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
-  const loadDomain = useArgos((s) => s.loadDomain);
-  const showToast = useArgos((s) => s.showToast);
   // Corriger et retirer sont deux droits : une équipe opérations corrige, elle ne retire pas.
   const open = incident.st !== "closed" && !incident.archived;
   const canEdit = useCan("subincidents:update") && open;
   const canRemove = useCan("subincidents:archive") && open;
-  const [busy, setBusy] = useState(false);
 
   const sb = sevBadge(sub.sev, t);
   const su = units.filter((u) => sub.responders?.units.includes(u.id));
@@ -48,23 +41,6 @@ export function SubIncidentCard({ incident, sub, onEdit }: { incident: Incident;
   const c = sub.casualties;
   const n = f.n;
   const chip = "rounded-md bg-surface-3 px-1.5 py-0.5 text-[11px] font-medium text-fg";
-
-  const remove = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const outcome = await apiOutcome(api.removeSubIncident(incident.id, sub.id));
-      if (outcome !== "ok") {
-        // Refus ou panne : le sous-incident reste rattaché, et on le dit.
-        showToast(failureMessage(op.failure, outcome, sd.remove));
-        return;
-      }
-      await loadDomain();
-      showToast(t.si_removed);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface px-3 py-2">
@@ -89,8 +65,7 @@ export function SubIncidentCard({ incident, sub, onEdit }: { incident: Incident;
         {canRemove && (
           <button
             type="button"
-            onClick={() => void remove()}
-            disabled={busy}
+            onClick={() => onRemove(sub)}
             className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-md p-1 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400 disabled:opacity-40"
             title={sd.remove}
             aria-label={tpl(sd.remove_named, { name: typeName })}

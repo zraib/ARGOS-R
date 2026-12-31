@@ -12,9 +12,9 @@ import { MICRO } from "@/app/operations/incidents/_parts/shared";
  * Arborescence des sous-incidents affichée sous la ligne de l'incident dans le
  * tableau (guide vertical + connecteurs horizontaux, feuille « ajouter »).
  */
-export function SubIncidentTree({ incident, onAddSub, onEditSub }: { incident: Incident; onAddSub: () => void; onEditSub: (sub: SubIncident) => void }) {
+export function SubIncidentTree({ incident, onAddSub, onEditSub, onRemoveSub }: { incident: Incident; onAddSub: () => void; onEditSub: (sub: SubIncident) => void; onRemoveSub: (sub: SubIncident) => void }) {
   const t = useDict();
-  const canAdd = useCan("subincidents:create");
+  const canAdd = useCan("subincidents:create") && incident.st !== "closed" && !incident.archived;
   const subs = incident.subIncidents ?? [];
 
   // Indentation réduite sous md : à 375 px chaque pixel d'indentation est pris
@@ -29,7 +29,7 @@ export function SubIncidentTree({ incident, onAddSub, onEditSub }: { incident: I
         {subs.map((s) => (
           <li key={s.id} className="relative min-w-0 max-w-3xl">
             <span aria-hidden="true" className="absolute -start-3 top-4 h-px w-2.5 bg-line-strong md:-start-4 md:w-3.5" />
-            <SubIncidentCard incident={incident} sub={s} onEdit={onEditSub} />
+            <SubIncidentCard incident={incident} sub={s} onEdit={onEditSub} onRemove={onRemoveSub} />
           </li>
         ))}
         {canAdd && (

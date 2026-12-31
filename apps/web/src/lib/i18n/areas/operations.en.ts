@@ -79,6 +79,8 @@ export const OPERATIONS_EN: OperationsDict = {
     edited: "Sub-incident updated.",
     remove: "Remove the sub-incident",
     remove_named: "Remove the sub-incident \"{name}\"",
+    remove_what: "What goes away",
+    remove_hint: "Its type, severity, description, place and its own toll. The incident's toll does not change, and its units stay on the incident's sheet.",
   },
   hazard: {
     title: "CBRN hazard",

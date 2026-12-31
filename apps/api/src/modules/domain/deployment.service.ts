@@ -59,6 +59,8 @@ export interface DeploymentChange {
   previousIncidentId: string | null;
   /** `false` quand le compte était déjà sur cette opération (geste sans effet). */
   changed: boolean;
+  /** Celui qui a repris la fonction du même geste. */
+  successor?: string;
 }
 
 /** Un déploiement ou un retrait, dit à ceux qui tiennent la composition des postes. */

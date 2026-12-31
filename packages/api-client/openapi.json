@@ -1917,6 +1917,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "L'opération est close."
           }
         },
         "security": [
@@ -2171,7 +2174,7 @@
     },
     "/api/incidents/{id}/deployments/{matricule}": {
       "delete": {
-        "description": "Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé.",
+        "description": "Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé. Avec `successor`, un autre officier reprend aussitôt sa fonction, dans le même PC. Les deux sont prévenus, et leur chef.",
         "operationId": "IncidentsController_withdrawPost",
         "parameters": [
           {
@@ -2189,6 +2192,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "successor",
+            "required": false,
+            "in": "query",
+            "description": "Matricule de celui qui reprend la fonction.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2202,6 +2214,9 @@
               }
             }
           },
+          "400": {
+            "description": "Le compte retiré ne tient aucune fonction d'un PC, ou son remplaçant ne tient pas ce poste."
+          },
           "404": {
             "description": "Incident ou compte inconnu."
           },
@@ -2214,7 +2229,7 @@
             "bearer": []
           }
         ],
-        "summary": "Retirer un poste de l'opération.",
+        "summary": "Retirer un poste de l'opération, et le remplacer du même geste.",
         "tags": [
           "domain"
         ]
@@ -24648,9 +24663,13 @@
               "closed",
               "closure_proposed",
               "closure_refused",
+              "designated",
               "end_proposed",
               "ended",
               "handed_over",
+              "joined",
+              "left",
+              "relieved",
               "reopened",
               "requested",
               "tactical_installed"
@@ -24668,6 +24687,22 @@
           "note": {
             "type": "string",
             "description": "Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique."
+          },
+          "seat": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "role"
+            ],
+            "description": "Une fonction change de mains : laquelle, et l'officier qui la prend ou la laisse."
           },
           "id": {
             "type": "string"
@@ -25645,6 +25680,10 @@
           "changed": {
             "type": "boolean",
             "description": "`false` quand le compte était déjà sur cette opération (geste sans effet)."
+          },
+          "successor": {
+            "type": "string",
+            "description": "Celui qui a repris la fonction du même geste."
           }
         },
         "required": [
@@ -35747,12 +35786,17 @@
           "at": {
             "type": "string"
           },
+          "againAt": {
+            "type": "string",
+            "description": "À partir de quand l'entité peut être relancée de nouveau (ISO 8601)."
+          },
           "byName": {
             "type": "string"
           }
         },
         "required": [
           "at",
+          "againAt",
           "byName"
         ]
       },

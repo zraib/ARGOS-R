@@ -38,8 +38,6 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   const d = m.dispositif;
   const p = d.panel;
   const f = useFormat();
-  const showToast = useArgos((s) => s.showToast);
-  const loadDomain = useArgos((s) => s.loadDomain);
   const openCommand = useArgos((s) => s.openCommand);
   const windowOpen = useArgos((s) => s.commandWindow !== null);
   const mayDesignate = useCan("incidents:update");
@@ -50,7 +48,6 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   const civil = useArgos((s) => sideOfRole(s.role)) === "civil";
   const [posts, setPosts] = useState<DeployedPost[]>([]);
   const [officers, setOfficers] = useState<DeployableAccount[]>([]);
-  const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [deployed, candidates] = await Promise.all([
@@ -78,17 +75,7 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   const seated = new Set([...(active ? (far?.seats ?? []) : []), ...grounds.flatMap((g) => g.seats)].map((s) => s.matricule));
   const others = posts.filter((x) => !seated.has(x.matricule));
 
-  const withdraw = async (matricule: string, name: string) => {
-    if (busy) return;
-    setBusy(matricule);
-    const res = await api.withdrawPost(incident.id, matricule).catch(() => null);
-    setBusy(null);
-    if (!res || !res.response.ok) return showToast(!res ? d.failure.network : res.response.status === 403 ? d.failure.denied : d.failure.conflict);
-    showToast(tpl(p.withdrawn, { name }));
-    await Promise.all([loadDomain({ ai: false }), load()]);
-  };
-
-  const person = (matricule: string, name: string): ReactNode => (
+  const person = (matricule: string, name: string, role?: Role): ReactNode => (
     <>
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${online.has(matricule) ? "bg-emerald-500" : "bg-line-strong"}`} />
@@ -98,10 +85,9 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
       {mine.has(matricule) && open && !lead && (
         <button
           type="button"
-          className="cible-tactile shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 disabled:opacity-40 dark:hover:text-danger-400"
-          disabled={busy !== null}
+          className="cible-tactile shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400"
           aria-label={tpl(p.withdraw_named, { name })}
-          onClick={() => void withdraw(matricule, name)}
+          onClick={() => openCommand({ kind: "relieve", incidentId: incident.id, matricule, name, ...(role ? { role } : {}) })}
         >
           {p.withdraw}
         </button>
@@ -118,7 +104,7 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
             <span className="text-xs leading-snug text-fg-3">{cells[role] ?? m.roles[role]}</span>
             <div className="flex min-w-0 flex-col gap-1">
               {here.map((s) => (
-                <div key={s.matricule} className="flex min-h-8 min-w-0 items-center gap-2">{person(s.matricule, s.name)}</div>
+                <div key={s.matricule} className="flex min-h-8 min-w-0 items-center gap-2">{person(s.matricule, s.name, role)}</div>
               ))}
               {here.length === 0 && (
                 <div className="flex min-h-8 items-center gap-2">
