@@ -14,7 +14,6 @@ export type VoiceBoardView = components["schemas"]["VoiceBoardView"];
 export type VoiceJoined = components["schemas"]["VoiceJoined"];
 export type VoiceRoomView = components["schemas"]["VoiceRoomView"];
 export type VoiceParticipant = VoiceRoomView["participants"][number];
-export type IceServerConfig = VoiceBoardView["iceServers"][number];
 
 /** Les participants de chaque salle, par identifiant de canal. */
 export type VoiceRooms = Record<string, VoiceParticipant[]>;
@@ -75,13 +74,6 @@ export function roomsFromBoard(board: Pick<VoiceBoardView, "rooms">): VoiceRooms
 export function withRoom(rooms: VoiceRooms, channelId: string, participants: VoiceParticipant[]): VoiceRooms {
   const { [channelId]: _avant, ...reste } = rooms;
   return participants.length > 0 ? { ...reste, [channelId]: participants } : reste;
-}
-
-/** La salle où se trouve ce compte (n'importe quel onglet), s'il est dans l'une. */
-export function roomOf(rooms: VoiceRooms, matricule: string | undefined): string | undefined {
-  if (!matricule) return undefined;
-  const m = matricule.toLowerCase();
-  return Object.keys(rooms).find((id) => rooms[id].some((p) => p.matricule.toLowerCase() === m));
 }
 
 /**

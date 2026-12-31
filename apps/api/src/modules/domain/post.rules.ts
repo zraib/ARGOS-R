@@ -10,11 +10,6 @@ import type { PostKind } from "@/modules/domain/domain.types";
 // retirer le poste existant — jamais un doublon silencieux.
 // ============================================================================
 
-/** Les natures tenues par un compte déployable. */
-export const ROLE_POST_KINDS: readonly PostKind[] = [
-  "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "pct_securite", "far_chef",
-];
-
 /** Les natures qui représentent une entité existante, et l'entité qu'elles exigent. */
 export const ENTITY_POST_KINDS: Partial<Record<PostKind, "shelter" | "unit">> = {
   shelter: "shelter",

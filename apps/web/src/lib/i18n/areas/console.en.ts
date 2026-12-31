@@ -13,8 +13,6 @@ export const CONSOLE_EN: ConsoleDict = {
   layout: "Layout",
   layout_grid: "Grid",
   layout_list: "List",
-  group_by: "Group by",
-  filter_group: "Filter by family",
   all: "All",
   no_match: "Nothing matches this filter.",
   reset: "Show all",
@@ -23,7 +21,6 @@ export const CONSOLE_EN: ConsoleDict = {
   record_actions: "Record actions",
   identity: "Identity",
   open_record: "Open the record of {name}",
-  no_data: "No data",
   of: "of {t}",
   opsnet: {
     eyebrow: "Response network · {units} units · {corps} corps",
@@ -145,7 +142,6 @@ export const CONSOLE_EN: ConsoleDict = {
     attach_none_sub: "Deployed on its own, with no parent facility.",
     attach_pick: "Facility",
     attach_choose: "Choose a facility…",
-    attach_any: "No facility",
     s_field_place_hint: "Where it is set up, near the disaster. When attached, it starts from its facility's position.",
     s_morgue_place_hint: "Region, province and commune of the site; the point on the map places it exactly.",
     s_mobile_place: "Mission and location",
@@ -174,7 +170,6 @@ export const CONSOLE_EN: ConsoleDict = {
     mobile_proposed_bare: "Proposed {km} km from the incident. Move the point if needed.",
     mobile_rings: "The circles mark 2 and 3 km around the incident.",
     mobile_site_near: "Near {city}",
-    check_lead: "A designated person in charge",
   },
   morgues: {
     eyebrow: "Morgue service",
@@ -357,5 +352,4 @@ export const CONSOLE_EN: ConsoleDict = {
   },
   corps_label: "Corps",
   corps_hint: "The corps files the unit in OPSnet and says who assigns it: the COIA and the FAR CP for military units, the operational CP for civil ones.",
-  corps_choose: "Choose a corps…",
 };

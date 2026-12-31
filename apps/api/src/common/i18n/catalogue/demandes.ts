@@ -493,7 +493,7 @@ export const DEMANDES: Catalogue = {
   ],
   "Le matricule est requis.": [
     "The service number is required.",
-    "الرقم إلزامي.",
+    "رقم التسجيل إلزامي.",
   ],
   "Le nom est requis.": [
     "The name is required.",
@@ -501,7 +501,7 @@ export const DEMANDES: Catalogue = {
   ],
   "Le matricule {0} figure déjà dans la liste nominative.": [
     "The service number {0} is already on the staff list.",
-    "الرقم {0} موجود من قبل في القائمة الاسمية.",
+    "رقم التسجيل {0} موجود بالفعل في القائمة الاسمية.",
   ],
   "L'immatriculation est requise.": [
     "The registration number is required.",

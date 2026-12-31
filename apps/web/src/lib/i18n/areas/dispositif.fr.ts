@@ -143,7 +143,6 @@ export const DISPOSITIF_FR = {
     new_sub: "Vous désignez son chef et ses cellules",
     standing: "Un PC FAR déjà actif",
     standing_sub: "Il conduira aussi cet incident",
-    standing_none: "Aucun PC FAR n'est actif ailleurs.",
     pick_far: "Quel PC FAR ?",
     team: "Le PC FAR",
     team_hint: "Le chef est obligatoire. Une cellule laissée vide se pourvoit plus tard.",
@@ -245,7 +244,6 @@ export const DISPOSITIF_FR = {
     failed: "La tâche n'est pas partie. Réessayez.",
     check_zone: "Dire le secteur",
     check_task: "Écrire la consigne",
-    fact_unit: "Unité",
     fact_eta: "Sur place dans",
   },
   chain: {
@@ -361,7 +359,6 @@ export const DISPOSITIF_FR = {
     col_waiting: "Attend le COIA",
     col_point: "Dernier point",
     led_by: "Conduit aussi {id}",
-    no_far: "Aucun",
     chief_vacant: "Chef non pourvu",
     tactical_none: "Aucun",
     waiting: "Demandes : {n}",

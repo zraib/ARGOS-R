@@ -110,7 +110,6 @@ export const POSTE_EN: PosteDict = {
   rq_served_by: "Means assigned: {unit}",
   rq_served_hidden: "a military means",
   rq_reason: "Reason: {reason}",
-  rq_ref: "Reference",
   rq_waiting: "Pending",
   rq_answered: "Answers",
 

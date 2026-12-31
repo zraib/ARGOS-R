@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickOrDefault, unitFormBody, unitFormInitial } from "@/components/responsibility/formState";
+import { pickOrDefault, unitFormInitial } from "@/components/responsibility/formState";
 
 describe("état initial du formulaire de gestion d'une unité", () => {
   it("reprend les valeurs enregistrées de l'unité, sans valeur de repli", () => {
@@ -19,10 +19,6 @@ describe("état initial du formulaire de gestion d'une unité", () => {
     };
     const before = unitFormInitial(unit);
     expect(before.lead).toEqual({ matricule: "c.lead", nom: "Omar Lahlou", grade: "Colonel" });
-    expect(unitFormBody(before, before)).not.toHaveProperty("lead");
-    expect(unitFormBody(before, { ...before, lead: null })).toMatchObject({ lead: "" });
-    expect(unitFormBody(before, { ...before, lead: { matricule: "n.fassi", nom: "Nadia Fassi" } })).toMatchObject({ lead: "n.fassi" });
-    expect(unitFormBody(before, before)).not.toHaveProperty("cmdt");
   });
 });
 

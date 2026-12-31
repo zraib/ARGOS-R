@@ -36,11 +36,6 @@ export function farBase(incident: Pick<Incident, "id" | "command">): string {
   return far?.leadId && !far.ended ? far.leadId : incident.id;
 }
 
-/** Le Ministère de l'Intérieur attend-il que le COIA active un PC FAR ? */
-export function awaitingFar(inc: WithCommand): boolean {
-  return isOpen(inc) && !!inc.command?.requested && !inc.command.far;
-}
-
 function isOpen(inc: Pick<Incident, "st" | "archived">): boolean {
   return inc.st !== "closed" && !inc.archived;
 }

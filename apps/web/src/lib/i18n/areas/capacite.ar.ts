@@ -7,9 +7,7 @@ export const CAPACITE_AR: CapaciteDict = {
   etat: { ok: "عادي", tendu: "متوتر", critique: "حرج" },
   loading: "جارٍ التحميل…",
   shown: "{n} معروضة من أصل {total}",
-  open_sheet: "فتح بطاقة {nom}",
   of_total: "من {t}",
-  occupancy_line: "{o} من {c} · {p}",
 
   overview: {
     nothing: "لم تُصرّح المحطة بأي شيء بعد. كل خانة تقود إلى الشاشة التي يتم فيها ذلك.",
@@ -102,8 +100,6 @@ export const CAPACITE_AR: CapaciteDict = {
     hint_unique: "فريد على مستوى المحطة.",
     hint_transfer_member: "اختيار كيان آخر ينقل الفرد: سيغادر هذه القائمة.",
     hint_transfer_vehicle: "اختيار كيان آخر يعيد تعيين المركبة: ستغادر هذه الحظيرة.",
-    required_member: "رقم التسجيل والاسم مطلوبان.",
-    required_vehicle: "رقم اللوحة والفئة مطلوبان.",
     duplicate_member: "رقم التسجيل هذا موجود بالفعل في هذه القائمة.",
     duplicate_vehicle: "رقم اللوحة هذا موجود بالفعل في هذه الحظيرة.",
     unchanged: "لا يوجد أي تعديل للحفظ.",
@@ -142,7 +138,6 @@ export const CAPACITE_AR: CapaciteDict = {
     col_category: "الفئة",
     col_skills: "الكفاءات",
     col_phone: "الهاتف",
-    col_engagement: "التكليف",
     skills_placeholder: "إضافة كفاءة…",
     skills_hint: "Enter أو فاصلة للإضافة؛ اثنتا عشرة على الأكثر.",
     skill_remove: "حذف الكفاءة {skill}",
@@ -166,7 +161,6 @@ export const CAPACITE_AR: CapaciteDict = {
     standalone_manage_label: "تدبير المستشفيات الميدانية المستقلة",
     attached_to: "تابع لـ {nom}",
     standalone: "مستقل",
-    stat_beds: "الأسرّة",
     stat_patients: "المرضى",
     denied: "لا يمكن لهذا الحساب قراءة المستشفيات الميدانية لهذه المؤسسة.",
     error: "تعذرت القراءة: الخادم لا يستجيب.",
@@ -230,7 +224,6 @@ export const CAPACITE_AR: CapaciteDict = {
 
   opsnet: {
     views: "عروض OPSnet",
-    census_missing: "لم يُسجَّل الإحصاء بحسب الفئة العمرية",
     tents: "الخيام: {n} × {p}",
     hybrid: "{b} وخيام: {n} × {p}",
     hybrid_mixed: "{b} و{n} خيمة",

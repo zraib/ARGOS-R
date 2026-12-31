@@ -125,12 +125,6 @@ export function freeIcuBeds(h: Occupation): number | null {
   return isReported(h) ? Math.max(0, h.rea - h.reaOcc) : null;
 }
 
-/** Taux d'occupation déclaré (0–100) ; `null` sans déclaration. */
-export function occupancyPct(h: Occupation): number | null {
-  if (!isReported(h)) return null;
-  return h.lits > 0 ? Math.round((h.occ / h.lits) * 100) : 0;
-}
-
 /** Taux d'occupation déclaré de la réanimation (0–100) ; `null` sans déclaration. */
 export function icuOccupancyPct(h: Occupation): number | null {
   if (!isReported(h)) return null;

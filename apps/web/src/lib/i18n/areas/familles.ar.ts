@@ -217,7 +217,6 @@ export const FAMILLES_AR: FamillesDict = {
     submit: "تسجيل الاتصال",
     done: "سُجل الاتصال.",
     done_closed: "أُخبرت العائلة. أُغلق الطلب.",
-    to_call: "يجب الاتصال بـ",
   },
   close: {
     title: "إغلاق الطلب",

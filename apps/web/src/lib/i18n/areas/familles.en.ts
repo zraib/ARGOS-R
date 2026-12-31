@@ -217,7 +217,6 @@ export const FAMILLES_EN: FamillesDict = {
     submit: "Record the call",
     done: "Call recorded.",
     done_closed: "Family informed. The request is closed.",
-    to_call: "To call",
   },
   close: {
     title: "Close the request",

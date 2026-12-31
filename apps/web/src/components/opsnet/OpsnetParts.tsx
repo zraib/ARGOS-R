@@ -3,8 +3,7 @@
 import type { ReactNode } from "react";
 import { useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
-import { Pill, type Tone } from "@/components/ui/Pill";
-import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -39,12 +38,9 @@ export const ETAT_TEXTE: Record<Etat, string> = {
   tendu: "text-amber-800 dark:text-amber-400",
   critique: "text-red-700 dark:text-danger-400",
 };
-export const ETAT_TRAIT: Record<Etat, string> = { ok: "stroke-emerald-500", tendu: "stroke-amber-500", critique: "stroke-danger-500" };
 /** Teinte de la tuile de chiffre clé qui porte cet état. */
 
 export const DISPOS: Unit["dispo"][] = ["ready", "standby", "deployed"];
-
-const APPRO_TON: Record<Shelter["supplies"], Tone> = { ok: "green", low: "amber", critical: "red" };
 
 /** Nombres dans la langue de l'écran (chiffres latins en arabe, comme au Maroc). */
 export function useNombre(): (v: number) => string {
@@ -59,26 +55,7 @@ export function EtatUnite({ dispo }: { dispo: Unit["dispo"] }) {
   return <Pill tone={DISPO_TONE[dispo]} label={dispoLabel(dispo, t)} />;
 }
 
-export function EtatAppro({ niveau }: { niveau: Shelter["supplies"] }) {
-  const m = useModules();
-  const label: Record<Shelter["supplies"], string> = { ok: m.shelters.sup_ok, low: m.shelters.sup_low, critical: m.shelters.sup_critical };
-  return <Pill tone={APPRO_TON[niveau]} label={label[niveau]} />;
-}
-
 // --- petits rendus -------------------------------------------------------------
-
-/** Une jauge légendée : ce qu'elle mesure à gauche, la valeur à droite, la barre dessous. */
-export function Mesure({ label, value, pct, etat }: { label: string; value: ReactNode; pct: number; etat: Etat }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
-        <span className="text-fg-2">{label}</span>
-        <span className="font-medium tabular-nums text-fg">{value}</span>
-      </div>
-      <ProgressBar value={pct} fill={ETAT_FOND[etat]} />
-    </div>
-  );
-}
 
 /** Ligne « libellé … valeur » d'une carte. */
 export function Ligne({ label, children }: { label: string; children: ReactNode }) {

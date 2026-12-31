@@ -2,7 +2,6 @@
 // ARGOS · Module IA Prédiction Risques — Types stables
 // 100% données réelles ARGOS, AUCUNE invention.
 // ========================================================================
-import type { Hospital, Incident, Unit } from "@/lib/types";
 
 export type RiskLevel = "faible" | "modere" | "eleve" | "critique";
 
@@ -97,38 +96,4 @@ export interface RiskPrediction {
   aiModelName?: string;
   /** Timestamp de l'inférence IA (différent de computedAt si fallback). */
   aiGeneratedAt?: number;
-}
-
-/** Contexte injectable au moteur (mêmes données que celles du dashboard). */
-export interface RiskContext {
-  incidents: Incident[];
-  hospitals: Hospital[];
-  units: Unit[];
-  dashStats: {
-    evolution: { d: string; opened: number; closed: number }[];
-    severity: { high: number; medium: number; low: number };
-    status: { open: number; prog: number; closed: number };
-    casualties?: { dead?: number; injured?: number; missing?: number };
-  } | null;
-  /** Timestamp "maintenant" pour la déterministe (tests). */
-  now?: number;
-}
-
-// --- Aides de présentation (déplacées du moteur, F-04) -----------------------
-// Trois fonctions pures consommées par RiskPanel. Les garder dans le moteur
-// forçait tout le moteur dans le bundle du tableau de bord pour trois teintes.
-
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-
-export function levelTint(l: RiskLevel): "red" | "amber" | "green" | "gray" | "blue" {
-  if (l === "critique") return "red";
-  if (l === "eleve") return "amber";
-  if (l === "modere") return "blue";
-  return "green";
-}
-export function levelLabel(l: RiskLevel): string {
-  return l === "eleve" ? "élevé" : l;
-}
-export function probabilityToPercent(p: number): number {
-  return clamp01(p) * 100;
 }

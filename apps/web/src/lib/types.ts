@@ -48,7 +48,6 @@ export type City = Schemas["CityDef"];
 export type DashStats = Schemas["DashStats"];
 /** Un canal tel que ce compte le voit (contrat OpenAPI, `GET /comms`, ADR 0052). */
 export type Channel = Schemas["ChannelView"];
-export type ChannelKind = Channel["kind"];
 /** Ce qui nomme un canal de conduite ; l'écran le traduit. */
 export type ChannelKey = NonNullable<Channel["key"]>;
 /** À qui un canal est ouvert : militaires, civils, ou les deux. */
@@ -106,14 +105,10 @@ export type MissingSitrep = Schemas["MissingSitrepView"];
 export type Mission = Schemas["MissionView"];
 /** Ce qu'un compte peut faire d'une mission, à l'instant. */
 export type MissionGesture = Mission["gestures"][number];
-/** Nature de la boucle. Le cycle de vie est le même pour les trois. */
-export type MissionKind = Mission["kind"];
 /** États de la boucle. */
 export type MissionState = Mission["state"];
 /** Jalons d'exécution. */
 export type MissionMilestoneKey = Schemas["Milestone"]["key"];
-/** Partie prenante (émetteur ou destinataire). */
-export type MissionParty = Schemas["Party"];
 
 /** Familles de menace NRBC (volet déclaratif d'un incident de type nrbc). */
 export type NrbcFamily = "N" | "R" | "B" | "C";
@@ -144,18 +139,6 @@ export interface HospitalStoredService {
   occ: number;
 }
 
-export type WardStatus = "open" | "saturated" | "closed";
-
-export interface HospitalWard {
-  id: string;
-  key: HospitalServiceKey;
-  name: string;
-  lits: number;
-  occ: number;
-  statut: WardStatus;
-  chef?: string | null;
-}
-
 /**
  * Référentiel ARGOS des types de services hospitaliers (~20 familles).
  * L'opérateur choisit depuis ce dropdown ; le type peut aussi être libre.
@@ -183,8 +166,6 @@ export const ARGOS_WARD_REFERENCE: { key: HospitalServiceKey; label: string; def
   { key: "reeducation",   label: "Rééducation / MPR" },
 ];
 
-export type FieldHospStatus = "op" | "partial";
-
 // --- Postes et présence --------------------------------------------------
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "pco_operations" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "shelter" | "equipment";
@@ -210,8 +191,6 @@ export type WeatherNow = Schemas["WeatherNow"];
 export type WeatherDay = Schemas["WeatherDay"];
 /** Prévisions météo pour un point (API /weather/forecast). */
 export type WeatherForecast = Schemas["WeatherForecast"];
-/** Série horaire d'un point de la grille météo (API /weather/grid). */
-export type WeatherGridPoint = Schemas["WeatherGridPointSeries"];
 /** Grille météo animée : heures de prévision partagées + points (row-major). */
 export type WeatherGridSeries = Schemas["WeatherGridSeries"];
 
@@ -277,7 +256,6 @@ export type DviSample = (typeof DVI_SAMPLES)[number];
 export type Sex = "m" | "f" | "unknown";
 /** Mode d'identification retenu à la morgue. */
 export type IdMethod = "dna" | "fingerprint" | "dental" | "body_mark";
-export const ID_METHODS: readonly IdMethod[] = ["dna", "fingerprint", "dental", "body_mark"];
 
 /** L'autorité qui signe l'identité d'un corps. */
 export type IdAuthority = NonNullable<Schemas["MortuaryRecord"]["idAuthority"]>;
@@ -301,8 +279,6 @@ export const VICTIM_KINDS: readonly VictimKind[] = ["dead", "injured", "missing"
 /** Une victime nommée d'un incident — le bilan affiné par les intervenants ; un décédé porte sa morgue d'affectation (contrat OpenAPI). */
 export type IncidentVictim = Schemas["IncidentVictim"];
 
-/** Une étape de la chaîne de garde : datée, signée, d'où à où. */
-export type CustodyStep = "recovered" | "hospital" | "transferred" | "received" | "released";
 export type CustodyEvent = Schemas["CustodyEvent"];
 
 /** Une modification d'un dossier mortuaire, champ par champ (contrat OpenAPI). */

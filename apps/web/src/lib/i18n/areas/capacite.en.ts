@@ -7,9 +7,7 @@ export const CAPACITE_EN: CapaciteDict = {
   etat: { ok: "Nominal", tendu: "Strained", critique: "Critical" },
   loading: "Loading…",
   shown: "{n} shown out of {total}",
-  open_sheet: "Open the record of {nom}",
   of_total: "of {t}",
-  occupancy_line: "{o} of {c} · {p}",
 
   overview: {
     nothing: "The station has not declared anything yet. Each tile leads to the screen where it is done.",
@@ -102,8 +100,6 @@ export const CAPACITE_EN: CapaciteDict = {
     hint_unique: "Unique across the station.",
     hint_transfer_member: "Choosing another entity transfers the person: they will leave this roster.",
     hint_transfer_vehicle: "Choosing another entity reassigns the vehicle: it will leave this fleet.",
-    required_member: "Service ID and name are required.",
-    required_vehicle: "Registration and category are required.",
     duplicate_member: "This service ID is already on this roster.",
     duplicate_vehicle: "This registration is already in this fleet.",
     unchanged: "Nothing to save.",
@@ -142,7 +138,6 @@ export const CAPACITE_EN: CapaciteDict = {
     col_category: "Category",
     col_skills: "Skills",
     col_phone: "Phone",
-    col_engagement: "Assignment",
     skills_placeholder: "Add a skill…",
     skills_hint: "Enter or comma to add; twelve at most.",
     skill_remove: "Remove skill {skill}",
@@ -166,7 +161,6 @@ export const CAPACITE_EN: CapaciteDict = {
     standalone_manage_label: "Manage standalone field hospitals",
     attached_to: "Attached to {nom}",
     standalone: "Standalone",
-    stat_beds: "Beds",
     stat_patients: "Patients",
     denied: "This account cannot read this facility's field hospitals.",
     error: "Cannot read: the server is not responding.",
@@ -230,7 +224,6 @@ export const CAPACITE_EN: CapaciteDict = {
 
   opsnet: {
     views: "OPSnet views",
-    census_missing: "Age census not recorded",
     tents: "Tents: {n} × {p}",
     hybrid: "{b} and tents: {n} × {p}",
     hybrid_mixed: "{b} and {n} tents",

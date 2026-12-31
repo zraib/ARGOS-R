@@ -59,11 +59,6 @@ export function countByGrade(list: readonly DamageAssessment[]): number[] {
   return GRADES.map((g) => list.filter((d) => d.grade === g).length);
 }
 
-/** Un grade 5 (destruction) est forcément inhabitable : la même règle que le serveur. */
-export function habitabilityAllowed(grade: DamageGrade, habitability: Habitability): boolean {
-  return grade !== 5 || habitability === "no";
-}
-
 /** Gravité d'une évaluation : le grade d'abord, l'habitabilité ensuite. */
 function severity(e: { grade: number; habitability: Habitability }): number {
   return e.grade * 10 + (2 - HAB_ORDER.indexOf(e.habitability));

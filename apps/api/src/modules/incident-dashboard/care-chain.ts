@@ -218,7 +218,6 @@ const BED_LATE_MIN = 10;
 const siteKey = (kind: CareSiteKind, id: string, nom: string): string => (id ? `${kind}:${id}` : `named:${nom}`);
 export const pointKey = (id: string): string => `point:${id}`;
 export const morgueKey = (id: string, nom = ""): string => (id ? `morgue:${id}` : `named:${nom}`);
-export const shelterKey = (id: string): string => `shelter:${id}`;
 
 const sum = <T>(list: readonly T[], of: (x: T) => number): number => list.reduce((n, x) => n + of(x), 0);
 

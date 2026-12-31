@@ -18,11 +18,9 @@ export type TransportEvent = Schemas["TransportEvent"];
 export type FleetVehicle = Schemas["FleetVehicle"];
 export type TransportKind = TransportMovement["kind"];
 export type TransportStatus = TransportMovement["status"];
-export type PositionSource = NonNullable<TransportMovement["position"]>["source"];
 
 /** Dans l'ordre où l'écran les propose. */
 export const TRANSPORT_KINDS: readonly TransportKind[] = ["logistics", "rescue", "medevac", "supply", "other"];
-export const TRANSPORT_STATUSES: readonly TransportStatus[] = ["planned", "en_route", "arrived", "cancelled"];
 
 /** Bornes du serveur (`TRANSPORT_LIMITS`). */
 export const TRANSPORT_LIMITS = { label: 120, place: 80, means: 120, cargo: 160, note: 300, vehicles: 50, maxMinutes: 10_080 } as const;
@@ -303,11 +301,6 @@ export function onTheRoad(list: readonly TransportMovement[]): (TransportMovemen
  */
 export function shownByConvoy(movements: readonly TransportMovement[]): Map<string, readonly [number, number]> {
   return new Map(onTheRoad(movements).filter((m) => m.position.source === "tracker").flatMap((m) => m.vehicles.map((v) => [v.id, m.position.ll] as const)));
-}
-
-/** Le dernier geste d'un mouvement, sans la création, pour dire ce qui a changé. */
-export function lastEvent(m: TransportMovement): TransportEvent | null {
-  return m.history.length > 1 ? m.history[m.history.length - 1] : null;
 }
 
 /** L'identifiant du mouvement apparu dans une réponse, pour le montrer aussitôt. */

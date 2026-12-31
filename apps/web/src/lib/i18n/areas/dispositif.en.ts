@@ -137,7 +137,6 @@ export const DISPOSITIF_EN: DispositifDict = {
     new_sub: "You appoint its chief and its cells",
     standing: "A FAR CP already active",
     standing_sub: "It will lead this incident too",
-    standing_none: "No FAR CP is active elsewhere.",
     pick_far: "Which FAR CP?",
     team: "The FAR CP",
     team_hint: "The chief is required. A cell left empty can be filled later.",
@@ -236,7 +235,6 @@ export const DISPOSITIF_EN: DispositifDict = {
     failed: "The task was not sent. Try again.",
     check_zone: "Name the sector",
     check_task: "Write the instruction",
-    fact_unit: "Unit",
     fact_eta: "On site in",
   },
   chain: {
@@ -352,7 +350,6 @@ export const DISPOSITIF_EN: DispositifDict = {
     col_waiting: "Awaits the COIA",
     col_point: "Last point",
     led_by: "Also leads {id}",
-    no_far: "None",
     chief_vacant: "No chief assigned",
     tactical_none: "None",
     waiting: "Requests: {n}",

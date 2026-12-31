@@ -16,7 +16,6 @@ type Schemas = components["schemas"];
 export type InventoryBoardView = Schemas["InventoryBoardView"];
 export type StockMovement = Schemas["MovementView"];
 export type MovementType = StockMovement["type"];
-export type AdjustCause = NonNullable<StockMovement["cause"]>;
 
 export const MOVEMENT_TYPES: readonly MovementType[] = ["in", "out", "transfer", "adjust"];
 

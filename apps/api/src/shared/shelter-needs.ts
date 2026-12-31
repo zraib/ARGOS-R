@@ -28,22 +28,6 @@ export const SHELTER_NEEDS = [
 
 export type ShelterNeed = (typeof SHELTER_NEEDS)[number];
 
-/** Libellés français (journal, assistant, documentation) ; l'écran a les siens, par langue. */
-export const SHELTER_NEED_LABELS: Record<ShelterNeed, string> = {
-  eau: "Eau potable",
-  vivres: "Vivres et repas",
-  couvertures: "Couvertures et literie",
-  tentes: "Tentes",
-  medical: "Soins et médicaments",
-  sanitaires: "Sanitaires et hygiène",
-  eclairage: "Éclairage et électricité",
-  chauffage: "Chauffage",
-  vetements: "Vêtements",
-  enfance: "Lait infantile et couches",
-  psy: "Soutien psychologique",
-  personnel: "Renfort en personnel",
-};
-
 /** Les mots qui nomment chaque besoin dans un texte libre (sans accents, en minuscules). */
 const WORDS: Record<ShelterNeed, RegExp> = {
   eau: /\beaux?\b/,

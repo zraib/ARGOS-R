@@ -8,7 +8,6 @@ import {
   myStanding,
   newSession,
   peerKey,
-  roomOf,
   roomsFromBoard,
   serverProblem,
   speakingNow,
@@ -38,15 +37,12 @@ describe("salles vocales — règles du poste", () => {
     expect(peerKey({ matricule: "Y.Tazi", session: "abc" })).toBe("y.tazi|abc");
   });
 
-  it("tient les salles : lecture du serveur, événement, salle où l'on est", () => {
+  it("tient les salles : lecture du serveur, événement", () => {
     const rooms = roomsFromBoard({ rooms: [{ channelId: "v1", participants: [p("a", "s1")] }, { channelId: "v2", participants: [] }] });
     expect(Object.keys(rooms)).toEqual(["v1"]);
     const apres = withRoom(rooms, "v2", [p("b", "s2")]);
     expect(Object.keys(apres).sort()).toEqual(["v1", "v2"]);
     expect(withRoom(apres, "v1", [])).toEqual({ v2: [p("b", "s2")] });
-    expect(roomOf(apres, "B")).toBe("v2");
-    expect(roomOf(apres, "c")).toBeUndefined();
-    expect(roomOf(apres, undefined)).toBeUndefined();
   });
 
   it("dit si je suis toujours là, remplacé par un autre onglet, ou sorti", () => {

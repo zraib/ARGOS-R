@@ -15,7 +15,7 @@ import { useCallback } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { navLabel, type NavKey } from "@/lib/nav";
 import { RESPONSIBILITY_OF_ROLE, type ResponsibilityKind, type Role } from "@/lib/roles";
-import type { Hospital, MyEntity } from "@/lib/types";
+import type { MyEntity } from "@/lib/types";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { tpl } from "@/lib/i18n/format";
 
@@ -87,14 +87,6 @@ export function useNavLabel(): (key: NavKey) => string {
     },
     [t, nav, role],
   );
-}
-
-/** L'hôpital dont la session a la responsabilité, ou `null`. */
-export function useMyHospital(): Hospital | null {
-  const { kind, entityId } = useResponsibility();
-  const hospitals = useArgos((s) => s.hospitals);
-  if (kind !== "hospital" || !entityId) return null;
-  return hospitals.find((h) => h.id === entityId) ?? null;
 }
 
 /** Le rôle est-il rattaché à une entité (et donc concerné par « Ma responsabilité ») ? */

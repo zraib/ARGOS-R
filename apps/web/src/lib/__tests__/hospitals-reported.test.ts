@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeBeds, freeIcuBeds, icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
+import { freeBeds, freeIcuBeds, icuOccupancyPct, isReported } from "@/lib/hospitals";
 import type { Hospital } from "@/lib/types";
 
 // Un établissement qui n'a pas DÉCLARÉ son occupation (`reportedAt` absent) a
@@ -15,7 +15,6 @@ describe("occupation déclarée", () => {
     expect(isReported(h)).toBe(false);
     expect(freeBeds(h)).toBeNull();
     expect(freeIcuBeds(h)).toBeNull();
-    expect(occupancyPct(h)).toBeNull();
     expect(icuOccupancyPct(h)).toBeNull();
   });
 
@@ -23,7 +22,6 @@ describe("occupation déclarée", () => {
     const h = hop("H1", { occ: 150, reaOcc: 5, reportedAt: "2026-12-01T08:00:00Z" });
     expect(freeBeds(h)).toBe(50);
     expect(freeIcuBeds(h)).toBe(15);
-    expect(occupancyPct(h)).toBe(75);
     expect(icuOccupancyPct(h)).toBe(25);
   });
 });

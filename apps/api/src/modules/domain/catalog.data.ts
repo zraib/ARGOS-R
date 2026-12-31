@@ -52,7 +52,6 @@ export const EQUIPMENT: EquipItem[] = [
 ];
 
 // --- Abris ----------------------------------------------------------------
-export type SupplyStatus = "ok" | "low" | "critical";
 export const SHELTERS: Shelter[] = [
   { id: "AB-01", nom: "Complexe sportif Amizmiz", ville: "Amizmiz", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 800, occupants: 742, staff: 24, supplies: "low", needItems: ["eau", "couvertures"], needs: "—", incidentId: "INC-2616", adults: 410, children: 245, elderly: 87 },
   { id: "AB-02", nom: "École Talat N'Yaaqoub", ville: "Talat N'Yaaqoub", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "ecole", capacity: 450, occupants: 421, staff: 15, supplies: "critical", needItems: ["vivres", "tentes", "medical"], needs: "—", incidentId: "INC-2616", adults: 210, children: 168, elderly: 43 },

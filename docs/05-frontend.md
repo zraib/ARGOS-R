@@ -292,7 +292,8 @@ Trois règles tenues par les tests et le typecheck :
 - **une phrase chiffrée est un gabarit** : `tpl(m.situational.fb_beds, { n })`
   (`lib/i18n/format.ts`), jamais une chaîne de gabarit JavaScript en français.
 
-`i18n.test.ts` refuse une clé absente d'une langue ou une valeur vide.
+`i18n.test.ts` refuse une clé absente d'une langue ou une valeur vide ;
+`i18n-utiles.test.ts`, un texte que plus aucun écran ne montre.
 
 **Un refus du serveur arrive déjà dans la langue de l'écran** : chaque requête
 la dit dans `Accept-Language` (`screenLang()`, `lib/api.ts`). L'interface montre

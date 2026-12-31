@@ -137,7 +137,6 @@ export const DISPOSITIF_AR: DispositifDict = {
     new_sub: "تعيّنون قائده وخلاياه",
     standing: "مركز قيادة مفعّل من قبل",
     standing_sub: "سيقود هذا الحادث أيضا",
-    standing_none: "لا يوجد مركز قيادة مفعّل في مكان آخر.",
     pick_far: "أي مركز قيادة؟",
     team: "مركز قيادة القوات المسلحة الملكية",
     team_hint: "القائد إلزامي. الخلية الشاغرة تُملأ لاحقا.",
@@ -236,7 +235,6 @@ export const DISPOSITIF_AR: DispositifDict = {
     failed: "لم تُرسل المهمة. أعيدوا المحاولة.",
     check_zone: "ذكر القطاع",
     check_task: "كتابة التعليمات",
-    fact_unit: "الوحدة",
     fact_eta: "في الموقع خلال",
   },
   chain: {
@@ -352,7 +350,6 @@ export const DISPOSITIF_AR: DispositifDict = {
     col_waiting: "بانتظار COIA",
     col_point: "آخر موقف",
     led_by: "يقود أيضًا {id}",
-    no_far: "لا يوجد",
     chief_vacant: "بلا قائد معيَّن",
     tactical_none: "لا يوجد",
     waiting: "طلبات: {n}",

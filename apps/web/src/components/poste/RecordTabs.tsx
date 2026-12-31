@@ -21,7 +21,6 @@ import { RequestModal } from "@/components/poste/RequestModal";
 import { Reports, useMyReports } from "@/components/poste/Reports";
 import { SitrepModal } from "@/components/poste/SitrepModal";
 import { POSTE_TABS, type PosteAct, type Todo } from "@/lib/poste";
-import type { RosterStatus } from "@/lib/store/slices/roster";
 
 export interface RecordTab {
   value: string;
@@ -31,9 +30,6 @@ export interface RecordTab {
   show?: boolean;
   content: () => ReactNode;
 }
-
-/** L'état d'une lecture qui n'a pas abouti, pour un volet. */
-export type ReadStatus = RosterStatus;
 
 export function RecordTabs({
   name,

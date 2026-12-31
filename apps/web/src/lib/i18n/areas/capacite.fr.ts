@@ -15,11 +15,9 @@ export const CAPACITE_FR = {
   loading: "Chargement…",
   /** Compteur d'une liste filtrée, lu par les lecteurs d'écran. */
   shown: "{n} affichés sur {total}",
-  open_sheet: "Ouvrir la fiche de {nom}",
   /** Complément d'un chiffre clé : « 1 305 » puis « sur 3 450 ». */
   of_total: "sur {t}",
   /** Légende d'une jauge d'occupation : « 120 sur 300 · 40 % ». */
-  occupancy_line: "{o} sur {c} · {p}",
 
   // --- accueil de la section : ce qu'on peut engager maintenant ---
   overview: {
@@ -118,8 +116,6 @@ export const CAPACITE_FR = {
     hint_unique: "Unique dans la station.",
     hint_transfer_member: "Choisir une autre entité mute la personne : elle quittera cette liste.",
     hint_transfer_vehicle: "Choisir une autre entité réaffecte le véhicule : il quittera ce parc.",
-    required_member: "Le matricule et le nom sont requis.",
-    required_vehicle: "L'immatriculation et la catégorie sont requises.",
     duplicate_member: "Ce matricule figure déjà dans cette liste.",
     duplicate_vehicle: "Cette immatriculation figure déjà dans ce parc.",
     unchanged: "Aucune modification à enregistrer.",
@@ -159,7 +155,6 @@ export const CAPACITE_FR = {
     col_category: "Catégorie",
     col_skills: "Compétences",
     col_phone: "Téléphone",
-    col_engagement: "Engagement",
     skills_placeholder: "Ajouter une compétence…",
     skills_hint: "Entrée ou virgule pour ajouter ; douze au plus.",
     skill_remove: "Retirer la compétence {skill}",
@@ -184,7 +179,6 @@ export const CAPACITE_FR = {
     standalone_manage_label: "Gérer les hôpitaux de campagne autonomes",
     attached_to: "Rattaché à {nom}",
     standalone: "Autonome",
-    stat_beds: "Lits",
     stat_patients: "Patients",
     denied: "Les hôpitaux de campagne de cet établissement ne sont pas lisibles depuis ce compte.",
     error: "Lecture impossible : le serveur ne répond pas.",
@@ -250,7 +244,6 @@ export const CAPACITE_FR = {
   // --- OPSnet ---
   opsnet: {
     views: "Vues d'OPSnet",
-    census_missing: "Recensement par âge non saisi",
     tents: "Tentes : {n} × {p}",
     hybrid: "{b} et tentes : {n} × {p}",
     hybrid_mixed: "{b} et {n} tentes",

@@ -5,7 +5,7 @@
 // dessus et l'on regarde dans les salles. Le toit est un niveau de plus.
 
 import { BufferGeometry, type Color, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, ShapeGeometry } from "three";
-import { HALL_LOBBY, STOREY_M, toSite, type Hall, type Place, type SitePlan, type Wing } from "@/lib/maquette";
+import { HALL_LOBBY, STOREY_M, type Hall, type Place, type SitePlan, type Wing } from "@/lib/maquette";
 import { Batch, frameOf } from "./batch";
 import { MATTER } from "./palette";
 
@@ -387,5 +387,3 @@ export function pitch(b: Batch, plan: SitePlan): void {
   }
 }
 
-/** Où regarde la façade d'une aile : sert à poser les étiquettes. */
-export const wingFront = (w: Wing) => toSite(w, 0, w.d / 2 + 1);

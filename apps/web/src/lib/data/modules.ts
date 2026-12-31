@@ -15,15 +15,12 @@ export type EquipCondition = Schemas["EquipCondition"];
 /** Article du parc d'équipement d'une unité (contrat OpenAPI). */
 export type EquipItem = Schemas["EquipItem"];
 
-export type SupplyStatus = "ok" | "low" | "critical";
 export type ShelterKind = "tentes" | "dur" | "hybride";
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 
 /** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */
 export type Shelter = Schemas["Shelter"];
 
-/** Une barre d'histogramme de l'analytique (contrat OpenAPI). */
-export type Bar = Schemas["AnalyticsBar"];
 /** Analytique de la station (réponse de `GET /analytics`, contrat OpenAPI). */
 export type Analytics = Schemas["AnalyticsView"];
 

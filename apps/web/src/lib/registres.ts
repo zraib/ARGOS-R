@@ -115,13 +115,6 @@ export function suggestPeople(people: readonly PersonCard[], q: string): Suggest
     .slice(0, SUGGEST_MAX);
 }
 
-/** Combien de personnes par valeur d'une clé, dans l'ordre donné. */
-export function tallyBy<K extends string, T>(rows: readonly T[], key: (r: T) => K, order: readonly K[]): { key: K; n: number }[] {
-  const n = new Map<K, number>(order.map((k) => [k, 0]));
-  for (const r of rows) n.set(key(r), (n.get(key(r)) ?? 0) + 1);
-  return order.map((k) => ({ key: k, n: n.get(k) ?? 0 }));
-}
-
 /** Pour chaque catégorie : libres, engagées, autres (repos, indisponibles, déployées hors plateforme). */
 export function availabilityByCategory(people: readonly PersonCard[], order: readonly PersonCategory[]) {
   return order

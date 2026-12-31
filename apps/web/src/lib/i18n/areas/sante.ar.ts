@@ -24,13 +24,7 @@ export const SANTE_AR: SanteDict = {
   },
 
   // --- Hospinet : الشاشة ---
-  hn_view_label: "عرض الشبكة",
-  hn_filters_label: "التصفية حسب الفئة",
-  hn_shown: "المؤسسات: {n} من {total}",
-  hn_none_match: "لا توجد مؤسسة مطابقة لهذا البحث.",
   hn_reset_filters: "مسح عوامل التصفية",
-  hn_state_unknown: "غير مصرَّح به",
-  hn_free_beds: "الأسرّة الشاغرة",
   hn_icu_free: "أسرّة الإنعاش الشاغرة",
   hn_free_of: "من {t}",
   hn_detail_tabs: "أقسام البطاقة",
@@ -111,21 +105,11 @@ export const SANTE_AR: SanteDict = {
   wd_beds_unit: "سرير",
 
   // --- مصلحة حفظ الجثامين ---
-  mg_view_label: "عرض المصلحة",
-  mg_sites_open: "المفتوحة: {n}",
-  mg_level_filter: "التصفية حسب المستوى",
   mg_status_filter: "التصفية حسب الحالة",
   mg_shown: "{n} من {total}",
-  mg_staff_n: "عدد العاملين: {n}",
-  mg_see_bodies: "ملفات الموقع ({n})",
-  mg_close: "إغلاق",
   mg_filters: "عوامل تصفية السجل",
-  mg_site_identity: "هوية الموقع",
-  mg_identity_block: "الهوية",
   mg_loading: "جارٍ تحميل السجل…",
   mg_failed: "لم يستجب السجل. تحقق من الاتصال بخادم IRIS ثم أعد المحاولة.",
-  mg_pending_n: "في انتظار الاستلام: {n}",
-  mg_actions: "إجراءات المصلحة",
 
   // --- مسؤوليتي ---
   rs_of_total: "من {t}",

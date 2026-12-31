@@ -62,8 +62,6 @@ export function useHolderRoster(kind: HolderKind, id: string): void {
   }, [kind, id, permissions, loadRoster]);
 }
 
-export const useUnitRoster = (unitId: string) => useHolderRoster("unit", unitId);
-
 /** Ce que le volet engage ou libère : un lot choisi, ou des engagements. */
 type Geste = { kind: "assign"; picks: Pick[]; skipped: number } | { kind: "release"; targets: ReleaseTarget[] } | null;
 

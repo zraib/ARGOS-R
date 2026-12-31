@@ -19,7 +19,6 @@ export type EntityRequests = Schemas["EntityRequestsView"];
 export type NeedEvent = DispatchNeed["history"][number];
 export type QueueKind = DispatchNeed["kind"];
 export type Urgency = DispatchNeed["urgency"];
-export type NeedStatus = DispatchNeed["status"];
 export type NeedLevel = DispatchNeed["level"];
 export type NeedCell = DispatchNeed["cell"];
 

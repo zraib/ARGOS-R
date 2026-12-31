@@ -31,8 +31,6 @@ export const SERIE = {
   section: "rgb(var(--sec))",
 } as const;
 
-export type SerieKey = keyof typeof SERIE;
-
 /**
  * Couleurs d'une capacité suivie dans le temps, qui n'est pas un état : la
  * même chose garde la même teinte sur tous les tableaux de bord. Les quatre se

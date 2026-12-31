@@ -49,16 +49,6 @@ export const SOVEREIGN_TILES_URL = process.env.NEXT_PUBLIC_TILES_URL ?? "";
 export const TILES_AVAILABLE = TILES_MODE === "external" || SOVEREIGN_TILES_URL !== "";
 
 /**
- * Hôtes externes contactés en mode `external` — sert aussi à bâtir la CSP :
- * imagerie Esri, fond plan / repères / polices / sprites OpenFreeMap, relief AWS.
- */
-export const EXTERNAL_TILE_HOSTS = [
-  "https://server.arcgisonline.com",
-  "https://tiles.openfreemap.org",
-  "https://s3.amazonaws.com",
-] as const;
-
-/**
  * Les fournisseurs du fond de carte externe, à nommer d'après leurs conditions
  * d'utilisation : Esri mot pour mot pour l'imagerie, OpenMapTiles et
  * OpenStreetMap pour le plan et les repères. La carte ne les affiche pas

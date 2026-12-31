@@ -8,8 +8,6 @@ import type { Toll } from "@/lib/casualties";
 
 // ---------------- Types partagés ----------------
 export type RiskLevel = "faible" | "modere" | "eleve" | "critique";
-export type Trend = "amelioration" | "stabilite" | "aggravation";
-export type Impact = "faible" | "moyen" | "haut";
 
 // ---------------- Clamp helpers (zéro NaN / Infini) ----------------
 export function safeNum(v: unknown, d = 0): number {
@@ -24,18 +22,6 @@ export function levelOf(score: number): RiskLevel {
   if (score >= 55) return "eleve";
   if (score >= 22) return "modere";
   return "faible";
-}
-
-// ---------------- Tendance ----------------
-// Même formule que predictIncidentEvolution et buildHorizons
-//  (prob amélioration − prob dégradation) ≥ 8% → amélioration
-export function trendOf(score: number, probaAmelioration?: number): Trend {
-  const pDeg = Math.max(0, (score - 30) / 110);
-  const pAm = probaAmelioration ?? Math.max(0, Math.min(1, (72 - score) / 80));
-  const diff = (pAm - pDeg) * 100;
-  if (diff >= 8) return "amelioration";
-  if (diff <= -8) return "aggravation";
-  return "stabilite";
 }
 
 // ---------------- Probabilité (sigmoïde centrée en 45, largeur 22) ----------------
@@ -72,26 +58,6 @@ export function casualtyEquivalents(t: Toll): number {
   return t.dead * 10 + (t.injured + t.infected + t.contaminated) * 3 + t.missing * 2;
 }
 
-// ---------------- Saturation hôpital (MAX occ/lits < 60km) ----------------
-export type HospitalLite = { ville?: string | null; lits: number; occ: number; ll?: [number, number] | null };
-export function maxHospitalSat(hospitals: HospitalLite[], incidentLL: [number, number] | null | undefined, radiusKm = 60) {
-  if (!hospitals?.length) return { occPct: 0, count: 0, worst: null as HospitalLite | null };
-  let count = 0;
-  let worst: HospitalLite | null = null;
-  let worstPct = -1;
-  for (const h of hospitals) {
-    if (!h.lits) continue;
-    // Si on a coords incident -> rayon < radiusKm
-    const include = !incidentLL || !h.ll || haversineKm(incidentLL, h.ll) <= radiusKm;
-    if (!include) continue;
-    count++;
-    const p = Math.max(0, Math.min(1, h.occ / Math.max(1, h.lits)));
-    const pct = Math.round(p * 100);
-    if (pct > worstPct) { worstPct = pct; worst = h; }
-  }
-  return { occPct: Math.max(0, worstPct), count, worst };
-}
-
 // ---------------- Distance haversine km ----------------
 export function haversineKm(a: [number, number], b: [number, number] | null | undefined): number {
   if (!b) return 0;
@@ -112,84 +78,3 @@ export function classifyDelta(delta: number): DeltaDirection {
   if (delta <= -0.5) return "ameliore";
   return "stable";
 }
-
-export function deltaLabel(d: DeltaDirection): { icon: string; word: string; color: string } {
-  switch (d) {
-    case "empire": return { icon: "⬆", word: "empiré", color: "text-red-700 dark:text-danger-400" };
-    case "ameliore": return { icon: "⬇", word: "amélioré", color: "text-green-700 dark:text-green-400" };
-    default: return { icon: "±", word: "stable", color: "text-gray-600 dark:text-rdia-300" };
-  }
-}
-
-// ---------------- Palette Impact (facteurs) ----------------
-export const IMPACT_FILL: Record<Impact, string> = {
-  haut: "bg-danger-400",
-  moyen: "bg-or-400",
-  faible: "bg-rdia-400",
-};
-
-export const IMPACT_TEXT: Record<Impact, string> = {
-  haut: "bg-danger-500/[0.07] text-danger-700 dark:text-danger-400",
-  moyen: "bg-or-500/[0.07] text-or-700 dark:text-or-400",
-  faible: "bg-rdia-500/[0.08] text-rdia-600 dark:text-rdia-300",
-};
-
-// ---------------- Level Metadata (UI style) ----------------
-export interface LevelMeta {
-  label: string;               // "Alerte rouge" …
-  tint: string;                // couleur texte chiffre / MAJUSCULE
-  bg: string;                  // bg header
-  border: string;              // border header
-  dot: string;                 // point voyant
-  scoreFill: string;           // fill barre score
-}
-
-export const LEVEL_META: Record<"alerte_rouge" | "vigilance" | "surveillance" | "calme", LevelMeta> = {
-  alerte_rouge: {
-    label: "Alerte rouge",
-    tint: "text-danger-700 dark:text-danger-300",
-    bg: "bg-danger-500/[0.08] dark:bg-danger-500/10",
-    border: "border-danger-500/30 dark:border-danger-400/30",
-    dot: "bg-danger-500",
-    scoreFill: "bg-danger-400",
-  },
-  vigilance: {
-    label: "Vigilance renforcée",
-    tint: "text-or-700 dark:text-or-300",
-    bg: "bg-or-500/[0.07] dark:bg-or-500/10",
-    border: "border-or-500/30 dark:border-or-400/30",
-    dot: "bg-or-500",
-    scoreFill: "bg-or-400",
-  },
-  surveillance: {
-    label: "Surveillance",
-    tint: "text-rdia-600 dark:text-rdia-300",
-    bg: "bg-rdia-500/[0.06] dark:bg-rdia-500/10",
-    border: "border-rdia-500/25 dark:border-rdia-400/25",
-    dot: "bg-rdia-400",
-    scoreFill: "bg-rdia-400",
-  },
-  calme: {
-    label: "Situation calme",
-    tint: "text-green-700 dark:text-green-400",
-    bg: "bg-green-500/[0.06] dark:bg-green-500/10",
-    border: "border-green-500/25 dark:border-green-400/25",
-    dot: "bg-green-400",
-    scoreFill: "bg-green-400",
-  },
-};
-
-// ---------------- Niveaux risque couleur (Risques imminents) ----------------
-export const NIV_COLORS: Record<RiskLevel, string> = {
-  critique: "bg-danger-400",
-  eleve: "bg-or-400",
-  modere: "bg-rdia-400",
-  faible: "bg-green-400",
-};
-
-export const NIV_TXT: Record<RiskLevel, string> = {
-  critique: "CRITIQUE",
-  eleve: "ÉLEVÉ",
-  modere: "MODÉRÉ",
-  faible: "FAIBLE",
-};

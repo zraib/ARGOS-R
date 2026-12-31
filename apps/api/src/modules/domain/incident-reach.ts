@@ -12,9 +12,6 @@ import type { AuthUser } from "@/common/types/auth-user";
 import type { DomainService } from "@/modules/domain/domain.service";
 import type { VisibilityService } from "@/modules/domain/visibility.service";
 
-/** Ce qu'un incident hors de portée devient dans une réponse. */
-export const ELSEWHERE_LABEL = "Une autre opération";
-
 /** Le lecteur voit-il cet incident ? Mémorisé le temps de la requête. */
 export function incidentReach(user: AuthUser, domain: DomainService, visibility: VisibilityService): (incidentId: string) => boolean {
   const scope = visibility.scopeOfUser(user.role, user.scope, (kind, id) => domain.regionOfEntity(kind, id));

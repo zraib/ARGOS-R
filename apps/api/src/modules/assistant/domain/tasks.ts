@@ -59,10 +59,6 @@ export const TASK_PROFILES: Record<AssistantTask, TaskProfile> = {
   hospital_justification: { permission: "hospinet:view", systemPrompt: HOSPITAL_JUSTIFICATION_PROMPT, maxTokens: 700, guardInput: false },
 };
 
-export function isAssistantTask(v: unknown): v is AssistantTask {
-  return typeof v === "string" && (ASSISTANT_TASKS as readonly string[]).includes(v);
-}
-
 /** Un message de la conversation, tel que le poste l'envoie : jamais de rôle `system`. */
 export interface ConversationMessage {
   role: "user" | "assistant";

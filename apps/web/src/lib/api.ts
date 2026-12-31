@@ -2,8 +2,8 @@
 
 // Client API ARGOS (contract-first). Le jeton porteur est lu dans sessionStorage
 // (posé à la connexion). Base réglable via NEXT_PUBLIC_API_URL.
-// Client généré depuis l'OpenAPI ; source canonique dans packages/api-client,
-// embarquée ici (copie) pour la compilation du bundle Next.
+// Les types viennent de l'OpenAPI (copie de packages/api-client, tenue par
+// `npm run contract:sync`) ; le client est écrit dans lib/api-client.
 import createClient from "openapi-fetch";
 import type { FeatureFlags, MyEntity } from "@/lib/types";
 import { exerciseSeat, leaveSeat, lossOf, passIsFresh, realToken, takeSeat, worldBase } from "@/lib/exercise-seat";

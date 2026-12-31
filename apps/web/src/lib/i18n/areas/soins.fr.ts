@@ -61,7 +61,6 @@ export const SOINS_FR = {
   eng_empty: "Aucune personne ni aucun véhicule de cette entité n'est engagé sur un incident.",
   eng_denied: "Le registre des engagements n'est pas lisible depuis ce compte. Les fiches de personnel montrent chacune leur engagement.",
   eng_error: "Lecture impossible : le serveur ne répond pas.",
-  eng_loading: "Lecture du registre des engagements…",
   col_resource: "Ressource",
   col_incident: "Incident",
   col_mission: "Mission",
@@ -77,13 +76,11 @@ export const SOINS_FR = {
   g_beds: "Hospitalisation",
   g_icu: "Réanimation",
   g_means: "Effectif et flotte",
-  err_beds: "L'établissement compte au moins un lit armé.",
   saved_hospital: "Chiffres enregistrés : {name}.",
   // --- modifier un site mortuaire ---
   edit_morgue: "Modifier le site mortuaire",
   f_site_name: "Nom du site",
   full_note: "« Plein » se constate quand tous les emplacements sont pris : il ne se déclare pas.",
-  err_name: "Le nom compte au moins deux caractères.",
   saved_morgue: "Site enregistré : {name}.",
   // --- console du réseau de soins : liste, vue des engagements, fiche ---
   net: {
@@ -152,7 +149,6 @@ export const SOINS_FR = {
     tab_morgue: "Décès et morgue",
     beds_hint: "Occupation déclarée de chaque service : saturé à partir de {s}, tendu à partir de {t}.",
   },
-  // --- Ma responsabilité ---
 };
 
 export type SoinsDict = typeof SOINS_FR;
