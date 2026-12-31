@@ -21,15 +21,6 @@ import { UI_ICONS } from "@/lib/icons";
 import { LeadPicker } from "@/components/console";
 import { leadPatch, leadText, type EntityLead, type LeadChoice, type LeadKind } from "@/lib/leads";
 
-/** La permission de modification de chaque nature (clés du serveur). */
-export const LEAD_UPDATE: Record<LeadKind, string> = {
-  unit: "units:update",
-  hospital: "hospinet:update",
-  field_hospital: "hospinet:update",
-  shelter: "shelters:update",
-  morgue: "morgue:update",
-};
-
 /**
  * Écrire la désignation sur la fiche, par sa route de modification : `lead`
  * est le matricule, `""` pour retirer. Le responsable d'un établissement tient

@@ -21,8 +21,7 @@ import { commitmentsOf } from "@/lib/engagements";
 import { sevBadge } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { assignableSides } from "@/lib/sides";
-import { useCan } from "@/lib/usePermissions";
+import { useAssigner } from "@/lib/useAssigner";
 import type { Incident } from "@/lib/types";
 
 export function ActivateFarModal({ incident, onClose }: { incident: Incident; onClose: () => void }) {
@@ -37,8 +36,8 @@ export function ActivateFarModal({ incident, onClose }: { incident: Incident; on
   const activate = useArgos((s) => s.activateCommand);
   const engageUnit = useArgos((s) => s.engageUnit);
   const showToast = useArgos((s) => s.showToast);
-  const role = useArgos((s) => s.role);
-  const mayAssign = useCan("assignments:create") && assignableSides(role).includes("military");
+  const { sides } = useAssigner();
+  const mayAssign = sides.includes("military");
 
   const standing = useMemo(() => standingFar(incidents, incident.id), [incidents, incident.id]);
   const near = useMemo(() => (mayAssign ? nearestMilitary(units, incident, new Set(commitmentsOf(incidents, engagements).map((c) => c.unitId))) : []), [units, incident, incidents, engagements, mayAssign]);

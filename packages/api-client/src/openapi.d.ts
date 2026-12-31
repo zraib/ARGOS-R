@@ -591,7 +591,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Victimes nommées d'un incident — dans son périmètre de visibilité */
+        /**
+         * Victimes nommées d'un incident — dans son périmètre de visibilité
+         * @description Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue.
+         */
         get: operations["IncidentsController_victims"];
         put?: never;
         /** Ajouter une victime nommée (décédé, blessé, disparu) — dans son périmètre */
@@ -892,7 +895,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain */
+        /** Proposer la clôture de l'incident (PC tactique, PC FAR, opérations du PC opérationnel, Ministère de l'Intérieur), avec l'état du terrain */
         post: operations["CommandController_proposeClosure"];
         delete?: never;
         options?: never;
@@ -928,7 +931,7 @@ export interface paths {
         put?: never;
         /**
          * Valider la clôture (COIA, état-major général, Ministère de l'Intérieur)
-         * @description À deux : celui qui a proposé ne valide pas. Sans PC tactique installé, personne ne peut proposer : l'autorité clôt seule, avec un motif.
+         * @description Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas.
          */
         post: operations["CommandController_close"];
         delete?: never;
@@ -1386,7 +1389,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registre d'identification d'un site mortuaire */
+        /**
+         * Registre d'identification d'un site mortuaire
+         * @description Sans `identities:view`, les dossiers viennent sans le nom (`namesHidden`) ; le responsable du site, et celui de son hôpital de rattachement, lisent les leurs.
+         */
         get: operations["ResourcesController_mortuaryRecords"];
         put?: never;
         /** Admettre un corps sous référence provisoire — dans SON site uniquement */
@@ -1440,7 +1446,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Déployer une morgue mobile (conteneur réfrigéré) sur le terrain */
+        /**
+         * Déployer une morgue mobile (conteneur réfrigéré) sur le terrain
+         * @description PC FAR (chef, cellule logistique), cellule logistique du PC opérationnel pour une morgue civile, directeur d'hôpital pour la sienne, Administration. Celle d'un directeur d'hôpital est rattachée à son établissement et en prend le côté.
+         */
         post: operations["ResourcesController_deployMobileMorgue"];
         delete?: never;
         options?: never;
@@ -1457,7 +1466,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replier une morgue mobile — vide de tout corps */
+        /**
+         * Replier une morgue mobile — vide de tout corps
+         * @description Ceux qui les déploient, pour leur côté ; un directeur d'hôpital pour la sienne ; le responsable de la morgue mobile elle-même.
+         */
         post: operations["ResourcesController_recallMorgue"];
         delete?: never;
         options?: never;
@@ -3617,7 +3629,7 @@ export interface paths {
         put?: never;
         /**
          * Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché
-         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (COIA, chef du PC FAR). Le déclencher : `orsec:update`.
+         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général). Le déclencher : `orsec:update`.
          */
         post: operations["PlansController_setStatus"];
         delete?: never;
@@ -4305,7 +4317,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "comms_admin" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "comms_admin" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -5043,6 +5055,11 @@ export interface components {
              * @example INC-2607
              */
             incidentId?: string;
+            /**
+             * @description Tenue par un militaire (military, par défaut) ou par un civil (civil) ; un compte civil n'en déploie que des civiles
+             * @enum {string}
+             */
+            side?: "military" | "civil";
             /**
              * @description Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard).
              * @example s.bennani
@@ -7029,7 +7046,7 @@ export interface components {
             canCreate: boolean;
             /** @description Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens. */
             canEdit: boolean;
-            /** @description Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`). */
+            /** @description Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`unit_assignments:create`). */
             canEngage: boolean;
         };
         /** @description Un engagement tel que l'écran le reçoit : avec sa durée et l'alerte de relève. */
@@ -7878,6 +7895,8 @@ export interface components {
             updatedAt: string;
             /** @description Qui a saisi / corrigé (matricule). */
             by: string;
+            /** @description Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`). */
+            namesHidden?: boolean;
             lastName?: string;
             firstName?: string;
             /** @description Carte nationale d'identité, si elle existe. */
@@ -7902,7 +7921,7 @@ export interface components {
              *     compte et les destinations d'un transfert, même pour un compte qui ne lit
              *     pas le référentiel des unités.
              */
-            parks: components["schemas"]["ParkRef"][];
+            parks: components["schemas"]["ParkView"][];
         };
         /** @description Un compte qu'on peut désigner : ce que la fenêtre de création en montre. */
         LeadCandidate: {
@@ -8300,6 +8319,8 @@ export interface components {
             /** @description Horodatages ISO 8601 : admission et dernière évolution. */
             admittedAt: string;
             updatedAt: string;
+            /** @description Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`). */
+            namesHidden?: boolean;
             /**
              * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
              *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
@@ -8631,8 +8652,9 @@ export interface components {
             roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             photo?: string;
         };
-        /** @description Un parc : l'unité qui le tient et son nom. */
-        ParkRef: {
+        /** @description Un parc, et si ce compte y inscrit : celui de l'autre côté se lit, sans se modifier. */
+        ParkView: {
+            held: boolean;
             unitId: string;
             name: string;
         };
@@ -8692,7 +8714,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -10051,6 +10073,8 @@ export interface components {
              */
             corps?: "dgsn" | "fa" | "far" | "gr" | "pc";
             lead?: components["schemas"]["EntityLead"];
+            /** @description Région administrative, déduite de la ville ou de la position par le serveur ; jamais saisie. */
+            region?: string;
             x: number;
             y: number;
             ll: [
@@ -11963,7 +11987,7 @@ export interface operations {
                     "application/json": components["schemas"]["Incident"];
                 };
             };
-            /** @description Clôture non proposée alors qu'un PC tactique tient le terrain, ou incident déjà clos. */
+            /** @description Clôture non proposée, proposée par la même personne, ou incident déjà clos. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12886,6 +12910,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MorgueSite"];
                 };
+            };
+            /** @description Ce compte ne déploie pas de morgue mobile, ou celle-ci n'est pas la sienne. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -16793,7 +16824,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlansRegisterView"];
                 };
             };
-            /** @description Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR. */
+            /** @description Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général. */
             403: {
                 headers: {
                     [name: string]: unknown;

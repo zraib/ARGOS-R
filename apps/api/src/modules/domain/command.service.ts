@@ -194,13 +194,13 @@ export class CommandService {
     return this.incident(id);
   }
 
-  /** Le PC tactique dit le terrain terminé. */
+  /** Le terrain est dit terminé : par le PC tactique, le PC FAR, le PC opérationnel ou le Ministère de l'Intérieur. */
   proposeClosure(id: string, actor: CommandActor, note?: string): Incident {
     const inc = this.incident(id);
     const a = this.act(actor, note);
     const closure = rule(() => proposeClosure(inc, a));
     this.record(inc, { closure }, `Clôture proposée par ${a.byName}`, "bg-or-500");
-    this.tell([...this.byRole(CLOSERS), ...this.farOf(inc)], inc, "closure_proposed", a);
+    this.tell([...this.byRole(CLOSERS), ...this.farOf(inc), ...this.tacticalOf(inc)], inc, "closure_proposed", a);
     return this.incident(id);
   }
 

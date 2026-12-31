@@ -48,13 +48,17 @@ import { shelterFamily, shelterReading } from "@/lib/entites";
 import type { HolderKind } from "@/lib/roster";
 import type { Shelter } from "@/lib/data/modules";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
-import { sideOfShelter } from "@/lib/sides";
+import { maintainsSide, sideOfShelter } from "@/lib/sides";
 
 export function useCanEditShelter(shelterId: string): boolean {
   const permissions = useArgos((s) => s.permissions);
+  const role = useArgos((s) => s.role);
+  const side = useArgos((s) => sideOfShelter(s.shelters.find((x) => x.id === shelterId) ?? {}));
   const { kind, entityId } = useResponsibility();
   if (!hasPermission(permissions, "shelters:update")) return false;
-  return !kind || (kind === "shelter" && entityId === shelterId);
+  if (kind) return kind === "shelter" && entityId === shelterId;
+  // Chaque côté tient ses abris (ADR 0044).
+  return maintainsSide(role, side);
 }
 
 export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: () => void }) {
@@ -161,7 +165,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
                 { label: so.label, value: operationValue, signal: operation.kind === "none" ? "idle" : undefined },
               ]}
             />
-            <ResponsibleCard kind="shelter" entityId={shelter.id} entityName={shelter.nom} />
+            <ResponsibleCard kind="shelter" entityId={shelter.id} entityName={shelter.nom} mayDesignate={canEdit} />
           </DossierIdentity>
         }
       >

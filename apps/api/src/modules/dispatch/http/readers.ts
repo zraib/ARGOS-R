@@ -6,7 +6,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { responsibilityOfRole } from "@/shared/responsibilities";
-import { assignableSides } from "@/shared/sides";
+import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
@@ -49,13 +49,13 @@ export class DispatchReaders {
     return {
       username: user.username,
       side: means.civil ? "civil" : "military",
-      engages: assignableSides(user.role),
+      mayNotAssign: (unitId) => unitAssignmentRefusal(user, unitId, this.domain),
       seesUnit: (unitId) => means.sees("unit", unitId),
       issuer: { role: user.role, userId: user.username, ...(entity ? { entity } : {}) },
       rights: {
         canCreate: holds(user, "dispatch:create"),
         canEdit: holds(user, "dispatch:update"),
-        canEngage: holds(user, "assignments:create"),
+        canEngage: holds(user, "unit_assignments:create"),
       },
       sees: (incidentId) => {
         let ok = seen.get(incidentId);

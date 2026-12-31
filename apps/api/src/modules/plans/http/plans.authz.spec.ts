@@ -58,11 +58,12 @@ describe("Plans — droits et gestes via HTTP", () => {
   });
 
   it("le registre dit ce que le compte peut faire", async () => {
-    expect((await base().get("/api/plans").set(await auth("pct_chef"))).body).toMatchObject({ canCreate: false, canEdit: false, canDelete: false });
+    expect((await base().get("/api/plans").set(await auth("far_logistique"))).body).toMatchObject({ canCreate: false, canEdit: false, canEnforce: false, canDelete: false });
+    expect((await base().get("/api/plans").set(await auth("pct_chef"))).body).toMatchObject({ canCreate: false, canEdit: true, canEnforce: true, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("pco_technique"))).body).toMatchObject({ canCreate: true, canEdit: true, canCommand: false, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("coia"))).body).toMatchObject({ canCreate: false, canEdit: true, canCommand: true, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("far_planification"))).body).toMatchObject({ canCreate: true, canEdit: true, canCommand: false, canDelete: false });
-    expect((await base().get("/api/plans").set(await auth("wali"))).body).toMatchObject({ canCreate: false, canEdit: false, canCommand: true, canDelete: false });
+    expect((await base().get("/api/plans").set(await auth("wali"))).body).toMatchObject({ canCreate: false, canEdit: true, canEnforce: true, canCommand: true, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("superadmin"))).body).toMatchObject({ canCreate: true, canEdit: true, canDelete: true });
   });
 
@@ -80,29 +81,30 @@ describe("Plans — droits et gestes via HTTP", () => {
     await base().post("/api/plans").set(await auth("far_planification")).send({ ...contenu, version: "  " }).expect(400);
   });
 
-  it("contenu et cycle de vie : plans:update ; un plan en vigueur est figé", async () => {
+  it("contenu : ceux qui rédigent ; état : plans:update ; un plan en vigueur est figé", async () => {
     const id = await inscrire();
     await base().patch(`/api/plans/${id}`).set(await auth("pct_chef")).send({ ...contenu, version: "v1.1" }).expect(403);
-    await base().patch(`/api/plans/${id}`).set(await auth("coia")).send({ ...contenu, version: "v1.1" }).expect(200);
-    await base().post(`/api/plans/${id}/status`).set(await auth("pct_chef")).send({ status: "review" }).expect(403);
+    await base().patch(`/api/plans/${id}`).set(await auth("coia")).send({ ...contenu, version: "v1.1" }).expect(403);
+    await base().patch(`/api/plans/${id}`).set(await auth("far_planification")).send({ ...contenu, version: "v1.1" }).expect(200);
+    await base().post(`/api/plans/${id}/status`).set(await auth("far_logistique")).send({ status: "review" }).expect(403);
     await base().post(`/api/plans/${id}/status`).set(await auth("coia")).send({ status: "active" }).expect(409);
     await base().post(`/api/plans/${id}/status`).set(await auth("coia")).send({ status: "review" }).expect(200);
     const res = await base().post(`/api/plans/${id}/status`).set(await auth("coia")).send({ status: "active" }).expect(200);
     expect(res.body.plans.find((p: { id: string }) => p.id === id)).toMatchObject({ status: "active", version: "v1.1" });
-    await base().patch(`/api/plans/${id}`).set(await auth("coia")).send({ ...contenu, version: "v2" }).expect(409);
+    await base().patch(`/api/plans/${id}`).set(await auth("far_planification")).send({ ...contenu, version: "v2" }).expect(409);
     await base().post(`/api/plans/${id}/status`).set(await auth("coia")).send({ status: "fermé" }).expect(400);
     await base().post("/api/plans/PL-999999/status").set(await auth("coia")).send({ status: "review" }).expect(404);
   });
 
-  it("la Cellule technique rédige et soumet ; mettre en vigueur et en retirer revient au COIA et au chef du PC FAR", async () => {
+  it("la Cellule technique rédige et soumet ; mettre en vigueur et en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général", async () => {
     const technique = await auth("pco_technique");
     await base().post("/api/plans").set(technique).send({ ...contenu, name: "Essai — direct en vigueur", status: "active" }).expect(403);
     const plans = (await base().post("/api/plans").set(technique).send({ ...contenu, name: "Essai — Cellule technique" }).expect(201)).body.plans as { id: string; name: string }[];
     const id = plans.find((p) => p.name === "Essai — Cellule technique")!.id;
     await base().post(`/api/plans/${id}/status`).set(technique).send({ status: "review" }).expect(200);
     await base().post(`/api/plans/${id}/status`).set(technique).send({ status: "active" }).expect(403);
-    await base().post(`/api/plans/${id}/status`).set(await auth("wali")).send({ status: "active" }).expect(403);
-    await base().post(`/api/plans/${id}/status`).set(await auth("far_chef")).send({ status: "active" }).expect(200);
+    await base().post(`/api/plans/${id}/status`).set(await auth("far_operations")).send({ status: "active" }).expect(403);
+    await base().post(`/api/plans/${id}/status`).set(await auth("wali")).send({ status: "active" }).expect(200);
     await base().post(`/api/plans/${id}/status`).set(technique).send({ status: "expired" }).expect(403);
     await base().post(`/api/plans/${id}/activation`).set(technique).send({ active: true }).expect(403);
     await base().post(`/api/plans/${id}/activation`).set(await auth("wali")).send({ active: true }).expect(200);

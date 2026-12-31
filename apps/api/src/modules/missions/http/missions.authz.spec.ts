@@ -179,11 +179,11 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
   const emettre = async (matricule: string, role: string, body: object) =>
     base().post("/api/missions").set("Authorization", `Bearer ${await devToken(matricule, role)}`).send(body);
 
-  it("affecter une unité militaire revient au COIA et au PC FAR : le PC tactique, la planification et les civils reçoivent 403", async () => {
+  it("affecter une unité militaire revient au commandement et au PC FAR : le PC tactique, la planification et les civils reçoivent 403", async () => {
     for (const [m, role] of [["m.kettani", "pct_chef"], ["d.rami", "far_planification"], ["w.marrakech", "wali"], ["o.chraibi", "pco_operations"], ["s.guerraoui", "interieur"]]) {
       expect([role, (await emettre(m, role, corps("order", "U4"))).status]).toEqual([role, 403]);
     }
-    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U4"], ["b.haddad", "far_operations", "U5"], ["a.berrami", "coia", "U9"], ["o.chraibi", "pco_operations", "U7"], ["w.marrakech", "wali", "U8"]]) {
+    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U4"], ["b.haddad", "far_operations", "U5"], ["a.berrami", "coia", "U9"], ["r.idrissi", "strategic", "U3"], ["o.chraibi", "pco_operations", "U7"]]) {
       expect([role, (await emettre(m, role, corps("order", unite))).status]).toEqual([role, 201]);
     }
   });

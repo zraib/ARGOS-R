@@ -56,6 +56,7 @@ import {
 import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/modules/field-hospitals/domain/field-hospital";
 import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
 import { LeadsService } from "@/modules/domain/leads.service";
+import { sideOfHospitalKind } from "@/shared/sides";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import type { FieldInput } from "@/modules/field-hospitals/domain/field-hospital";
 
@@ -107,10 +108,10 @@ export class FieldHospitalsController {
    */
   private readerOf(user: AuthUser, hid: string): FieldReader {
     const kind = responsibilityOfRole(user.role);
-    const mine = !kind || (kind === "hospital" && user.scope?.hospital === hid);
+    const mine = kind ? kind === "hospital" && user.scope?.hospital === hid : this.means.maintains(user, this.means.sideOf("hospital", hid));
     return {
       username: user.username,
-      canDeploy: mine && holds(user, "hospinet:create"),
+      canDeploy: mine && holds(user, "field_deployment:create"),
       canEdit: mine && holds(user, "hospinet:update"),
       canRemove: mine && holds(user, "hospinet:archive"),
     };
@@ -136,7 +137,7 @@ export class FieldHospitalsController {
     const free = !responsibilityOfRole(user.role);
     return {
       username: user.username,
-      canDeploy: free && holds(user, "hospinet:create"),
+      canDeploy: free && holds(user, "field_deployment:create"),
       canEdit: free && holds(user, "hospinet:update"),
       canRemove: free && holds(user, "hospinet:archive"),
     };
@@ -166,7 +167,7 @@ export class FieldHospitalsController {
     const kind = responsibilityOfRole(user.role);
     const parent = this.fields.parentIdOf(fid);
     const deployed = kind === "hospital" && parent !== "" && user.scope?.hospital === parent;
-    const mine = !kind || deployed || (kind === "field_hospital" && user.scope?.field_hospital === fid);
+    const mine = kind ? deployed || (kind === "field_hospital" && user.scope?.field_hospital === fid) : this.means.maintains(user, this.means.sideOf("field_hospital", fid));
     return {
       username: user.username,
       canDeploy: false,
@@ -200,13 +201,14 @@ export class FieldHospitalsController {
     if (responsibilityOfRole(user.role) && dto.kind !== undefined) {
       throw new ForbiddenException("Le réseau d'un hôpital de campagne se décide au-dessus de lui : PC FAR, cellules logistiques ou Administration.");
     }
+    this.means.assertMaintains(user, "field_hospital", fid);
     return run(() => this.fields.updateRecord(fid, this.input(dto), this.recordReader(user, fid)));
   }
 
   @Post("field-hospitals")
   @HttpCode(201)
   @ApiReturns("FieldBoardView", { status: 201 })
-  @RequirePermission("hospinet:create")
+  @RequirePermission("field_deployment:create")
   @ApiOperation({
     summary: "Déployer un hôpital de campagne autonome, sans établissement de rattachement",
     description: "409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).",
@@ -214,7 +216,9 @@ export class FieldHospitalsController {
   @ApiResponse({ status: 403, description: "Responsable Hôpital : un hôpital autonome n'est pas le sien." })
   deployStandalone(@Body() dto: NewFieldHospitalDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
-    return run(() => this.fields.deployStandalone(this.input(dto), this.standaloneReader(user)));
+    // Un compte civil déploie un hôpital de campagne civil ; sans précision, un militaire en déploie un militaire.
+    const kind = this.means.sideToCreate(user, dto.kind && sideOfHospitalKind(dto.kind), "military") === "civil" ? "civ_field" : "mil_field";
+    return run(() => this.fields.deployStandalone({ ...this.input(dto), kind }, this.standaloneReader(user)));
   }
 
   @Patch("field-hospitals/:fid")
@@ -226,6 +230,7 @@ export class FieldHospitalsController {
   })
   updateStandalone(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
+    this.means.assertMaintains(user, "field_hospital", fid);
     return run(() => this.fields.updateStandalone(fid, this.input(dto), this.standaloneReader(user)));
   }
 
@@ -250,7 +255,7 @@ export class FieldHospitalsController {
   @Post("hospitals/:id/field-hospitals")
   @HttpCode(201)
   @ApiReturns("FieldBoardView", { status: 201 })
-  @RequirePermission("hospinet:create")
+  @RequirePermission("field_deployment:create")
   @RequireScope("hospital")
   @ApiOperation({
     summary: "Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital",
@@ -258,6 +263,8 @@ export class FieldHospitalsController {
   })
   @ApiResponse({ status: 403, description: "Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté." })
   deploy(@Param("id") id: string, @Body() dto: NewFieldHospitalDto, @CurrentUser() user: AuthUser): FieldBoardView {
+    this.means.assertMaintains(user, "hospital", id);
+    if (dto.kind) this.means.sideToCreate(user, sideOfHospitalKind(dto.kind), "military");
     return run(() => this.fields.deploy(id, this.input(dto), this.readerOf(user, id)));
   }
 
@@ -276,6 +283,7 @@ export class FieldHospitalsController {
     @Body() dto: FieldHospitalChangeDto,
     @CurrentUser() user: AuthUser,
   ): FieldBoardView {
+    this.means.assertMaintains(user, "field_hospital", fid);
     return run(() => this.fields.update(id, fid, this.input(dto), this.readerOf(user, id)));
   }
 

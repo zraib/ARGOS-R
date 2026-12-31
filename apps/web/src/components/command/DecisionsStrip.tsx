@@ -17,7 +17,6 @@ import { UI_ICONS } from "@/lib/icons";
 import { hasPermission } from "@/lib/permissions";
 import { toDecide } from "@/lib/signals";
 import { useArgos, useModules } from "@/lib/store";
-import { useMyPermissions } from "@/lib/usePermissions";
 
 interface Decision {
   key: string;
@@ -36,7 +35,7 @@ export function useDecisions(): Decision[] {
   const board = useArgos((s) => s.signalsBoard);
   const role = useArgos((s) => s.role);
   const matricule = useArgos((s) => s.sessionUser?.matricule ?? "");
-  const permissions = useMyPermissions();
+  const permissions = useArgos((s) => s.permissions);
   return useMemo(() => {
     const me = { role, matricule, can: (p: string) => hasPermission(permissions, p) };
     const out: Decision[] = [];
@@ -45,7 +44,7 @@ export function useDecisions(): Decision[] {
       const add = (kind: "activate" | "closure" | "end", act: { at: string; byName: string }, text: string, action: string, icon: string) =>
         out.push({ key: `${i.id}-${kind}`, at: act.at, what: tpl(text, { name: act.byName }), title: i.titre, ref: i.id, icon, action, window: { kind, incidentId: i.id } });
       if (awaitingFar(i) && i.command?.requested && may.includes("activate")) add("activate", i.command.requested, d.decisions.activate, d.acts.activate, UI_ICONS.shield);
-      if (i.closure?.proposed && may.includes("closure")) add("closure", i.closure.proposed, d.decisions.closure, d.acts.closure.validate, UI_ICONS.check);
+      if (i.closure?.proposed && may.includes("closure")) add("closure", i.closure.proposed, d.decisions.closure, d.acts.closure.button, UI_ICONS.check);
       if (i.command?.far?.endProposed && may.includes("end")) add("end", i.command.far.endProposed, d.decisions.end, d.acts.end.button, UI_ICONS.flag);
     }
     for (const s of toDecide(board, matricule)) {
@@ -60,7 +59,7 @@ export function DecisionsStrip() {
   const f = useFormat();
   const open = useArgos((s) => s.openCommand);
   const loadSignals = useArgos((s) => s.loadSignals);
-  const known = useMyPermissions() !== null;
+  const known = useArgos((s) => s.permissions !== null);
   const decisions = useDecisions();
   useEffect(() => {
     if (known) void loadSignals();

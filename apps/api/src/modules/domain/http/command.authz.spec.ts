@@ -51,10 +51,19 @@ describe("Dispositif militaire et clôture — droits et gestes via HTTP", () =>
     expect(holders("signals:update")).toEqual(roles("coia", "strategic", "far_chef", "far_operations", "interieur", "pco_operations"));
     expect(holders("alert_level:update")).toEqual(roles("admin", "coia", "strategic", "interieur"));
     expect(holders("orsec:update")).toEqual(roles("admin", "coia", "strategic", "interieur", "wali"));
-    expect(holders("closure:create")).toEqual(roles("pct_chef", "pct_operations"));
+    expect(holders("closure:create")).toEqual(roles("far_chef", "far_operations", "pct_chef", "pct_operations", "interieur", "pco_operations"));
     expect(holders("closure:update")).toEqual(roles("admin", "coia", "strategic", "interieur"));
     expect(holders("plans:create")).toEqual(roles("far_planification", "far_operations", "pco_secretariat", "pco_technique"));
-    expect(holders("plans:archive")).toEqual(roles("coia", "far_chef"));
+    expect(holders("plans:archive")).toEqual(roles("coia", "strategic", "place_arme", "far_chef", "pct_chef", "wali", "pco_secretariat"));
+    for (const p of ["unit_assignments:create", "unit_assignments:update"] as const) {
+      expect([p, holders(p)]).toEqual([p, roles("coia", "strategic", "place_arme", "far_chef", "far_operations", "pco_operations")]);
+    }
+    expect(holders("field_deployment:create")).toEqual(roles("admin", "coia", "far_chef", "far_logistique", "pco_logistique", "resp_hospital"));
+    expect(holders("morgue_deployment:create")).toEqual(roles("admin", "far_chef", "far_logistique", "pco_logistique", "resp_hospital"));
+    expect(holders("identities:view")).toEqual(
+      roles("admin", "coia", "strategic", "place_arme", "far_chef", "far_operations", "pct_chef", "pct_operations", "interieur", "wali", "pco_secretariat", "pco_operations"),
+    );
+    expect(holders("audit:view")).toEqual(roles("admin"));
     // « Cellule opérations du PC opérationnel peut ajouter et déclarer des sous incidents. »
     expect(roleHasPermission("pco_operations", "subincidents:create")).toBe(true);
   });
@@ -158,9 +167,12 @@ describe("Dispositif militaire et clôture — droits et gestes via HTTP", () =>
     expect((await base().get("/api/incidents").set(chef)).body).toEqual([]);
     const led = (await base().get("/api/incidents").set(coia)).body.find((i: { titre: string }) => i.titre === "Second foyer");
     expect(led.command.far.ended).toBeTruthy();
-    // Sans PC FAR ni PC tactique, l'autorité clôt seule, avec un motif.
-    await base().post(`/api/incidents/${led.id}/closure`).set(coia).send({}).expect(400);
-    await base().post(`/api/incidents/${led.id}/closure`).set(coia).send({ note: "Rattaché au premier foyer" }).expect(200);
+    // Toujours à deux, même sans PC tactique : le Ministère de l'Intérieur propose, le COIA valide.
+    await base().post(`/api/incidents/${led.id}/closure`).set(coia).send({ note: "Rattaché au premier foyer" }).expect(409);
+    const mi = await auth("interieur", "s.guerraoui");
+    await base().post(`/api/incidents/${led.id}/closure/proposal`).set(mi).send({ note: "Rattaché au premier foyer" }).expect(200);
+    await base().post(`/api/incidents/${led.id}/closure`).set(mi).send({}).expect(409);
+    await base().post(`/api/incidents/${led.id}/closure`).set(coia).send({}).expect(200);
   });
 
   it("le niveau d'alerte : motivé, daté, et chacun en est alerté", async () => {

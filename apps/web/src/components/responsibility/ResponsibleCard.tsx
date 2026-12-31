@@ -8,9 +8,8 @@ import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type Responsi
 import type { Role } from "@/lib/roles";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { hasPermission } from "@/lib/permissions";
 import { LEAD_KINDS, type LeadKind } from "@/lib/leads";
-import { DesignateLeadModal, LEAD_UPDATE } from "@/components/responsibility/DesignateLeadModal";
+import { DesignateLeadModal } from "@/components/responsibility/DesignateLeadModal";
 import { HREF } from "@/lib/nav";
 
 // ============================================================================
@@ -50,9 +49,11 @@ export interface ResponsibleCardProps {
   afterContact?: () => void;
   /** Le nom de l'entité, pour le titre de la fenêtre de désignation. */
   entityName?: string;
+  /** Ce compte tient la fiche : il en désigne le responsable. */
+  mayDesignate?: boolean;
 }
 
-export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, tone = "light", hideIfNone = false, className = "", afterContact, entityName }: ResponsibleCardProps) {
+export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, tone = "light", hideIfNone = false, className = "", afterContact, entityName, mayDesignate = false }: ResponsibleCardProps) {
   const t = useDict();
   const m = useModules();
   const router = useRouter();
@@ -66,10 +67,9 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   const showToast = useArgos((s) => s.showToast);
   const [busy, setBusy] = useState(false);
   const [designer, setDesigner] = useState(false);
-  const permissions = useArgos((s) => s.permissions);
-  // Désigner le responsable d'une capacité (ADR 0035) : là où l'on peut modifier la fiche, hors carte sombre.
+  // Désigner le responsable d'une capacité (ADR 0035) : là où l'on modifie la fiche, hors carte sombre.
   const leadKind = (LEAD_KINDS as readonly string[]).includes(kind) ? (kind as LeadKind) : null;
-  const peutDesigner = tone === "light" && !!leadKind && hasPermission(permissions, LEAD_UPDATE[leadKind]);
+  const peutDesigner = tone === "light" && !!leadKind && mayDesignate;
 
   // Un poste déployé se retrouve par (incident, rôle) ; une entité par (nature, identifiant).
   const r =

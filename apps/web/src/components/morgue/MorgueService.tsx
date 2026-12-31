@@ -50,7 +50,7 @@ import { RecordDetailModal, quand } from "@/components/morgue/RecordDetailModal"
 import { TransferModal } from "@/components/morgue/TransferModal";
 import { IdentifyModal } from "@/components/morgue/IdentifyModal";
 import { SearchBox, type Suggestion } from "@/components/ui/SearchBox";
-import { personName } from "@/lib/victims";
+import { namedAs, personName } from "@/lib/victims";
 import { DVI_STATUSES, type DviStatus, type MorgueSite, type MortuaryRecord } from "@/lib/types";
 import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup } from "@/components/console";
 import { Chargement, Recherche } from "@/components/opsnet/OpsnetParts";
@@ -61,7 +61,8 @@ import { MORGUE_LEVEL_ICONS, MORGUE_LEVEL_ORDER, MORGUE_LOADS, MORGUE_LOAD_SIGNA
 import { MorguesDashboard } from "@/components/dashboards/MorguesDashboard";
 import { useMortuaryRegistry } from "@/components/dashboards/useMortuaryRegistry";
 import { useView } from "@/components/dashboards/useView";
-import { sideOfMorgue } from "@/lib/sides";
+import { maintainsSide, sideOfMorgue } from "@/lib/sides";
+import { useResponsibility } from "@/lib/responsibility";
 
 const VUES = ["tableau", "reseau", "corps"] as const;
 type Vue = (typeof VUES)[number];
@@ -141,6 +142,8 @@ function MorgueConsole({
   const mayCreate = useCan("morgue:create");
   // Un responsable tient son site ; il n'en ouvre pas d'autres.
   const canCreate = mayCreate && !RESPONSIBILITY_OF_ROLE[role];
+  const canDeploy = useCan("morgue_deployment:create");
+  const mine = useResponsibility();
 
   const levelLabel: Record<SiteLevel, string> = { regional: m.morgue.level_regional, city: m.morgue.level_city, mobile: m.morgue.level_mobile };
   // Une morgue mobile repliée n'est plus dans le réseau.
@@ -206,7 +209,7 @@ function MorgueConsole({
       .slice(0, 8)
       .map((r) => ({
         id: r.id,
-        label: `${r.reference} — ${r.identifiedAs ?? personName(r) ?? m.morgue.unknown}`,
+        label: `${r.reference} — ${namedAs(r, { ...m.victims, unidentified: m.morgue.unknown })}`,
         sub: `${morgues.find((s) => s.id === r.mid)?.nom ?? r.mid} · ${m.resp.dvi_status[r.status]}${r.incidentId ? ` · ${r.incidentId}` : ""}`,
       }));
   }, [records, query, matches, morgues, m]);
@@ -234,24 +237,31 @@ function MorgueConsole({
   };
 
   const filtreRegistre = siteFilter !== "" || incidentFilter !== "" || statusFilter !== "" || pendingOnly || query.trim() !== "";
-  const identite = (r: MortuaryRecord) => r.identifiedAs ?? personName(r);
+  const identite = (r: MortuaryRecord) => (r.namesHidden && r.status !== "unidentified" ? m.victims.reserved : (r.identifiedAs ?? personName(r)));
+  /** Ce compte tient-il les dossiers de CE site ? Un responsable les siens, une cellule ceux de son côté. */
+  const tient = (mid: string) => {
+    if (!canWrite) return false;
+    if (mine.kind) return mine.kind === "morgue" && mine.entityId === mid;
+    const site = siteOf(mid);
+    return !!site && maintainsSide(role, sideOfMorgue(site, hospitals));
+  };
 
   const actions = (r: MortuaryRecord) => (
     // Sur une ligne dans la table : repliées, elles doublaient la hauteur de chaque dossier.
     <div className="flex flex-wrap items-center gap-1 md:flex-nowrap">
       <IconButton icon={UI_ICONS.info} label={`${m.morgue.detail} — ${r.reference}`} onClick={() => setDetail(r)} />
-      {canWrite && r.pendingReceipt && (
+      {tient(r.mid) && r.pendingReceipt && (
         <button type="button" onClick={() => void receptionner(r)} className={`btn-secondaire ${ROW_BTN}`}>
           <Icon path={UI_ICONS.check} size={13} />
           {m.morgue.receive}
         </button>
       )}
-      {canWrite && !r.pendingReceipt && r.status !== "released" && (
+      {tient(r.mid) && !r.pendingReceipt && !r.namesHidden && r.status !== "released" && (
         <button type="button" onClick={() => setIdentifying(r)} className={`btn-secondaire ${ROW_BTN}`}>
           {r.status === "identified" ? m.morgue.edit : m.morgue.identify}
         </button>
       )}
-      {canWrite && !r.pendingReceipt && r.status !== "released" && (
+      {tient(r.mid) && !r.pendingReceipt && r.status !== "released" && (
         <button type="button" onClick={() => setTransferring(r)} className={`btn-discret ${ROW_BTN}`}>
           {m.morgue.transfer}
         </button>
@@ -322,7 +332,7 @@ function MorgueConsole({
         actions={
           <>
             {canCreate && <ComposeLauncher label={km.add_site} onClick={() => setAdding(true)} />}
-            {canWrite && (
+            {canDeploy && (
               <button type="button" onClick={() => setDeploying(true)} className="btn-secondaire cible-tactile text-[13px]">
                 <Icon path={MORGUE_LEVEL_ICONS.mobile} size={15} strokeWidth={2} />
                 <span className="tracking-wide">{km.deploy_mobile}</span>

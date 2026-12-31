@@ -44,6 +44,9 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   const windowOpen = useArgos((s) => s.commandWindow !== null);
   const mayDesignate = useCan("incidents:update");
   const mayCompose = useCan("command:create");
+  // Celui qui valide sans pouvoir proposer attend quelqu'un : on lui dit qui, plutôt que de le laisser chercher un bouton.
+  const mayValidate = useCan("closure:update");
+  const mayPropose = useCan("closure:create");
   const civil = useArgos((s) => sideOfRole(s.role)) === "civil";
   const [posts, setPosts] = useState<DeployedPost[]>([]);
   const [officers, setOfficers] = useState<DeployableAccount[]>([]);
@@ -168,7 +171,7 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   return (
     <Panel title={p.title} subtitle={p.subtitle} actions={<Pill tone={STATE_TONE[state]} label={p.state[state]} />} className={className}>
       <div className="flex flex-col gap-4">
-        {state === "none" && <p className="text-sm leading-relaxed text-fg-2">{!mayCompose ? p.none : civil ? p.none_ask : p.none_compose}</p>}
+        {state === "none" && <p className="text-sm leading-relaxed text-fg-2">{!mayCompose || !open ? p.none : civil ? p.none_ask : p.none_compose}</p>}
         {state === "requested" && incident.command?.requested && by(p.requested, incident.command.requested)}
         {state === "end_proposed" && far?.endProposed && by(p.end_proposed, far.endProposed)}
         {state === "ended" && far?.ended && by(p.ended, far.ended)}
@@ -218,6 +221,9 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
               </ul>
             )}
           </section>
+        )}
+        {open && mayValidate && !mayPropose && !incident.closure?.proposed && (
+          <p className="border-t border-line pt-3 text-xs leading-relaxed text-fg-3">{d.closure.to_propose}</p>
         )}
       </div>
     </Panel>

@@ -28,7 +28,7 @@ const API_FEATURES = [
   "dashboard", "dash_incident", "dash_hospital", "dash_shelter", "dash_morgue", "dash_unit",
   "map", "incidents", "subincidents", "victims", "hospinet", "shelters", "morgue", "units",
   "equipment", "teams", "comms", "reports", "analytics", "assistant", "users", "settings",
-  "dispatch", "assignments", "triage", "ics", "damage", "orsec", "orsec_roster", "plans", "personnel", "workorders",
+  "dispatch", "unit_assignments", "assignments", "field_deployment", "morgue_deployment", "identities", "triage", "ics", "damage", "orsec", "orsec_roster", "plans", "personnel", "workorders",
   "seismic", "audit", "aviation", "nrbc", "signals", "command", "closure", "alert_level", "missions", "tracking", "comms_admin", "map_edit",
 ] as const satisfies readonly ModuleFeature[];
 
@@ -39,7 +39,8 @@ const LISTE_COMPLETE: Exclude<ModuleFeature, (typeof API_FEATURES)[number]> exte
 /** Fonctionnalités du serveur sans module dans la matrice du poste. */
 const SANS_MODULE: ModuleFeature[] = [
   "dash_incident", "dash_hospital", "dash_shelter", "dash_morgue", "dash_unit",
-  "subincidents", "victims", "morgue", "teams", "users", "settings", "assignments",
+  "subincidents", "victims", "morgue", "teams", "users", "settings", "unit_assignments", "assignments",
+  "field_deployment", "morgue_deployment", "identities",
   "seismic", "audit", "aviation", "nrbc", "missions", "tracking", "comms_admin", "map_edit",
   "signals", "command", "closure", "alert_level", "orsec_roster",
 ];
@@ -75,7 +76,7 @@ const OUVERTS_PAR_DEFAUT: Record<Role, WebFeature[]> = {
   resp_morgue: ["incidents", "map", "triage", "comms", "assistant"],
   resp_mobile_morgue: ["incidents", "map", "triage", "comms", "assistant"],
   resp_unit: ["incidents", "map", "equip", "units", "personnel", "damage", "comms", "analytics", "assistant"],
-  resp_equipment: ["incidents", "map", "equip", "workorders", "comms", "assistant"],
+  resp_equipment: ["incidents", "equip", "workorders", "comms", "assistant"],
 };
 
 describe("correspondance des noms — liste du poste", () => {

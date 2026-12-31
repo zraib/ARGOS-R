@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { levelOf } from "@/lib/morgue";
-import { personName, whenShort } from "@/lib/victims";
+import { namedAs, personName, whenShort } from "@/lib/victims";
 import { DVI_TONES, IconButton } from "@/components/responsibility/Shared";
 import { AdmitBodyModal } from "@/components/morgue/AdmitBodyModal";
 import { FollowBodyModal } from "@/components/morgue/FollowBodyModal";
@@ -88,7 +88,7 @@ export function BodiesPanel({
       ) : (
         <ul className="flex flex-col gap-2">
           {corps.map((r) => {
-            const connu = personName(r) ?? r.identifiedAs;
+            const connu = !r.namesHidden && !!(r.identifiedAs || personName(r));
             return (
               <li key={r.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-line bg-surface-2 p-3">
                 <div className="min-w-0 flex-1 basis-64">
@@ -97,12 +97,12 @@ export function BodiesPanel({
                     <Pill tone={DVI_TONES[r.status]} label={m.resp.dvi_status[r.status]} />
                     {r.pendingReceipt && <Pill tone="amber" label={m.morgue.pending_badge} />}
                   </div>
-                  <p className={`mt-1 text-sm ${connu ? "font-semibold text-fg" : "text-fg-2"}`}>{connu ?? m.victims.unidentified}</p>
+                  <p className={`mt-1 text-sm ${connu ? "font-semibold text-fg" : "text-fg-2"}`}>{namedAs(r, m.victims)}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-xs sm:grid-cols-4">
                     {fait(m.victims.death_at, whenShort(r.deathAt) ?? m.victims.time_unknown)}
                     {fait(m.resp.g_sex, m.resp.dvi_sex[r.sex ?? "unknown"])}
                     {fait(m.victims.f_age, r.age !== undefined ? `${r.age} ${m.victims.years}` : r.ageRange ?? m.victims.age_unknown)}
-                    {fait(m.victims.f_cni, r.cni ?? "—", true)}
+                    {!r.namesHidden && fait(m.victims.f_cni, r.cni ?? "—", true)}
                     <div className="col-span-2 min-w-0">
                       <dt className="text-fg-3">{m.morgue.col_origin}</dt>
                       <dd className="break-words text-fg">
@@ -125,10 +125,10 @@ export function BodiesPanel({
                       {m.morgue.receive}
                     </button>
                   )}
-                  {canWrite && !mobile && !r.pendingReceipt && r.status !== "released" && (
+                  {canWrite && !r.namesHidden && !mobile && !r.pendingReceipt && r.status !== "released" && (
                     <button type="button" onClick={() => setIdentifying(r)} className={`btn-secondaire ${ROW_BTN}`}>{m.morgue.identify}</button>
                   )}
-                  {canWrite && !r.pendingReceipt && r.status !== "released" && (
+                  {canWrite && !r.namesHidden && !r.pendingReceipt && r.status !== "released" && (
                     <button type="button" onClick={() => setFollowing(r)} className={`btn-secondaire ${ROW_BTN}`}>{mobile ? b.step_samples : b.follow}</button>
                   )}
                   {canWrite && !r.pendingReceipt && r.status !== "released" && (

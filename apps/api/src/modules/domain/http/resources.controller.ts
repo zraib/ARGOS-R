@@ -21,9 +21,11 @@ import { VisibilityService } from "@/modules/domain/visibility.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
-import type { MorgueSite, Shelter, Unit } from "@/modules/domain/domain.types";
+import type { MorgueSite, MortuaryRecord, Shelter, Unit } from "@/modules/domain/domain.types";
+import { readsRecord, recordFor } from "@/modules/domain/names";
 import { incidentReach, shelterForReader } from "@/modules/domain/incident-reach";
 import { responsibilityOfRole } from "@/shared/responsibilities";
+import { assignableSides } from "@/shared/sides";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -51,7 +53,7 @@ export class ResourcesController {
   })
   units(@CurrentUser() user: AuthUser) {
     const reader = this.means.readerOf(user);
-    return this.domain.listUnits().filter((u) => reader.sees("unit", u.id));
+    return this.domain.listUnits().filter((u) => reader.sees("unit", u.id)).map((u) => this.placed(u));
   }
 
   @Post("units")
@@ -59,7 +61,13 @@ export class ResourcesController {
   @RequirePermission("teams:create")
   @ApiOperation({ summary: "Créer une unité (audité)" })
   createUnit(@Body() dto: CreateUnitDto) {
-    return this.domain.createUnit({ ...dto, lead: this.leadOf(dto.lead) });
+    return this.placed(this.domain.createUnit({ ...dto, lead: this.leadOf(dto.lead) }));
+  }
+
+  /** L'unité et sa région, que l'écran n'a pas à deviner : la Place d'Armes affecte celles de la sienne. */
+  private placed(u: Unit): Unit {
+    const region = this.domain.regionOfEntity("unit", u.id);
+    return region ? { ...u, region } : u;
   }
 
   @Patch("units/:id")
@@ -73,7 +81,7 @@ export class ResourcesController {
     const designe = this.leads.read(lead);
     const u = this.domain.updateUnit(id, patch);
     if (!u) throw new NotFoundException(`Unité introuvable : ${id}`);
-    return designe === undefined ? u : (this.domain.setLead("unit", id, designe) as Unit);
+    return this.placed(designe === undefined ? u : (this.domain.setLead("unit", id, designe) as Unit));
   }
 
   @Delete("units/:id")
@@ -122,7 +130,9 @@ export class ResourcesController {
   })
   createShelter(@Body() dto: CreateShelterDto, @CurrentUser() user: AuthUser) {
     this.checkShelterIncident(dto.incidentId, user);
-    return this.domain.createShelter({ ...dto, lead: this.leadOf(dto.lead) });
+    this.means.assertOpensSites(user);
+    const side = this.means.sideToCreate(user, dto.side, "civil");
+    return this.domain.createShelter({ ...dto, side, lead: this.leadOf(dto.lead) });
   }
 
   @Patch("shelters/:id")
@@ -132,6 +142,7 @@ export class ResourcesController {
   @ApiOperation({ summary: "Mettre à jour un abri — un responsable ne peut agir que sur le sien" })
   updateShelter(@Param("id") id: string, @Body() dto: UpdateShelterDto, @CurrentUser() user: AuthUser) {
     this.assertMayChangeSide(dto.side, user);
+    this.means.assertMaintains(user, "shelter", id);
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
     // Détacher (chaîne vide) reste permis : c'est rendre l'abri à lui-même.
@@ -175,6 +186,7 @@ export class ResourcesController {
   addParkItem(@Param("id") id: string, @Body() dto: CreateEquipDto, @CurrentUser() user: AuthUser) {
     const unit = this.domain.findUnit(id);
     if (!unit) throw new NotFoundException(`Unité introuvable : ${id}`);
+    this.means.assertMaintains(user, "unit", id);
     // Le libellé affiché reste celui de l'unité : jamais saisi par le client.
     // Le compte est passé pour le journal des mouvements (stock de départ).
     return this.domain.addEquipment(id, unit.nom, dto, user.username);
@@ -186,6 +198,7 @@ export class ResourcesController {
   @RequireScope("equipment")
   @ApiOperation({ summary: "Modifier un article — dans SON parc uniquement" })
   updateParkItem(@Param("id") id: string, @Param("eid") eid: string, @Body() dto: UpdateEquipDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "unit", id);
     // Un stock corrigé ici est inscrit au journal des mouvements comme une correction d'inventaire.
     const e = this.domain.updateEquipment(id, eid, dto, user.username);
     if (!e) throw new NotFoundException(`Article introuvable dans le parc ${id} : ${eid}`);
@@ -225,6 +238,7 @@ export class ResourcesController {
   @ApiOperation({ summary: "Mettre à jour un site mortuaire — le sien uniquement" })
   updateMorgue(@Param("id") id: string, @Body() dto: UpdateMorgueDto, @CurrentUser() user: AuthUser) {
     this.assertMayChangeSide(dto.side, user);
+    this.means.assertMaintains(user, "morgue", id);
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
     const m = this.domain.updateMorgue(id, patch);
@@ -246,10 +260,13 @@ export class ResourcesController {
   @Get("morgues/:id/records")
   @ApiReturns("MortuaryRecord", { array: true })
   @RequirePermission("morgue:view")
-  @ApiOperation({ summary: "Registre d'identification d'un site mortuaire" })
+  @ApiOperation({
+    summary: "Registre d'identification d'un site mortuaire",
+    description: "Sans `identities:view`, les dossiers viennent sans le nom (`namesHidden`) ; le responsable du site, et celui de son hôpital de rattachement, lisent les leurs.",
+  })
   mortuaryRecords(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     if (!this.domain.findMorgue(id) || !this.means.readerOf(user).sees("morgue", id)) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
-    return this.domain.listMortuaryRecords(id);
+    return this.domain.listMortuaryRecords(id).map((r) => this.recordFor(r, user));
   }
 
   @Post("morgues/:id/records")
@@ -259,6 +276,7 @@ export class ResourcesController {
   @ApiOperation({ summary: "Admettre un corps sous référence provisoire — dans SON site uniquement" })
   admitBody(@Param("id") id: string, @Body() dto: AdmitBodyDto, @CurrentUser() user: AuthUser) {
     if (!this.domain.findMorgue(id)) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
+    this.means.assertMaintains(user, "morgue", id);
     return this.domain.admitBody(id, dto, user.username);
   }
 
@@ -272,6 +290,11 @@ export class ResourcesController {
     // Identifier, corriger ou restituer engage la responsabilité de qui le
     // fait : le geste est signé par le mot de passe du compte, ici, côté
     // serveur — le masquage côté navigateur n'est pas un contrôle.
+    this.means.assertMaintains(user, "morgue", id);
+    const current = this.domain.listMortuaryRecords(id).find((r) => r.id === rid);
+    if (current && !readsRecord(current, user, this.hospitalOf)) {
+      throw new ForbiddenException("Ce dossier porte un nom que votre fonction ne lit pas : le responsable du site le tient.");
+    }
     const { password, ...patch } = dto;
     if (!this.users.verifyPassword(user.username, password)) throw new ForbiddenException("Mot de passe incorrect : la modification du dossier n'est pas signée.");
     const res = this.domain.updateMortuaryRecord(id, rid, patch, user.username);
@@ -291,33 +314,54 @@ export class ResourcesController {
   @ApiQuery({ name: "incidentId", required: false })
   mortuaryRegistry(@CurrentUser() user: AuthUser, @Query("incidentId") incidentId?: string) {
     const reader = this.means.readerOf(user);
-    return this.domain.listMortuaryRegistry(incidentId || undefined).filter((r) => reader.sees("morgue", r.mid));
+    return this.domain.listMortuaryRegistry(incidentId || undefined).filter((r) => reader.sees("morgue", r.mid)).map((r) => this.recordFor(r, user));
   }
 
   @Post("morgues")
   @ApiReturns("MorgueSite", { status: 201 })
   @RequirePermission("morgue:create")
   @ApiOperation({ summary: "Créer un site mortuaire fixe — de ville ou régional, rattaché à un établissement" })
-  createMorgue(@Body() dto: CreateMorgueDto) {
-    const res = this.domain.createMorgue({ ...dto, lead: this.leadOf(dto.lead) });
+  createMorgue(@Body() dto: CreateMorgueDto, @CurrentUser() user: AuthUser) {
+    this.means.assertOpensSites(user);
+    // Sans précision, une morgue d'hôpital a le côté de l'établissement qui l'abrite.
+    const host = dto.hospitalId ? this.domain.sideOf("hospital", dto.hospitalId) : undefined;
+    const side = this.means.sideToCreate(user, dto.side ?? host, "civil");
+    const res = this.domain.createMorgue({ ...dto, side, lead: this.leadOf(dto.lead) });
     if (res.error || !res.site) throw new NotFoundException(res.error);
     return res.site;
   }
 
   @Post("morgues/mobile")
   @ApiReturns("MorgueSite", { status: 201 })
-  @RequirePermission("morgue:create")
-  @ApiOperation({ summary: "Déployer une morgue mobile (conteneur réfrigéré) sur le terrain" })
+  @RequirePermission("morgue_deployment:create")
+  @ApiOperation({
+    summary: "Déployer une morgue mobile (conteneur réfrigéré) sur le terrain",
+    description:
+      "PC FAR (chef, cellule logistique), cellule logistique du PC opérationnel pour une morgue civile, directeur d'hôpital pour la sienne, Administration. " +
+      "Celle d'un directeur d'hôpital est rattachée à son établissement et en prend le côté.",
+  })
   deployMobileMorgue(@Body() dto: DeployMobileMorgueDto, @CurrentUser() user: AuthUser) {
-    return this.domain.deployMobileMorgue({ ...dto, lead: this.leadOf(dto.lead) }, user.username);
+    this.checkShelterIncident(dto.incidentId, user);
+    const lead = this.leadOf(dto.lead);
+    if (responsibilityOfRole(user.role)) {
+      const hospitalId = user.scope?.hospital;
+      const side = hospitalId ? this.domain.sideOf("hospital", hospitalId) : undefined;
+      if (!hospitalId || !side) throw new ForbiddenException("Aucun établissement n'est affecté à ce compte : contactez l'administrateur.");
+      return this.domain.deployMobileMorgue({ ...dto, lead, hospitalId, side }, user.username);
+    }
+    return this.domain.deployMobileMorgue({ ...dto, lead, side: this.means.sideToCreate(user, dto.side, "military") }, user.username);
   }
 
   @Post("morgues/:id/recall")
   @ApiReturns("MorgueSite", { status: 201 })
-  @RequirePermission("morgue:update")
-  @RequireScope("morgue")
-  @ApiOperation({ summary: "Replier une morgue mobile — vide de tout corps" })
-  recallMorgue(@Param("id") id: string) {
+  @RequirePermission("morgue:view")
+  @ApiOperation({
+    summary: "Replier une morgue mobile — vide de tout corps",
+    description: "Ceux qui les déploient, pour leur côté ; un directeur d'hôpital pour la sienne ; le responsable de la morgue mobile elle-même.",
+  })
+  @ApiResponse({ status: 403, description: "Ce compte ne déploie pas de morgue mobile, ou celle-ci n'est pas la sienne." })
+  recallMorgue(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    this.assertMayRecall(id, user);
     const res = this.domain.recallMorgue(id);
     if (res.missing) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
     if (res.error) throw new ConflictException(res.error);
@@ -331,6 +375,7 @@ export class ResourcesController {
   @RequireScope("morgue")
   @ApiOperation({ summary: "Confirmer la réception d'un corps transféré — dans SON site uniquement" })
   receiveBody(@Param("id") id: string, @Param("rid") rid: string, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "morgue", id);
     const res = this.domain.receiveBody(id, rid, user.username);
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     if (res.error) throw new ConflictException(res.error);
@@ -344,6 +389,7 @@ export class ResourcesController {
   @RequireScope("morgue")
   @ApiOperation({ summary: "Transférer un corps vers un autre site mortuaire — depuis SON site uniquement" })
   transferBody(@Param("id") id: string, @Param("rid") rid: string, @Body() dto: TransferBodyDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "morgue", id);
     const res = this.domain.transferBody(id, rid, dto.toMid, user.username, dto.note);
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     if (res.error) throw new ConflictException(res.error);
@@ -351,13 +397,30 @@ export class ResourcesController {
     return res.record;
   }
 
+  /** L'établissement auquel une morgue est rattachée : son directeur lit les noms de la sienne. */
+  private readonly hospitalOf = (mid: string): string | undefined => this.domain.findMorgue(mid)?.hospitalId;
+
+  private recordFor(r: MortuaryRecord, user: AuthUser): MortuaryRecord {
+    return recordFor(r, user, this.hospitalOf);
+  }
+
+  private assertMayRecall(id: string, user: AuthUser): void {
+    const site = this.domain.findMorgue(id);
+    if (!site || !this.means.readerOf(user).sees("morgue", id)) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
+    const deploys = user.permissions === "*" || user.permissions.includes("morgue_deployment:create");
+    const kind = responsibilityOfRole(user.role);
+    const own = kind === "morgue" ? user.scope?.morgue === id : kind === "hospital" && deploys && !!site.hospitalId && user.scope?.hospital === site.hospitalId;
+    if (kind ? !own : !deploys) throw new ForbiddenException("Replier une morgue mobile revient à ceux qui la déploient et à son responsable.");
+    this.means.assertMaintains(user, "morgue", id);
+  }
+
   /**
-   * Dire qu'un site est militaire ou civil décide de qui le voit : son
-   * responsable ne le change pas lui-même.
+   * Dire qu'un site est militaire ou civil décide de qui le voit et de qui le
+   * tient : seule l'Administration, qui tient les deux côtés, l'en fait changer.
    */
   private assertMayChangeSide(side: unknown, user: AuthUser): void {
-    if (side !== undefined && responsibilityOfRole(user.role)) {
-      throw new ForbiddenException("Le côté militaire ou civil d'un site se change par ceux qui tiennent le réseau, pas par son responsable.");
+    if (side !== undefined && (responsibilityOfRole(user.role) || assignableSides(user.role).length < 2)) {
+      throw new ForbiddenException("Passer un site du côté militaire au côté civil, ou l'inverse, revient à l'Administration.");
     }
   }
 }

@@ -20,6 +20,7 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { assertRemover, removalOutcome } from "@/modules/domain/http/removal";
 import { LeadsService } from "@/modules/domain/leads.service";
 import type { Hospital } from "@/modules/domain/domain.types";
+import { sideOfHospitalKind } from "@/shared/sides";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -44,7 +45,9 @@ export class HospitalsController {
   @ApiReturns("Hospital", { status: 201 })
   @RequirePermission("hospinet:create")
   @ApiOperation({ summary: "Créer un hôpital (audité)" })
-  createHospital(@Body() dto: CreateHospitalDto) {
+  createHospital(@Body() dto: CreateHospitalDto, @CurrentUser() user: AuthUser) {
+    this.means.assertOpensSites(user);
+    this.means.sideToCreate(user, sideOfHospitalKind(dto.kind ?? "mil"), "military");
     return this.domain.createHospital({ ...dto, lead: this.leads.read(dto.lead) ?? undefined });
   }
 
@@ -53,7 +56,8 @@ export class HospitalsController {
   @RequirePermission("hospinet:update")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Mettre à jour un établissement — un responsable ne peut agir que sur le sien" })
-  updateHospital(@Param("id") id: string, @Body() dto: UpdateHospitalDto) {
+  updateHospital(@Param("id") id: string, @Body() dto: UpdateHospitalDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "hospital", id);
     const { lead, ...patch } = dto;
     // Lu AVANT d'écrire : un matricule inconnu refuse tout le geste.
     const designe = this.leads.read(lead);
@@ -92,6 +96,7 @@ export class HospitalsController {
   @RequireScope("hospital")
   @ApiOperation({ summary: "Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement" })
   declareDeath(@Param("id") id: string, @Body() dto: HospitalDeathDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "hospital", id);
     const res = this.domain.declareHospitalDeath(id, dto, user.username);
     if (res.missing === "hospital") throw new NotFoundException(`Établissement introuvable : ${id}`);
     if (res.missing === "morgue") throw new NotFoundException(`Site mortuaire introuvable : ${dto.mid}`);
@@ -105,7 +110,8 @@ export class HospitalsController {
   @RequirePermission("hospinet:create")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Ouvrir un service de soins — dans SON établissement uniquement" })
-  createWard(@Param("id") id: string, @Body() dto: CreateWardDto) {
+  createWard(@Param("id") id: string, @Body() dto: CreateWardDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "hospital", id);
     if (!this.domain.findHospital(id)) throw new NotFoundException(`Établissement introuvable : ${id}`);
     return this.domain.createWard(id, dto);
   }
@@ -115,7 +121,8 @@ export class HospitalsController {
   @RequirePermission("hospinet:update")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Modifier un service de soins — dans SON établissement uniquement" })
-  updateWard(@Param("id") id: string, @Param("wid") wid: string, @Body() dto: UpdateWardDto) {
+  updateWard(@Param("id") id: string, @Param("wid") wid: string, @Body() dto: UpdateWardDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "hospital", id);
     const w = this.domain.updateWard(id, wid, dto);
     if (!w) throw new NotFoundException(`Service introuvable dans ${id} : ${wid}`);
     return w;

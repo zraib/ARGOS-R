@@ -96,8 +96,6 @@ export function commandGestures(i: WithCommand, me: CommandAccount): ("activate"
   if (open && proposed && me.can("closure:update") && !mine) out.push("closure");
   if (open && proposed && me.can("closure:update")) out.push("closure_refusal");
   if (open && !proposed && me.can("closure:create")) out.push("closure_proposal");
-  // Sans PC tactique, personne ne peut proposer : l'autorité clôt seule, avec un motif.
-  if (open && !proposed && me.can("closure:update") && tacticalPosts(i).length === 0) out.push("closure");
   if (state === "active" && me.can("command:update") && !compose) out.push("end_proposal");
   if (active && compose) out.push("end");
   if (i.st === "closed" && !i.archived && me.can("closure:update")) out.push("reopening");
@@ -112,7 +110,7 @@ export type CommandGesture = ReturnType<typeof commandGestures>[number];
  */
 export function pressingGesture(i: WithCommand, gestures: readonly CommandGesture[]): CommandGesture | null {
   const has = (g: CommandGesture) => gestures.includes(g);
-  if (has("closure") && i.closure?.proposed) return "closure";
+  if (has("closure")) return "closure";
   if (has("activate")) return "activate";
   if (has("request")) return "request";
   if (has("end") && i.command?.far?.endProposed) return "end";
@@ -127,8 +125,6 @@ export function noteRequired(kind: CommandActKind, i: WithCommand): boolean {
     case "closure_refusal":
     case "reopening":
       return true;
-    case "closure":
-      return !i.closure?.proposed;
     case "end":
       return !i.command?.far?.endProposed;
     default:
@@ -178,8 +174,8 @@ export function unitChains(missions: readonly Mission[]): Map<string, UnitChain>
   return chains;
 }
 
-/** Ceux qui mettent en œuvre une unité affectée : le chef du PC tactique et son équipe opérations. */
-const EMPLOYERS: readonly Role[] = ["superadmin", "admin", "pct_chef", "pct_operations"];
+/** Ceux qui mettent en œuvre une unité affectée : les quatre fonctions du PC tactique. */
+const EMPLOYERS: readonly Role[] = ["superadmin", "admin", "pct_chef", "pct_securite", "pct_operations", "pct_logistique"];
 export function mayEmploy(role: Role): boolean {
   return EMPLOYERS.includes(role);
 }

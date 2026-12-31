@@ -89,7 +89,7 @@ export class RosterCards implements EngagementCards {
 }
 
 /** Un compte qui inscrit au journal des mouvements pour le registre des engagements : sans limite de parc. */
-const recorder = (username: string) => ({ username, canRecord: true, restricted: false, park: null, sees: () => true, seesPark: () => true });
+const recorder = (username: string) => ({ username, canRecord: true, restricted: false, park: null, sees: () => true, seesPark: () => true, tends: () => true });
 
 /** Le matériel des parcs (domaine) et son journal des mouvements (ADR 0025). */
 export class ParkStock implements EngagementStock {

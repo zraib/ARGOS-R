@@ -4,13 +4,14 @@ import { useId } from "react";
 import { SideMark } from "@/components/console";
 import { useDict, useModules } from "@/lib/store";
 import { casualtySecondary, needsMorgue, type WizardForm } from "@/lib/incidents/wizard";
-import { sideOfHospital, sideOfUnit, type Side } from "@/lib/sides";
+import { sideOfHospital, sideOfUnit } from "@/lib/sides";
+import type { AssignerView } from "@/lib/useAssigner";
 import { ResponderRow } from "./ResponderRow";
 import { fieldCls, hintCls, labelCls, sectionCls } from "./styles";
 import type { WizardActions } from "./useWizardForm";
 
 type Ranked = { id: string; nom: string; ville: string; km: number | null };
-type RankedUnit = Ranked & { corps?: string };
+type RankedUnit = Ranked & { corps?: string; region?: string };
 
 /** Étape 3 — bilan humain et premiers intervenants suggérés par proximité. */
 export function StepCasualties({
@@ -19,15 +20,15 @@ export function StepCasualties({
   nearUnits,
   nearHosps,
   nearMorgues,
-  sides,
+  assigner,
 }: {
   form: WizardForm;
   actions: WizardActions;
   nearUnits: RankedUnit[];
   nearHosps: (Ranked & { kind?: string })[];
   nearMorgues: Ranked[];
-  /** Les côtés dont ce compte affecte les unités (aucun : il lit celles qui le sont déjà). */
-  sides: readonly Side[];
+  /** Les unités que ce compte affecte (aucune : il lit celles qui le sont déjà). */
+  assigner: AssignerView;
 }) {
   const t = useDict();
   const m = useModules();
@@ -51,8 +52,8 @@ export function StepCasualties({
   );
   const picked = (n: number) => (n > 0 ? <span className="ms-1 tabular-nums text-accent">({n})</span> : null);
   // Hauteur bornée en dvh : la barre d'adresse mobile rétracte `vh`.
-  const proposed = nearUnits.filter((u) => sides.includes(sideOfUnit(u)));
-  const readOnly = nearUnits.filter((u) => form.units.includes(u.id) && !sides.includes(sideOfUnit(u)));
+  const proposed = nearUnits.filter(assigner.assigns);
+  const readOnly = nearUnits.filter((u) => form.units.includes(u.id) && !assigner.assigns(u));
   const list = "flex max-h-[34dvh] flex-col gap-2 overflow-y-auto p-0.5 pe-1";
   return (
     <div className="flex flex-col gap-5">
@@ -80,14 +81,14 @@ export function StepCasualties({
                   item={u}
                   selected={form.units.includes(u.id)}
                   suggested={form.pt !== null && i === 0}
-                  marks={sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined}
+                  marks={assigner.sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined}
                   onToggle={actions.toggleUnit}
                 />
               ))}
             </div>
           )}
           {/* Celles de l'autre côté : déjà affectées, elles se lisent ; les affecter ne revient pas à ce compte. */}
-          {sides.length < 2 && <p className={`${hintCls} ${proposed.length > 0 ? "mt-2" : ""}`}>{wz.units_by_command}</p>}
+          {assigner.sides.length < 2 && <p className={`${hintCls} ${proposed.length > 0 ? "mt-2" : ""}`}>{wz.units_by_command}</p>}
           {readOnly.length > 0 && (
             <ul className="mt-2 flex flex-col gap-1.5">
               {readOnly.map((u) => (

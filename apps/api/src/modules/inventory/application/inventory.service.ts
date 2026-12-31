@@ -68,7 +68,12 @@ export interface InventoryBoardView {
    * compte et les destinations d'un transfert, même pour un compte qui ne lit
    * pas le référentiel des unités.
    */
-  parks: ParkRef[];
+  parks: ParkView[];
+}
+
+/** Un parc, et si ce compte y inscrit : celui de l'autre côté se lit, sans se modifier. */
+export interface ParkView extends ParkRef {
+  held: boolean;
 }
 
 /** Le compte qui lit ou inscrit. */
@@ -76,6 +81,8 @@ export interface InventoryReader {
   username: string;
   /** Il détient le droit d'écrire sur les parcs (`equipment:create`). */
   canRecord: boolean;
+  /** Tient-il les parcs de cette unité ? Chaque côté tient les siens (ADR 0044). */
+  tends: (unitId: string) => boolean;
   /** Son écriture est cantonnée à un parc (Responsable Équipement). */
   restricted: boolean;
   /** Ce parc, s'il lui est affecté. */
@@ -125,8 +132,12 @@ export class InventoryService {
       total: readable.length,
       canRecord: reader.canRecord && (!reader.restricted || !!reader.park),
       park: reader.restricted ? reader.park : null,
-      parks: this.parks.list().filter((p) => reader.seesPark(p.unitId)).sort((a, b) => a.name.localeCompare(b.name, "fr")),
+      parks: this.parks.list().filter((p) => reader.seesPark(p.unitId)).sort((a, b) => a.name.localeCompare(b.name, "fr")).map((p) => ({ ...p, held: this.holdsPark(p.unitId, reader) })),
     };
+  }
+
+  private holdsPark(unitId: string, reader: InventoryReader): boolean {
+    return reader.canRecord && reader.tends(unitId) && (!reader.restricted || reader.park === unitId);
   }
 
   /** Inscrit un mouvement et fait varier le stock du parc (des deux parcs pour un transfert). */
@@ -138,6 +149,7 @@ export class InventoryService {
       if (!reader.park) throw new MovementScopeError("Aucun parc d'équipement n'est affecté à ce compte : contactez l'administrateur.");
       if (item.unitId !== reader.park) throw new MovementScopeError("Hors périmètre : cet article n'est pas dans votre parc.");
     }
+    if (!reader.tends(item.unitId)) throw new MovementScopeError("Ce parc est tenu par l'autre côté : adressez une demande à sa cellule logistique.");
     const unitName = this.parks.unitName(item.unitId) ?? item.unitId;
     const delta = deltaOf(request, item);
 

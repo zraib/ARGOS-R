@@ -1468,6 +1468,7 @@
     },
     "/api/incidents/{id}/victims": {
       "get": {
+        "description": "Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue.",
         "operationId": "IncidentsController_victims",
         "parameters": [
           {
@@ -2397,7 +2398,7 @@
             "bearer": []
           }
         ],
-        "summary": "Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain",
+        "summary": "Proposer la clôture de l'incident (PC tactique, PC FAR, opérations du PC opérationnel, Ministère de l'Intérieur), avec l'état du terrain",
         "tags": [
           "domain"
         ]
@@ -2451,7 +2452,7 @@
     },
     "/api/incidents/{id}/closure": {
       "post": {
-        "description": "À deux : celui qui a proposé ne valide pas. Sans PC tactique installé, personne ne peut proposer : l'autorité clôt seule, avec un motif.",
+        "description": "Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas.",
         "operationId": "CommandController_close",
         "parameters": [
           {
@@ -2485,7 +2486,7 @@
             }
           },
           "409": {
-            "description": "Clôture non proposée alors qu'un PC tactique tient le terrain, ou incident déjà clos."
+            "description": "Clôture non proposée, proposée par la même personne, ou incident déjà clos."
           }
         },
         "security": [
@@ -3733,6 +3734,7 @@
     },
     "/api/morgues/{id}/records": {
       "get": {
+        "description": "Sans `identities:view`, les dossiers viennent sans le nom (`namesHidden`) ; le responsable du site, et celui de son hôpital de rattachement, lisent les leurs.",
         "operationId": "ResourcesController_mortuaryRecords",
         "parameters": [
           {
@@ -3912,6 +3914,7 @@
     },
     "/api/morgues/mobile": {
       "post": {
+        "description": "PC FAR (chef, cellule logistique), cellule logistique du PC opérationnel pour une morgue civile, directeur d'hôpital pour la sienne, Administration. Celle d'un directeur d'hôpital est rattachée à son établissement et en prend le côté.",
         "operationId": "ResourcesController_deployMobileMorgue",
         "parameters": [],
         "requestBody": {
@@ -3949,6 +3952,7 @@
     },
     "/api/morgues/{id}/recall": {
       "post": {
+        "description": "Ceux qui les déploient, pour leur côté ; un directeur d'hôpital pour la sienne ; le responsable de la morgue mobile elle-même.",
         "operationId": "ResourcesController_recallMorgue",
         "parameters": [
           {
@@ -3970,6 +3974,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Ce compte ne déploie pas de morgue mobile, ou celle-ci n'est pas la sienne."
           }
         },
         "security": [
@@ -10227,7 +10234,7 @@
     },
     "/api/plans/{id}/status": {
       "post": {
-        "description": "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (COIA, chef du PC FAR). Le déclencher : `orsec:update`.",
+        "description": "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général). Le déclencher : `orsec:update`.",
         "operationId": "PlansController_setStatus",
         "parameters": [
           {
@@ -10261,7 +10268,7 @@
             }
           },
           "403": {
-            "description": "Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR."
+            "description": "Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général."
           }
         },
         "security": [
@@ -12223,6 +12230,10 @@
               "settings",
               "dispatch",
               "assignments",
+              "unit_assignments",
+              "field_deployment",
+              "morgue_deployment",
+              "identities",
               "triage",
               "ics",
               "damage",
@@ -14033,6 +14044,14 @@
             "type": "string",
             "example": "INC-2607",
             "description": "Incident servi"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "military",
+              "civil"
+            ],
+            "description": "Tenue par un militaire (military, par défaut) ou par un civil (civil) ; un compte civil n'en déploie que des civiles"
           },
           "lead": {
             "type": "string",
@@ -19733,7 +19752,7 @@
           },
           "canEngage": {
             "type": "boolean",
-            "description": "Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`)."
+            "description": "Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`unit_assignments:create`)."
           }
         },
         "required": [
@@ -22211,6 +22230,10 @@
             "type": "string",
             "description": "Qui a saisi / corrigé (matricule)."
           },
+          "namesHidden": {
+            "type": "boolean",
+            "description": "Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`)."
+          },
           "lastName": {
             "type": "string"
           },
@@ -22270,7 +22293,7 @@
           "parks": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ParkRef"
+              "$ref": "#/components/schemas/ParkView"
             },
             "description": "Les parcs de la station avec leur nom, triés : de quoi nommer le parc du\ncompte et les destinations d'un transfert, même pour un compte qui ne lit\npas le référentiel des unités."
           }
@@ -23575,6 +23598,10 @@
           "updatedAt": {
             "type": "string"
           },
+          "namesHidden": {
+            "type": "boolean",
+            "description": "Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`)."
+          },
           "seeded": {
             "type": "boolean",
             "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
@@ -24554,10 +24581,13 @@
           "roles"
         ]
       },
-      "ParkRef": {
-        "description": "Un parc : l'unité qui le tient et son nom.",
+      "ParkView": {
+        "description": "Un parc, et si ce compte y inscrit : celui de l'autre côté se lit, sans se modifier.",
         "type": "object",
         "properties": {
+          "held": {
+            "type": "boolean"
+          },
           "unitId": {
             "type": "string"
           },
@@ -24566,6 +24596,7 @@
           }
         },
         "required": [
+          "held",
           "unitId",
           "name"
         ]
@@ -24808,6 +24839,11 @@
           "equipment:delete",
           "equipment:update",
           "equipment:view",
+          "field_deployment:archive",
+          "field_deployment:create",
+          "field_deployment:delete",
+          "field_deployment:update",
+          "field_deployment:view",
           "hospinet:archive",
           "hospinet:create",
           "hospinet:delete",
@@ -24818,6 +24854,11 @@
           "ics:delete",
           "ics:update",
           "ics:view",
+          "identities:archive",
+          "identities:create",
+          "identities:delete",
+          "identities:update",
+          "identities:view",
           "incidents:archive",
           "incidents:create",
           "incidents:delete",
@@ -24843,6 +24884,11 @@
           "morgue:delete",
           "morgue:update",
           "morgue:view",
+          "morgue_deployment:archive",
+          "morgue_deployment:create",
+          "morgue_deployment:delete",
+          "morgue_deployment:update",
+          "morgue_deployment:view",
           "nrbc:archive",
           "nrbc:create",
           "nrbc:delete",
@@ -24913,6 +24959,11 @@
           "triage:delete",
           "triage:update",
           "triage:view",
+          "unit_assignments:archive",
+          "unit_assignments:create",
+          "unit_assignments:delete",
+          "unit_assignments:update",
+          "unit_assignments:view",
           "units:archive",
           "units:create",
           "units:delete",
@@ -28818,6 +28869,10 @@
           },
           "lead": {
             "$ref": "#/components/schemas/EntityLead"
+          },
+          "region": {
+            "type": "string",
+            "description": "Région administrative, déduite de la ville ou de la position par le serveur ; jamais saisie."
           },
           "x": {
             "type": "number"

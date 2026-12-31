@@ -12,9 +12,9 @@ const pct = (zone = "") => ({ id: `PCT-${zone || 1}`, zone, installed: act(), se
 /** Les droits du serveur sur le dispositif et la clôture, pour les rôles que ces règles distinguent. */
 const RIGHTS: Partial<Record<Role, string[]>> = {
   coia: ["command:create", "command:update", "closure:update"],
-  interieur: ["command:create", "closure:update"],
+  interieur: ["command:create", "closure:create", "closure:update"],
   strategic: ["closure:update"],
-  far_chef: ["command:update"],
+  far_chef: ["command:update", "closure:create"],
   pct_chef: ["closure:create"],
   wali: [],
 };
@@ -47,7 +47,7 @@ describe("les gestes proposés", () => {
   });
   it("le chef du PC FAR propose la fin, le COIA la décide", () => {
     const i = incident({ command: { far: far(), tactical: [pct()] } });
-    expect(commandGestures(i, me("far_chef"))).toEqual(["tactical", "end_proposal"]);
+    expect(commandGestures(i, me("far_chef"))).toEqual(["tactical", "closure_proposal", "end_proposal"]);
     expect(commandGestures(i, me("coia"))).toEqual(["tactical", "end"]);
   });
   it("un seul geste ressort : celui que l'incident attend de ce compte", () => {
@@ -68,11 +68,13 @@ describe("les gestes proposés", () => {
     expect(commandGestures(i, me("strategic", "Y.Tazi"))).toEqual(["closure_refusal"]);
     expect(commandGestures(i, me("pct_chef"))).toEqual([]);
   });
-  it("sans PC tactique, l'autorité clôt seule avec un motif ; avec un PC tactique, il propose d'abord", () => {
-    expect(commandGestures(incident(), me("strategic"))).toEqual(["closure"]);
-    expect(noteRequired("closure", incident())).toBe(true);
-    expect(noteRequired("closure", incident({ closure: { proposed: act() } }))).toBe(false);
+  it("la clôture se fait toujours à deux : sans proposition, l'autorité ne clôt pas", () => {
+    expect(commandGestures(incident(), me("strategic"))).toEqual([]);
     expect(commandGestures(incident({ command: { far: far(), tactical: [pct()] } }), me("strategic"))).toEqual([]);
+    expect(commandGestures(incident(), me("far_chef"))).toEqual(["closure_proposal"]);
+    expect(commandGestures(incident(), me("interieur"))).toEqual(["request", "closure_proposal"]);
+    expect(noteRequired("closure_proposal", incident())).toBe(true);
+    expect(noteRequired("closure", incident({ closure: { proposed: act() } }))).toBe(false);
   });
   it("un incident clos se rouvre, un incident archivé non", () => {
     expect(commandGestures(incident({ st: "closed" }), me("strategic"))).toEqual(["reopening"]);

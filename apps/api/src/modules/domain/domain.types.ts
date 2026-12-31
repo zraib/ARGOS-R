@@ -204,6 +204,8 @@ export interface Unit {
   corps?: UnitCorps;
   /** Commandant désigné, un compte de la plateforme (ADR 0035) ; `cmdt` en reprend alors le nom. */
   lead?: EntityLead;
+  /** Région administrative, déduite de la ville ou de la position par le serveur ; jamais saisie. */
+  region?: string;
   x: number;
   y: number;
   ll: [number, number];
@@ -565,6 +567,8 @@ export interface MortuaryRecord {
   /** Horodatages ISO 8601 : admission et dernière évolution. */
   admittedAt: string;
   updatedAt: string;
+  /** Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`). */
+  namesHidden?: true;
   /**
    * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
    * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
@@ -611,6 +615,8 @@ export interface IncidentVictim extends PersonIdentity {
   updatedAt: string;
   /** Qui a saisi / corrigé (matricule). */
   by: string;
+  /** Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`). */
+  namesHidden?: true;
 }
 
 export interface FeedItem {

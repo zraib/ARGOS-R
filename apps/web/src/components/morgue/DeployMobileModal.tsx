@@ -33,12 +33,15 @@ import {
   NodeCard,
   PointPicker,
   Preflight,
+  SidePicker,
   Stepper,
   type PreflightItem,
 } from "@/components/console";
 import { MORGUE_TYPE_ICONS } from "@/components/morgue/morgueConsole";
 import { MorgueActions, MorgueField } from "@/components/morgue/AddMorgueModal";
 import type { LeadChoice } from "@/lib/leads";
+import type { Side } from "@/lib/sides";
+import { useHeldSides } from "@/lib/useHeldSides";
 
 const samePoint = (a: [number, number] | null, b: [number, number] | null | undefined) => !!a && !!b && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
@@ -58,6 +61,10 @@ export function DeployMobileModal({ onClose, onDone, onCreated }: { onClose: () 
   const provinces = useArgos((s) => s.provinces);
   const cities = useArgos((s) => s.cities);
   const actifs = incidents.filter((i) => !i.archived);
+  // Le côté de qui la déploie ; l'Administration choisit, militaire sauf mention contraire.
+  const held = useHeldSides();
+  const [chosenSide, setChosenSide] = useState<Side>("military");
+  const side = held.includes(chosenSide) ? chosenSide : held[0];
   const [nom, setNom] = useState("");
   const [type, setType] = useState<MobileType>("truck");
   const [capacity, setCapacity] = useState(24);
@@ -129,6 +136,7 @@ export function DeployMobileModal({ onClose, onDone, onCreated }: { onClose: () 
         site: site.trim(),
         ll,
         incidentId: incidentId || undefined,
+        side,
         ...(lead ? { lead: lead.matricule } : {}),
       });
       const code = res.response?.status;
@@ -162,7 +170,7 @@ export function DeployMobileModal({ onClose, onDone, onCreated }: { onClose: () 
                 place={lieu || kc.place_pending}
                 status={{ label: km.load.free, signal: "ok" }}
                 insignia={<Insignia size="xs" code={km.code.mobile} title={mo.level_mobile} />}
-                side="military"
+                side={side}
                 meter={{ label: km.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
                 stats={[
                   { label: km.stat_free, value: n(capacity), sub: tpl(k.of, { t: n(capacity) }) },
@@ -188,6 +196,7 @@ export function DeployMobileModal({ onClose, onDone, onCreated }: { onClose: () 
             value={type}
             onChange={setType}
           />
+          <SidePicker value={side} onChange={setChosenSide} />
         </ComposerStep>
 
         <ComposerStep index={2} title={kc.s_mobile_place} hint={kc.s_mobile_place_hint} done={!!site.trim() && !!ll}>

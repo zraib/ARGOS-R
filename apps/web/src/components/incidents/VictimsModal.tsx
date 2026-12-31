@@ -11,7 +11,7 @@ import { tpl } from "@/lib/i18n/format";
 import { nearestSites } from "@/lib/morgue";
 import { useCan } from "@/lib/usePermissions";
 import { TOLL_KEYS, primaryKey, tollOf, type TollKey } from "@/lib/casualties";
-import { fromLocalInput, isAnonymous, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
+import { fromLocalInput, isAnonymous, namedAs, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
 import { EMPTY_IDENTITY, IdentityFields, identityBody, identityDraftOf, inputCls, labelCls, type IdentityDraft } from "@/components/morgue/IdentityFields";
 import type { Incident, IncidentVictim, MortuaryRecord, VictimKind } from "@/lib/types";
 
@@ -167,7 +167,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
 
   const ligne = (v: IncidentVictim) => {
     const rec = recordOf(v);
-    const nom = personName(v) ?? m.victims.unidentified;
+    const nom = namedAs(v, m.victims);
     const details = [
       v.cni ? `${m.victims.f_cni} ${v.cni}` : null,
       m.resp.dvi_sex[v.sex ?? "unknown"],
@@ -180,7 +180,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
       <li key={v.id} className="flex flex-wrap items-start gap-2 rounded-lg border border-line p-2.5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span dir="auto" className={`text-[13px] font-semibold ${isAnonymous(v) ? "italic text-fg-2" : "text-fg"}`}>{nom}</span>
+            <span dir="auto" className={`text-[13px] font-semibold ${isAnonymous(v) ? "italic text-fg-2" : v.namesHidden ? "text-fg-2" : "text-fg"}`} title={v.namesHidden ? m.victims.reserved_hint : undefined}>{nom}</span>
             <span className="font-mono text-[11px] text-fg-3">{v.id}</span>
             {v.kind === "dead" && (
               v.recordId ? (
@@ -204,15 +204,15 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
         </div>
         {canWrite && (
           <div className="flex shrink-0 flex-wrap items-center gap-1">
-            {v.kind === "dead" && !v.recordId && (
+            {v.kind === "dead" && !v.recordId && !v.namesHidden && (
               <button type="button" onClick={() => startAssign(v)} className="btn-secondaire cible-tactile px-2.5 py-1 text-xs">
                 {m.victims.assign}
               </button>
             )}
-            <button type="button" title={m.resp.edit} aria-label={`${m.resp.edit} — ${v.id}`} onClick={() => startEdit(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg">
+            {!v.namesHidden && <button type="button" title={m.resp.edit} aria-label={`${m.resp.edit} — ${v.id}`} onClick={() => startEdit(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg">
               <Icon path={UI_ICONS.edit} size={14} />
-            </button>
-            {!v.recordId && (
+            </button>}
+            {!v.recordId && !v.namesHidden && (
               <button type="button" title={m.resp.delete} aria-label={`${m.resp.delete} — ${v.id}`} onClick={() => void remove(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400">
                 <Icon path={UI_ICONS.close} size={14} />
               </button>

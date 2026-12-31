@@ -41,7 +41,8 @@ import {
 } from "@/components/console";
 import type { LeadChoice } from "@/lib/leads";
 import { MORGUE_LEVEL_ICONS, MORGUE_TYPE_ICONS } from "@/components/morgue/morgueConsole";
-import { sideOfMorgue, type Side } from "@/lib/sides";
+import { sideOfHospital, sideOfMorgue, type Side } from "@/lib/sides";
+import { useHeldSides } from "@/lib/useHeldSides";
 
 export function MorgueField({ label, aide, children }: { label: string; aide?: ReactNode; children: ReactNode }) {
   return (
@@ -120,13 +121,15 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const held = useHeldSides();
   // Les établissements de la région choisie d'abord ; tous si aucune région.
   const candidats = useMemo(
-    () => [...hospitals].sort((a, b) => Number((b.region ?? "") === loc.region) - Number((a.region ?? "") === loc.region) || a.nom.localeCompare(b.nom, "fr")),
-    [hospitals, loc.region],
+    () => hospitals.filter((h) => held.includes(sideOfHospital(h))).sort((a, b) => Number((b.region ?? "") === loc.region) - Number((a.region ?? "") === loc.region) || a.nom.localeCompare(b.nom, "fr")),
+    [hospitals, held, loc.region],
   );
   const hosp = hospitals.find((h) => h.id === hospitalId) ?? null;
-  const side = chosenSide ?? sideOfMorgue({ kind: "fixed", hospitalId }, hospitals);
+  const natural = chosenSide ?? sideOfMorgue({ kind: "fixed", hospitalId }, hospitals);
+  const side = held.includes(natural) ? natural : held[0];
   const p = locationProvince(loc, provinces);
   const region = loc.region || hosp?.region || "";
   const ville = loc.city || hosp?.ville || "";

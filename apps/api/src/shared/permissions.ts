@@ -54,7 +54,11 @@ export const MATRIX_FEATURES = [
  */
 export const LEGACY_FEATURES = [
   "dispatch",   // Répartiteur : besoins et mouvements
-  "assignments", // Affectation d'un moyen à un incident (chaque côté les siens)
+  "assignments", // Engagement de personnes, de véhicules et de matériel sur un incident (chaque côté les siens)
+  "unit_assignments", // Affectation d'une unité à un incident (chaque côté les siennes)
+  "field_deployment", // Déployer un hôpital de campagne
+  "morgue_deployment", // Déployer une morgue mobile
+  "identities", // Lire les noms des blessés et des morts
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -108,7 +112,11 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   users: "Gestion des utilisateurs",
   settings: "Paramètres",
   dispatch: "Répartiteur",
-  assignments: "Affectation des moyens aux incidents",
+  assignments: "Engagement de personnel, de véhicules et de matériel",
+  unit_assignments: "Affectation des unités aux incidents",
+  field_deployment: "Déploiement d'un hôpital de campagne",
+  morgue_deployment: "Déploiement d'une morgue mobile",
+  identities: "Noms des blessés et des morts",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -291,7 +299,8 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   dash_shelter: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_shelter"]) },
   dash_morgue: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]) },
   dash_unit: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
-  map: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
+  // Le Responsable Équipement tient un parc : il a la messagerie, pas la carte (réponse 85).
+  map: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "" },
   // Déclarer : le COIA, l'état-major général, le chef du PC FAR et sa Cellule
   // opérations, le Ministère de l'Intérieur (réponses du commandement). Les
   // autres SIGNALENT (`signals`). Le PC opérationnel et le PC tactique tiennent
@@ -315,8 +324,9 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
     pct_chef: ALL, ...a(AMV, ["pct_operations", "pct_logistique", "far_operations", "wali", "pco_secretariat", "pco_operations", "resp_unit", "resp_hospital", "resp_field_hospital"]),
   },
   // Le Soutien médical militaire tient le réseau et déploie les hôpitaux de campagne.
+  // Celui du PC opérationnel tient le réseau civil ; chacun son côté (`assertMaintains`).
   hospinet: {
-    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN),
+    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN), pco_logistique: VM,
     resp_hospital: AMV, resp_field_hospital: VM,
   },
   // Les Actions sociales (équipe opérations du PC tactique) accueillent les
@@ -326,12 +336,12 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
     resp_shelter: AMV,
   },
   morgue: {
-    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN),
+    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN), pco_logistique: VM,
     resp_morgue: AMV, resp_mobile_morgue: AMV, resp_hospital: V, resp_field_hospital: V,
   },
   units: { admin: ALL, ...a(V, MILITAIRES, CIVILS), resp_unit: AMV },
   equipment: {
-    admin: ALL, ...a(V, ["coia", "place_arme"], FAR, PCT, ["wali", "pco_operations", "pco_logistique"]), ...a(AMV, SOUTIEN),
+    admin: ALL, ...a(V, ["coia", "place_arme"], FAR, PCT, ["wali", "pco_operations"]), ...a(AMV, SOUTIEN, ["pco_logistique"]),
     resp_unit: V, resp_equipment: AMV,
   },
   teams: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
@@ -357,15 +367,31 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     ...a(AMV, ["wali", "pco_operations", "pco_logistique"]),
     ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique", "pct_chef", "pct_operations", "pct_logistique"]),
   },
-  // AFFECTER une unité, une personne, un véhicule ou du matériel à un incident
-  // (`A`), l'en retirer (`M`) : « à partir du COIA ou PC FAR » pour les moyens
-  // militaires, par le Wali et la Cellule opérations du PC opérationnel pour
-  // les moyens civils (doctrine du commandement). Le PC tactique met ensuite en
-  // œuvre ce qu'on lui a affecté, avec `missions:create`.
+  // AFFECTER une unité à un incident (`A`), l'en retirer (`M`) : le COIA,
+  // l'état-major général, la Place d'Armes pour les unités de sa région, le chef
+  // du PC FAR et sa Cellule opérations ; pour les unités civiles, la Cellule
+  // opérations du PC opérationnel (réponse 49 du commandement, ADR 0044). Le PC
+  // tactique met ensuite en œuvre ce qu'on lui a affecté (`missions:create`).
+  unit_assignments: {
+    admin: V, ...a(V, MILITAIRES, CIVILS),
+    ...a(AMV, ["coia", "strategic", "place_arme", "far_chef", "far_operations", "pco_operations"]),
+  },
+  // Engager une personne, un véhicule ou du matériel : ceux qui affectent les
+  // unités, et la cellule logistique de chaque PC, qui tient les parcs.
   assignments: {
-    admin: V, ...a(V, ["strategic", "place_arme"], PCT),
-    ...a(V, ["pco_secretariat", "pco_logistique"]),
-    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique", "wali", "pco_operations"]),
+    admin: V, ...a(V, PCT, ["wali", "pco_secretariat"]),
+    ...a(AMV, ["coia", "strategic", "place_arme", "far_chef", "far_operations", "far_logistique", "pco_operations", "pco_logistique"]),
+  },
+  // Déployer un hôpital de campagne (réponse 52) ou une morgue mobile (réponse
+  // 53). Un directeur d'hôpital, civil ou militaire, déploie ceux du sien.
+  field_deployment: { admin: AV, ...a(AV, ["coia", "far_chef", "far_logistique", "pco_logistique", "resp_hospital"]) },
+  morgue_deployment: { admin: AV, ...a(AV, ["far_chef", "far_logistique", "pco_logistique", "resp_hospital"]) },
+  // Les noms des blessés et des morts (réponse 54). Les autres lisent les
+  // chiffres et les fiches sans nom. Un responsable d'hôpital ou de morgue lit
+  // ceux de SON site, et chacun ceux qu'il a saisis (`names.ts`).
+  identities: {
+    admin: V,
+    ...a(V, HAUT, ["far_chef", "far_operations", "pct_chef", "pct_operations", "interieur", "wali", "pco_secretariat", "pco_operations"]),
   },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne.
@@ -397,11 +423,12 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: VM, ...a(V, MILITAIRES, CIVILS), ...a(VM, ["coia", "strategic", "far_chef", "interieur", "wali", "pco_secretariat"]),
   },
   // Rédiger : la planification et les opérations du PC FAR, le Secrétariat
-  // Général et la Cellule technique. `R` met un plan en vigueur et l'en retire :
-  // le COIA et le chef du PC FAR. Le DÉCLENCHER demande `orsec:update`.
+  // Général et la Cellule technique. `R` met un plan en vigueur et l'en retire
+  // (réponse 48). Le DÉCLENCHER demande `orsec:update`.
   plans: {
     admin: V, ...a(V, MILITAIRES, CIVILS),
-    ...a(AMV, ["far_planification", "far_operations", "pco_secretariat", "pco_technique"]), ...a("VMR", ["coia", "far_chef"]),
+    ...a(AMV, ["far_planification", "far_operations", "pco_technique"]), pco_secretariat: ALL,
+    ...a("VMR", ["coia", "strategic", "place_arme", "far_chef", "pct_chef", "wali"]),
   },
   // Les listes nominatives : ceux qui affectent et ceux qui mettent en œuvre
   // les lisent, le soutien, l'Administration et le chef d'unité (pour SON
@@ -412,7 +439,8 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   },
   workorders: { admin: V, ...a(AMV, SOUTIEN), resp_equipment: AMV },
   seismic: { admin: V, ...a(V, MILITAIRES, CIVILS) },
-  audit: { admin: V, coia: V, strategic: V },
+  // Le journal de tout ce qui se fait dans IRIS : l'Administrateur seul (réponse 82).
+  audit: { admin: V },
   // Moyens aériens : la conduite militaire (« 3D » au PC FAR), et la Cellule
   // technique pour les feux de forêts.
   aviation: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
@@ -445,11 +473,12 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
     coia: AMV, interieur: AV, far_chef: VM,
   },
-  // Clôturer se fait à deux : le PC tactique propose (`A`), le COIA, l'état-major
-  // général ou le Ministère de l'Intérieur valide (`M`).
+  // Clôturer se fait à deux : le PC tactique, le PC FAR, le PC opérationnel ou le
+  // Ministère de l'Intérieur propose (`A`), le COIA, l'état-major général ou le
+  // Ministère de l'Intérieur valide (`M`), jamais la proposition de la même personne.
   closure: {
     admin: VM, ...a(V, MILITAIRES, CIVILS),
-    ...a(AV, ["pct_chef", "pct_operations"]), ...a(VM, ["coia", "strategic", "interieur"]),
+    ...a(AV, ["pct_chef", "pct_operations", "far_chef", "far_operations", "pco_operations"]), ...a(VM, ["coia", "strategic"]), interieur: AMV,
   },
   // Lu par tous : le niveau s'affiche dans la barre haute et cadence les
   // comptes rendus de chaque entité. Le fixer est un acte de commandement.
@@ -462,7 +491,7 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // tranché par le domaine, pas par cette table.
   missions: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS),
-    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique"], PCT, ["wali", "pco_secretariat", "pco_operations", "pco_logistique"], RESPONSABLES),
+    ...a(AMV, ["coia", "strategic", "place_arme", "far_chef", "far_operations", "far_logistique"], PCT, ["wali", "pco_secretariat", "pco_operations", "pco_logistique"], RESPONSABLES),
   },
 };
 
@@ -593,7 +622,6 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-resp_unit-incidents", role: "resp_unit", feature: "incidents" },
   { id: "2026-12-31-resp_equipment-dash_incident", role: "resp_equipment", feature: "dash_incident" },
   { id: "2026-12-31-resp_equipment-dash_unit", role: "resp_equipment", feature: "dash_unit" },
-  { id: "2026-12-31-resp_equipment-map", role: "resp_equipment", feature: "map" },
   { id: "2026-12-31-resp_equipment-incidents", role: "resp_equipment", feature: "incidents" },
   { id: "2026-12-31-resp_equipment-teams", role: "resp_equipment", feature: "teams" },
   { id: "2026-12-31-resp_equipment-comms", role: "resp_equipment", feature: "comms" },
@@ -615,6 +643,7 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-pco_communication-teams", role: "pco_communication", feature: "teams" },
   { id: "2026-12-31-pco_communication-dash_unit", role: "pco_communication", feature: "dash_unit" },
   { id: "2026-12-31-wali-assignments", role: "wali", feature: "assignments" },
+  { id: "2026-12-31-strategic-assignments", role: "strategic", feature: "assignments" },
   { id: "2026-12-31-wali-equipment", role: "wali", feature: "equipment" },
   { id: "2026-12-31-wali-personnel", role: "wali", feature: "personnel" },
   { id: "2026-12-31-pco_operations-assignments", role: "pco_operations", feature: "assignments" },

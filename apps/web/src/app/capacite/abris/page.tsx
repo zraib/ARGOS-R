@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { hasPermission, mayRead } from "@/lib/permissions";
+import { RESPONSIBILITY_OF_ROLE } from "@/lib/roles";
 import type { Shelter } from "@/lib/data/modules";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -121,7 +122,9 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
   const [famille, setFamille] = useState<ShelterFamily | "all">("all");
   const [q, setQ] = useState("");
   const [ajout, setAjout] = useState(false);
-  const canAdd = hasPermission(permissions, "shelters:create");
+  const role = useArgos((s) => s.role);
+  // Un responsable tient son abri ; il n'en ouvre pas d'autres.
+  const canAdd = hasPermission(permissions, "shelters:create") && !RESPONSIBILITY_OF_ROLE[role];
   const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
 
   useEffect(() => {

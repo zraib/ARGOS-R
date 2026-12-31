@@ -74,8 +74,8 @@ function setup(initial?: InventoryState) {
   return { service, store, parks, events };
 }
 
-const admin: InventoryReader = { username: "m.zraib", canRecord: true, restricted: false, park: null, sees: () => true, seesPark: () => true };
-const parc: InventoryReader = { username: "resp.parc", canRecord: true, restricted: true, park: "U2", sees: (id) => id === "INC-2616", seesPark: () => true };
+const admin: InventoryReader = { username: "m.zraib", canRecord: true, restricted: false, park: null, sees: () => true, seesPark: () => true, tends: () => true };
+const parc: InventoryReader = { username: "resp.parc", canRecord: true, restricted: true, park: "U2", sees: (id) => id === "INC-2616", seesPark: () => true, tends: () => true };
 
 describe("InventoryService", () => {
   it("une sortie fait baisser le stock et s'inscrit avec son auteur, son heure et ses lieux", () => {
@@ -152,8 +152,8 @@ describe("InventoryService", () => {
     expect(service.view(admin)).toMatchObject({ canRecord: true, park: null });
     // Les parcs sont nommés et triés, pour tous les comptes.
     expect(service.view(parc).parks).toEqual([
-      { unitId: "U1", name: "1er Groupement d'Intervention" },
-      { unitId: "U2", name: "3e Bataillon du Génie" },
+      { unitId: "U1", name: "1er Groupement d'Intervention", held: false },
+      { unitId: "U2", name: "3e Bataillon du Génie", held: true },
     ]);
     expect(service.view({ ...admin, canRecord: false }).canRecord).toBe(false);
     // L'administration inscrit pour tout parc.

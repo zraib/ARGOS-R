@@ -2264,7 +2264,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Une morgue mobile part sur le terrain : un site de plus, à sa position, pour un incident. */
-  deployMobileMorgue(input: { nom: string; type?: MorgueType; capacity: number; staff?: number; ll: [number, number]; site: string; incidentId?: string; lead?: EntityLead }, by: string): MorgueSite {
+  deployMobileMorgue(input: { nom: string; type?: MorgueType; capacity: number; staff?: number; ll: [number, number]; site: string; incidentId?: string; side?: Side; hospitalId?: string; lead?: EntityLead }, by: string): MorgueSite {
     let n = this.morgues.filter((m) => m.kind === "mobile").length + 1;
     while (this.morgues.some((m) => m.id === `MM${n}`)) n++;
     const m: MorgueSite = {
@@ -2279,6 +2279,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       code: `MM${n}`,
       ll: input.ll,
       deployment: { site: input.site.trim(), ll: input.ll, incidentId: input.incidentId || undefined, at: new Date().toISOString(), by },
+      ...(input.side ? { side: input.side } : {}),
+      ...(input.hospitalId ? { hospitalId: input.hospitalId } : {}),
       ...(input.lead ? { lead: input.lead } : {}),
     };
     this.morgues.push(m);

@@ -175,7 +175,7 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
   });
 
   it("un hôpital de campagne : ses spécialités et son directeur, au déploiement puis par la mise à jour ; refusés hors du référentiel", async () => {
-    const who = await auth("pct_logistique");
+    const who = await auth("far_logistique");
     const board = await base()
       .post("/api/field-hospitals")
       .set(who)
@@ -198,7 +198,7 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
   });
 
   it("le directeur d'un hôpital de campagne figure dans « qui tient quoi »", async () => {
-    const who = await auth("pct_logistique");
+    const who = await auth("far_logistique");
     const board = await base().post("/api/field-hospitals").set(who).send({ nom: "HC test directeur", cap: 20, ll: [-8.2, 31.2], lead: "s.moutaouakil" }).expect(201);
     const fh = (board.body.fieldHospitals as { id: string; nom: string }[]).find((f) => f.nom === "HC test directeur");
     const row = (await responsables()).find((r) => r.kind === "field_hospital" && r.entityId === fh?.id);

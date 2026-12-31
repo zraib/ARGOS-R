@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromLocalInput, isAnonymous, missingFields, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
+import { fromLocalInput, isAnonymous, missingFields, namedAs, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
 import type { IncidentVictim, MortuaryRecord } from "@/lib/types";
 
 const v = (id: string, extra: Partial<IncidentVictim> = {}): IncidentVictim => ({
@@ -34,5 +34,19 @@ describe("bilan des victimes — lectures d'écran", () => {
     const rec = { id: "r", mid: "M1", reference: "R", status: "in_progress", samples: [], admittedAt: "", updatedAt: "", lastName: "X", sex: "m" } as MortuaryRecord;
     expect(missingFields(rec)).toEqual(["cni", "age", "deathAt", "method"]);
     expect(missingFields({ ...rec, cni: "A", age: 3, deathAt: "2026-09-15T00:00:00Z", idMethod: "dna" })).toEqual([]);
+  });
+});
+
+describe("nom réservé (ADR 0044)", () => {
+  const words = { reserved: "Nom réservé", unidentified: "Non identifiée" };
+  it("un nom que le compte ne lit pas n'est ni montré ni dit inconnu", () => {
+    expect(namedAs({ namesHidden: true }, words)).toBe("Nom réservé");
+    expect(isAnonymous({ namesHidden: true })).toBe(false);
+    expect(namedAs({ lastName: "Aït Ali", firstName: "Hamid" }, words)).toBe("Aït Ali Hamid");
+    expect(namedAs({}, words)).toBe("Non identifiée");
+  });
+  it("un corps que personne n'a identifié reste non identifié", () => {
+    expect(namedAs({ namesHidden: true, status: "unidentified" }, words)).toBe("Non identifiée");
+    expect(namedAs({ namesHidden: true, status: "in_progress" }, words)).toBe("Nom réservé");
   });
 });

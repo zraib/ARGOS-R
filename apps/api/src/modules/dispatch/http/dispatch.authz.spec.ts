@@ -160,13 +160,13 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     expect(again.history.at(-1)).toMatchObject({ kind: "reopened", cause: "cancelled" });
   });
 
-  it("affecter un moyen militaire revient au COIA et au PC FAR : le PC tactique demande, un besoin entre militaires n'existe pas pour les civils", async () => {
+  it("affecter un moyen militaire revient au commandement et au PC FAR : le PC tactique demande, un besoin entre militaires n'existe pas pour les civils", async () => {
     const created = await inscrire("Renfort de déblaiement — Ouirgane");
     const serve = (who: Record<string, string>) => base().post(`/api/dispatch/needs/${created.id}/serve`).set(who).send({ unitId: "U5", reason: "x" });
     await serve(await bleue()).expect(403);
     await serve(await auth("pct_chef", "m.kettani")).expect(403);
     await serve(await auth("pco_operations", "o.chraibi")).expect(404);
-    await serve(await auth("wali", "w.marrakech")).expect(404);
+    await serve(await auth("wali", "w.marrakech")).expect(403);
     const coia = await serve(await auth("coia", "a.berrami")).expect(200);
     expect((coia.body.needs as Need[]).find((n) => n.id === created.id)).toMatchObject({ status: "served", served: { unitId: "U5" } });
   });

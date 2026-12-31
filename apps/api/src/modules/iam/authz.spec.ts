@@ -61,10 +61,12 @@ describe("Authz — default-deny (gate de sécurité Phase 0)", () => {
     await base().get("/api/iam/users").set("Authorization", `Bearer ${tok}`).expect(200);
   });
 
-  it("DEFAULT-DENY : l'auditeur ne peut pas basculer un flag (403) mais peut lire l'audit (200)", async () => {
+  it("DEFAULT-DENY : l'état-major général ne bascule pas un flag (403) ; le journal d'audit est à l'Administrateur seul", async () => {
     const tok = await devToken("auditeur", "strategic");
     await base().patch("/api/flags/map").set("Authorization", `Bearer ${tok}`).send({ enabled: false }).expect(403);
-    await base().get("/api/audit").set("Authorization", `Bearer ${tok}`).expect(200);
+    await base().get("/api/audit").set("Authorization", `Bearer ${tok}`).expect(403);
+    await base().get("/api/audit").set("Authorization", `Bearer ${await devToken("a.berrami", "coia")}`).expect(403);
+    await base().get("/api/audit").set("Authorization", `Bearer ${await devToken("h.alami", "admin")}`).expect(200);
   });
 
   it("valide les entrées (flag booléen) — 400 sinon", async () => {

@@ -189,16 +189,31 @@ militaire, sauf ceux que le COIA ou le PC FAR partage sur un incident qu'il voit
 ([ADR 0041](adr/0041-moyens-militaires-et-civils.md)). `MeansViewService` tranche
 seul ; une nouvelle lecture qui nomme un moyen passe par lui, et se déclare dans
 `domain/http/means-privacy.authz.spec.ts`. La même règle des côtés borne
-l'affectation : le COIA et le PC FAR affectent les unités militaires, le Wali et
-la Cellule opérations du PC opérationnel les unités civiles.
+l'affectation (`unit-assignment.ts`) : le COIA, l'état-major général, le PC FAR et, pour
+sa région, la Place d'Armes affectent les unités militaires, la Cellule opérations du PC
+opérationnel les unités civiles. Elle borne aussi l'écriture
+(`MeansViewService.assertMaintains`) : chaque côté tient ses fiches, listes nominatives
+et parcs, et lit ceux de l'autre.
 
 ### Gestes à deux
 
 Deux décisions demandent deux personnes, et le serveur compare les comptes : la
-**clôture** d'un incident (le PC tactique propose, une autorité valide) et un
+**clôture** d'un incident (le PC tactique, le PC FAR, le PC opérationnel ou le
+Ministère de l'Intérieur propose, une autorité valide, qu'un PC tactique tienne le
+terrain ou non) et un
 **signalement** (son auteur ne le tranche pas). Un incident ne passe jamais à
 « clos » par une modification ordinaire, et ne s'archive qu'une fois clos
-([ADR 0042](adr/0042-qui-fait-quoi-dispositif-signalements-cloture.md)).
+([ADR 0042](adr/0042-qui-fait-quoi-dispositif-signalements-cloture.md),
+[ADR 0044](adr/0044-droits-selon-les-reponses-du-commandement.md)).
+
+### Les noms des blessés et des morts
+
+Le droit `identities:view` ouvre les noms. Un compte qui ne l'a pas reçoit la fiche sans
+le nom, la carte d'identité, les notes ni les valeurs de l'historique, avec
+`namesHidden: true` : l'écran écrit « nom réservé » et n'offre pas de la modifier
+(403 sinon). Le responsable d'un hôpital ou d'une morgue lit ceux de son site, et chacun
+ce qu'il a saisi. La règle tient dans `modules/domain/names.ts` ; toute lecture nouvelle
+qui sert une victime ou un dossier mortuaire passe par `victimFor` ou `recordFor`.
 
 ### Visibilité du registre des comptes
 

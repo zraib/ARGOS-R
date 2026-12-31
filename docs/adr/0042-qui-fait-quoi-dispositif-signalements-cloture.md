@@ -1,6 +1,8 @@
 # ADR 0042 — Qui fait quoi : dispositif militaire, signalements, clôture
 
 - **Statut** : accepté, 31 décembre 2026
+- **Amendé par** : [ADR 0044](0044-droits-selon-les-reponses-du-commandement.md) (clôture toujours
+  à deux, qui affecte, qui met en œuvre)
 - **Amende** : [ADR 0040](0040-roles-selon-le-dispositif-orsec.md) et
   [ADR 0041](0041-moyens-militaires-et-civils.md) sur les gestes de conduite
 

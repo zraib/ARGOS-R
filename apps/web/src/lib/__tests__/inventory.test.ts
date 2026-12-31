@@ -149,7 +149,7 @@ function magasin(permissions: Permissions = null) {
 }
 
 function journal(over: Partial<InventoryBoardView> = {}): InventoryBoardView {
-  return { movements: [mouvement()], total: 1, canRecord: true, park: "U2", parks: [{ unitId: "U2", name: "3e Bataillon du Génie" }], ...over };
+  return { movements: [mouvement()], total: 1, canRecord: true, park: "U2", parks: [{ unitId: "U2", name: "3e Bataillon du Génie", held: true }], ...over };
 }
 
 const ok = (data: InventoryBoardView) => ({ data, response: new Response(null, { status: 200 }) });

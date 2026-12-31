@@ -68,8 +68,9 @@ export const MOYENS_EN: MoyensDict = {
     asked_toast: "Request sent to {unit} for {incident}",
   },
   assign: {
-    both: "The COIA and the FAR CP assign military units, the operational CP assigns civilian units. Add a need: it reaches them at once.",
-    military: "Military unit: assigned by the COIA and the FAR CP.",
+    both: "The COIA, the FAR CP and the Place d'Armes assign military units, the operational CP assigns civilian units. Add a need: it reaches them at once.",
+    military: "Military unit: assigned by the COIA, the FAR CP or the Place d'Armes of its region.",
+    region: "Unit from another region: assigned by the COIA or the FAR CP.",
     civil: "Civilian unit: assigned by the operational CP.",
   },
 

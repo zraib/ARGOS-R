@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { useCan } from "@/lib/usePermissions";
+import { useAssigner } from "@/lib/useAssigner";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
 import { closedNeeds, crossesSides, lastReopen, mayAnswer, queueOf, type DispatchNeed, type QueueItem, type Urgency } from "@/lib/data/dispatch";
 import { recommend, needFromIncident, capsFor, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
@@ -22,7 +22,7 @@ import { unitCounts } from "@/lib/units";
 import { isActiveIncident } from "@/lib/derive";
 import { commitmentsOf, unitsOn, type Commitment } from "@/lib/engagements";
 import { incidentHref } from "@/lib/nav";
-import { assignableSides, isRequested, sideOfRole, sideOfUnit, type Side } from "@/lib/sides";
+import { isRequested, sideOfRole, sideOfUnit, type Side } from "@/lib/sides";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
@@ -201,10 +201,9 @@ function RepartitionDesk() {
   // Le besoin de la file choisi (pas une demande du terrain) : il se sert par le serveur.
   const selNeed = sel?.kind === "queue" ? (board?.needs.find((n) => n.id === sel.id && n.status === "open") ?? null) : null;
   // Affecter une unité : le droit de la matrice, puis le côté de l'unité.
-  const mayAssign = useCan("assignments:create");
-  const sides = useMemo(() => assignableSides(role), [role]);
+  const { holds: mayAssign, sides, assigns } = useAssigner();
   const engageAllowed = mayAssign && (!selNeed || (board?.canEngage ?? false));
-  const mayEngage = (u: { corps?: string }) => engageAllowed && sides.includes(sideOfUnit(u));
+  const mayEngage = (u: { corps?: string; region?: string }) => engageAllowed && assigns(u);
   // Son propre besoin se retire ; celui d'un autre se refuse, s'il vient de ce côté ou lui est adressé.
   const mayCancel = !!selNeed && mayAnswer(selNeed, { matricule: me, side: sideOfRole(role), canEdit: board?.canEdit ?? false });
 
@@ -222,8 +221,12 @@ function RepartitionDesk() {
   // La meilleure que CE compte peut engager ; à défaut, la meilleure tout court.
   const usable = suggestions.filter((s) => !s.excluded && !already.has(s.unit.id));
   const best = usable.find((s) => mayEngage(s.unit)) ?? usable[0];
-  /** Pourquoi ce compte n'engage pas cette unité : elle relève de l'autre côté. */
-  const otherSide = (side: Side) => (mayAssign && !sides.includes(side) ? m.moyens.assign[side] : null);
+  /** Pourquoi ce compte n'engage pas cette unité : elle relève de l'autre côté, ou d'une autre région. */
+  const notMine = (u: { corps?: string; region?: string }) => {
+    if (!mayAssign || assigns(u)) return null;
+    const side = sideOfUnit(u);
+    return sides.includes(side) ? m.moyens.assign.region : m.moyens.assign[side];
+  };
   const engageWord = (u: { corps?: string }) => (isRequested(u) ? m.moyens.request.ask : m.dispatch.engage);
 
   // Sous xl le bureau s'empile : choisir un besoin amène les unités sous les
@@ -551,7 +554,7 @@ function RepartitionDesk() {
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
-                    <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{!mayAssign ? m.moyens.assign.both : (otherSide(sideOfUnit(best.unit)) ?? (isRequested(best.unit) ? m.moyens.request.ask_note : m.dispatch.reco_hint))}</p>
+                    <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{!mayAssign ? m.moyens.assign.both : (notMine(best.unit) ?? (isRequested(best.unit) ? m.moyens.request.ask_note : m.dispatch.reco_hint))}</p>
                     {!bestEngagement && mayEngage(best.unit) && (
                       <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => openConfirm(best, "reco")}>
                         <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} />

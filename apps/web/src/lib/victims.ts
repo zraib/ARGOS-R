@@ -16,9 +16,20 @@ export function personName(p: PersonIdentity): string | null {
   return s || null;
 }
 
-/** Une victime est-elle encore anonyme (aucun nom, aucune CNI) ? */
-export function isAnonymous(p: PersonIdentity): boolean {
-  return !personName(p) && !p.cni?.trim();
+/**
+ * Le nom à écrire pour un blessé, un disparu ou un corps. Un nom que ce compte
+ * ne lit pas (`namesHidden`, ADR 0044) est « réservé » : l'écrire « non
+ * identifié » ferait croire qu'on le cherche encore.
+ */
+export function namedAs(p: PersonIdentity & { identifiedAs?: string; namesHidden?: boolean; status?: string }, words: { reserved: string; unidentified: string }): string {
+  // Un corps que personne n'a encore identifié n'a pas de nom à réserver.
+  if (p.namesHidden) return p.status === "unidentified" ? words.unidentified : words.reserved;
+  return p.identifiedAs?.trim() || personName(p) || words.unidentified;
+}
+
+/** Une victime est-elle encore anonyme (aucun nom, aucune CNI) ? Un nom réservé n'est pas un nom manquant. */
+export function isAnonymous(p: PersonIdentity & { namesHidden?: boolean }): boolean {
+  return !p.namesHidden && !personName(p) && !p.cni?.trim();
 }
 
 /** Jour et heure d'un instant ISO dans la langue de l'interface (« 15 sept., 06:30 »), ou `null` s'il est absent ou illisible. */
