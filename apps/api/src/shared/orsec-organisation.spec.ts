@@ -1,6 +1,8 @@
-import { CELLULES, celluleOf, echelonOf } from "@/shared/orsec-organisation";
+import { CELLULES, celluleOf, echelonOf, visAVisDe } from "@/shared/orsec-organisation";
 import { LEGACY_ROLE_MAP, ROLES, ROLE_LABELS, permissionsForRole, roleHasPermission, type Role } from "@/shared/permissions";
-import { MORGUE_TYPE_OF_ROLE, REGIONAL_ROLES, ROLE_RESPONSIBILITY, ROLE_SCOPE_KEY } from "@/shared/responsibilities";
+import {
+  COLLABORATEURS_CIVILS, FAR_ROLES, MORGUE_TYPE_OF_ROLE, PCT_ROLES, REGIONAL_ROLES, ROLE_RESPONSIBILITY, ROLE_SCOPE_KEY, isCollaborateurCivil, mayDeploy,
+} from "@/shared/responsibilities";
 
 // ADR 0040 — l'organigramme du dispositif ORSEC, tel qu'il a été transmis.
 describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
@@ -29,9 +31,18 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
     expect(echelonOf("resp_hospital")).toBeUndefined();
   });
 
-  it("la portée suit l'échelon : la région au PC opérationnel et au PC FAR, une opération au PC tactique", () => {
-    for (const c of CELLULES) expect([c.role, ROLE_SCOPE_KEY[c.role]]).toEqual([c.role, c.echelon === "pct" ? "incident" : "region"]);
-    expect([...REGIONAL_ROLES].sort()).toEqual(["far_chef", "far_logistique", "far_operations", "far_planification", "pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "place_arme", "wali"]);
+  it("la portée suit l'échelon : la région au PC opérationnel, une opération au PC FAR et au PC tactique", () => {
+    for (const c of CELLULES) expect([c.role, ROLE_SCOPE_KEY[c.role]]).toEqual([c.role, c.echelon === "pco" ? "region" : "incident"]);
+    expect([...REGIONAL_ROLES].sort()).toEqual(["pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "place_arme", "wali"]);
+  });
+
+  it("les cellules se font face, niveau par niveau ; celle de la communication n'a personne en face", () => {
+    expect(visAVisDe("pco_operations")).toEqual(["pct_operations", "far_operations"]);
+    expect(visAVisDe("pct_chef")).toEqual(["pco_secretariat", "far_chef"]);
+    expect(visAVisDe("far_logistique")).toEqual(["pco_logistique", "pct_logistique"]);
+    expect(visAVisDe("pct_securite")).toEqual(["pco_technique", "far_planification"]);
+    expect(visAVisDe("pco_communication")).toEqual([]);
+    expect(visAVisDe("resp_unit")).toEqual([]);
   });
 
   it("aucun rôle ne garde un nom d'avant, et chaque ancien nom a sa reprise", () => {
@@ -53,18 +64,35 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
 describe("Organisation ORSEC — qui peut quoi", () => {
   const qui = (permission: Parameters<typeof roleHasPermission>[1]): Role[] => ROLES.filter((r) => r !== "superadmin" && roleHasPermission(r, permission));
 
-  it("déclarer un incident : l'administration, la Cellule opérations de la région, les chefs du PC tactique et du PC FAR", () => {
-    expect(qui("incidents:create")).toEqual(["admin", "pco_operations", "pct_chef", "far_chef"]);
-    expect(qui("incidents:archive")).toEqual(["admin", "wali", "pco_secretariat", "pco_operations", "far_chef"]);
+  it("déclarer un incident : le COIA et les chefs de PC, le Ministère de l'Intérieur et la Cellule opérations de la région", () => {
+    expect(qui("incidents:create")).toEqual(["admin", "coia", "far_chef", "pct_chef", "interieur", "pco_operations"]);
+    expect(qui("incidents:archive")).toEqual(["admin", "coia", "far_chef", "pco_secretariat"]);
   });
 
-  it("déclencher ou lever ORSEC : le Wali et son Secrétariat Général, l'état-major général, le chef du PC FAR", () => {
-    expect(qui("orsec:update")).toEqual(["strategic", "wali", "pco_secretariat", "far_chef"]);
+  it("affecter un moyen à un incident : le COIA et le PC FAR, personne d'autre", () => {
+    for (const p of ["assignments:create", "assignments:update"] as const) expect([p, qui(p)]).toEqual([p, ["coia", "far_chef", "far_operations", "far_logistique"]]);
   });
 
-  it("le Wali dirige le PC opérationnel lui-même : il clôt, met un plan en vigueur, ordonne ; il ne déclare ni n'engage", () => {
-    for (const p of ["incidents:update", "incidents:archive", "plans:update", "orsec:update", "missions:create", "reports:update"] as const) expect([p, roleHasPermission("wali", p)]).toEqual([p, true]);
-    for (const p of ["incidents:create", "plans:create", "dispatch:create", "personnel:update"] as const) expect([p, roleHasPermission("wali", p)]).toEqual([p, false]);
+  it("déclencher ou lever ORSEC : le COIA, l'état-major général, le chef du PC FAR, le Wali et son Secrétariat Général", () => {
+    expect(qui("orsec:update")).toEqual(["coia", "strategic", "far_chef", "wali", "pco_secretariat"]);
+  });
+
+  it("les civils collaborent : aucun n'affecte, ne lit les listes nominatives, le parc ni la position des moyens militaires", () => {
+    expect([...COLLABORATEURS_CIVILS].sort()).toEqual(["interieur", "pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "wali"]);
+    for (const role of COLLABORATEURS_CIVILS) {
+      expect(isCollaborateurCivil(role)).toBe(true);
+      for (const p of ["assignments:view", "assignments:create", "personnel:view", "equipment:view", "tracking:view", "teams:view", "units:update", "comms_admin:create"] as const) {
+        expect([role, p, roleHasPermission(role, p)]).toEqual([role, p, false]);
+      }
+    }
+  });
+
+  it("qui désigne qui : le COIA tout le PC FAR et le PC tactique, le chef du PC tactique ses équipes, aucun civil personne", () => {
+    for (const cible of [...FAR_ROLES, ...PCT_ROLES]) expect([cible, mayDeploy("coia", [cible])]).toEqual([cible, true]);
+    for (const cible of [...FAR_ROLES, ...PCT_ROLES]) expect([cible, mayDeploy("far_chef", [cible])]).toEqual([cible, false]);
+    expect(PCT_ROLES.filter((r) => mayDeploy("pct_chef", [r]))).toEqual(["pct_securite", "pct_operations", "pct_logistique"]);
+    for (const chef of ["coia", "far_chef", "pct_chef"] as const) expect(mayDeploy(chef, ["resp_shelter"])).toBe(true);
+    for (const civil of COLLABORATEURS_CIVILS) expect(ROLES.some((r) => mayDeploy(civil, [r]))).toBe(false);
   });
 
   it("un responsable n'a d'écriture que sur la nature d'entité qu'il tient", () => {

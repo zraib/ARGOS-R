@@ -23,10 +23,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
+          "coia",
           "far_chef",
           "far_logistique",
           "far_operations",
           "far_planification",
+          "interieur",
           "pco_communication",
           "pco_logistique",
           "pco_operations",
@@ -1060,7 +1062,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Assignments": {
-    "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali, le commandant de place d'armes et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC tactique et le PC FAR répondent d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
+    "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le commandant de place d'armes, le wali et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC FAR et le PC tactique répondent d'UNE\n                OPÉRATION : le COIA active un PC FAR pour un incident ou une\n                mission. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
     "allOf": [
       {
         "type": "object",
@@ -1561,10 +1563,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
+          "coia",
           "far_chef",
           "far_logistique",
           "far_operations",
           "far_planification",
+          "interieur",
           "pco_communication",
           "pco_logistique",
           "pco_operations",
@@ -2901,10 +2905,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
+            "coia",
             "far_chef",
             "far_logistique",
             "far_operations",
             "far_planification",
+            "interieur",
             "pco_communication",
             "pco_logistique",
             "pco_operations",
@@ -2952,11 +2958,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canEdit": {
         "type": "boolean",
-        "description": "Le compte peut annuler un besoin (`dispatch:update`)."
+        "description": "Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens."
       },
       "canEngage": {
         "type": "boolean",
-        "description": "Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`)."
+        "description": "Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`)."
       }
     },
     "required": [
@@ -5373,10 +5379,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
+            "coia",
             "far_chef",
             "far_logistique",
             "far_operations",
             "far_planification",
+            "interieur",
             "pco_communication",
             "pco_logistique",
             "pco_operations",
@@ -5433,10 +5441,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
+            "coia",
             "far_chef",
             "far_logistique",
             "far_operations",
             "far_planification",
+            "interieur",
             "pco_communication",
             "pco_logistique",
             "pco_operations",
@@ -5499,10 +5509,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
+          "coia",
           "far_chef",
           "far_logistique",
           "far_operations",
           "far_planification",
+          "interieur",
           "pco_communication",
           "pco_logistique",
           "pco_operations",
@@ -5567,10 +5579,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
+            "coia",
             "far_chef",
             "far_logistique",
             "far_operations",
             "far_planification",
+            "interieur",
             "pco_communication",
             "pco_logistique",
             "pco_operations",
@@ -6036,6 +6050,33 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "kind": {
             "type": "string",
             "enum": [
+              "task"
+            ]
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "etaMin": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "unitId"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
               "resource_request"
             ]
           },
@@ -6119,6 +6160,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "enum": [
           "order",
           "resource_request",
+          "task",
           "transfer"
         ]
       },
@@ -7333,10 +7375,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
+            "coia",
             "far_chef",
             "far_logistique",
             "far_operations",
             "far_planification",
+            "interieur",
             "pco_communication",
             "pco_logistique",
             "pco_operations",
@@ -7534,6 +7578,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "analytics:delete",
       "analytics:update",
       "analytics:view",
+      "assignments:archive",
+      "assignments:create",
+      "assignments:delete",
+      "assignments:update",
+      "assignments:view",
       "assistant:archive",
       "assistant:create",
       "assistant:delete",
@@ -8614,10 +8663,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
+          "coia",
           "far_chef",
           "far_logistique",
           "far_operations",
           "far_planification",
+          "interieur",
           "pco_communication",
           "pco_logistique",
           "pco_operations",
@@ -8955,10 +9006,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
+          "coia",
           "far_chef",
           "far_logistique",
           "far_operations",
           "far_planification",
+          "interieur",
           "pco_communication",
           "pco_logistique",
           "pco_operations",
@@ -9017,10 +9070,40 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "admin": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
+      "coia": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
       "strategic": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "place_arme": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_chef": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_planification": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_operations": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_logistique": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_chef": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_securite": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_operations": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_logistique": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "interieur": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "wali": {
@@ -9039,30 +9122,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "pco_communication": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "pct_chef": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "pct_securite": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "pct_operations": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "pct_logistique": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "far_chef": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "far_planification": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "far_operations": {
-        "$ref": "#/components/schemas/RoleFeatureSet"
-      },
-      "far_logistique": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_hospital": {
@@ -9090,22 +9149,24 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "superadmin",
       "admin",
+      "coia",
       "strategic",
       "place_arme",
+      "far_chef",
+      "far_planification",
+      "far_operations",
+      "far_logistique",
+      "pct_chef",
+      "pct_securite",
+      "pct_operations",
+      "pct_logistique",
+      "interieur",
       "wali",
       "pco_secretariat",
       "pco_operations",
       "pco_logistique",
       "pco_technique",
       "pco_communication",
-      "pct_chef",
-      "pct_securite",
-      "pct_operations",
-      "pct_logistique",
-      "far_chef",
-      "far_planification",
-      "far_operations",
-      "far_logistique",
       "resp_hospital",
       "resp_field_hospital",
       "resp_shelter",

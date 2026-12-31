@@ -94,8 +94,9 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
   });
 
   it("liste nominative : lue par qui tient ou engage le personnel, le Responsable Unité seulement pour la sienne", async () => {
-    for (const role of ["admin", "wali", "pct_logistique", "pco_operations", "pct_chef", "pct_operations"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
-    for (const role of ["strategic", "place_arme", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
+    for (const role of ["admin", "coia", "far_operations", "pct_logistique", "pct_chef", "pct_operations"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
+    // Aucun civil ne lit la liste nominative d'une unité militaire.
+    for (const role of ["strategic", "place_arme", "interieur", "wali", "pco_operations", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
     const mine = await members(await unite(), "U2");
     // Le chef d'unité tient la liste de SON unité (ADR 0034) : il inscrit et modifie, il ne retire pas.
     expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: true, canEdit: true, canRemove: false });
@@ -166,9 +167,9 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
   });
 
   it("parc de véhicules : lu par qui voit l'équipement ; le Responsable Équipement n'écrit que dans le sien", async () => {
-    for (const role of ["admin", "pco_operations", "pct_chef", "pct_logistique", "resp_unit", "resp_equipment", "place_arme"]) await vehicles(await auth(role), "U2");
-    for (const role of ["strategic", "resp_hospital", "resp_shelter"]) await vehicles(await auth(role), "U2", 403);
-    const demo = await vehicles(await auth("pco_operations"), "U2");
+    for (const role of ["admin", "coia", "far_operations", "pct_chef", "pct_logistique", "resp_unit", "resp_equipment", "place_arme"]) await vehicles(await auth(role), "U2");
+    for (const role of ["strategic", "wali", "pco_logistique", "resp_hospital", "resp_shelter"]) await vehicles(await auth(role), "U2", 403);
+    const demo = await vehicles(await auth("far_operations"), "U2");
     expect(demo.vehicles[0]).toMatchObject({ status: "engaged" });
     expect(demo).toMatchObject({ canAdd: false, canEdit: false, canRemove: false });
     expect(await vehicles(await parc(), "U2")).toMatchObject({ canAdd: true, canEdit: true, canRemove: false });
@@ -182,7 +183,7 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     await base().post("/api/units/U4/vehicles").set(p).send({ plate: "21-9002", kind: "light" }).expect(403);
     await base().post("/api/units/U4/vehicles").set(await auth("admin")).send({ plate: "21-9001", kind: "light" }).expect(409);
     await base().post("/api/units/U2/vehicles").set(p).send({ plate: "21-9003" }).expect(400);
-    await base().post("/api/units/U2/vehicles").set(await auth("pco_operations")).send({ plate: "21-9004", kind: "light" }).expect(403);
+    await base().post("/api/units/U2/vehicles").set(await auth("far_operations")).send({ plate: "21-9004", kind: "light" }).expect(403);
 
     const parked = (await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ status: "maintenance" }).expect(200)).body as Vehicles;
     expect(parked.vehicles.find((x) => x.id === v.id)?.history.at(-1)).toMatchObject({ kind: "status", to: "maintenance" });

@@ -32,14 +32,18 @@ export class MissionPayloadDto {
   @IsIn(MISSION_KINDS as unknown as string[])
   kind!: (typeof MISSION_KINDS)[number];
 
-  // --- kind: order ---
-  @ApiPropertyOptional({ example: "U2", description: "Unité engagée (kind=order)" })
+  // --- kind: order, task ---
+  @ApiPropertyOptional({ example: "U2", description: "Unité affectée (kind=order) ou mise en œuvre (kind=task)" })
   @IsOptional() @IsString() @MaxLength(40)
   unitId?: string;
 
-  @ApiPropertyOptional({ description: "Temps de trajet estimé, minutes (kind=order)" })
+  @ApiPropertyOptional({ description: "Temps de trajet estimé, minutes (kind=order, task)" })
   @IsOptional() @IsInt() @Min(0)
   etaMin?: number;
+
+  @ApiPropertyOptional({ example: "Secteur nord, douar Imgdal", description: "Zone où l'unité agit (kind=task)" })
+  @IsOptional() @IsString() @MaxLength(120)
+  zone?: string;
 
   // --- kind: resource_request ---
   @ApiPropertyOptional({ example: "eau", description: "Capacité demandée (kind=resource_request)" })
@@ -89,10 +93,6 @@ export class IssueMissionDto {
   @ApiProperty({ type: PartyDto })
   @ValidateNested() @Type(() => PartyDto)
   to!: PartyDto;
-
-  @ApiPropertyOptional({ type: PartyDto, description: "Émetteur — déduit de la session si absent" })
-  @IsOptional() @ValidateNested() @Type(() => PartyDto)
-  from?: PartyDto;
 
   @ApiProperty({ type: MissionPayloadDto })
   @ValidateNested() @Type(() => MissionPayloadDto)

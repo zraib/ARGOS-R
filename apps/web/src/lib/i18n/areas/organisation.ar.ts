@@ -12,7 +12,8 @@ export const ORGANISATION_AR: OrganisationDict = {
   /** Les groupes de l'organigramme. */
   groups: {
     station: "المحطة",
-    autorites: "السلطات",
+    commandement: "القيادة العسكرية",
+    interieur: "المتعاونون المدنيون",
     pco: "مركز القيادة العملياتي",
     pct: "مركز القيادة التكتيكي",
     far: "مركز قيادة القوات المسلحة الملكية",

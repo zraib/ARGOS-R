@@ -45,10 +45,10 @@ function rightsOf(user: AuthUser): PlansRights {
   };
 }
 
-/** Ce qui engage la région (mettre en vigueur, en retirer) demande le droit de déclencher. */
+/** Ce qui engage le dispositif (mettre en vigueur, en retirer) demande le droit de déclencher. */
 function commands(user: AuthUser): void {
   if (!holds(user, "orsec:update")) {
-    throw new ForbiddenException("Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général.");
+    throw new ForbiddenException("Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR.");
   }
 }
 
@@ -104,7 +104,7 @@ export class PlansController {
     summary: "Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché",
     description: "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `orsec:update` en plus.",
   })
-  @ApiResponse({ status: 403, description: "Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général." })
+  @ApiResponse({ status: 403, description: "Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR." })
   setStatus(@Param("id") id: string, @Body() dto: PlanStatusDto, @CurrentUser() user: AuthUser): PlansRegisterView {
     if (dto.status === "active" || this.plans.statusOf(id) === "active") commands(user);
     return run(() => this.plans.setStatus(id, dto.status, user.username, rightsOf(user)));

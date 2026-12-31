@@ -16,15 +16,19 @@ export function StepCasualties({
   nearUnits,
   nearHosps,
   nearMorgues,
+  mayAssign,
 }: {
   form: WizardForm;
   actions: WizardActions;
   nearUnits: Ranked[];
   nearHosps: Ranked[];
   nearMorgues: Ranked[];
+  /** Affecter une unité revient au COIA et au PC FAR ; les autres lisent celles qui le sont déjà. */
+  mayAssign: boolean;
 }) {
   const t = useDict();
   const m = useModules();
+  const wz = m.operations.wizard;
   const uid = useId();
   const secondary = casualtySecondary(form.type);
   const count = (field: "dead" | "missing" | typeof secondary.field, label: string) => (
@@ -63,11 +67,24 @@ export function StepCasualties({
             {t.wz_units_near}
             {picked(form.units.length)}
           </legend>
-          <div className={list}>
-            {nearUnits.map((u, i) => (
-              <ResponderRow key={u.id} item={u} selected={form.units.includes(u.id)} suggested={form.pt !== null && i === 0} onToggle={actions.toggleUnit} />
-            ))}
-          </div>
+          {mayAssign ? (
+            <div className={list}>
+              {nearUnits.map((u, i) => (
+                <ResponderRow key={u.id} item={u} selected={form.units.includes(u.id)} suggested={form.pt !== null && i === 0} onToggle={actions.toggleUnit} />
+              ))}
+            </div>
+          ) : (
+            <>
+              <p className={hintCls}>{wz.units_by_command}</p>
+              {form.units.length > 0 && (
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {nearUnits.filter((u) => form.units.includes(u.id)).map((u) => (
+                    <li key={u.id} dir="auto" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg [text-align:match-parent]">{u.nom}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
         </fieldset>
         <fieldset className="min-w-0">
           <legend className={sectionCls}>

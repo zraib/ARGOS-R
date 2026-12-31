@@ -38,7 +38,7 @@ import { responsibilityOfRole } from "@/shared/responsibilities";
 import { DomainService } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DispatchService, type DispatchBoardView, type DispatchReader } from "@/modules/dispatch/application/dispatch.service";
-import { NeedNotFoundError, NeedStateError, NeedValidationError } from "@/modules/dispatch/domain/needs";
+import { NeedNotFoundError, NeedOwnerError, NeedStateError, NeedValidationError } from "@/modules/dispatch/domain/needs";
 import { CancelNeedDto, NewNeedDto, ServeNeedDto } from "@/modules/dispatch/http/dto";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -53,6 +53,7 @@ async function run<T>(fn: () => T | Promise<T>): Promise<T> {
     if (e instanceof NeedValidationError) throw new BadRequestException(e.message);
     if (e instanceof NeedNotFoundError) throw new NotFoundException(e.message);
     if (e instanceof NeedStateError) throw new ConflictException(e.message);
+    if (e instanceof NeedOwnerError) throw new ForbiddenException(e.message);
     throw e;
   }
 }
@@ -80,7 +81,7 @@ export class DispatchController {
       rights: {
         canCreate: holds(user, "dispatch:create"),
         canEdit: holds(user, "dispatch:update"),
-        canEngage: holds(user, "dispatch:update") && holds(user, "missions:create"),
+        canEngage: holds(user, "assignments:create"),
       },
       sees: (incidentId) => {
         let ok = seen.get(incidentId);
@@ -114,22 +115,24 @@ export class DispatchController {
   @Post(":id/serve")
   @HttpCode(200)
   @ApiReturns("DispatchBoardView")
-  @RequirePermission("dispatch:update")
+  @RequirePermission("assignments:create")
   @ApiOperation({
-    summary: "Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file",
+    summary: "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file (COIA, PC FAR)",
     description: "Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.",
   })
-  @ApiResponse({ status: 403, description: "Le compte n'émet pas d'ordres (`missions:create`)." })
   serve(@Param("id") id: string, @Body() dto: ServeNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {
-    if (!holds(user, "missions:create")) throw new ForbiddenException("Servir un besoin émet un ordre : ce compte n'en émet pas.");
     return run(() => this.dispatch.serve(id, dto, this.readerOf(user)));
   }
 
   @Post(":id/cancel")
   @HttpCode(200)
   @ApiReturns("DispatchBoardView")
-  @RequirePermission("dispatch:update")
-  @ApiOperation({ summary: "Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé" })
+  @RequirePermission("dispatch:create")
+  @ApiOperation({
+    summary: "Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé",
+    description: "Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres.",
+  })
+  @ApiResponse({ status: 403, description: "Le besoin d'un autre, sans `dispatch:update`." })
   cancel(@Param("id") id: string, @Body() dto: CancelNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {
     return run(() => this.dispatch.cancel(id, dto.reason, this.readerOf(user)));
   }

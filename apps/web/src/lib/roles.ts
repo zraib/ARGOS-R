@@ -12,22 +12,24 @@ import { NAV_ICONS, FLUX_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
 export type Role =
   | "superadmin"
   | "admin"
+  | "coia"
   | "strategic"
   | "place_arme"
+  | "far_chef"
+  | "far_planification"
+  | "far_operations"
+  | "far_logistique"
+  | "pct_chef"
+  | "pct_securite"
+  | "pct_operations"
+  | "pct_logistique"
+  | "interieur"
   | "wali"
   | "pco_secretariat"
   | "pco_operations"
   | "pco_logistique"
   | "pco_technique"
   | "pco_communication"
-  | "pct_chef"
-  | "pct_securite"
-  | "pct_operations"
-  | "pct_logistique"
-  | "far_chef"
-  | "far_planification"
-  | "far_operations"
-  | "far_logistique"
   | "resp_hospital"
   | "resp_field_hospital"
   | "resp_shelter"
@@ -37,16 +39,19 @@ export type Role =
   | "resp_equipment";
 
 /**
- * Les rôles rangés comme l'organigramme les range : la station et les
- * autorités, puis les trois postes de commandement du dispositif ORSEC, puis
- * les responsables d'une entité. Tout écran qui liste les rôles les groupe ainsi.
+ * Les rôles rangés dans l'ordre de la chaîne : la station, le commandement
+ * militaire, le PC FAR qu'il active, le PC tactique sur le terrain, puis les
+ * collaborateurs civils (le Ministère de l'Intérieur, le Wali et le PC
+ * opérationnel), et les responsables d'une entité. Tout écran qui liste les
+ * rôles les groupe ainsi.
  */
 export const ROLE_GROUPS = [
   { key: "station", roles: ["superadmin", "admin"] },
-  { key: "autorites", roles: ["strategic", "place_arme", "wali"] },
-  { key: "pco", roles: ["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"] },
-  { key: "pct", roles: ["pct_chef", "pct_securite", "pct_operations", "pct_logistique"] },
+  { key: "commandement", roles: ["coia", "strategic", "place_arme"] },
   { key: "far", roles: ["far_chef", "far_planification", "far_operations", "far_logistique"] },
+  { key: "pct", roles: ["pct_chef", "pct_securite", "pct_operations", "pct_logistique"] },
+  { key: "interieur", roles: ["interieur", "wali"] },
+  { key: "pco", roles: ["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"] },
   { key: "responsables", roles: ["resp_hospital", "resp_field_hospital", "resp_shelter", "resp_morgue", "resp_mobile_morgue", "resp_unit", "resp_equipment"] },
 ] as const satisfies readonly { key: string; roles: readonly Role[] }[];
 
@@ -74,8 +79,10 @@ export function groupRoles(roles: readonly Role[]): { key: RoleGroupKey; roles: 
 export const ROLE_ICONS: Record<Role, string> = {
   superadmin: UI_ICONS.shield,
   admin: NAV_ICONS.settings,
+  coia: NAV_ICONS.dispatch,
   strategic: NAV_ICONS.cmd,
   place_arme: UI_ICONS.shield,
+  interieur: UI_ICONS.scale,
   wali: UI_ICONS.users,
   pco_secretariat: NAV_ICONS.reports,
   pco_operations: KPI_ICONS.units,
@@ -181,8 +188,8 @@ export const SCOPE_KEYS = ["region", "incident"] as const;
 export type ScopeKey = (typeof SCOPE_KEYS)[number];
 
 /**
- * Rôle → périmètre qu'il porte : la région pour les autorités régionales, le
- * PC opérationnel et le PC FAR, une opération pour le PC tactique et les
+ * Rôle → périmètre qu'il porte : la région pour la Place d'Armes, le Wali et le
+ * PC opérationnel, une opération pour le PC FAR, le PC tactique et les
  * responsables qu'on déploie. Absent = aucun périmètre à saisir.
  */
 export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
@@ -193,11 +200,11 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
   pco_logistique: "region",
   pco_technique: "region",
   pco_communication: "region",
-  // Le PC FAR couvre la région, comme la Place d'Armes (réponse du commandement).
-  far_chef: "region",
-  far_planification: "region",
-  far_operations: "region",
-  far_logistique: "region",
+  // Le COIA active un PC FAR pour un incident ou une mission : il est déployé dessus.
+  far_chef: "incident",
+  far_planification: "incident",
+  far_operations: "incident",
+  far_logistique: "incident",
   pct_chef: "incident",
   pct_securite: "incident",
   pct_operations: "incident",
@@ -220,7 +227,7 @@ export function mandatoryScopeKeysOf(roles: readonly Role[]): ScopeKey[] {
  * Autorités CIVILES : pas de grade militaire. Le formulaire masque le champ et
  * l'API refuse la valeur — le masquage n'est qu'un confort.
  */
-export const CIVIL_ROLES: readonly Role[] = ["wali"];
+export const CIVIL_ROLES: readonly Role[] = ["interieur", "wali"];
 
 export function isCivil(roles: readonly Role[]): boolean {
   return roles.some((r) => CIVIL_ROLES.includes(r));

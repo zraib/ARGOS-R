@@ -108,8 +108,8 @@ export interface NavArea {
 const RESPONSABLES: Role[] = ROLES.filter((r) => RESPONSIBILITY_OF_ROLE[r] !== undefined);
 /** Ceux qui préparent une décision jouent des scénarios : la conduite, la planification et les risques. */
 const PREPARENT: Role[] = [
-  "superadmin", "admin", "strategic", "wali",
-  "pco_secretariat", "pco_operations", "pco_technique", "pct_chef", "far_chef", "far_planification",
+  "superadmin", "admin", "coia", "strategic", "far_chef", "far_planification", "pct_chef",
+  "interieur", "wali", "pco_secretariat", "pco_operations", "pco_technique",
 ];
 
 /**

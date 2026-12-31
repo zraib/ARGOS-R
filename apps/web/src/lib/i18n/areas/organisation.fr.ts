@@ -10,7 +10,8 @@ export const ORGANISATION_FR = {
   /** Les groupes de l'organigramme. */
   groups: {
     station: "Station",
-    autorites: "Autorités",
+    commandement: "Commandement militaire",
+    interieur: "Collaborateurs civils",
     pco: "PC opérationnel",
     pct: "PC tactique",
     far: "PC FAR",

@@ -16,14 +16,14 @@ import type { RosterFailure } from "@/lib/store/slices/roster";
 import type { RegistresDict } from "@/lib/i18n/areas/registres.fr";
 
 /**
- * Ce que le compte peut faire des engagements, d'après la matrice : engager
- * (`dispatch:create`) et libérer (`dispatch:update`). Le serveur le redit à
+ * Ce que le compte peut faire des engagements, d'après la matrice : affecter
+ * (`assignments:create`, le COIA et le PC FAR) et libérer (`assignments:update`). Le serveur le redit à
  * chaque lecture (`canAssign`, `canRelease`) et retranche les incidents hors
  * de portée.
  */
 export function useEngagementRights(): { canAssign: boolean; canRelease: boolean } {
   const permissions = useArgos((s) => s.permissions);
-  return { canAssign: hasPermission(permissions, "dispatch:create"), canRelease: hasPermission(permissions, "dispatch:update") };
+  return { canAssign: hasPermission(permissions, "assignments:create"), canRelease: hasPermission(permissions, "assignments:update") };
 }
 
 /** La phrase d'un refus : le motif du serveur quand il en écrit un (conflit, saisie). */

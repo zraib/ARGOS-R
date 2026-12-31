@@ -150,6 +150,9 @@ export class NeedNotFoundError extends Error {}
 /** Le geste n'a pas de sens dans l'état présent du besoin. */
 export class NeedStateError extends Error {}
 
+/** Retirer le besoin inscrit par un autre, sans en avoir le droit. */
+export class NeedOwnerError extends Error {}
+
 /** Espaces de tête et de queue retirés, blancs internes ramenés à un seul. */
 const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
 

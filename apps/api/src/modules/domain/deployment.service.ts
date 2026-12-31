@@ -1,15 +1,15 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { UsersService } from "@/modules/iam/users.service";
-import { isDeployableRole } from "@/shared/responsibilities";
+import { isDeployableRole, mayDeploy } from "@/shared/responsibilities";
 import { ROLE_LABELS, type Role } from "@/shared/permissions";
 import type { ManagedUserPublic } from "@/modules/iam/users.service";
 
 // ============================================================================
 // ARGOS — DÉPLOIEMENT D'UN POSTE SUR UNE OPÉRATION (lot V-2)
 //
-// Le lot V-1 a posé la doctrine : un compte du PC tactique ne voit que
-// l'incident sur lequel il est déployé. Mais « être déployé » se réduisait alors à un champ modifiable
+// Le lot V-1 a posé la doctrine : un compte du PC FAR ou du PC tactique ne voit
+// que l'incident sur lequel il est déployé. Mais « être déployé » se réduisait alors à un champ modifiable
 // par un `PATCH /iam/users/:id` — un geste d'ADMINISTRATION, noyé au milieu du
 // grade et du téléphone.
 //
@@ -26,9 +26,12 @@ import type { ManagedUserPublic } from "@/modules/iam/users.service";
 //   • UN SEUL incident à la fois — redéployer retire de l'opération précédente,
 //     et ce retrait est écrit noir sur blanc plutôt que subi.
 //
-// Le contrôle d'accès n'est PAS ici : il vit sur la route (`incidents:update`
-// et visibilité de l'incident). Ce service tient les règles du métier ; la
-// question « cet appelant a-t-il le droit ? » est tranchée avant lui.
+//   • on ne déploie que CEUX QU'ON DÉSIGNE (`mayDeploy`) : le COIA compose le PC
+//     FAR et installe le PC tactique avec son chef, le chef du PC tactique
+//     complète ses équipes. Aucun civil ne déploie un militaire.
+//
+// La permission (`incidents:update`) et la visibilité de l'incident sont
+// tranchées avant, sur la route.
 // ============================================================================
 
 /** Un poste occupé sur une opération. */
@@ -96,17 +99,11 @@ export class DeploymentService implements OnApplicationBootstrap {
   }
 
   /**
-   * Reprise des comptes d'avant l'organisation ORSEC (ADR 0040) : une cellule du
-   * PC opérationnel tient une RÉGION, là où son ancien rôle servait un
-   * incident. Elle reçoit la région de l'incident qu'elle servait. Attend que
-   * les incidents soient relus, d'où ce moment du démarrage.
-   *
-   * L'affectation de chaque compte est ensuite vérifiée à l'écriture : une
-   * entité inconnue, ou une morgue fixe confiée à un responsable de morgue
-   * mobile, est refusée avec sa raison.
+   * L'affectation de chaque compte est vérifiée à l'écriture : une entité
+   * inconnue, ou une morgue fixe confiée à un responsable de morgue mobile, est
+   * refusée avec sa raison.
    */
   onApplicationBootstrap(): void {
-    this.users.adoptRegions((incidentId) => this.domain.findIncident(incidentId)?.region);
     this.users.registerEntityCheck((kind, id, morgueKind) => this.domain.missingEntity(kind, id, morgueKind));
   }
 
@@ -117,18 +114,23 @@ export class DeploymentService implements OnApplicationBootstrap {
   }
 
   /**
-   * Comptes qu'on PEUT déployer, avec leur affectation courante — pour que le
-   * commandement voie, avant de cliquer, qui il s'apprête à retirer d'ailleurs.
+   * Comptes que `viewer` PEUT déployer, avec leur affectation courante — pour que
+   * le commandement voie, avant de cliquer, qui il s'apprête à retirer d'ailleurs.
    */
   listDeployable(viewer: Role): DeployablePost[] {
-    return this.users.listDeployable(viewer).map((u) => ({
+    return this.users.listDeployable(viewer).filter((u) => mayDeploy(viewer, u.roles as Role[])).map((u) => ({
       ...toPost(u),
       currentIncidentId: u.assignments?.incident ?? null,
     }));
   }
 
-  /** Déploie un compte sur une opération. Remplace son affectation précédente. */
-  deploy(incidentId: string, matricule: string, actor: string): DeploymentChange {
+  /**
+   * Déploie un compte sur une opération. Remplace son affectation précédente.
+   * `by` est le rôle de celui qui envoie ; absent, c'est la station (un
+   * déclarant qui prend la tête de l'incident qu'il vient d'ouvrir, un poste
+   * posé sur la carte par le Super Administrateur).
+   */
+  deploy(incidentId: string, matricule: string, actor: string, by?: Role): DeploymentChange {
     const inc = this.requireIncident(incidentId);
     if (inc.archived || inc.st === "closed") {
       throw new ConflictException(
@@ -150,6 +152,7 @@ export class DeploymentService implements OnApplicationBootstrap {
           `d'hôpital, d'unité et de morgue servent plusieurs opérations à la fois : les cantonner à une seule les priverait des autres.`,
       );
     }
+    this.assertCommands(by, target.roles as Role[], matricule);
 
     if (target.assignments?.incident === incidentId) {
       return { matricule, incidentId, previousIncidentId: incidentId, changed: false };
@@ -169,13 +172,14 @@ export class DeploymentService implements OnApplicationBootstrap {
   }
 
   /** Retire un compte de l'opération. */
-  withdraw(incidentId: string, matricule: string, actor: string): DeploymentChange {
+  withdraw(incidentId: string, matricule: string, actor: string, by?: Role): DeploymentChange {
     this.requireIncident(incidentId);
     const target = this.users.list("superadmin").find((u) => u.matricule === matricule);
     if (!target) throw new NotFoundException(`Compte inconnu : ${matricule}`);
     if (target.assignments?.incident !== incidentId) {
       throw new ConflictException(`${matricule} n'est pas déployé sur ${incidentId}.`);
     }
+    this.assertCommands(by, target.roles as Role[], matricule);
 
     this.users.setDeployment(matricule, null);
     this.domain.pushFeed(`${toPost(target).nom} retiré de ${incidentId} — par ${actor}`, "bg-rdia-500", incidentId);
@@ -191,6 +195,13 @@ export class DeploymentService implements OnApplicationBootstrap {
     const deployed = this.users.listDeployedOn(incidentId);
     for (const u of deployed) this.users.setDeployment(u.matricule, null);
     return deployed.length;
+  }
+
+  private assertCommands(by: Role | undefined, target: readonly Role[], matricule: string): void {
+    if (!by || mayDeploy(by, target)) return;
+    throw new ForbiddenException(
+      `${matricule} ne relève pas de votre désignation : le COIA compose le PC FAR et installe le PC tactique, le chef du PC tactique complète ses équipes.`,
+    );
   }
 
   private requireIncident(id: string) {

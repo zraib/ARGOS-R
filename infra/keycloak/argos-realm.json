@@ -26,8 +26,10 @@
     "realm": [
       { "name": "superadmin", "description": "Super Administrateur" },
       { "name": "admin", "description": "Administrateur" },
-      { "name": "strategic", "description": "État-major général et COIA" },
+      { "name": "coia", "description": "COIA · Centre opérationnel interarmées" },
+      { "name": "strategic", "description": "État-major général" },
       { "name": "place_arme", "description": "Place d'Armes" },
+      { "name": "interieur", "description": "Ministère de l'Intérieur" },
       { "name": "wali", "description": "Wali / Gouverneur" },
       { "name": "pco_secretariat", "description": "PC opérationnel · Secrétariat et synthèse" },
       { "name": "pco_operations", "description": "PC opérationnel · Cellule opérations" },

@@ -31,10 +31,12 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
   };
   // Données du seed (les tests n'héritent pas du dev-store) : l'équipe opérations
   // `y.tazi` est un poste déployable, qu'on déploie sur le séisme d'Al Haouz ;
-  // `s.bennani` répond pour l'unité U2.
+  // `s.bennani` répond pour l'unité U2. Le PC tactique DEMANDE un moyen ; c'est
+  // la Cellule opérations du PC FAR activé sur le séisme (`b.haddad`) qui l'affecte.
   const SEISME = "INC-2616";
   const CRUES = "INC-2617";
   const bleue = () => auth("pct_operations", "y.tazi");
+  const conduite = () => auth("far_operations", "b.haddad");
   const unite = () => auth("resp_unit", "s.bennani");
   const board = async (who: Record<string, string>) => (await base().get("/api/dispatch/needs").set(who).expect(200)).body as { needs: Need[] };
   const need = async (id: string) => (await board(await auth("superadmin"))).needs.find((n) => n.id === id) as Need;
@@ -42,10 +44,10 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     const res = await base().post("/api/dispatch/needs").set(await bleue()).send({ kind: "logistics", urgency: "high", label, incidentId: SEISME }).expect(201);
     return (res.body.needs as (Need & { label: string })[]).find((n) => n.label === label) as Need & { label: string; target: number[] };
   };
-  /** En-tête de l'équipe opérations déployée, lu une fois au démarrage. */
-  let bleu: Record<string, string> = {};
+  /** En-tête de la Cellule opérations du PC FAR, lu une fois au démarrage. */
+  let far: Record<string, string> = {};
   const servir = (id: string, unitId = "U2", reason = "Unité la plus proche") =>
-    base().post(`/api/dispatch/needs/${id}/serve`).set(bleu).send({ unitId, reason, etaMin: 35 });
+    base().post(`/api/dispatch/needs/${id}/serve`).set(far).send({ unitId, reason, etaMin: 35 });
 
   beforeAll(async () => {
     process.env.AUTH_MODE = "dev";
@@ -55,7 +57,7 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
     await app.init();
     await base().post(`/api/incidents/${SEISME}/deployments`).set(await auth("superadmin", "m.zraib")).send({ matricule: "y.tazi" }).expect(201);
-    bleu = await bleue();
+    far = await conduite();
   });
 
   afterAll(async () => {
@@ -69,18 +71,20 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
   });
 
   it("lecture : ceux qui conduisent et ceux qui soutiennent ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
+    for (const role of ["admin", "coia", "strategic", "place_arme", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
       const res = await base().get("/api/dispatch/needs").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.needs)).toBe(true);
     }
-    for (const role of ["strategic", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital", "place_arme"]) {
+    for (const role of ["interieur", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital"]) {
       await base().get("/api/dispatch/needs").set(await auth(role)).expect(403);
     }
   });
 
   it("les droits du compte sont dits avec la file", async () => {
     expect((await base().get("/api/dispatch/needs").set(await auth("admin"))).body).toMatchObject({ canCreate: false, canEdit: false, canEngage: false });
-    expect((await base().get("/api/dispatch/needs").set(await bleue())).body).toMatchObject({ canCreate: true, canEdit: true, canEngage: true });
+    expect((await base().get("/api/dispatch/needs").set(await bleue())).body).toMatchObject({ canCreate: true, canEdit: true, canEngage: false });
+    expect((await base().get("/api/dispatch/needs").set(far)).body).toMatchObject({ canCreate: true, canEdit: true, canEngage: true });
+    expect((await base().get("/api/dispatch/needs").set(await auth("pco_logistique", "k.filali"))).body).toMatchObject({ canCreate: true, canEdit: false, canEngage: false });
     await base().post("/api/dispatch/needs").set(await auth("admin")).send({ kind: "evac", urgency: "urgent", label: "x", incidentId: SEISME }).expect(403);
     await base().post("/api/dispatch/needs/REQ-5012/serve").set(await auth("admin")).send({ unitId: "U2", reason: "x" }).expect(403);
   });
@@ -147,10 +151,31 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     expect(back.history.at(-1)).toMatchObject({ kind: "reopened", cause: "declined", note: "Unité en maintenance" });
 
     const second = (await servir(created.id).expect(200)).body.needs.find((n: Need) => n.id === created.id) as Need;
-    await base().post(`/api/missions/${second.served?.missionId}/cancel`).set(await bleue()).send({ reason: "Unité relevée" }).expect(201);
+    await base().post(`/api/missions/${second.served?.missionId}/cancel`).set(far).send({ reason: "Unité relevée" }).expect(201);
     const again = await need(created.id);
     expect(again).toMatchObject({ status: "open", served: null });
     expect(again.history.at(-1)).toMatchObject({ kind: "reopened", cause: "cancelled" });
+  });
+
+  it("affecter un moyen revient au COIA et au PC FAR : le PC tactique et les civils demandent, ils ne servent pas", async () => {
+    const created = await inscrire("Renfort de déblaiement — Ouirgane");
+    const serve = (who: Record<string, string>) => base().post(`/api/dispatch/needs/${created.id}/serve`).set(who).send({ unitId: "U5", reason: "x" });
+    await serve(await bleue()).expect(403);
+    await serve(await auth("pct_chef", "m.kettani")).expect(403);
+    await serve(await auth("pco_operations", "o.chraibi")).expect(403);
+    await serve(await auth("wali", "w.marrakech")).expect(403);
+    const coia = await serve(await auth("coia", "a.berrami")).expect(200);
+    expect((coia.body.needs as Need[]).find((n) => n.id === created.id)).toMatchObject({ status: "served", served: { unitId: "U5" } });
+  });
+
+  it("un civil inscrit une demande de concours et annule la sienne, pas celle d'un autre", async () => {
+    const civil = await auth("pco_logistique", "k.filali");
+    const res = await base().post("/api/dispatch/needs").set(civil).send({ kind: "logistics", urgency: "high", label: "Concours : couvertures pour Tahannaout", incidentId: SEISME }).expect(201);
+    const sien = (res.body.needs as (Need & { label: string })[]).find((n) => n.label.startsWith("Concours :"))!;
+    const militaire = await inscrire("Besoin du PC tactique");
+    await base().post(`/api/dispatch/needs/${militaire.id}/cancel`).set(civil).send({ reason: "x" }).expect(403);
+    const apres = await base().post(`/api/dispatch/needs/${sien.id}/cancel`).set(civil).send({ reason: "Reçu d'une association" }).expect(200);
+    expect((apres.body.needs as Need[]).find((n) => n.id === sien.id)).toMatchObject({ status: "cancelled" });
   });
 
   it("annuler : motif requis ; un besoin annulé ne se sert ni ne s'annule plus", async () => {

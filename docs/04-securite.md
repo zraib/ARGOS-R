@@ -161,12 +161,14 @@ Quand un rôle gagne la lecture d'un module, la liste `FEATURE_GRANTS` ouvre
 une fois la case correspondante de la matrice rôle → fonctionnalités des
 stations déjà en service ; le Super Administrateur peut la refermer ensuite.
 
-## 4. Les 25 rôles
+## 4. Les 27 rôles
 
 Les rôles suivent le dispositif ORSEC ([ADR 0040](adr/0040-roles-selon-le-dispositif-orsec.md)) :
-le Super Administrateur et l'Administrateur ; les autorités (Utilisateur
-Stratégique, Place d'Armes, Wali) ; treize cellules et équipes réparties sur le
-PC opérationnel (`pco_*`), le PC tactique (`pct_*`) et le PC FAR (`far_*`) ;
+le Super Administrateur et l'Administrateur ; le commandement militaire (COIA,
+état-major général, Place d'Armes) ; treize cellules et équipes réparties sur le
+PC FAR (`far_*`), le PC tactique (`pct_*`) et le PC opérationnel (`pco_*`) ; les
+autorités civiles (Ministère de l'Intérieur, Wali), collaborateurs avec le PC
+opérationnel ;
 sept responsables d'entité (`resp_*`).
 
 **Qui a quel droit : [Rôles et droits](roles-et-droits.md)**, dont les tableaux
@@ -229,10 +231,10 @@ l'administrateur à la création du compte :
 | `resp_mobile_morgue` | morgue mobile | sites mobiles + registre DVI |
 | `resp_equipment` | parc d'équipement | parc de l'unité détentrice (`unitId`) |
 
-Le Wali, la place d'armes, le PC opérationnel et le PC FAR portent une
-**région** ; le PC tactique, l'**opération** où il est déployé. Le Super
-Administrateur, l'Administrateur et l'état-major général ne sont rattachés
-à rien : leur accès est gouverné par le seul RBAC.
+Le Wali, la place d'armes et le PC opérationnel portent une **région** ; le PC
+FAR et le PC tactique, l'**opération** où ils sont déployés. Le Super
+Administrateur, l'Administrateur, le COIA, l'état-major général et le Ministère
+de l'Intérieur ne sont rattachés à rien : leur accès est gouverné par le seul RBAC.
 
 ### Chaîne complète
 
@@ -455,7 +457,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `domain/catalog-reader.spec.ts` | une section du catalogue servie à un rôle qui n'a pas la lecture de son module |
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |
-| `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali, place d'armes, PC opérationnel et PC FAR → leur région, PC tactique → son opération, responsable → les opérations où son entité sert |
+| `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali, place d'armes et PC opérationnel → leur région, PC FAR et PC tactique → leur opération, responsable → les opérations où son entité sert |
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `orders/http/orders.authz.spec.ts` · `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des bons de travail et des missions, cycle de vie via HTTP |
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |

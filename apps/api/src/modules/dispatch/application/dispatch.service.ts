@@ -19,6 +19,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   NEED_LIMITS,
   NeedNotFoundError,
+  NeedOwnerError,
   NeedStateError,
   NeedValidationError,
   assertOpen,
@@ -65,9 +66,9 @@ export interface DispatchBoardView {
   needs: NeedView[];
   /** Le compte peut inscrire un besoin (`dispatch:create`). */
   canCreate: boolean;
-  /** Le compte peut annuler un besoin (`dispatch:update`). */
+  /** Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens. */
   canEdit: boolean;
-  /** Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`). */
+  /** Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`). */
   canEngage: boolean;
 }
 
@@ -186,7 +187,10 @@ export class DispatchService {
   }
 
   cancel(id: string, note: unknown, reader: DispatchReader): DispatchBoardView {
-    this.visible(id, reader);
+    const need = this.visible(id, reader);
+    if (!reader.rights.canEdit && need.by !== reader.username) {
+      throw new NeedOwnerError(`Le besoin ${id} a été inscrit par ${need.byName || need.by} : lui seul, ou la conduite, le retire.`);
+    }
     this.commit(cancelNeed(this.state, id, note, this.actor(reader.username), this.at()));
     return this.view(reader);
   }
@@ -220,9 +224,10 @@ export class DispatchService {
   static readonly limits = NEED_LIMITS;
 
   /** Le besoin existe et le compte voit son incident ; sinon, introuvable. */
-  private visible(id: string, reader: DispatchReader): void {
+  private visible(id: string, reader: DispatchReader): DispatchState["needs"][number] {
     const need = this.state.needs.find((n) => n.id === id);
     if (!need || !reader.sees(need.incidentId)) throw new NeedNotFoundError(`Besoin ${id} introuvable.`);
+    return need;
   }
 
   private actor(username: string): NeedActor {

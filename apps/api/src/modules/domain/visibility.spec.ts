@@ -29,7 +29,7 @@ const noServing = () => [];
 
 describe("Portée — global", () => {
   const v = new VisibilityService();
-  it.each(["superadmin", "admin", "strategic"] as const)("%s voit tout", (role) => {
+  it.each(["superadmin", "admin", "coia", "strategic", "interieur"] as const)("%s voit tout", (role) => {
     const scope = v.scopeOf(role, undefined);
     expect(scope.kind).toBe("global");
     const all = [inc({ id: "A" }), inc({ id: "B", region: "Souss-Massa" })];
@@ -62,12 +62,13 @@ describe("Portée — wali : sa région, et rien d'autre", () => {
   });
 });
 
-describe("Portée — PC FAR : toute la région, comme la Place d'Armes", () => {
+describe("Portée — PC FAR : l'opération pour laquelle le COIA l'a activé", () => {
   const v = new VisibilityService();
 
-  it.each(["far_chef", "far_planification", "far_operations", "far_logistique"] as const)("%s voit les incidents de sa région, et rien sans région", (role) => {
+  it.each(["far_chef", "far_planification", "far_operations", "far_logistique"] as const)("%s voit son incident, et rien tant qu'il n'est pas activé", (role) => {
     const all = [inc({ id: "A" }), inc({ id: "B" }), inc({ id: "C", region: "Souss-Massa" })];
-    expect(v.filterIncidents(all, v.scopeOf(role, { region: "Souss-Massa" }), noServing).map((i) => i.id)).toEqual(["C"]);
+    expect(v.filterIncidents(all, v.scopeOf(role, { incident: "B" }), noServing).map((i) => i.id)).toEqual(["B"]);
+    expect(v.filterIncidents(all, v.scopeOf(role, { region: "Souss-Massa" }), noServing)).toEqual([]);
     expect(v.filterIncidents(all, v.scopeOf(role, {}), noServing)).toEqual([]);
   });
 });

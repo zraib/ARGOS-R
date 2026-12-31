@@ -10,19 +10,19 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CELLULES } from "../src/shared/orsec-organisation";
 import { FEATURE_LABELS, FEATURES, ROLES, ROLE_LABELS, roleHasPermission, type Role } from "../src/shared/permissions";
-import { ROLE_RESPONSIBILITY, ROLE_SCOPE_KEY } from "../src/shared/responsibilities";
+import { COLLABORATEURS_CIVILS, FAR_ROLES, PCT_ROLES, ROLE_RESPONSIBILITY, ROLE_SCOPE_KEY } from "../src/shared/responsibilities";
 
 const FICHIER = join(__dirname, "../../../docs/roles-et-droits.md");
 const DEBUT = "<!-- tableaux écrits par `npm run docs:roles`, ne pas modifier à la main -->";
 const FIN = "<!-- fin des tableaux -->";
 
-/** Les colonnes : l'état-major et les trois postes de commandement, puis les responsables. */
+/** Les colonnes, dans l'ordre de la chaîne : commandement, PC FAR, PC tactique, civils, responsables. */
 const RESP = ROLES.filter((r) => ROLE_RESPONSIBILITY[r]);
 const GROUPES: readonly (readonly [string, readonly Role[]])[] = [
-  ["Station et autorités", ROLES.filter((r) => !CELLULES.some((c) => c.role === r) && !RESP.includes(r) && r !== "superadmin")],
-  ["PC opérationnel", CELLULES.filter((c) => c.echelon === "pco").map((c) => c.role)],
-  ["PC tactique", CELLULES.filter((c) => c.echelon === "pct").map((c) => c.role)],
-  ["PC FAR", CELLULES.filter((c) => c.echelon === "far").map((c) => c.role)],
+  ["Administration et commandement militaire", ["admin", "coia", "strategic", "place_arme"]],
+  ["PC FAR", FAR_ROLES],
+  ["PC tactique", PCT_ROLES],
+  ["Collaborateurs civils", COLLABORATEURS_CIVILS],
   ["Responsables d'entité", RESP],
 ];
 

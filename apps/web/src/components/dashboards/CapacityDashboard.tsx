@@ -81,7 +81,7 @@ export function CapacityDashboard() {
 
   // Les recherches et le registre des engagements, chacun seulement si le rôle
   // le lit ; ensuite le flux temps réel les tient à jour.
-  const readsBoard = permissions !== null && mayRead(permissions, "dispatch:view");
+  const readsBoard = permissions !== null && mayRead(permissions, "assignments:view");
   const readsBodies = permissions !== null && mayRead(permissions, "morgue:view");
   useEffect(() => {
     void loadPeople();

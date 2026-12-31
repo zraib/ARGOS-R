@@ -7,7 +7,7 @@
 // sur un incident. Ici, il se lit par unité : laquelle a le plus de monde
 // dehors, et qui doit être relevé (au-delà du seuil de relève du serveur).
 // C'est la question qu'un chef d'état-major pose avant d'engager encore.
-// Seulement pour un compte qui lit le registre (`dispatch:view`).
+// Seulement pour un compte qui lit le registre (`assignments:view`).
 // ============================================================================
 
 import { useEffect, useMemo } from "react";
@@ -36,7 +36,7 @@ export function UnitsEngagements({ onOpen }: { onOpen: (id: string) => void }) {
   const permissions = useArgos((s) => s.permissions);
   const board = useArgos((s) => s.engagementsBoard);
   const loadEngagements = useArgos((s) => s.loadEngagements);
-  const lit = permissions !== null && mayRead(permissions, "dispatch:view");
+  const lit = permissions !== null && mayRead(permissions, "assignments:view");
 
   useEffect(() => {
     if (lit) void loadEngagements();

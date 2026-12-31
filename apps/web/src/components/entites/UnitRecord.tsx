@@ -69,7 +69,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
   const couverture = nommes === null ? null : namedCoverage(nommes, unit.eff);
   const engageSur = incidents.find((i) => !i.archived && i.responders?.units?.includes(unit.id));
   // Le compte des engagés n'a de sens que tiré du registre : une lecture partielle (fiches seules) se tait.
-  const litRegistre = permissions !== null && mayRead(permissions, "dispatch:view");
+  const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
   const engages = engagements.loading ? undefined : engagements.rows.length;
   const releves = engagements.rows.filter((r) => r.relief).length;
 

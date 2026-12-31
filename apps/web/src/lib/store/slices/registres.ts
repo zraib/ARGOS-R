@@ -30,7 +30,7 @@ export interface RegistresSlice {
   loadPeople: () => Promise<void>;
   /** La recherche des moyens (`equipment:view`). */
   loadMeans: () => Promise<void>;
-  /** Le registre des engagements (`dispatch:view`). */
+  /** Le registre des engagements (`assignments:view`). */
   loadEngagements: () => Promise<void>;
   /** Relit ce qui est déjà ouvert (après un geste ou un événement). */
   refreshDirectories: () => void;
@@ -102,7 +102,7 @@ export const createRegistresSlice: StateCreator<ArgosState, [], [], RegistresSli
     loadMeans: () =>
       lire("means", "equipment:view", () => api.getMeansDirectory(), (v, s) => set({ meansDir: v, meansStatus: s }), () => get().meansDir),
     loadEngagements: () =>
-      lire("board", "dispatch:view", () => api.getEngagements(), (v, s) => set({ engagementsBoard: v, boardStatus: s }), () => get().engagementsBoard),
+      lire("board", "assignments:view", () => api.getEngagements(), (v, s) => set({ engagementsBoard: v, boardStatus: s }), () => get().engagementsBoard),
     refreshDirectories: () => {
       const s = get();
       if (s.peopleStatus !== "idle" && s.peopleStatus !== "denied") void s.loadPeople();

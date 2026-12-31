@@ -15,14 +15,14 @@ import type { Incident, Unit } from "@/modules/domain/domain.service";
 //
 // QUATRE PORTÉES, une par doctrine de commandement :
 //
-//   global    — admin, superadmin, strategic : le pays entier. Le rôle
-//               stratégique a besoin de la vue d'ensemble, c'est sa fonction.
-//   region    — wali, place d'armes et PC opérationnel : les incidents de LEUR
+//   global    — admin, superadmin, COIA, état-major général et Ministère de
+//               l'Intérieur : le pays entier, c'est leur fonction.
+//   region    — place d'armes, wali et PC opérationnel : les incidents de LEUR
 //               région administrative. Décision produit : SEULS les incidents
 //               sont filtrés ; le réseau hospitalier et les unités restent
 //               visibles au national, pour demander des renforts extérieurs.
-//   incident  — PC tactique et PC FAR : l'opération sur laquelle le compte est
-//               déployé, et elle seule. Un seul incident à la fois.
+//   incident  — PC FAR et PC tactique : l'opération pour laquelle le COIA a
+//               activé le PC, et elle seule. Un seul incident à la fois.
 //   entity    — les responsables d'entité : ils servent PLUSIEURS incidents à
 //               la fois. Leur périmètre est l'ensemble des incidents où leur
 //               entité est engagée, ceux de sa région, et celui où le compte
@@ -52,7 +52,7 @@ export type VisibilityScope =
 export type RegionOfEntity = (kind: ResponsibilityKind, id: string) => string | undefined;
 
 /** Rôles qui voient tout — leur fonction l'exige. */
-const GLOBAL_ROLES: readonly Role[] = ["superadmin", "admin", "strategic"];
+const GLOBAL_ROLES: readonly Role[] = ["superadmin", "admin", "coia", "strategic", "interieur"];
 
 /**
  * Rôles de conduite cantonnés à l'incident sur lequel ils sont déployés.
@@ -99,7 +99,7 @@ export class VisibilityService {
       };
     }
 
-    // Wali, place d'armes et PC opérationnel : LEUR région, rien d'autre.
+    // Place d'armes, wali et PC opérationnel : LEUR région, rien d'autre.
     if (REGIONAL_ROLES.includes(role)) {
       return { kind: "region", region: assignments?.region ?? "" };
     }

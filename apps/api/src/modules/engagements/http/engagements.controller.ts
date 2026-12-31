@@ -3,8 +3,9 @@
 //
 // Recherche du personnel : `personnel:view` (un Responsable Unité ne lit que
 // les personnes de son unité). Recherche des moyens : `equipment:view`.
-// Registre des engagements : `dispatch:view`. Engager : `dispatch:create`.
-// Libérer : `dispatch:update`.
+// Registre des engagements : `assignments:view`. Affecter à un incident :
+// `assignments:create`. Libérer : `assignments:update`. Affecter revient au COIA
+// et au PC FAR (doctrine du commandement, ADR 0040).
 //
 // Double garde, comme la file du répartiteur : la permission dit si le rôle
 // lit, la doctrine de visibilité dit QUELS incidents. Un incident hors de
@@ -60,8 +61,8 @@ function readerOf(user: AuthUser, domain: DomainService, visibility: VisibilityS
   const only = responsibilityOfRole(user.role) === "unit" ? { kind: "unit" as const, id: user.scope?.unit ?? "" } : undefined;
   return {
     username: user.username,
-    canAssign: holds(user, "dispatch:create"),
-    canRelease: holds(user, "dispatch:update"),
+    canAssign: holds(user, "assignments:create"),
+    canRelease: holds(user, "assignments:update"),
     sees: incidentReach(user, domain, visibility),
     ...(only ? { only } : {}),
   };
@@ -128,7 +129,7 @@ export class EngagementsController {
 
   @Get()
   @ApiReturns("EngagementsBoardView")
-  @RequirePermission("dispatch:view")
+  @RequirePermission("assignments:view")
   @ApiOperation({ summary: "Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos" })
   board(@CurrentUser() user: AuthUser): EngagementsBoardView {
     return this.engagements.board(readerOf(user, this.domain, this.visibility));
@@ -137,7 +138,7 @@ export class EngagementsController {
   @Post()
   @HttpCode(201)
   @ApiReturns("EngagementsBoardView", { status: 201 })
-  @RequirePermission("dispatch:create")
+  @RequirePermission("assignments:create")
   @ApiOperation({
     summary: "Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien",
     description:
@@ -150,7 +151,7 @@ export class EngagementsController {
   @Post("release")
   @HttpCode(200)
   @ApiReturns("EngagementsBoardView")
-  @RequirePermission("dispatch:update")
+  @RequirePermission("assignments:update")
   @ApiOperation({
     summary: "Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc",
     description: "Tout le lot, ou rien. 409 si un engagement est déjà libéré ; 404 s'il est inconnu ou sur un incident hors de portée.",

@@ -9,7 +9,7 @@
 // de relève du serveur). C'est la question qu'une cellule de crise pose avant
 // de demander encore une équipe à un hôpital. La libération se fait dans la
 // fiche de l'établissement. Seulement pour un compte qui lit le registre
-// (`dispatch:view`).
+// (`assignments:view`).
 // ============================================================================
 
 import { useEffect, useMemo } from "react";

@@ -61,15 +61,16 @@ export const MORGUE_TYPE_OF_ROLE: Partial<Record<Role, "fixed" | "mobile">> = {
  * DEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les
  * rôles ne répondent pas d'une entité :
  *
- *  • `region`   — le wali, le commandant de place d'armes et les cellules du
+ *  • `region`   — le commandant de place d'armes, le wali et les cellules du
  *                 PC opérationnel répondent d'un TERRITOIRE, pas d'un
  *                 établissement. La place d'armes était
  *                 rattachée à une ville avec un rayon de 40 km ; l'état-major a
  *                 tranché pour la région, comme le wali — un seul rattachement,
  *                 un seul titulaire par région, et une visibilité qui suit le
  *                 découpage administratif plutôt qu'un cercle sur la carte ;
- *  • `incident` — le PC tactique et le PC FAR répondent d'UNE
- *                 OPÉRATION. Un seul incident à la fois : réaffecter remplace.
+ *  • `incident` — le PC FAR et le PC tactique répondent d'UNE
+ *                 OPÉRATION : le COIA active un PC FAR pour un incident ou une
+ *                 mission. Un seul incident à la fois : réaffecter remplace.
  *
  * Ils vivent ici et non dans une table à part parce qu'ils répondent à la même
  * question que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont
@@ -82,24 +83,65 @@ export type Assignments = Partial<Record<ResponsibilityKind, string>> & {
   incident?: string;
 };
 
+/** Le PC FAR : son chef et ses trois cellules. */
+export const FAR_ROLES: readonly Role[] = ["far_chef", "far_planification", "far_operations", "far_logistique"];
+/** Le PC tactique : son chef et ses trois équipes. */
+export const PCT_ROLES: readonly Role[] = ["pct_chef", "pct_securite", "pct_operations", "pct_logistique"];
+
 /**
- * Rôles dont le titulaire est UNIQUE sur son territoire : une région n'a qu'un
- * wali et qu'un commandant de place d'armes. Affecter un second est une erreur
- * de saisie, pas une nuance — l'API la refuse.
+ * Les collaborateurs CIVILS d'une plateforme militaire : le Ministère de
+ * l'Intérieur, le Wali et le PC opérationnel que le Wali dirige. Ils déclarent,
+ * demandent un concours et rendent compte ; ils n'ordonnent, n'affectent et ne
+ * déploient aucun moyen militaire.
  */
+export const COLLABORATEURS_CIVILS: readonly Role[] = [
+  "interieur", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication",
+];
+
+/** Ce rôle est-il celui d'un collaborateur civil ? */
+export function isCollaborateurCivil(role: Role): boolean {
+  return COLLABORATEURS_CIVILS.includes(role);
+}
+
+/**
+ * Qui envoie QUI sur une opération (doctrine et réponses du commandement, 31
+ * décembre 2026). Le COIA désigne tout le monde au PC FAR et installe en même
+ * temps le PC tactique, avec son chef. Celui-ci complète ses équipes ; le chef
+ * du PC FAR et lui appellent l'abri et le parc dont l'opération a besoin. Aucun
+ * civil n'y figure. L'administration garde la main sur tous les comptes.
+ */
+const DEPLOIE: Partial<Record<Role, readonly Role[]>> = {
+  coia: [...FAR_ROLES, ...PCT_ROLES, "resp_shelter", "resp_equipment"],
+  far_chef: ["resp_shelter", "resp_equipment"],
+  pct_chef: ["pct_securite", "pct_operations", "pct_logistique", "resp_shelter", "resp_equipment"],
+};
+
+/** Ce rôle peut-il déployer, ou retirer, un compte qui tient l'un de ces rôles ? */
+export function mayDeploy(actor: Role, target: readonly Role[]): boolean {
+  if (actor === "superadmin" || actor === "admin") return true;
+  return target.some((r) => DEPLOIE[actor]?.includes(r));
+}
+
 /**
  * Les autorités d'une région : le wali et le commandant de place d'armes.
  * Prévenues, avec le PC opérationnel, à la déclaration de tout incident sur
  * leur territoire.
  */
 export const REGIONAL_AUTHORITY_ROLES: readonly Role[] = ["wali", "place_arme"];
+/**
+ * Rôles dont le titulaire est UNIQUE sur son territoire : une région n'a qu'un
+ * wali et qu'un commandant de place d'armes. Affecter un second est une erreur
+ * de saisie, pas une nuance — l'API la refuse.
+ */
 export const UNIQUE_PER_REGION_ROLES: readonly Role[] = REGIONAL_AUTHORITY_ROLES;
 
 /**
  * Autorités CIVILES : elles n'ont pas de grade militaire. Un grade saisi pour
- * un wali est une erreur ; le compte le refuse plutôt que de l'afficher.
+ * un wali est une erreur ; le compte le refuse plutôt que de l'afficher. Les
+ * cellules du PC opérationnel n'y sont pas : la Protection civile et la Sûreté
+ * nationale y siègent, avec leurs grades.
  */
-export const CIVIL_ROLES: readonly Role[] = ["wali"];
+export const CIVIL_ROLES: readonly Role[] = ["interieur", "wali"];
 
 // --- RATTACHEMENTS DE PORTÉE (lot V-1) --------------------------------------
 // Une entité se commande ; un territoire ou une opération se COUVRE. Ces deux
@@ -131,8 +173,8 @@ export const SCOPE_LABELS: Record<ScopeKey, string> = {
  * rattachements — leur entité ET leur déploiement.
  */
 export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
-  wali: "region",
   place_arme: "region",
+  wali: "region",
   // Le PC opérationnel siège à la wilaya : il suit toutes les opérations de la
   // région, et garde donc sous les yeux l'incident qu'il vient de déclarer.
   pco_secretariat: "region",
@@ -140,11 +182,12 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
   pco_logistique: "region",
   pco_technique: "region",
   pco_communication: "region",
-  // Le PC FAR couvre la région, comme la Place d'Armes (réponse du commandement).
-  far_chef: "region",
-  far_planification: "region",
-  far_operations: "region",
-  far_logistique: "region",
+  // Le COIA active un PC FAR « pour un incident ou mission » (doctrine du
+  // commandement) : il est déployé dessus, comme le PC tactique qu'il commande.
+  far_chef: "incident",
+  far_planification: "incident",
+  far_operations: "incident",
+  far_logistique: "incident",
   pct_chef: "incident",
   pct_securite: "incident",
   pct_operations: "incident",
@@ -157,12 +200,12 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
  * Périmètres EXIGÉS dès la création du compte.
  *
  * La région en fait partie : un wali, une place d'armes, une cellule du PC
- * opérationnel ou du PC FAR sans région ne voit
+ * opérationnel sans région ne voit
  * RIEN (règle du default-deny), ce qui se lit comme une panne plutôt que comme
  * un oubli d'administration. Mieux vaut refuser le compte que livrer un écran
  * vide.
  *
- * L'incident n'en fait PAS partie : on crée un chef de PC tactique bien avant de le déployer,
+ * L'incident n'en fait PAS partie : on crée un chef de PC bien avant de le déployer,
  * et le déploiement est un acte distinct, tracé (lot V-2).
  */
 const MANDATORY_SCOPE_KEYS: readonly ScopeKey[] = ["region"];

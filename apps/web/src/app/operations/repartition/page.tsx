@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCan } from "@/lib/usePermissions";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
 import { NEED_LIMITS, closedNeeds, lastReopen, queueOf, type DispatchNeed, type QueueItem, type Urgency } from "@/lib/data/dispatch";
 import { recommend, needFromIncident, capsFor, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
@@ -175,8 +176,11 @@ export default function RepartitionPage() {
   const selectedIncidentId = !sel ? "" : sel.kind === "incident" ? sel.id : sel.incidentId;
   // Le besoin de la file choisi (pas une demande du terrain) : il se sert par le serveur.
   const selNeed = sel?.kind === "queue" ? (board?.needs.find((n) => n.id === sel.id && n.status === "open") ?? null) : null;
-  // Servir un besoin émet un ordre : le compte doit pouvoir le faire.
-  const engageAllowed = !selNeed || (board?.canEngage ?? false);
+  // Affecter une unité, pour un besoin ou pour un incident : le COIA et le PC FAR.
+  const mayAssign = useCan("assignments:create");
+  const engageAllowed = mayAssign && (!selNeed || (board?.canEngage ?? false));
+  // Un besoin s'annule par la conduite, ou par celui qui l'a inscrit.
+  const mayCancel = !!selNeed && ((board?.canEdit ?? false) || ((board?.canCreate ?? false) && selNeed.by === me));
 
   const suggestions = useMemo(
     () => (need ? recommend(need, units, { engagedUnitIds: engagedIds, weights }) : []),
@@ -433,7 +437,7 @@ export default function RepartitionPage() {
                   </div>
                   <p className="mt-1 text-xs text-fg-3">{tpl(c.need_meta, { by: selNeed.byName || selNeed.by, time: f.dayTime(selNeed.createdAt) })}</p>
                 </div>
-                {board?.canEdit && (
+                {mayCancel && (
                   <button type="button" className="btn-discret w-full text-xs max-lg:min-h-[44px] sm:w-auto" onClick={() => setCancelling(selNeed)}>
                     {c.cancel_need}
                   </button>
@@ -502,7 +506,7 @@ export default function RepartitionPage() {
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
-                    <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{m.dispatch.reco_hint}</p>
+                    <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{mayAssign ? m.dispatch.reco_hint : c.assign_by_command}</p>
                     {!bestEngagement && engageAllowed && (
                       <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => openConfirm(best, "reco")}>
                         <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} />

@@ -56,12 +56,12 @@ describe("Analytique — droits et délais mesurés via HTTP", () => {
   it("une unité engagée qui accepte, part et arrive donne l'alerte → sur site", async () => {
     const lire = async () => (await base().get("/api/analytics").set(await auth("admin")).expect(200)).body;
     const avant = await lire();
-    const pct_chef = await auth("pct_chef");
+    const coia = await auth("coia", "a.berrami");
     // Compte du seed affecté à l'unité U2.
     const u2 = await auth("resp_unit", "s.bennani");
     const issued = await base()
       .post("/api/missions")
-      .set(pct_chef)
+      .set(coia)
       .send({ incidentId: "INC-2613", label: "1er GI — renfort sur zone", to: { role: "resp_unit", entity: "U2" }, payload: { kind: "order", unitId: "U2" } })
       .expect(201);
     const id = issued.body.id as string;

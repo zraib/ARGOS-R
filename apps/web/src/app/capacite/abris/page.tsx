@@ -121,7 +121,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [ajout, setAjout] = useState(false);
   const canAdd = hasPermission(permissions, "shelters:create");
-  const litRegistre = permissions !== null && mayRead(permissions, "dispatch:view");
+  const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
 
   useEffect(() => {
     if (litRegistre) void loadEngagements();

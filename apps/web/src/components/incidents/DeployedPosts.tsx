@@ -45,16 +45,19 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const canDeploy = useCan("incidents:update");
+  // Qui désigne qui est tranché par le serveur (le COIA compose les deux PC, le
+  // chef du PC tactique ses équipes) : la liste rendue ne porte que ceux que le
+  // compte peut envoyer, et les gestes ne s'offrent que pour ceux-là.
+  const mayAsk = useCan("incidents:update");
 
   const load = useCallback(async () => {
     const { data } = await api.getDeployments(incidentId);
     setPosts(data ?? []);
-    if (canDeploy) {
+    if (mayAsk) {
       const { data: cand } = await api.getDeployablePosts();
       setCandidates(cand ?? []);
     }
-  }, [incidentId, canDeploy]);
+  }, [incidentId, mayAsk]);
 
   useEffect(() => {
     void load();
@@ -73,6 +76,8 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
   };
 
   const deployed = new Set(posts.map((p) => p.matricule));
+  const commands = new Set(candidates.map((c) => c.matricule));
+  const canDeploy = mayAsk && candidates.length > 0;
   const selectable = candidates.filter((c) => !deployed.has(c.matricule));
   const roleLabel = (r: string) => m.roles[r as Role] ?? r;
   const count = posts.length > 0 ? <Pill tone="gray" label={String(posts.length)} /> : null;
@@ -92,7 +97,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
                 <span dir="auto" className="truncate text-sm font-medium text-fg">{p.nom}</span>
                 <span className="truncate text-xs text-fg-2">{p.roles.map(roleLabel).join(", ")}</span>
               </div>
-              {canDeploy && (
+              {commands.has(p.matricule) && (
                 <button
                   type="button"
                   className="cible-tactile rounded-md px-2 py-1 text-xs font-semibold text-red-700 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"

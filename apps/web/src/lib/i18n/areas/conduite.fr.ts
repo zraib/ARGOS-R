@@ -37,6 +37,7 @@ export const CONDUITE_FR = {
     st_attached: "Rattachée",
     reason_attached: "Nommée sur la fiche de l'incident",
     reco_why: "Arrive en {eta}, couvre {m} des {r} capacités requises, disponibilité opérationnelle de {p}.",
+    assign_by_command: "Affecter une unité revient au COIA et au PC FAR. Inscrivez un besoin : ils le reçoivent dans cette file.",
     reco_none: "Aucune unité ne répond à ce besoin.",
     reco_reason: "Recommandation appliquée : score {score} sur 100, arrivée en {eta}",
     apply_reco: "Appliquer la recommandation",

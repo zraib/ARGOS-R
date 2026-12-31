@@ -71,11 +71,11 @@ describe("Mouvements de transport — droits, portée et gestes via HTTP", () =>
   });
 
   it("lecture : ceux qui conduisent et ceux qui soutiennent ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
+    for (const role of ["admin", "coia", "strategic", "place_arme", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
       const res = await base().get("/api/transport/movements").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.movements)).toBe(true);
     }
-    for (const role of ["strategic", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital", "place_arme"]) {
+    for (const role of ["interieur", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital"]) {
       await base().get("/api/transport/movements").set(await auth(role)).expect(403);
     }
   });

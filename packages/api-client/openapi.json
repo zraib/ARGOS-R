@@ -1139,7 +1139,7 @@
     },
     "/api/incidents": {
       "get": {
-        "description": "Filtrée par la doctrine de visibilité (lot V-1) : globale pour l'état-major, la région pour un wali, la zone de 40 km pour une place d'armes, l'incident de déploiement pour la conduite, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.",
+        "description": "Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.",
         "operationId": "IncidentsController_incidents",
         "parameters": [],
         "responses": {
@@ -1168,7 +1168,7 @@
         ]
       },
       "post": {
-        "description": "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC tactique est déployé sur l'incident qu'il déclare.",
+        "description": "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR seulement.",
         "operationId": "IncidentsController_createIncident",
         "parameters": [],
         "requestBody": {
@@ -1193,10 +1193,10 @@
             }
           },
           "403": {
-            "description": "PC opérationnel : l'incident est hors de sa région."
+            "description": "PC opérationnel : l'incident est hors de sa région ; ou des unités sont nommées sans le droit d'affecter."
           },
           "409": {
-            "description": "Chef de PC tactique déjà déployé sur une opération ouverte."
+            "description": "Chef de PC déjà déployé sur une opération ouverte."
           }
         },
         "security": [
@@ -1888,6 +1888,9 @@
           },
           "400": {
             "description": "Le compte n'occupe pas un poste déployable."
+          },
+          "403": {
+            "description": "Ce compte ne relève pas de la désignation de celui qui le déploie."
           },
           "404": {
             "description": "Incident ou compte inconnu."
@@ -5665,6 +5668,7 @@
     },
     "/api/missions": {
       "get": {
+        "description": "Celles qui lui sont adressées ou qu'il a émises y figurent toujours, même si l'incident est sorti de sa portée.",
         "operationId": "MissionsController_list",
         "parameters": [
           {
@@ -5679,7 +5683,7 @@
             "name": "kind",
             "required": false,
             "in": "query",
-            "description": "order · resource_request · transfer",
+            "description": "order · task · resource_request · transfer",
             "schema": {
               "type": "string"
             }
@@ -5718,13 +5722,13 @@
             "bearer": []
           }
         ],
-        "summary": "Missions filtrées (incident, nature, état, boucles ouvertes).",
+        "summary": "Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes).",
         "tags": [
           "missions"
         ]
       },
       "post": {
-        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif.",
+        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA, PC FAR) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.",
         "operationId": "MissionsController_issue",
         "parameters": [],
         "requestBody": {
@@ -5750,6 +5754,15 @@
           },
           "400": {
             "description": "Corps invalide ou nature de mission inconnue."
+          },
+          "403": {
+            "description": "Ce rôle n'affecte pas, ou n'ordonne pas."
+          },
+          "404": {
+            "description": "Incident inconnu ou hors de la portée du compte."
+          },
+          "409": {
+            "description": "Mise en œuvre d'une unité qui n'est pas affectée à cet incident."
           }
         },
         "security": [
@@ -5757,7 +5770,7 @@
             "bearer": []
           }
         ],
-        "summary": "Émettre une mission (ordre, demande de moyen, transfert).",
+        "summary": "Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).",
         "tags": [
           "missions"
         ]
@@ -9113,7 +9126,7 @@
             }
           },
           "403": {
-            "description": "Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général."
+            "description": "Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR."
           }
         },
         "security": [
@@ -9457,9 +9470,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Le compte n'émet pas d'ordres (`missions:create`)."
           }
         },
         "security": [
@@ -9467,7 +9477,7 @@
             "bearer": []
           }
         ],
-        "summary": "Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file",
+        "summary": "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file (COIA, PC FAR)",
         "tags": [
           "dispatch"
         ]
@@ -9475,6 +9485,7 @@
     },
     "/api/dispatch/needs/{id}/cancel": {
       "post": {
+        "description": "Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres.",
         "operationId": "DispatchController_cancel",
         "parameters": [
           {
@@ -9506,6 +9517,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Le besoin d'un autre, sans `dispatch:update`."
           }
         },
         "security": [
@@ -10574,22 +10588,24 @@
             "enum": [
               "superadmin",
               "admin",
+              "coia",
               "strategic",
               "place_arme",
+              "far_chef",
+              "far_planification",
+              "far_operations",
+              "far_logistique",
+              "pct_chef",
+              "pct_securite",
+              "pct_operations",
+              "pct_logistique",
+              "interieur",
               "wali",
               "pco_secretariat",
               "pco_operations",
               "pco_logistique",
               "pco_technique",
               "pco_communication",
-              "pct_chef",
-              "pct_securite",
-              "pct_operations",
-              "pct_logistique",
-              "far_chef",
-              "far_planification",
-              "far_operations",
-              "far_logistique",
               "resp_hospital",
               "resp_field_hospital",
               "resp_shelter",
@@ -10658,22 +10674,24 @@
             "enum": [
               "superadmin",
               "admin",
+              "coia",
               "strategic",
               "place_arme",
+              "far_chef",
+              "far_planification",
+              "far_operations",
+              "far_logistique",
+              "pct_chef",
+              "pct_securite",
+              "pct_operations",
+              "pct_logistique",
+              "interieur",
               "wali",
               "pco_secretariat",
               "pco_operations",
               "pco_logistique",
               "pco_technique",
               "pco_communication",
-              "pct_chef",
-              "pct_securite",
-              "pct_operations",
-              "pct_logistique",
-              "far_chef",
-              "far_planification",
-              "far_operations",
-              "far_logistique",
               "resp_hospital",
               "resp_field_hospital",
               "resp_shelter",
@@ -10801,22 +10819,24 @@
               "enum": [
                 "superadmin",
                 "admin",
+                "coia",
                 "strategic",
                 "place_arme",
+                "far_chef",
+                "far_planification",
+                "far_operations",
+                "far_logistique",
+                "pct_chef",
+                "pct_securite",
+                "pct_operations",
+                "pct_logistique",
+                "interieur",
                 "wali",
                 "pco_secretariat",
                 "pco_operations",
                 "pco_logistique",
                 "pco_technique",
                 "pco_communication",
-                "pct_chef",
-                "pct_securite",
-                "pct_operations",
-                "pct_logistique",
-                "far_chef",
-                "far_planification",
-                "far_operations",
-                "far_logistique",
                 "resp_hospital",
                 "resp_field_hospital",
                 "resp_shelter",
@@ -10873,22 +10893,24 @@
               "enum": [
                 "superadmin",
                 "admin",
+                "coia",
                 "strategic",
                 "place_arme",
+                "far_chef",
+                "far_planification",
+                "far_operations",
+                "far_logistique",
+                "pct_chef",
+                "pct_securite",
+                "pct_operations",
+                "pct_logistique",
+                "interieur",
                 "wali",
                 "pco_secretariat",
                 "pco_operations",
                 "pco_logistique",
                 "pco_technique",
                 "pco_communication",
-                "pct_chef",
-                "pct_securite",
-                "pct_operations",
-                "pct_logistique",
-                "far_chef",
-                "far_planification",
-                "far_operations",
-                "far_logistique",
                 "resp_hospital",
                 "resp_field_hospital",
                 "resp_shelter",
@@ -10949,6 +10971,7 @@
               "users",
               "settings",
               "dispatch",
+              "assignments",
               "triage",
               "ics",
               "damage",
@@ -13266,6 +13289,7 @@
             "type": "string",
             "enum": [
               "order",
+              "task",
               "resource_request",
               "transfer"
             ]
@@ -13273,11 +13297,16 @@
           "unitId": {
             "type": "string",
             "example": "U2",
-            "description": "Unité engagée (kind=order)"
+            "description": "Unité affectée (kind=order) ou mise en œuvre (kind=task)"
           },
           "etaMin": {
             "type": "number",
-            "description": "Temps de trajet estimé, minutes (kind=order)"
+            "description": "Temps de trajet estimé, minutes (kind=order, task)"
+          },
+          "zone": {
+            "type": "string",
+            "example": "Secteur nord, douar Imgdal",
+            "description": "Zone où l'unité agit (kind=task)"
           },
           "capability": {
             "type": "string",
@@ -13343,14 +13372,6 @@
           },
           "to": {
             "$ref": "#/components/schemas/PartyDto"
-          },
-          "from": {
-            "description": "Émetteur — déduit de la session si absent",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PartyDto"
-              }
-            ]
           },
           "payload": {
             "$ref": "#/components/schemas/MissionPayloadDto"
@@ -14993,10 +15014,12 @@
             "type": "string",
             "enum": [
               "admin",
+              "coia",
               "far_chef",
               "far_logistique",
               "far_operations",
               "far_planification",
+              "interieur",
               "pco_communication",
               "pco_logistique",
               "pco_operations",
@@ -16030,7 +16053,7 @@
         ]
       },
       "Assignments": {
-        "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali, le commandant de place d'armes et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC tactique et le PC FAR répondent d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
+        "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le commandant de place d'armes, le wali et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC FAR et le PC tactique répondent d'UNE\n                OPÉRATION : le COIA active un PC FAR pour un incident ou une\n                mission. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
         "allOf": [
           {
             "type": "object",
@@ -16531,10 +16554,12 @@
             "type": "string",
             "enum": [
               "admin",
+              "coia",
               "far_chef",
               "far_logistique",
               "far_operations",
               "far_planification",
+              "interieur",
               "pco_communication",
               "pco_logistique",
               "pco_operations",
@@ -17871,10 +17896,12 @@
               "type": "string",
               "enum": [
                 "admin",
+                "coia",
                 "far_chef",
                 "far_logistique",
                 "far_operations",
                 "far_planification",
+                "interieur",
                 "pco_communication",
                 "pco_logistique",
                 "pco_operations",
@@ -17922,11 +17949,11 @@
           },
           "canEdit": {
             "type": "boolean",
-            "description": "Le compte peut annuler un besoin (`dispatch:update`)."
+            "description": "Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens."
           },
           "canEngage": {
             "type": "boolean",
-            "description": "Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`)."
+            "description": "Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`)."
           }
         },
         "required": [
@@ -20343,10 +20370,12 @@
               "type": "string",
               "enum": [
                 "admin",
+                "coia",
                 "far_chef",
                 "far_logistique",
                 "far_operations",
                 "far_planification",
+                "interieur",
                 "pco_communication",
                 "pco_logistique",
                 "pco_operations",
@@ -20403,10 +20432,12 @@
               "type": "string",
               "enum": [
                 "admin",
+                "coia",
                 "far_chef",
                 "far_logistique",
                 "far_operations",
                 "far_planification",
+                "interieur",
                 "pco_communication",
                 "pco_logistique",
                 "pco_operations",
@@ -20469,10 +20500,12 @@
             "type": "string",
             "enum": [
               "admin",
+              "coia",
               "far_chef",
               "far_logistique",
               "far_operations",
               "far_planification",
+              "interieur",
               "pco_communication",
               "pco_logistique",
               "pco_operations",
@@ -20537,10 +20570,12 @@
               "type": "string",
               "enum": [
                 "admin",
+                "coia",
                 "far_chef",
                 "far_logistique",
                 "far_operations",
                 "far_planification",
+                "interieur",
                 "pco_communication",
                 "pco_logistique",
                 "pco_operations",
@@ -21006,6 +21041,33 @@
               "kind": {
                 "type": "string",
                 "enum": [
+                  "task"
+                ]
+              },
+              "unitId": {
+                "type": "string"
+              },
+              "zone": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "etaMin": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "kind",
+              "unitId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
                   "resource_request"
                 ]
               },
@@ -21089,6 +21151,7 @@
             "enum": [
               "order",
               "resource_request",
+              "task",
               "transfer"
             ]
           },
@@ -22303,10 +22366,12 @@
               "type": "string",
               "enum": [
                 "admin",
+                "coia",
                 "far_chef",
                 "far_logistique",
                 "far_operations",
                 "far_planification",
+                "interieur",
                 "pco_communication",
                 "pco_logistique",
                 "pco_operations",
@@ -22504,6 +22569,11 @@
           "analytics:delete",
           "analytics:update",
           "analytics:view",
+          "assignments:archive",
+          "assignments:create",
+          "assignments:delete",
+          "assignments:update",
+          "assignments:view",
           "assistant:archive",
           "assistant:create",
           "assistant:delete",
@@ -23584,10 +23654,12 @@
             "type": "string",
             "enum": [
               "admin",
+              "coia",
               "far_chef",
               "far_logistique",
               "far_operations",
               "far_planification",
+              "interieur",
               "pco_communication",
               "pco_logistique",
               "pco_operations",
@@ -23925,10 +23997,12 @@
             "type": "string",
             "enum": [
               "admin",
+              "coia",
               "far_chef",
               "far_logistique",
               "far_operations",
               "far_planification",
+              "interieur",
               "pco_communication",
               "pco_logistique",
               "pco_operations",
@@ -23987,10 +24061,40 @@
           "admin": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
+          "coia": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
           "strategic": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "place_arme": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_chef": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_planification": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_operations": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_logistique": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_chef": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_securite": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_operations": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_logistique": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "interieur": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "wali": {
@@ -24009,30 +24113,6 @@
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "pco_communication": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "pct_chef": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "pct_securite": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "pct_operations": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "pct_logistique": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "far_chef": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "far_planification": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "far_operations": {
-            "$ref": "#/components/schemas/RoleFeatureSet"
-          },
-          "far_logistique": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "resp_hospital": {
@@ -24060,22 +24140,24 @@
         "required": [
           "superadmin",
           "admin",
+          "coia",
           "strategic",
           "place_arme",
+          "far_chef",
+          "far_planification",
+          "far_operations",
+          "far_logistique",
+          "pct_chef",
+          "pct_securite",
+          "pct_operations",
+          "pct_logistique",
+          "interieur",
           "wali",
           "pco_secretariat",
           "pco_operations",
           "pco_logistique",
           "pco_technique",
           "pco_communication",
-          "pct_chef",
-          "pct_securite",
-          "pct_operations",
-          "pct_logistique",
-          "far_chef",
-          "far_planification",
-          "far_operations",
-          "far_logistique",
           "resp_hospital",
           "resp_field_hospital",
           "resp_shelter",

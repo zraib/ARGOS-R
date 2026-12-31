@@ -116,7 +116,7 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const [affecteurOpen, setAffecteurOpen] = useState(false);
   const [q, setQ] = useState("");
   const canAdd = hasPermission(permissions, "teams:create");
-  const litRegistre = permissions !== null && mayRead(permissions, "dispatch:view");
+  const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
 
   useEffect(() => {
     if (litRegistre) void loadEngagements();

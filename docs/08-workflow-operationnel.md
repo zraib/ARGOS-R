@@ -54,17 +54,18 @@ mission en exécution — l'état découle du terrain, il n'est pas ressaisi à 
 Un refus sans motif n'est pas exploitable : il ne dit pas s'il faut réengager
 ailleurs, escalader ou attendre. Le domaine le refuse (400).
 
-## 3. Les trois natures de boucle
+## 3. Les quatre natures de boucle
 
-Une seule machine d'états, trois contextes portés par `kind` et `payload` :
+Une seule machine d'états, quatre contextes portés par `kind` et `payload` :
 
 | `kind` | Sens | Émetteur type | Destinataire type |
 | --- | --- | --- | --- |
-| `order` | Ordre d'engagement | conduite (PC opérationnel, PC tactique, PC FAR) | responsable d'unité |
+| `order` | Affectation d'une unité à un incident | COIA, PC FAR | responsable d'unité |
+| `task` | Mise en œuvre d'une unité déjà affectée : zone, consigne | PC tactique | responsable d'unité |
 | `resource_request` | Demande de moyen *(lot P2-a)* | responsable d'entité | répartiteur |
 | `transfer` | Transfert de personne *(lot P2-b)* | triage, hôpital | hôpital, morgue, abri |
 
-Les modéliser séparément aurait triplé la machine d'états, les tests et les
+Les modéliser séparément aurait multiplié la machine d'états, les tests et les
 écrans — et surtout dispersé la règle « aucune action sans réponse » en trois
 endroits où elle aurait divergé.
 
@@ -426,12 +427,12 @@ nappe disparaît — elle n'ajouterait rien et masquerait les remplissages.
 
 ## 11. Le parcours à l'écran
 
-### Côté conduite — engager
+### Côté conduite — affecter
 
-Dans **Répartition** : sélectionner un incident → *Traiter* une demande de la
+Au COIA et au PC FAR (`assignments:create`), dans **Répartition** : sélectionner un incident → *Traiter* une demande de la
 file → *Engager* une unité → saisir le **motif** → *Confirmer l'engagement*.
 
-L'engagement ne vit plus seulement dans le navigateur : il **ouvre une boucle**
+L'affectation ne vit plus seulement dans le navigateur : elle **ouvre une boucle**
 côté serveur (`POST /api/missions`, `kind: "order"`). Avant, il n'existait que
 dans le store — l'unité n'était jamais prévenue, et rien n'en restait au
 rechargement. La mission est désormais la trace qui fait foi.
@@ -524,7 +525,7 @@ L'interrupteur de l'arbre des couches éteint les deux traits d'un coup.
 | `GET` | `/api/missions/inbox` | `missions:view` | ce qui attend **mon** geste |
 | `GET` | `/api/missions/outbox` | `missions:view` | ce que **j'ai** demandé |
 | `GET` | `/api/missions/:id` | `missions:view` | |
-| `POST` | `/api/missions` | `missions:create` | conduite uniquement |
+| `POST` | `/api/missions` | `missions:create` | `order` : COIA et PC FAR · `task` : PC tactique · demandes : tous |
 | `POST` | `/api/missions/:id/accept` | `missions:update` | **destinataire** |
 | `POST` | `/api/missions/:id/decline` | `missions:update` | **destinataire** · motif |
 | `POST` | `/api/missions/:id/milestone` | `missions:update` | **destinataire** |
@@ -537,16 +538,16 @@ et aucune route ne l'expose.
 ## 13. Un cycle complet, au curl
 
 ```bash
-# La conduite émet un ordre vers l'unité U3
+# Le COIA affecte l'unité U3
 MID=$(curl -s -X POST localhost:3005/api/missions \
-  -H "Authorization: Bearer $CHEF_PCT" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $COIA" -H 'Content-Type: application/json' \
   -d '{"incidentId":"INC-2614","label":"3e BG — renfort",
        "to":{"role":"resp_unit","entity":"U3"},
        "payload":{"kind":"order","unitId":"U3","etaMin":34}}' \
   | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
 
 # L'émetteur tente d'accepter à la place du destinataire  → 403
-curl -X POST localhost:3005/api/missions/$MID/accept -H "Authorization: Bearer $CHEF_PCT"
+curl -X POST localhost:3005/api/missions/$MID/accept -H "Authorization: Bearer $COIA"
 
 # Le destinataire le voit, l'accepte, jalonne, clôt
 curl localhost:3005/api/missions/inbox            -H "Authorization: Bearer $U3"
@@ -570,9 +571,9 @@ les contrôleurs finit toujours par diverger d'une route à l'autre.
 
 | Portée | Rôles | Ce qu'ils voient |
 |---|---|---|
-| `global` | superadmin, admin, état-major général et COIA | Le pays entier. La vue d'ensemble EST la fonction du rôle stratégique. |
-| `region` | wali, place d'armes, PC opérationnel (cinq cellules), PC FAR (quatre cellules) | Les incidents de **leur** région administrative. Unités et réseau hospitalier restent nationaux (voir 14.3). |
-| `incident` | PC tactique, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
+| `global` | superadmin, admin, COIA, état-major général, Ministère de l'Intérieur | Le pays entier. La vue d'ensemble EST leur fonction. |
+| `region` | wali, place d'armes, PC opérationnel (cinq cellules) | Les incidents de **leur** région administrative. Unités et réseau hospitalier restent nationaux (voir 14.3). |
+| `incident` | PC FAR, PC tactique, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
 | `entity` | resp. hôpital, hôpital de campagne, unité, morgue, morgue mobile | Tous les incidents où **leur** entité est engagée — ils servent plusieurs opérations à la fois. |
 
 Le filtrage est **serveur**. `GET /incidents` passe par le service de
@@ -591,10 +592,10 @@ ne vaut pas permission.
 Deux garde-fous complètent la règle à la saisie, pour que l'oubli soit visible
 plutôt que dangereux :
 
-- **La région est exigée à la création** du compte (wali, place d'armes, PC opérationnel, PC FAR). Un wali sans région
+- **La région est exigée à la création** du compte (wali, place d'armes, PC opérationnel). Un wali sans région
   serait aveugle, ce qui se lit comme une panne et non comme un oubli
   d'administration — mieux vaut refuser le compte.
-- **L'incident ne l'est pas.** On crée un poste du PC tactique bien avant de le déployer ; le
+- **L'incident ne l'est pas.** On crée un poste du PC FAR ou du PC tactique bien avant de le déployer ; le
   déploiement est un acte distinct et tracé (lot V-2).
 - **Une portée orpheline est refusée** : affecter une région à un chef de PC tactique renvoie
   400. Chaque rôle ne porte que le périmètre dont il relève
@@ -630,10 +631,12 @@ conséquences :
 
 ### 14.5 Observer, conduire
 
-`place_arme` lit la situation et n'écrit rien. `strategic` (état-major général
-et COIA) lit tout le pays ; son seul geste est de déclencher ou lever l'ORSEC. Le Wali, lui, dirige le PC opérationnel
-lui-même : il clôt un incident, met un plan en vigueur, déclenche l'ORSEC, donne
-un ordre et valide un rapport dans sa région.
+Le COIA conduit : il voit tout le pays, active un PC FAR et affecte les moyens.
+`place_arme` lit la situation et n'écrit rien. `strategic` (état-major général)
+lit tout le pays ; son seul geste est de déclencher ou lever l'ORSEC. Les civils
+collaborent : le Ministère de l'Intérieur déclare, le Wali dirige le PC
+opérationnel, déclenche l'ORSEC et valide les rapports de sa région. Aucun
+n'affecte ni ne met en œuvre un moyen militaire.
 Le détail par rôle est dans [Rôles et droits](roles-et-droits.md).
 
 ### 14.6 Ce que cette doctrine ne fait pas
@@ -670,7 +673,7 @@ Or ce champ décide de ce qu'un officier voit. Le poser est un acte de
 commandement — il a un auteur, une date, une opération, et il **retire**
 l'officier de celle qu'il servait.
 
-### 15.1 Trois routes, deux contrôles
+### 15.1 Trois routes, trois contrôles
 
 | Route | Permission | Effet |
 |---|---|---|
@@ -679,8 +682,10 @@ l'officier de celle qu'il servait.
 | `POST /incidents/:id/deployments` | `incidents:update` | Déploie ; remplace l'affectation précédente |
 | `DELETE /incidents/:id/deployments/:matricule` | `incidents:update` | Retire |
 
-Le contrôle est **double** : le RBAC (`incidents:update` : administration, Wali, Secrétariat et Cellule opérations du PCO, chef du PC tactique)
-**puis** la visibilité de l'incident. Sans le second, un chef de PC tactique déployé sur une
+Le contrôle est **triple** : le RBAC (`incidents:update`), la visibilité de
+l'incident, puis **qui désigne qui** (`mayDeploy`) : le COIA compose le PC FAR et
+installe le PC tactique avec son chef, le chef du PC tactique complète ses
+équipes, aucun civil n'envoie de militaire. Sans le deuxième, un chef de PC tactique déployé sur une
 opération pourrait armer celle d'un autre en devinant son identifiant. Avec lui,
 la propriété suivante tombe d'elle-même : **un poste non déployé ne voit aucune
 opération, donc ne peut s'auto-déployer nulle part.** Le geste vient toujours
@@ -695,8 +700,8 @@ existence à quelqu'un qui n'a pas à la connaître.
   implicite est *rendu* dans la réponse (`previousIncidentId`) et écrit au fil —
   un retrait subi sans trace est le genre de chose qu'on découvre trop tard.
 - **On n'arme pas une opération close ou archivée** (409).
-- **Seuls les postes déployables** : PC tactique, responsables abri et
-  équipement. Le PC opérationnel et le PC FAR ne sont pas déployés, ils tiennent leur région. Un responsable d'hôpital, d'unité ou de morgue
+- **Seuls les postes déployables** : PC FAR, PC tactique, responsables abri et
+  équipement. Le PC opérationnel n'est pas déployé, il tient sa région. Un responsable d'hôpital, d'unité ou de morgue
   est refusé (400) — il sert **plusieurs** opérations à la fois, l'y cantonner
   l'aveuglerait sur les autres.
 - **Idempotent** : redéployer sur la même opération renvoie `changed: false` et
@@ -861,9 +866,9 @@ cassé se ressemblent beaucoup.
 
 | Portée | Démonstration |
 |---|---|
-| **région** (wali, place d'armes, PCO, PC FAR) | Casablanca-Settat porte plusieurs opérations, les autres régions le reste |
+| **région** (wali, place d'armes, PCO) | Casablanca-Settat porte plusieurs opérations, les autres régions le reste |
 | **entité** (responsables) | un hôpital sert plusieurs opérations à la fois |
-| **incident** (PC tactique) | un poste non déployé ne voit rien ; déployé, une seule opération |
+| **incident** (PC FAR, PC tactique) | un poste non déployé ne voit rien ; déployé, une seule opération |
 
 ### 17.2 Ce que le jeu contient
 
@@ -884,10 +889,12 @@ obligatoire, comme pour tout compte.
 
 | Matricule | Rôle | Portée | Code |
 |---|---|---|---|
+| `a.berrami` | COIA | tout le pays | `COIA-2026` |
+| `s.guerraoui` | Ministère de l'Intérieur | tout le pays | `MI-2026` |
 | `w.marrakech` · `w.casa` · `p.casa` | Wali · Wali · Place d'Armes | Marrakech-Safi · Casablanca-Settat · Casablanca-Settat | `WALI-2026` · `WALI-2026` · `ZONE-2026` |
 | `a.naciri` · `o.chraibi` · `k.filali` · `l.berrada` · `i.ouazzani` | PC opérationnel : Secrétariat, opérations, logistique, technique, communication | Marrakech-Safi | `SG-2026` · `PCO-2026` · `LOG-2026` · `TECH-2026` · `COM-2026` |
 | `m.kettani` · `h.amrani` · `z.lahlou` · `y.sabri` | PC tactique : chef, sécurité, opérations, logistique | INC-2616, séisme d'Al Haouz | `PCT-2026` · `SEC-2026` · `OPS-2026` · `SOUTIEN-2026` |
-| `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | Marrakech-Safi | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
+| `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | INC-2616, séisme d'Al Haouz | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
 | `s.moutaouakil` · `n.zerouali` · `r.tahiri` · `j.bouzid` · `e.saidi` | Responsables : hôpital, hôpital de campagne, abri, morgue, parc | leur entité | `HOSP-2026` · `HMC-2026` · `ABRI-2026` · `MORGUE-2026` · `PARC-2026` |
 
 ### 17.3 Reprise des installations existantes

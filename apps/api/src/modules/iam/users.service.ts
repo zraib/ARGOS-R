@@ -255,7 +255,7 @@ const DEMO_PASSWORD = "argos";
 const DEMO_PASSWORD_ACCOUNTS = new Set(["h.alami", "y.tazi"]);
 
 /** Codes temporaires écrits dans le code source (seed et documentation). */
-const PUBLISHED_CODES = new Set([DEV_FOUNDER_CODE, "A7X2-K9D3", "Q4M8-P2L6", "Z9C1-H5R7", "OPCOM-2026", ...["WALI", "ZONE", "SG", "PCO", "LOG", "TECH", "COM", "PCT", "SEC", "OPS", "SOUTIEN", "FAR", "PLAN", "SYNTH", "FARLOG", "HOSP", "HMC", "ABRI", "MORGUE", "PARC"].map((c) => `${c}-2026`)]);
+const PUBLISHED_CODES = new Set([DEV_FOUNDER_CODE, "A7X2-K9D3", "Q4M8-P2L6", "Z9C1-H5R7", "OPCOM-2026", ...["WALI", "ZONE", "COIA", "MI", "SG", "PCO", "LOG", "TECH", "COM", "PCT", "SEC", "OPS", "SOUTIEN", "FAR", "PLAN", "SYNTH", "FARLOG", "HOSP", "HMC", "ABRI", "MORGUE", "PARC"].map((c) => `${c}-2026`)]);
 
 /**
  * Code initial du compte fondateur EN PRODUCTION. `FOUNDER_INITIAL_CODE`
@@ -279,21 +279,23 @@ const DEMO_INCIDENT = "INC-2616";
 const DEMO_REGION = "Marrakech-Safi";
 
 /** Le dispositif ORSEC de démonstration : identifiant, matricule, prénom, nom, grade, rôle, code. */
-const DEMO_CELLULES: readonly (readonly [string, string, string, string, string, Role, string])[] = [
-  ["u-sg-demo", "a.naciri", "Amina", "Naciri", "Administratrice générale", "pco_secretariat", "SG"],
-  // Identifiant d'avant l'organisation ORSEC, gardé : une station existante le connaît.
-  ["u-opcom-demo", "o.chraibi", "Nabil", "Chraibi", "Colonel", "pco_operations", "PCO"],
-  ["u-pco-log-demo", "k.filali", "Karim", "Filali", "Lt-Colonel", "pco_logistique", "LOG"],
-  ["u-pco-tech-demo", "l.berrada", "Leila", "Berrada", "Ingénieure en chef", "pco_technique", "TECH"],
-  ["u-pco-com-demo", "i.ouazzani", "Imane", "Ouazzani", "Attachée de presse", "pco_communication", "COM"],
-  ["u-pct-chef-demo", "m.kettani", "Mehdi", "Kettani", "Colonel", "pct_chef", "PCT"],
-  ["u-pct-sec-demo", "h.amrani", "Hassan", "Amrani", "Commandant", "pct_securite", "SEC"],
-  ["u-pct-ops-demo", "z.lahlou", "Zineb", "Lahlou", "Capitaine", "pct_operations", "OPS"],
-  ["u-pct-log-demo", "y.sabri", "Youssef", "Sabri", "Capitaine", "pct_logistique", "SOUTIEN"],
+const DEMO_CELLULES: readonly (readonly [string, string, string, string, string | undefined, Role, string])[] = [
+  ["u-coia-demo", "a.berrami", "Adil", "Berrami", "Colonel-major", "coia", "COIA"],
   ["u-far-chef-demo", "t.mansouri", "Tarik", "Mansouri", "Colonel", "far_chef", "FAR"],
   ["u-far-plan-demo", "d.rami", "Driss", "Rami", "Commandant", "far_planification", "PLAN"],
   ["u-far-ops-demo", "b.haddad", "Bilal", "Haddad", "Commandant", "far_operations", "SYNTH"],
   ["u-far-log-demo", "f.alaoui", "Fouad", "Alaoui", "Commandant", "far_logistique", "FARLOG"],
+  ["u-pct-chef-demo", "m.kettani", "Mehdi", "Kettani", "Lt-Colonel", "pct_chef", "PCT"],
+  ["u-pct-sec-demo", "h.amrani", "Hassan", "Amrani", "Commandant", "pct_securite", "SEC"],
+  ["u-pct-ops-demo", "z.lahlou", "Zineb", "Lahlou", "Capitaine", "pct_operations", "OPS"],
+  ["u-pct-log-demo", "y.sabri", "Youssef", "Sabri", "Capitaine", "pct_logistique", "SOUTIEN"],
+  ["u-interieur-demo", "s.guerraoui", "Samir", "Guerraoui", undefined, "interieur", "MI"],
+  ["u-sg-demo", "a.naciri", "Amina", "Naciri", "Administratrice générale", "pco_secretariat", "SG"],
+  // Identifiant d'avant l'organisation ORSEC, gardé : une station existante le connaît.
+  ["u-opcom-demo", "o.chraibi", "Nabil", "Chraibi", "Commissaire divisionnaire", "pco_operations", "PCO"],
+  ["u-pco-log-demo", "k.filali", "Karim", "Filali", "Ingénieur principal", "pco_logistique", "LOG"],
+  ["u-pco-tech-demo", "l.berrada", "Leila", "Berrada", "Ingénieure en chef", "pco_technique", "TECH"],
+  ["u-pco-com-demo", "i.ouazzani", "Imane", "Ouazzani", "Attachée de presse", "pco_communication", "COM"],
 ];
 
 /** Un responsable de démonstration par nature d'entité que le jeu ne tenait pas encore. */
@@ -325,13 +327,14 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     { id: "u-pa-casa", matricule: "p.casa", nom: "Sekkat", prenom: "Rachid", grade: "Colonel", roles: ["place_arme"], assignments: { region: "Casablanca-Settat" }, passwordChanged: false, tempPassword: "ZONE-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
     { id: "u-wali-marrakech", matricule: "w.marrakech", nom: "Chafik", prenom: "Farid", roles: ["wali"], assignments: { region: DEMO_REGION }, passwordChanged: false, tempPassword: "WALI-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null },
     // Le dispositif ORSEC (ADR 0040), un compte par cellule, armé autour du
-    // séisme d'Al Haouz : le PC opérationnel et le PC FAR tiennent la région, le
-    // PC tactique est déployé sur l'opération. La chaîne se joue ainsi d'un bout
-    // à l'autre. `y.tazi` et `s.bennani` restent NON déployés : ils montrent ce
-    // que voit un poste tant qu'on ne lui a rien confié.
+    // séisme d'Al Haouz : le COIA a activé un PC FAR pour l'opération, le PC
+    // tactique y est déployé sous ses ordres, le Ministère de l'Intérieur et le
+    // PC opérationnel y collaborent. La chaîne se joue ainsi d'un bout à
+    // l'autre. `y.tazi` et `s.bennani` restent NON déployés : ils montrent ce que
+    // voit un poste tant qu'on ne lui a rien confié.
     ...DEMO_CELLULES.map(([id, matricule, prenom, nom, grade, role, code]): ManagedUser => ({
       id, matricule, nom, prenom, grade, roles: [role],
-      assignments: REGIONAL_ROLES.includes(role) ? { region: DEMO_REGION } : { incident: DEMO_INCIDENT },
+      ...(REGIONAL_ROLES.includes(role) ? { assignments: { region: DEMO_REGION } } : isDeployableRole(role) ? { assignments: { incident: DEMO_INCIDENT } } : {}),
       passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
     })),
@@ -763,25 +766,6 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     }
   }
 
-  /**
-   * Un compte du PC opérationnel sans région (repris d'un ancien rôle, qui
-   * servait un incident) reçoit celle de cet incident, et quitte l'incident :
-   * il suit désormais toute la région. Sans incident connu, il reste sans
-   * région, donc sans rien voir, jusqu'à ce qu'un administrateur la choisisse.
-   */
-  adoptRegions(regionOfIncident: (incidentId: string) => string | undefined): void {
-    let changed = false;
-    for (const u of this.users) {
-      const incident = u.assignments?.incident;
-      if (!incident || u.roles.some(isDeployableRole) || !u.roles.some((r) => REGIONAL_ROLES.includes(r))) continue;
-      const { incident: _served, ...rest } = u.assignments ?? {};
-      const region = rest.region ?? regionOfIncident(incident);
-      u.assignments = { ...rest, ...(region ? { region } : {}) };
-      changed = true;
-    }
-    if (changed) this.persist();
-  }
-
   // --- écriture ------------------------------------------------------------
 
   create(
@@ -1050,6 +1034,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       }
     }
     return out;
+  }
+
+  /** Comptes actifs tenant ce rôle, où qu'ils soient — le COIA, prévenu de toute déclaration. */
+  listByRole(role: Role): ManagedUser[] {
+    return this.users.filter((u) => !u.disabled && u.roles.includes(role));
   }
 
   /** Comptes actifs tenant l'un de ces rôles SUR cette région — les autorités à prévenir. */

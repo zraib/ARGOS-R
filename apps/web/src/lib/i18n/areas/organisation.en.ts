@@ -12,7 +12,8 @@ export const ORGANISATION_EN: OrganisationDict = {
   /** Les groupes de l'organigramme. */
   groups: {
     station: "Station",
-    autorites: "Authorities",
+    commandement: "Military command",
+    interieur: "Civil partners",
     pco: "Operational CP",
     pct: "Tactical CP",
     far: "FAR CP",

@@ -1,12 +1,17 @@
 // ============================================================================
 // IRIS — organisation du commandement selon le dispositif ORSEC (ADR 0040)
 //
-// Trois échelons sous la Direction stratégique (le Wali ou le Gouverneur) :
+// IRIS est une plateforme militaire. Le COIA active un PC FAR pour un incident
+// ou une mission ; le PC tactique lui est subordonné ; le PC opérationnel, civil,
+// coordonne avec eux :
 //
-//   PC opérationnel (PCO)  tient la région : il coordonne avec le PC tactique ;
-//   PC tactique (PCT)      conduit UNE opération, sur le terrain ;
-//   PC FAR                 commande les moyens militaires de la région,
-//                          subordonné au PC tactique.
+//   PC FAR                 conduit l'opération et affecte les unités ;
+//   PC tactique (PCT)      les met en œuvre sur le terrain ;
+//   PC opérationnel (PCO)  tient la région pour le Ministère de l'Intérieur,
+//                          sous la direction du Wali.
+//
+// Les cellules coordonnent « chacune au niveau parallèle correspondant »
+// (`VIS_A_VIS`) : opérations avec opérations, logistique avec logistique.
 //
 // Une CELLULE (ou équipe) est un rôle de la plateforme : c'est elle qui porte
 // les droits, et c'est à elle qu'un compte est rattaché. Une SOUS-CELLULE est
@@ -96,6 +101,22 @@ export const CELLULES: readonly Cellule[] = [
     { id: "far_soutien_medical", label: "Soutien médical" },
   ] },
 ];
+
+/**
+ * Les cellules qui se font face d'un PC à l'autre. La Cellule communication n'a
+ * pas de vis-à-vis dans l'organigramme : elle s'adresse aux chefs.
+ */
+export const VIS_A_VIS: readonly (readonly Role[])[] = [
+  ["pco_secretariat", "pct_chef", "far_chef"],
+  ["pco_operations", "pct_operations", "far_operations"],
+  ["pco_logistique", "pct_logistique", "far_logistique"],
+  ["pco_technique", "pct_securite", "far_planification"],
+];
+
+/** Les cellules d'en face, dans les autres PC. */
+export function visAVisDe(role: Role): Role[] {
+  return VIS_A_VIS.find((l) => l.includes(role))?.filter((r) => r !== role) ?? [];
+}
 
 /** La cellule que porte ce rôle, `undefined` pour un rôle hors dispositif. */
 export function celluleOf(role: Role): Cellule | undefined {

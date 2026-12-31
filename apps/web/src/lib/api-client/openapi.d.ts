@@ -486,13 +486,13 @@ export interface paths {
         };
         /**
          * Liste des incidents VISIBLES par le compte.
-         * @description Filtrée par la doctrine de visibilité (lot V-1) : globale pour l'état-major, la région pour un wali, la zone de 40 km pour une place d'armes, l'incident de déploiement pour la conduite, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.
+         * @description Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.
          */
         get: operations["IncidentsController_incidents"];
         put?: never;
         /**
          * Déclarer un incident (audité) — type validé contre le catalogue
-         * @description Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC tactique est déployé sur l'incident qu'il déclare.
+         * @description Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR seulement.
          */
         post: operations["IncidentsController_createIncident"];
         delete?: never;
@@ -2103,12 +2103,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Missions filtrées (incident, nature, état, boucles ouvertes). */
+        /**
+         * Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes).
+         * @description Celles qui lui sont adressées ou qu'il a émises y figurent toujours, même si l'incident est sorti de sa portée.
+         */
         get: operations["MissionsController_list"];
         put?: never;
         /**
-         * Émettre une mission (ordre, demande de moyen, transfert).
-         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif.
+         * Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).
+         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA, PC FAR) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.
          */
         post: operations["MissionsController_issue"];
         delete?: never;
@@ -3348,7 +3351,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file
+         * Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file (COIA, PC FAR)
          * @description Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.
          */
         post: operations["DispatchController_serve"];
@@ -3367,7 +3370,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé */
+        /**
+         * Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé
+         * @description Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres.
+         */
         post: operations["DispatchController_cancel"];
         delete?: never;
         options?: never;
@@ -3758,7 +3764,7 @@ export interface components {
              * @example superadmin
              * @enum {string}
              */
-            role: "superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment";
+            role: "superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment";
         };
         LoginDto: {
             /** @example n.fassi */
@@ -3781,7 +3787,7 @@ export interface components {
         };
         SelectRoleDto: {
             /** @enum {string} */
-            role: "superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment";
+            role: "superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment";
         };
         ChangePasswordDto: {
             /** @description Nouveau mot de passe — différent du code provisoire ou du mot de passe actuel */
@@ -3858,7 +3864,7 @@ export interface components {
              *       "pct_operations"
              *     ]
              */
-            roles: ("superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
+            roles: ("superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
             /** @description Entité affectée par nature de responsabilité (portée ABAC). Obligatoire pour tout rôle « resp_* ». */
             assignments?: components["schemas"]["AssignmentsDto"];
         };
@@ -3876,7 +3882,7 @@ export interface components {
             phone?: string;
             /** @example Capitaine */
             grade?: string;
-            roles?: ("superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
+            roles?: ("superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
             /** @description Entité affectée par nature de responsabilité (portée ABAC). */
             assignments?: components["schemas"]["AssignmentsDto"];
         };
@@ -3885,7 +3891,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "triage" | "ics" | "damage" | "orsec" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "missions" | "tracking" | "comms_admin" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "triage" | "ics" | "damage" | "orsec" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "missions" | "tracking" | "comms_admin" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -4842,14 +4848,19 @@ export interface components {
         };
         MissionPayloadDto: {
             /** @enum {string} */
-            kind: "order" | "resource_request" | "transfer";
+            kind: "order" | "task" | "resource_request" | "transfer";
             /**
-             * @description Unité engagée (kind=order)
+             * @description Unité affectée (kind=order) ou mise en œuvre (kind=task)
              * @example U2
              */
             unitId?: string;
-            /** @description Temps de trajet estimé, minutes (kind=order) */
+            /** @description Temps de trajet estimé, minutes (kind=order, task) */
             etaMin?: number;
+            /**
+             * @description Zone où l'unité agit (kind=task)
+             * @example Secteur nord, douar Imgdal
+             */
+            zone?: string;
             /**
              * @description Capacité demandée (kind=resource_request)
              * @example eau
@@ -4886,8 +4897,6 @@ export interface components {
             /** @example 1er GI — renfort sur zone */
             label: string;
             to: components["schemas"]["PartyDto"];
-            /** @description Émetteur — déduit de la session si absent */
-            from?: components["schemas"]["PartyDto"];
             payload: components["schemas"]["MissionPayloadDto"];
         };
         ReasonDto: {
@@ -5473,7 +5482,7 @@ export interface components {
              * @description Rôle actif porté par le jeton.
              * @enum {string}
              */
-            role: "admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
         };
         AiAnswerStats: {
             open?: number;
@@ -5769,15 +5778,16 @@ export interface components {
          *     DEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les
          *     rôles ne répondent pas d'une entité :
          *
-         *      • `region`   — le wali, le commandant de place d'armes et les cellules du
+         *      • `region`   — le commandant de place d'armes, le wali et les cellules du
          *                     PC opérationnel répondent d'un TERRITOIRE, pas d'un
          *                     établissement. La place d'armes était
          *                     rattachée à une ville avec un rayon de 40 km ; l'état-major a
          *                     tranché pour la région, comme le wali — un seul rattachement,
          *                     un seul titulaire par région, et une visibilité qui suit le
          *                     découpage administratif plutôt qu'un cercle sur la carte ;
-         *      • `incident` — le PC tactique et le PC FAR répondent d'UNE
-         *                     OPÉRATION. Un seul incident à la fois : réaffecter remplace.
+         *      • `incident` — le PC FAR et le PC tactique répondent d'UNE
+         *                     OPÉRATION : le COIA active un PC FAR pour un incident ou une
+         *                     mission. Un seul incident à la fois : réaffecter remplace.
          *
          *     Ils vivent ici et non dans une table à part parce qu'ils répondent à la même
          *     question que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont
@@ -5964,7 +5974,7 @@ export interface components {
              * @description Rôle actif porté par le jeton.
              * @enum {string}
              */
-            role: "admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
             /** @description Permissions effectives, résolues côté serveur depuis le rôle (RBAC). */
             permissions: components["schemas"]["PermissionName"][] | "*";
             scope?: components["schemas"]["Assignments"];
@@ -6393,7 +6403,7 @@ export interface components {
             /** @description « Nom Prénom ». */
             nom: string;
             grade?: string;
-            roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
         };
         /** @description Ce que l'écran reçoit. */
         DispatchBoardView: {
@@ -6401,9 +6411,9 @@ export interface components {
             needs: components["schemas"]["NeedView"][];
             /** @description Le compte peut inscrire un besoin (`dispatch:create`). */
             canCreate: boolean;
-            /** @description Le compte peut annuler un besoin (`dispatch:update`). */
+            /** @description Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens. */
             canEdit: boolean;
-            /** @description Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`). */
+            /** @description Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`). */
             canEngage: boolean;
         };
         /** @description Un engagement tel que l'écran le reçoit : avec sa durée et l'alerte de relève. */
@@ -7224,7 +7234,7 @@ export interface components {
             matricule: string;
             nom: string;
             grade?: string;
-            roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
         };
         /** @description Une capacité et ce qui en est pris. */
         Load: {
@@ -7234,7 +7244,7 @@ export interface components {
         /** @description Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie. */
         LoginSession: {
             /** @description Tous les rôles du compte ; le rôle actif est le premier. */
-            roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             assignments?: components["schemas"]["Assignments"];
             /** @description Nom affiché (« Prénom Nom »). */
             nom: string;
@@ -7253,7 +7263,7 @@ export interface components {
              * @description Rôle actif porté par le jeton.
              * @enum {string}
              */
-            role: "admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
         };
         /** @description Projection publique : jamais de mot de passe ; code temporaire masqué. */
         ManagedUserPublic: {
@@ -7263,7 +7273,7 @@ export interface components {
             prenom?: string;
             phone?: string;
             grade?: string;
-            roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             assignments?: components["schemas"]["Assignments"];
             /** @enum {string} */
             status: "active" | "inactive";
@@ -7382,6 +7392,13 @@ export interface components {
             etaMin?: number;
         } | {
             /** @enum {string} */
+            kind: "task";
+            unitId: string;
+            zone?: string;
+            note?: string;
+            etaMin?: number;
+        } | {
+            /** @enum {string} */
             kind: "resource_request";
             capability: string;
             /** @enum {string} */
@@ -7412,7 +7429,7 @@ export interface components {
         MissionSnapshot: {
             id: string;
             /** @enum {string} */
-            kind: "order" | "resource_request" | "transfer";
+            kind: "order" | "resource_request" | "task" | "transfer";
             /** @description Incident de rattachement : TOUTE mission est ancrée à un incident. */
             incidentId: string;
             label: string;
@@ -7861,7 +7878,7 @@ export interface components {
             /** @description Nom affiché (« Prénom Nom »). */
             nom: string;
             grade?: string;
-            roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             photo?: string;
         };
         /** @description Un parc : l'unité qui le tient et son nom. */
@@ -7925,7 +7942,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -8210,7 +8227,7 @@ export interface components {
             kind: "equipment" | "field_hospital" | "hospital" | "incident" | "morgue" | "shelter" | "unit";
             entityId: string;
             /** @enum {string} */
-            role: "admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
             matricule: string;
             nom: string;
             grade?: string;
@@ -8333,7 +8350,7 @@ export interface components {
         /** @description Un rôle du catalogue : son libellé et les permissions qu'il accorde. */
         RoleDef: {
             /** @enum {string} */
-            id: "admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            id: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
             /** @description Libellé français du rôle. */
             label: string;
             /** @description Permissions effectives du rôle (le joker du Super Administrateur est déplié). */
@@ -8347,22 +8364,24 @@ export interface components {
         RoleFeatures: {
             superadmin: components["schemas"]["RoleFeatureSet"];
             admin: components["schemas"]["RoleFeatureSet"];
+            coia: components["schemas"]["RoleFeatureSet"];
             strategic: components["schemas"]["RoleFeatureSet"];
             place_arme: components["schemas"]["RoleFeatureSet"];
+            far_chef: components["schemas"]["RoleFeatureSet"];
+            far_planification: components["schemas"]["RoleFeatureSet"];
+            far_operations: components["schemas"]["RoleFeatureSet"];
+            far_logistique: components["schemas"]["RoleFeatureSet"];
+            pct_chef: components["schemas"]["RoleFeatureSet"];
+            pct_securite: components["schemas"]["RoleFeatureSet"];
+            pct_operations: components["schemas"]["RoleFeatureSet"];
+            pct_logistique: components["schemas"]["RoleFeatureSet"];
+            interieur: components["schemas"]["RoleFeatureSet"];
             wali: components["schemas"]["RoleFeatureSet"];
             pco_secretariat: components["schemas"]["RoleFeatureSet"];
             pco_operations: components["schemas"]["RoleFeatureSet"];
             pco_logistique: components["schemas"]["RoleFeatureSet"];
             pco_technique: components["schemas"]["RoleFeatureSet"];
             pco_communication: components["schemas"]["RoleFeatureSet"];
-            pct_chef: components["schemas"]["RoleFeatureSet"];
-            pct_securite: components["schemas"]["RoleFeatureSet"];
-            pct_operations: components["schemas"]["RoleFeatureSet"];
-            pct_logistique: components["schemas"]["RoleFeatureSet"];
-            far_chef: components["schemas"]["RoleFeatureSet"];
-            far_planification: components["schemas"]["RoleFeatureSet"];
-            far_operations: components["schemas"]["RoleFeatureSet"];
-            far_logistique: components["schemas"]["RoleFeatureSet"];
             resp_hospital: components["schemas"]["RoleFeatureSet"];
             resp_field_hospital: components["schemas"]["RoleFeatureSet"];
             resp_shelter: components["schemas"]["RoleFeatureSet"];
@@ -10257,14 +10276,14 @@ export interface operations {
                     "application/json": components["schemas"]["Incident"];
                 };
             };
-            /** @description PC opérationnel : l'incident est hors de sa région. */
+            /** @description PC opérationnel : l'incident est hors de sa région ; ou des unités sont nommées sans le droit d'affecter. */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Chef de PC tactique déjà déployé sur une opération ouverte. */
+            /** @description Chef de PC déjà déployé sur une opération ouverte. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10694,6 +10713,13 @@ export interface operations {
             };
             /** @description Le compte n'occupe pas un poste déployable. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce compte ne relève pas de la désignation de celui qui le déploie. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13060,7 +13086,7 @@ export interface operations {
         parameters: {
             query?: {
                 incidentId?: string;
-                /** @description order · resource_request · transfer */
+                /** @description order · task · resource_request · transfer */
                 kind?: string;
                 state?: string;
                 openOnly?: boolean;
@@ -13106,6 +13132,27 @@ export interface operations {
             };
             /** @description Corps invalide ou nature de mission inconnue. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce rôle n'affecte pas, ou n'ordonne pas. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Incident inconnu ou hors de la portée du compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mise en œuvre d'une unité qui n'est pas affectée à cet incident. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15200,7 +15247,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlansRegisterView"];
                 };
             };
-            /** @description Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général. */
+            /** @description Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15421,13 +15468,6 @@ export interface operations {
                     "application/json": components["schemas"]["DispatchBoardView"];
                 };
             };
-            /** @description Le compte n'émet pas d'ordres (`missions:create`). */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     DispatchController_cancel: {
@@ -15453,6 +15493,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DispatchBoardView"];
                 };
+            };
+            /** @description Le besoin d'un autre, sans `dispatch:update`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

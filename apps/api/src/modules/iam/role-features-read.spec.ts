@@ -42,7 +42,7 @@ describe("Matrice rôle → fonctionnalités — lecture par tous, écriture ré
     await base().get("/api/iam/role-features").expect(401);
   });
 
-  it("chacun des quinze rôles lit la matrice entière (200) — telle que le serveur la tient", async () => {
+  it("chaque rôle lit la matrice entière (200) — telle que le serveur la tient", async () => {
     for (const role of ROLES) {
       const res = await base().get("/api/iam/role-features").set(auth(await token(`lecteur.${role}`, role))).expect(200);
       expect(res.body).toEqual(defaultRoleFeatures());
@@ -67,7 +67,7 @@ describe("Matrice rôle → fonctionnalités — lecture par tous, écriture ré
     expect(await lire()).toBe(true);
   });
 
-  it("l'écriture reste réservée à `users:update` : les treize autres rôles reçoivent 403", async () => {
+  it("l'écriture reste réservée à `users:update` : tous les autres rôles reçoivent 403", async () => {
     for (const role of ROLES.filter((r) => r !== "superadmin" && r !== "admin")) {
       const t = await token(`ecrivain.${role}`, role);
       await base().patch("/api/iam/role-features/wali").set(auth(t)).send({ feature: "analytics", enabled: false }).expect(403);
@@ -117,22 +117,24 @@ describe("Matrice rôle → fonctionnalités — réglage par défaut des module
   const OUVERTS_PAR_DEFAUT: Record<Role, string[]> = {
     superadmin: MODULES_DU_POSTE,
     admin: MODULES_DU_POSTE,
-    strategic: ["dashboard", "incidents", "map", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    place_arme: ["incidents", "map", "equipment", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    wali: ["incidents", "map", "dispatch", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pco_secretariat: ["incidents", "map", "dispatch", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pco_operations: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pco_logistique: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "workorders", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pco_technique: ["incidents", "map", "equipment", "units", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pco_communication: ["incidents", "map", "equipment", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pct_chef: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pct_securite: ["incidents", "map", "dispatch", "equipment", "units", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pct_operations: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    pct_logistique: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "workorders", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    coia: ["dashboard", "incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    strategic: ["dashboard", "incidents", "map", "dispatch", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    place_arme: ["incidents", "map", "dispatch", "equipment", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     far_chef: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     far_planification: ["incidents", "map", "equipment", "units", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     far_operations: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     far_logistique: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "workorders", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pct_chef: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pct_securite: ["incidents", "map", "dispatch", "equipment", "units", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pct_operations: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pct_logistique: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "workorders", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    interieur: ["dashboard", "incidents", "map", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    wali: ["incidents", "map", "dispatch", "units", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pco_secretariat: ["incidents", "map", "dispatch", "units", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pco_operations: ["incidents", "map", "dispatch", "triage", "units", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pco_logistique: ["incidents", "map", "dispatch", "units", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pco_technique: ["incidents", "map", "units", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    pco_communication: ["incidents", "map", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     resp_hospital: ["incidents", "map", "triage", "hospinet", "comms", "assistant"],
     resp_field_hospital: ["incidents", "map", "triage", "hospinet", "comms", "assistant"],
     resp_shelter: ["incidents", "map", "shelters", "comms", "assistant"],

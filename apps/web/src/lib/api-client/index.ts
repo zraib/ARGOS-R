@@ -521,10 +521,10 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getDispatchNeeds: () => client.GET("/api/dispatch/needs"),
     /** Inscrit un besoin pour un incident visible (`dispatch:create`). */
     createDispatchNeed: (body: NewNeedBody) => client.POST("/api/dispatch/needs", { body }),
-    /** Sert un besoin : émet un ordre vers l'unité (`dispatch:update` et `missions:create`). */
+    /** Sert un besoin : émet un ordre vers l'unité (`assignments:create`). */
     serveDispatchNeed: (id: string, body: ServeNeedBody) =>
       client.POST("/api/dispatch/needs/{id}/serve", { params: { path: { id } }, body }),
-    /** Annule un besoin qui attend, motif à l'appui (`dispatch:update`). */
+    /** Annule un besoin qui attend, motif à l'appui (`dispatch:update`, ou le sien avec `dispatch:create`). */
     cancelDispatchNeed: (id: string, reason: string) =>
       client.POST("/api/dispatch/needs/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
@@ -613,13 +613,13 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Tous les véhicules et le matériel des parcs (`equipment:view`). */
     getMeansDirectory: () => client.GET("/api/directory/means"),
     getVehicleProfile: (id: string) => client.GET("/api/directory/means/vehicles/{id}", { params: { path: { id } } }),
-    /** Le registre des engagements des incidents que le compte voit (`dispatch:view`). */
+    /** Le registre des engagements des incidents que le compte voit (`assignments:view`). */
     getEngagements: () => client.GET("/api/engagements"),
     /** Relevés de capacité de la station sur `hours` heures (ADR 0037) : chaque série selon les droits du compte. */
     getCapacityHistory: (hours: number) => client.GET("/api/capacity/history", { params: { query: { hours } } }),
-    /** Engage un lot sur un incident ouvert, tout ou rien (`dispatch:create`). */
+    /** Engage un lot sur un incident ouvert, tout ou rien (`assignments:create`). */
     assignResources: (body: AssignBody) => client.POST("/api/engagements", { body }),
-    /** Libère des engagements, tout ou rien (`dispatch:update`). */
+    /** Libère des engagements, tout ou rien (`assignments:update`). */
     releaseEngagements: (body: ReleaseBody) => client.POST("/api/engagements/release", { body }),
 
     // --- hôpitaux de campagne d'un établissement (ADR 0027) ---

@@ -160,6 +160,8 @@ export const OPERATIONS_FR = {
     saved: "Incident mis à jour.",
     geo_missing: "Le référentiel géographique n'est pas chargé : la région de l'incident ne peut pas être déterminée. Rechargez la page, puis réessayez.",
     need_type: "Choisissez un type d'incident pour continuer.",
+    units_by_command: "Les unités sont affectées par le COIA ou le PC FAR. Le COIA est prévenu dès l'enregistrement.",
+    units_by_command_sub: "Les unités sont affectées par le COIA ou le PC FAR, depuis l'incident ou la répartition.",
     need_point: "Placez le point de l'incident : un lieu, des coordonnées ou un clic sur la carte.",
     need_subtype: "Choisissez un type de sous-incident pour continuer.",
     place_km: "{place} · {km} km",
