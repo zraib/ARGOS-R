@@ -264,4 +264,22 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
       .expect(201);
     expect(res.body.user.assignments).toMatchObject({ shelter: "AB-04", incident: "INC-2607" });
   });
+
+  it("réponse 12 : le grade et l'arme se lisent devant le nom, partout ; un civil n'a pas d'arme", async () => {
+    const t = await token("m.zraib", "superadmin");
+    const compte = { matricule: "o.jabri", nom: "Jabri", prenom: "Omar", grade: "Commandant", arme: "genie" };
+    const cree = await base().post("/api/iam/users").set(auth(t)).send({ ...compte, roles: ["pct_securite"] }).expect(201);
+    expect(cree.body.user).toMatchObject({ grade: "Commandant", arme: "genie", title: "Commandant du génie" });
+    const id = cree.body.user.id as string;
+
+    const lu = async () => (await base().get("/api/auth/profile").set(auth(await token("o.jabri", "pct_securite"))).expect(200)).body.grade;
+    expect(await lu()).toBe("Commandant du génie");
+    const candidats = (await base().get("/api/leads/candidates").set(auth(t)).expect(200)).body as { matricule: string; grade?: string }[];
+    expect(candidats.find((c) => c.matricule === "o.jabri")?.grade).toBe("Commandant du génie");
+
+    await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ arme: "cavalerie" }).expect(400);
+    await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ arme: "" }).expect(200);
+    expect(await lu()).toBe("Commandant");
+    await base().post("/api/iam/users").set(auth(t)).send({ ...compte, matricule: "o.jabri2", roles: ["pco_operations"], assignments: { region: "L'Oriental" } }).expect(400);
+  });
 });

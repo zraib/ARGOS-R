@@ -1,10 +1,11 @@
 import type { SeatWanted } from "@/modules/domain/command.rules";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
-import { UsersService } from "@/modules/iam/users.service";
+import { displayName, UsersService } from "@/modules/iam/users.service";
 import { chargesOf, holdsEntity, isDeployableRole, isFarRole, mayDeploy, type ResponsibilityKind } from "@/shared/responsibilities";
 import { ROLE_LABELS, type Role } from "@/shared/permissions";
 import type { ManagedUserPublic } from "@/modules/iam/users.service";
+import { rankTitle } from "@/shared/armes";
 import { leadLabel } from "@/shared/leads";
 
 // ============================================================================
@@ -78,8 +79,8 @@ export interface DeployOptions {
 function toPost(u: ManagedUserPublic): DeployedPost {
   return {
     matricule: u.matricule,
-    nom: leadLabel(u) || u.matricule,
-    grade: u.grade,
+    nom: leadLabel({ nom: displayName(u), grade: rankTitle(u) }) || u.matricule,
+    grade: rankTitle(u),
     roles: [...u.roles],
     online: u.online,
   };

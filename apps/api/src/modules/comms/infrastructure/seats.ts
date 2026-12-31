@@ -12,6 +12,7 @@ import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { accountName } from "@/modules/iam/account-name";
+import { rankTitle } from "@/shared/armes";
 import { UsersService } from "@/modules/iam/users.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { Role } from "@/shared/permissions";
@@ -74,7 +75,7 @@ export class AccountsDirectory implements CommsDirectory, OnModuleInit {
     const u = this.accounts().find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
     if (!u) return undefined;
     const role = u.roles[0];
-    return { matricule: u.matricule, nom: u.prenom ? `${u.prenom} ${u.nom}` : u.nom, initials: initialsOf(u.prenom ? `${u.prenom} ${u.nom}` : u.nom), ...(u.grade ? { grade: u.grade } : {}), role, side: this.sideOf(role, u.assignments) };
+    return { matricule: u.matricule, nom: u.prenom ? `${u.prenom} ${u.nom}` : u.nom, initials: initialsOf(u.prenom ? `${u.prenom} ${u.nom}` : u.nom), grade: rankTitle(u), role, side: this.sideOf(role, u.assignments) };
   }
 
   signatureOf(matricule: string): string {

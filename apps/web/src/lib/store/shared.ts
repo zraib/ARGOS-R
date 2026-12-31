@@ -108,6 +108,8 @@ export type { Role };
 export interface SessionUser {
   matricule: string;
   nom: string;
+  /** Le grade et l'arme, qui se lisent devant le nom. */
+  grade?: string;
   roles: Role[];
   /**
    * Entités affectées (portée ABAC), servies par l'API à la connexion.

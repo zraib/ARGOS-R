@@ -20,7 +20,7 @@ import { EventTime } from "@/components/ui/EventTime";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { POSTS, channelName, groupChannels, passes, planOf, totalUnread, type ChannelFilter, type LiaisonRow, type OperationGroup, type PostKey } from "@/lib/comms/channels";
-import { nomAvecGrade } from "@/lib/data/users";
+import { PersonName } from "@/components/ui/PersonName";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
@@ -278,10 +278,8 @@ function Holder({ role, holders }: { role: Role; holders: readonly Person[] }) {
         ) : first ? (
           <>
             <PresenceDot online={online(first.matricule)} />
-            <span className="truncate">
-              {nomAvecGrade(first)}
-              {held.length > 1 ? ` +${held.length - 1}` : ""}
-            </span>
+            <PersonName nom={first.nom} grade={first.grade} />
+            {held.length > 1 && <span className="shrink-0">+{held.length - 1}</span>}
           </>
         ) : (
           m.comms.plan.vacant

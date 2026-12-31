@@ -12,9 +12,9 @@ import type { NavKey } from "@/lib/nav";
 /** Un grade abrégé en tête d'un nom : « Cdt. », « Lt-Col. » (plusieurs lettres, puis un point). */
 const GRADE_ABREGE = /^[A-Za-zÀ-ÿ-]{2,}\.$/;
 
-/** Un grade ou un titre en toutes lettres : « Colonel-major », « Médecin-Cdt », « Commissaire divisionnaire ». */
+/** Un grade ou un titre en toutes lettres, avec son arme : « Colonel-major d'infanterie », « Médecin-Cdt », « Commissaire divisionnaire ». */
 const GRADE_ENTIER =
-  /^(?:(?:(?:sous-)?lieutenant|(?:lt|lieutenant)-colonel|caporal|sergent|adjudant|capitaine|commandant|colonel)(?:-(?:chef|major))?|médecin-\S+|général(?: de (?:brigade|division|corps d'armée))?|commissaire(?: (?:divisionnaire|principale?))?|administrat(?:eur|rice)(?: générale?)?|ingénieure?(?: (?:principale?|en chef))?|attachée? de presse)\s+(?=\S)/i;
+  /^(?:(?:(?:sous-)?lieutenant|(?:lt|lieutenant)-colonel|caporal|sergent|adjudant|capitaine|commandant|colonel)(?:-(?:chef|major))?|médecin-\S+|général(?: de (?:brigade|division|corps d'armée))?|commissaire(?: (?:divisionnaire|principale?))?|administrat(?:eur|rice)(?: générale?)?|ingénieure?(?: (?:principale?|en chef))?|attachée? de presse)(?: (?:d'|du |des |de la |de l')\S+)?\s+(?=\S)/i;
 
 /**
  * Nom précédé du grade. Un nom qui porte déjà le sien (« Cdt. H. Alami ») reste
@@ -23,6 +23,11 @@ const GRADE_ENTIER =
 export function nomAvecGrade(u: { nom: string; grade?: string | null }): string {
   const premier = u.nom.trim().split(/\s+/)[0] ?? "";
   return u.grade && !GRADE_ABREGE.test(premier) ? `${u.grade} ${u.nom}` : u.nom;
+}
+
+/** Le nom seul d'une signature : dans l'aperçu d'un canal, le grade et l'arme prendraient la place du message. */
+export function nomSeul(signature: string): string {
+  return signature.trim().replace(GRADE_ENTIER, "");
 }
 
 /**

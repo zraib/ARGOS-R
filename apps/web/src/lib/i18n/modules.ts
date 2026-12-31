@@ -6,6 +6,7 @@
 // ============================================================================
 
 
+import type { Arme } from "@/lib/data/grades";
 import type { ResponsibilityKind, Role } from "@/lib/roles";
 import type { ShellDict } from "@/lib/i18n/areas/shell.fr";
 import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
@@ -477,6 +478,10 @@ export interface ModulesDict {
     grade: string;
     grade_ph: string;
     grade_none: string;
+    arme: string;
+    arme_none: string;
+    arme_hint: string;
+    armes: Record<Arme, string>;
     created_title: string;
     created_hint: string;
     created_close: string;

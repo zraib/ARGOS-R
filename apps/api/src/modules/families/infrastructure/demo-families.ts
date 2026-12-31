@@ -4,6 +4,7 @@
 // `SEED_DEMO_DATA=off` les retire.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { FamilyNeed, Household, HouseholdsState } from "@/modules/families/domain/households";
 import type { RelativeRequest, RequestsState } from "@/modules/families/domain/relatives";
 
@@ -50,8 +51,8 @@ function fill(rows: readonly Row[]): Row[] {
   return out;
 }
 
-const BY = { by: "z.lahlou", byName: "Capitaine Zineb Lahlou" };
-const KEEPER: Record<string, typeof BY> = { "AB-01": { by: "r.tahiri", byName: "Capitaine Rachida Tahiri" } };
+const BY: { by: string; byName: string } = { by: "z.lahlou", byName: DEMO_PEOPLE.pctOperations };
+const KEEPER: Record<string, typeof BY> = { "AB-01": { by: "r.tahiri", byName: DEMO_PEOPLE.abri } };
 
 export function demoHouseholds(now: Date): HouseholdsState {
   const at = (ago: number) => new Date(now.getTime() - ago * 60_000).toISOString();

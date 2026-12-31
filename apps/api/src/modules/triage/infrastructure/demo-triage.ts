@@ -13,6 +13,7 @@
 // ont enregistré.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
 import type {
   BedRequest,
@@ -56,7 +57,7 @@ const MEDICS = {
 const REGULATEUR: TriageActor = { username: "demo-regul", name: "Adj. R. Chraibi" };
 
 /** L'équipe opérations du PC tactique : elle demande les lits, et reçoit les réponses. */
-const OPERATIONS: TriageActor = { username: "z.lahlou", name: "Capitaine Zineb Lahlou" };
+const OPERATIONS: TriageActor = { username: "z.lahlou", name: DEMO_PEOPLE.pctOperations };
 
 const SEISME = "INC-2616";
 const CRUES = "INC-2617";

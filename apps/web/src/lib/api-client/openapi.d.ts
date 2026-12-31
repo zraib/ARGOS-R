@@ -5509,6 +5509,12 @@ export interface components {
             /** @example Capitaine */
             grade?: string;
             /**
+             * @description Arme ou service : se lit avec le grade, devant le nom. Un compte civil n'en porte pas.
+             * @example genie
+             * @enum {string}
+             */
+            arme?: "infanterie" | "parachutistes" | "blindes" | "artillerie" | "genie" | "transmissions" | "train" | "materiel" | "intendance" | "sante" | "air" | "marine" | "gendarmerie";
+            /**
              * @example [
              *       "pct_chef",
              *       "pct_operations"
@@ -5532,6 +5538,12 @@ export interface components {
             phone?: string;
             /** @example Capitaine */
             grade?: string;
+            /**
+             * @description Arme ou service ; vide pour la retirer.
+             * @example genie
+             * @enum {string}
+             */
+            arme?: "infanterie" | "parachutistes" | "blindes" | "artillerie" | "genie" | "transmissions" | "train" | "materiel" | "intendance" | "sante" | "air" | "marine" | "gendarmerie" | "";
             roles?: ("superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
             /** @description Entité affectée par nature de responsabilité (portée ABAC). */
             assignments?: components["schemas"]["AssignmentsDto"];
@@ -10319,6 +10331,8 @@ export interface components {
             assignments?: components["schemas"]["Assignments"];
             /** @description Nom affiché (« Prénom Nom »). */
             nom: string;
+            /** @description Le grade et l'arme, qui se lisent devant le nom. */
+            grade?: string;
             matricule: string;
             photo?: string;
             /** @description 1er login : le mot de passe reste à poser. */
@@ -10343,7 +10357,12 @@ export interface components {
             nom: string;
             prenom?: string;
             phone?: string;
+            /** @description Le grade seul, tel que l'administrateur le choisit. */
             grade?: string;
+            /** @enum {string} */
+            arme?: "air" | "artillerie" | "blindes" | "gendarmerie" | "genie" | "infanterie" | "intendance" | "marine" | "materiel" | "parachutistes" | "sante" | "train" | "transmissions";
+            /** @description Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie ». */
+            title?: string;
             roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             assignments?: components["schemas"]["Assignments"];
             /** @enum {string} */
@@ -10892,6 +10911,8 @@ export interface components {
         MyAccess: {
             /** @description Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas. */
             held: components["schemas"]["HeldEntity"][];
+            /** @description Le grade et l'arme, qui se lisent devant le nom. */
+            grade?: string;
             /** @description Sujet du jeton. */
             sub: string;
             /** @description Identifiant de connexion (matricule). */
@@ -11221,6 +11242,7 @@ export interface components {
             matricule: string;
             /** @description Nom affiché (« Prénom Nom »). */
             nom: string;
+            /** @description Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie ». */
             grade?: string;
             roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             photo?: string;

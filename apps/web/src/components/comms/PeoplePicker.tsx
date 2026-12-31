@@ -6,6 +6,7 @@ import { Portrait } from "@/components/comms/marks";
 import { useIsMe, useOnline, useRoleLabel } from "@/components/comms/useComms";
 import { Icon } from "@/components/ui/Icon";
 import { nomAvecGrade } from "@/lib/data/users";
+import { PersonName } from "@/components/ui/PersonName";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useModules } from "@/lib/store";
 import type { ChannelAudience, Contact } from "@/lib/types";
@@ -77,7 +78,7 @@ export function PeoplePicker({ label, value, onChange, multiple = false, audienc
               >
                 <Portrait name={p.nom} initials={p.initials} side={p.side} size={32} online={online(p.matricule)} />
                 <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate text-[13px] font-medium text-fg [text-align:match-parent]">{nomAvecGrade(p)}</span>
+                  <PersonName nom={p.nom} grade={p.grade} className="text-[13px] font-medium text-fg" />
                   <span className="block truncate text-[11px] text-fg-3">{[roleLabel(p.role), p.incidentId ?? p.region].filter(Boolean).join(" · ")}</span>
                 </span>
                 <SideMark side={p.side} size="xs" className="max-sm:hidden" />

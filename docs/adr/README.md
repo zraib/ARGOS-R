@@ -82,6 +82,7 @@ dépendance runtime.
 | [0074](0074-un-ordre-recu-met-en-alerte.md) | Un ordre reçu met l'unité en alerte sans attendre sa réponse, et chacun compte les unités qu'il peut affecter |
 | [0075](0075-relancer-celui-qui-se-tait.md) | La liste des comptes rendus en retard dit qui en répond, et celui qui conduit le relance d'un geste |
 | [0076](0076-chaque-poste-lit-les-evenements-qui-le-concernent.md) | Chaque compte lit les événements des incidents qu'il voit ; plus d'événement ni de chiffre inventé ; la répartition range les unités selon qui les affecte |
+| [0077](0077-le-grade-et-l-arme-devant-le-nom.md) | Le grade et l'arme d'un militaire se lisent devant son nom, partout ; l'arme est un champ du compte |
 
 ## Écrire un ADR
 

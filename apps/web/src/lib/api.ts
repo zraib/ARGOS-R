@@ -214,6 +214,8 @@ export interface MyAccess {
   /** La portée du moment : l'entité où la session est passée y prend la clé de sa nature. */
   assignments?: Assignments;
   held: MyEntity[];
+  /** Le grade et l'arme, qui se lisent devant le nom. */
+  grade?: string;
 }
 
 let accessRead: { token: string; result: Promise<MyAccess | null> } | null = null;
@@ -230,7 +232,7 @@ export function loadMyAccess(): Promise<MyAccess | null> {
   const read = {
     token,
     result: api.me().then(
-      ({ data }): MyAccess | null => (data?.permissions ? { permissions: data.permissions, ...(data.scope ? { assignments: data.scope } : {}), held: data.held ?? [] } : null),
+      ({ data }): MyAccess | null => (data?.permissions ? { permissions: data.permissions, ...(data.scope ? { assignments: data.scope } : {}), held: data.held ?? [], grade: data.grade } : null),
       () => null,
     ),
   };

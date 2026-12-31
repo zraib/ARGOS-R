@@ -93,7 +93,7 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${online.has(matricule) ? "bg-emerald-500" : "bg-line-strong"}`} />
         <span className="sr-only">{online.has(matricule) ? p.online : p.offline}</span>
-        <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{name}</span>
+        <span dir="auto" className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-fg">{name}</span>
       </span>
       {mine.has(matricule) && open && !lead && (
         <button
