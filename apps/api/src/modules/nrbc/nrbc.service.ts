@@ -1,8 +1,14 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
+import type { Incident } from "@/modules/domain/domain.types";
+import { everyoneOn } from "@/modules/domain/on-operation";
 import { WeatherService } from "@/modules/domain/weather.service";
 import { SUBSTANCE_CATALOG, type SubstanceCatalog } from "@/modules/nrbc/ports/substance-catalog.port";
 import { libraryProvenance } from "@/modules/nrbc/infrastructure/substances.data";
+import { accountName } from "@/modules/iam/account-name";
+import { UsersService } from "@/modules/iam/users.service";
+import { NoticesService } from "@/modules/realtime/notices.service";
+import type { Role } from "@/shared/permissions";
 
 /** Ce que la LISTE transporte : tout sauf la fiche, qui pèse trop. */
 export type SubstanceSummary = Omit<Substance, "sheet"> & { hasSheet: boolean };
@@ -45,6 +51,7 @@ function summarize(s: Substance): SubstanceSummary {
 import { atp45Zones, ergZones } from "@/modules/nrbc/plume/plume.engine";
 import {
   PLUME_MODELS,
+  type NrbcDetails,
   type PlumeModelId,
   type PlumeResult,
   type PlumeWind,
@@ -64,6 +71,9 @@ import {
 // une mesure au sol ; la réponse transporte l'heure du pas utilisé et le
 // panache est toujours présenté comme une ESTIMATION côté interface.
 // ============================================================================
+
+/** Au PC opérationnel : ceux qui conduisent, ceux qui expertisent, ceux qui ravitaillent les hôpitaux, et ceux qui parlent au public. */
+const CIVIL_TOLD: readonly Role[] = ["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"];
 
 /** Fenêtre d'évolution proposée à l'opérateur : H+0 à H+6. */
 export const PLUME_MAX_HOUR = 6;
@@ -87,6 +97,8 @@ export class NrbcService {
     private readonly domain: DomainService,
     private readonly weather: WeatherService,
     @Inject(SUBSTANCE_CATALOG) private readonly catalog: SubstanceCatalog,
+    private readonly users: UsersService,
+    private readonly notices: NoticesService,
   ) {}
 
   /** Catalogue des substances (sélecteur du wizard + fiche incident). */
@@ -174,6 +186,44 @@ export class NrbcService {
   /** Fiche d'une substance, ou `null` si l'identifiant est inconnu. */
   async substance(id: string): Promise<Substance | null> {
     return this.catalog.findById(id);
+  }
+
+  /**
+   * Identifier la nature du danger, ou la corriger (ADR 0065). À la déclaration
+   * on ne sait souvent que « nuage suspect » : la plaque orange se lit ensuite.
+   * Les distances en dépendent, donc tous ceux de l'opération l'apprennent.
+   */
+  async identify(incidentId: string, sent: NrbcDetails, by: string): Promise<Incident> {
+    const incident = this.domain.findIncident(incidentId);
+    if (!incident) throw new NotFoundException(`Incident ${incidentId} introuvable.`);
+    if (incident.type !== "nrbc" && !incident.nrbc) throw new ConflictException(`${incidentId} n'est pas un incident NRBC : changez d'abord sa nature sur sa fiche.`);
+    if (incident.st === "closed" || incident.archived) throw new ConflictException(`${incidentId} est clos.`);
+    // Substance, ampleur et rejet n'ont de sens que pour la famille chimique.
+    const nrbc: NrbcDetails =
+      sent.family === "C"
+        ? { family: "C", ...(sent.substanceId ? { substanceId: sent.substanceId } : {}), ...(sent.spill ? { spill: sent.spill } : {}), ...(sent.release ? { release: sent.release } : {}) }
+        : { family: sent.family };
+    const substance = nrbc.substanceId ? await this.catalog.findById(nrbc.substanceId) : null;
+    if (nrbc.substanceId && !substance) throw new BadRequestException(`Substance inconnue : ${nrbc.substanceId}`);
+    const was = incident.nrbc;
+    const same = was?.family === nrbc.family && was.substanceId === nrbc.substanceId && was.spill === nrbc.spill && was.release === nrbc.release;
+    const saved = this.domain.updateIncident(incidentId, { nrbc });
+    if (!saved || same) return saved ?? incident;
+    const isolationM = (nrbc.spill === "small" ? substance?.small : substance?.large)?.isolationM;
+    const named = substance ? `${substance.labels.fr}${substance.un ? ` (UN ${substance.un})` : ""}` : `famille ${nrbc.family}`;
+    this.domain.pushFeed(`Danger NRBC identifié : ${named}${isolationM ? `, isolement ${isolationM} m` : ""}`, "bg-danger-500", incidentId);
+    // Le COIA aussi : la nature du danger décide d'un PC FAR, ou des renforts à lui donner.
+    const told = [...everyoneOn(this.domain, this.users, saved, CIVIL_TOLD), ...this.users.listByRole("coia").map((u) => u.matricule)];
+    const to = [...new Set(told.map((m) => m.toLowerCase()))].filter((m) => m !== by.toLowerCase());
+    if (to.length > 0) {
+      this.notices.push(to, {
+        kind: "hazard", incidentId, titre: saved.titre, family: nrbc.family,
+        ...(substance ? { substance: { fr: substance.labels.fr, en: substance.labels.en, ar: substance.labels.ar } } : {}),
+        ...(isolationM ? { isolationM } : {}),
+        byName: accountName(this.users, by),
+      });
+    }
+    return saved;
   }
 
   /**

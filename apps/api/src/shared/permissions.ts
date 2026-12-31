@@ -301,14 +301,14 @@ const a = (cell: Cell, ...groupes: (readonly Role[])[]): Row => Object.fromEntri
  */
 const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   // La synthèse nationale compte les moyens militaires : aucun civil ne l'ouvre.
-  dashboard: { admin: ALL, coia: V, strategic: V },
-  dash_incident: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
-  dash_hospital: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital"]) },
-  dash_shelter: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_shelter"]) },
-  dash_morgue: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]) },
-  dash_unit: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
+  dashboard: a(V, ["admin", "coia", "strategic"]),
+  dash_incident: a(V, ["admin"], MILITAIRES, CIVILS, RESPONSABLES),
+  dash_hospital: a(V, ["admin"], MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital"]),
+  dash_shelter: a(V, ["admin"], MILITAIRES, CIVILS, ["resp_shelter"]),
+  dash_morgue: a(V, ["admin"], MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]),
+  dash_unit: a(V, ["admin"], MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]),
   // Le Responsable Équipement tient un parc : il a la messagerie, pas la carte (réponse 85).
-  map: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "" },
+  map: { ...a(V, ["admin"], MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "" },
   // Déclarer : le COIA, l'état-major général, le chef du PC FAR et sa Cellule
   // opérations, le Ministère de l'Intérieur (réponses du commandement). Les
   // autres SIGNALENT (`signals`). Le PC opérationnel et le PC tactique tiennent
@@ -328,8 +328,8 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   // Le bilan s'affine par ceux qui sont sur place ; le PC opérationnel y tient
   // celui de la population.
   victims: {
-    admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_morgue", "resp_mobile_morgue"]),
-    pct_chef: ALL, ...a(AMV, ["pct_operations", "pct_logistique", "far_operations", "wali", "pco_secretariat", "pco_operations", "resp_unit", "resp_hospital", "resp_field_hospital"]),
+    admin: AMV, ...a(V, MILITAIRES, CIVILS, ["resp_morgue", "resp_mobile_morgue"]),
+    ...a(AMV, ["pct_chef", "pct_operations", "pct_logistique", "far_operations", "wali", "pco_secretariat", "pco_operations", "resp_unit", "resp_hospital", "resp_field_hospital"]),
   },
   // Le Soutien médical militaire tient le réseau et déploie les hôpitaux de campagne.
   // Celui du PC opérationnel tient le réseau civil ; chacun son côté (`assertMaintains`).
@@ -347,21 +347,23 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
     admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN), pco_logistique: VM,
     resp_morgue: AMV, resp_mobile_morgue: AMV, resp_hospital: V, resp_field_hospital: V,
   },
-  units: { admin: ALL, ...a(V, MILITAIRES, CIVILS), resp_unit: AMV },
+  // Créer une unité, c'est l'inscrire à l'annuaire : `teams:create`.
+  units: { admin: "VMR", ...a(V, MILITAIRES, CIVILS), resp_unit: VM },
   equipment: {
     admin: ALL, ...a(V, ["coia", "place_arme"], FAR, PCT, ["wali", "pco_operations"]), ...a(AMV, SOUTIEN, ["pco_logistique"]),
     resp_unit: V, resp_equipment: AMV,
   },
-  teams: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
+  teams: { admin: AV, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
   // Lire et écrire vont ensemble ; OÙ l'on entre se déduit de la fonction (`modules/comms`, ADR 0052).
-  comms: { ...a(V, ["admin"], MILITAIRES, CIVILS, RESPONSABLES) },
+  comms: a(V, ["admin"], MILITAIRES, CIVILS, RESPONSABLES),
   // Écrire le point d'une opération revient au PC qui la conduit ; publié, il ne
   // se corrige ni ne s'archive (ADR 0047, 0064).
   reports: { admin: AV, ...a(V, MILITAIRES, CIVILS), ...a(AV, ["far_chef", "far_operations", "pco_secretariat", "pco_operations"]) },
-  analytics: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit"]) },
-  assistant: { admin: ALL, ...a(VM, MILITAIRES, CIVILS, RESPONSABLES) },
-  users: { admin: ALL },
-  settings: { admin: ALL },
+  analytics: a(V, ["admin"], MILITAIRES, CIVILS, ["resp_unit"]),
+  assistant: a(VM, ["admin"], MILITAIRES, CIVILS, RESPONSABLES),
+  // Un compte se désactive (`M`) ; l'effacer revient au seul Super Administrateur.
+  users: { admin: AMV },
+  settings: { admin: VM },
 };
 
 /** Les modules que l'ancien tableur ne portait pas. Mêmes règles, même notation. */
@@ -476,13 +478,17 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // station (le registre est la liste blanche de l'écouteur TCP). La position
   // d'un moyen militaire ne se partage pas avec les civils. La suppression
   // définitive n'est accordée à personne : l'archivage garde la trace passée.
-  tracking: { admin: ALL, ...a(V, MILITAIRES), ...a(AMV, ["coia", "far_operations", "far_logistique", "pct_chef"]) },
+  tracking: { admin: AMV, ...a(V, MILITAIRES), ...a(AMV, ["coia", "far_operations", "far_logistique", "pct_chef"]) },
   // Édition de la carte (lot #12) : ligne VIDE à dessein — personne, hormis le
   // joker du Super Administrateur. L'Administrateur ne l'hérite pas.
   map_edit: {},
-  // NRBC : déclarer la substance et choisir le référentiel du panache revient à
-  // la conduite et à la Cellule technique (risques technologiques).
-  nrbc: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
+  // NRBC : `M` identifie la nature du danger et la substance, d'où viennent les
+  // distances (ADR 0065) : la conduite, l'équipe sécurité qui est devant, le PC
+  // opérationnel et sa Cellule technique (risques technologiques).
+  nrbc: {
+    admin: VM, ...a(V, MILITAIRES, CIVILS),
+    ...a(VM, ["coia", "far_chef", "far_planification", "far_operations", "pct_chef", "pct_securite", "pct_operations", "pco_operations", "pco_technique"]),
+  },
   // Signaler un événement (`A`) et le confirmer (`M`) : un signalement confirmé
   // devient un incident, ou se rattache à celui qui est déjà ouvert.
   signals: {
@@ -493,7 +499,7 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // le PC tactique, le Ministère de l'Intérieur le DEMANDE au COIA. `M` le fait
   // vivre : le chef du PC FAR installe un PC tactique par zone et propose la fin.
   command: {
-    admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
+    admin: AMV, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
     coia: AMV, interieur: AV, far_chef: VM,
   },
   // Clôturer se fait à deux : le PC tactique, le PC FAR, le PC opérationnel ou le
@@ -518,7 +524,7 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // et jalonnent (`MissionsController`) ; qui peut agir sur QUELLE boucle reste
   // tranché par le domaine, pas par cette table.
   missions: {
-    admin: ALL, ...a(V, MILITAIRES, CIVILS),
+    admin: AMV, ...a(V, MILITAIRES, CIVILS),
     ...a(AMV, ["coia", "strategic", "place_arme", "far_chef", "far_operations", "far_logistique"], PCT, ["wali", "pco_secretariat", "pco_operations", "pco_logistique"], RESPONSABLES),
   },
 };

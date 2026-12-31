@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { DomainModule } from "@/modules/domain/domain.module";
+import { IamModule } from "@/modules/iam/iam.module";
 import { NrbcService } from "@/modules/nrbc/nrbc.service";
 import { NrbcController } from "@/modules/nrbc/http/nrbc.controller";
 import { SUBSTANCE_CATALOG } from "@/modules/nrbc/ports/substance-catalog.port";
@@ -15,7 +16,7 @@ import { InMemorySubstancesRepository } from "@/modules/nrbc/infrastructure/in-m
 // ============================================================================
 
 @Module({
-  imports: [DomainModule],
+  imports: [DomainModule, IamModule],
   controllers: [NrbcController],
   providers: [NrbcService, { provide: SUBSTANCE_CATALOG, useClass: InMemorySubstancesRepository }],
   exports: [NrbcService],

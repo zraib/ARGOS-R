@@ -55,6 +55,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   relative: { icon: UI_ICONS.search, urgent: false },
   release: { icon: UI_ICONS.megaphone, urgent: false },
   tracing: { icon: UI_ICONS.outline, urgent: false },
+  hazard: { icon: UI_ICONS.nrbc, urgent: true },
   means: { icon: UI_ICONS.tent, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
   exercise: { icon: UI_ICONS.flag, urgent: false },
@@ -73,6 +74,7 @@ export function NotificationBell() {
   const seen = useArgos((s) => s.rtNoticesSeen);
   const markSeen = useArgos((s) => s.rtMarkNoticeSeen);
   const incidents = useArgos((s) => s.incidents);
+  const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const focusIncident = useArgos((s) => s.focusIncident);
   const select = useArgos((s) => s.select);
@@ -175,6 +177,10 @@ export function NotificationBell() {
       router.push(relativeHref(n.requestId));
       return;
     }
+    if (n.kind === "hazard") {
+      router.push(isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
+      return;
+    }
     if (n.kind === "signal") {
       // L'incident qui en est sorti, sinon le registre des signalements.
       router.push(n.incidentId ? incidentHref(n.incidentId) : SIGNALS_HREF);
@@ -213,6 +219,7 @@ export function NotificationBell() {
     relative: avis.open,
     release: m.points.notice.open,
     tracing: t.notif_open_map,
+    hazard: dispositif.open_incident,
     means: avis.open_site,
     channel_invite: m.comms.invitation.open,
     exercise: m.exercice.notice.open,
@@ -286,7 +293,7 @@ export function NotificationBell() {
               {notices.map((n) => {
                 const fraiche = !seen.includes(n.id);
                 const vue = LOOK[n.kind];
-                const dit = noticeText(n, t, m);
+                const dit = noticeText(n, t, lang, m);
                 return (
                   <li key={n.id}>
                     <button onClick={() => void ouvrirAlerte(n)} title={ouvre[n.kind]} className={`${ligne} items-start`}>

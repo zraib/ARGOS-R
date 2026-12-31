@@ -924,7 +924,9 @@ point d'écriture par commodité.
 | Moyens engagés | Unités (effectif, disponibilité) et hôpitaux (**lits libres = armés − occupés − réservés**, barre de saturation) |
 | Boucles opérationnelles | Les dernières, avec leur état |
 | Postes déployés | Le composant V-2, avec le geste d'armement |
+| Danger NRBC | La substance, les distances du guide ERG, et les gestes qui en découlent (§ 18.5) |
 | Fil de l'opération | Les événements de CET incident |
+| Sous-incidents | Les suites de l'incident : en ajouter, en corriger, en retirer selon ses droits |
 
 Les lits **réservés** sont retranchés : une EVASAN acceptée mais pas encore
 arrivée immobilise un lit que l'occupation ne montre pas (lot P2-b). Les taire
@@ -1115,12 +1117,21 @@ voient, donc à sortir du cadre.
 L'`aria-label` est traduit (FR/EN/AR) : c'est le seul contenu du pictogramme pour
 qui ne le voit pas.
 
-### 18.5 Ce qui n'est pas couvert
+### 18.5 Dire ce qu'est le danger
 
-`apps/web` n'a **toujours aucune suite de tests** : cette géométrie est gardée
-par le commentaire qui énonce la contrainte de cadre, et par l'œil. Le défaut de
-débordement a d'ailleurs été trouvé en regardant une planche de rendu, pas en
-lisant le code — c'est dire ce que vaut ici une relecture.
+On déclare souvent un nuage avant de savoir ce qu'il contient. La fiche d'un incident NRBC a
+donc sa case « Danger NRBC », où l'on dit, puis corrige, la famille, la substance, l'ampleur et
+le rejet ([ADR 0065](adr/0065-aucun-droit-sans-geste.md)).
+
+| Geste | Qui |
+| --- | --- |
+| Identifier ou corriger le danger | COIA ; chef, planification et opérations du PC FAR ; chef, sécurité et opérations du PC tactique ; opérations et technique du PC opérationnel |
+| Tracer l'isolement, au rayon du guide ERG | ceux qui tracent sur cette opération (§ 11) |
+| Voir le panache | tous ceux qui lisent l'incident |
+
+Le danger identifié, le COIA, les PC de l'opération et les responsables de ce qui y est engagé
+sont prévenus, avec le nom de la substance dans leur langue et la distance à tenir. Redire la
+même chose ne prévient personne.
 
 ## 19. La bibliothèque de substances dangereuses (lot N-3)
 

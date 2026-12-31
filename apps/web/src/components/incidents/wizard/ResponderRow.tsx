@@ -13,6 +13,7 @@ export function ResponderRow({
   selected,
   suggested,
   marks,
+  disabled = false,
   onToggle,
 }: {
   item: { id: string; nom: string; ville: string; km: number | null };
@@ -20,6 +21,8 @@ export function ResponderRow({
   suggested: boolean;
   /** Une marque avant la mention « suggéré » (militaire ou civil). */
   marks?: ReactNode;
+  /** Déjà là, et ce compte n'a pas à l'affecter ni à la retirer. */
+  disabled?: boolean;
   onToggle: (id: string) => void;
 }) {
   const t = useDict();
@@ -29,9 +32,10 @@ export function ResponderRow({
       type="button"
       role="checkbox"
       aria-checked={selected}
+      disabled={disabled}
       onClick={() => onToggle(item.id)}
-      className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors max-lg:min-h-[44px] ${
-        selected ? "border-sec bg-sec/[0.07]" : "border-line-strong hover:bg-surface-2"
+      className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors disabled:cursor-default max-lg:min-h-[44px] ${
+        selected ? "border-sec bg-sec/[0.07]" : "border-line-strong enabled:hover:bg-surface-2"
       }`}
     >
       <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${selected ? "bg-sec text-surface" : "border border-line-strong"}`}>

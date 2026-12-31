@@ -103,28 +103,28 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 
 | Fonctionnalité | Administrateur | Centre opérationnel interarmées | État-major général | Place d'Armes |
 | --- | :---: | :---: | :---: | :---: |
-| Tableau de bord général | L A M R | L | L | · |
-| Tableau de bord Incident | L A M R | L | L | L |
-| Tableau de bord Hôpital | L A M R | L | L | L |
-| Tableau de bord Abri | L A M R | L | L | L |
-| Tableau de bord Morgue | L A M R | L | L | L |
-| Tableau de bord Unité | L A M R | L | L | L |
-| Carte | L A M R | L | L | L |
+| Tableau de bord général | L | L | L | · |
+| Tableau de bord Incident | L | L | L | L |
+| Tableau de bord Hôpital | L | L | L | L |
+| Tableau de bord Abri | L | L | L | L |
+| Tableau de bord Morgue | L | L | L | L |
+| Tableau de bord Unité | L | L | L | L |
+| Carte | L | L | L | L |
 | Incident | L A M R | L A M R | L A M R | L |
 | Sous-incidents | L A M R | L A M R | L | L |
-| Bilan des victimes | L A M R | L | L | L |
+| Bilan des victimes | L A M | L | L | L |
 | Hospinet | L A M R | L | L | L |
 | Abri | L A M R | L | L | L |
 | Morgue | L A M R | L | L | L |
-| Unité | L A M R | L | L | L |
+| Unité | L M R | L | L | L |
 | Gestion Équipement | L A M R | L | · | L |
-| Unités / Équipes | L A M R | L | L | L |
+| Unités / Équipes | L A | L | L | L |
 | Centre de communication | L | L | L | L |
 | Rapports d'incidents | L A | L | L | L |
-| Analytique | L A M R | L | L | L |
-| Assistant IA | L A M R | L M | L M | L M |
-| Gestion des utilisateurs | L A M R | · | · | · |
-| Paramètres | L A M R | · | · | · |
+| Analytique | L | L | L | L |
+| Assistant IA | L M | L M | L M | L M |
+| Gestion des utilisateurs | L A M | · | · | · |
+| Paramètres | L M | · | · | · |
 | Répartiteur | L | L A M | L | L |
 | Engagement de personnel, de véhicules et de matériel | L | L A M | L A M | L A M |
 | Affectation des unités aux incidents | L | L A M | L A M | L A M |
@@ -146,14 +146,14 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Sismologie & météo | L | L | L | L |
 | Journal d'audit | L | · | · | · |
 | Suivi aérien | L A M R | L A M | L | L |
-| NRBC | L A M R | L A M | L | L |
+| NRBC | L M | L M | L | L |
 | Signalements | L | L M | L M | L A |
-| Dispositif militaire (PC FAR, PC tactique) | L A M R | L A M | L | L |
+| Dispositif militaire (PC FAR, PC tactique) | L A M | L A M | L | L |
 | Clôture des incidents | L M | L M | L M | L |
 | Niveau d'alerte national | L M | L M | L M | L |
 | Message Flash, à accuser | L A | L A | L A | L A |
-| Missions (boucles opérationnelles) | L A M R | L A M | L A M | L A M |
-| Traceurs GPS (FMC920) | L A M R | L A M | L | L |
+| Missions (boucles opérationnelles) | L A M | L A M | L A M | L A M |
+| Traceurs GPS (FMC920) | L A M | L A M | L | L |
 
 ### PC FAR
 
@@ -197,7 +197,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Bons de travail | · | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
 | Suivi aérien | L | L | L A M | L |
-| NRBC | L | L | L A M | L |
+| NRBC | L M | L M | L M | L |
 | Signalements | L M | · | L A M | · |
 | Dispositif militaire (PC FAR, PC tactique) | L M | L | L | L |
 | Clôture des incidents | L A | L | L A | L |
@@ -218,7 +218,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Carte | L | L | L | L |
 | Incident | L M | L | L | L |
 | Sous-incidents | L A M R | L | L A M | L |
-| Bilan des victimes | L A M R | L | L A M | L A M |
+| Bilan des victimes | L A M | L | L A M | L A M |
 | Hospinet | L | L | L | L A M |
 | Abri | L | L | L A M | L A M |
 | Morgue | L | L | L | L A M |
@@ -247,7 +247,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Bons de travail | · | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
 | Suivi aérien | L A M | L | L | L |
-| NRBC | L A M | L | L | L |
+| NRBC | L M | L M | L M | L |
 | Signalements | L A | · | L A | · |
 | Dispositif militaire (PC FAR, PC tactique) | L | L | L | L |
 | Clôture des incidents | L A | L | L A | L |
@@ -297,7 +297,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Personnel | · | L | · | L | · | · | · |
 | Sismologie & météo | L | L | L | L | L | L | L |
 | Suivi aérien | L | L | L | L | L | L A M | L |
-| NRBC | L | L | L | L | L | L A M | L |
+| NRBC | L | L | L | L M | L | L M | L |
 | Signalements | L M | L A | L A | L A M | · | · | · |
 | Dispositif militaire (PC FAR, PC tactique) | L A | L | L | L | L | L | L |
 | Clôture des incidents | L A M | L | L | L A | L | L | L |
@@ -320,7 +320,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Hospinet | L A M | L M | · | · | · | · | · |
 | Abri | · | · | L A M | · | · | · | · |
 | Morgue | L | L | · | L A M | L A M | · | · |
-| Unité | · | · | · | · | · | L A M | · |
+| Unité | · | · | · | · | · | L M | · |
 | Gestion Équipement | · | · | · | · | · | L | L A M |
 | Unités / Équipes | · | · | · | · | · | L | L |
 | Centre de communication | L | L | L | L | L | L | L |

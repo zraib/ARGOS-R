@@ -185,7 +185,7 @@ export interface OrderNotice extends NoticeBase {
 /** Un pas du dispositif militaire ou de la clôture d'un incident (ADR 0042). */
 export const COMMAND_STEPS = [
   "requested", "activated", "tactical_installed", "end_proposed", "ended", "handed_over",
-  "closure_proposed", "closure_refused", "closed", "reopened",
+  "closure_proposed", "closure_refused", "closed", "reopened", "aggravated",
 ] as const;
 export type CommandStep = (typeof COMMAND_STEPS)[number];
 
@@ -309,6 +309,18 @@ export interface TracingNotice extends NoticeBase {
   note?: string;
 }
 
+/** La nature du danger NRBC est identifiée ou corrigée : les distances changent pour tous (ADR 0065). */
+export interface HazardNotice extends NoticeBase {
+  kind: "hazard";
+  incidentId: string;
+  titre: string;
+  family: "N" | "R" | "B" | "C";
+  /** Famille chimique : la substance, nommée dans les trois langues, et son isolement initial en mètres. */
+  substance?: { fr: string; en: string; ar: string };
+  isolationM?: number;
+  byName: string;
+}
+
 /** Un site s'ouvre pour l'opération ou la quitte ; un moyen militaire est partagé avec les civils (ADR 0062). */
 export const MEANS_STEPS = ["opened", "folded", "shared"] as const;
 export type MeansStep = (typeof MEANS_STEPS)[number];
@@ -343,7 +355,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | MeansNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | HazardNotice | MeansNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

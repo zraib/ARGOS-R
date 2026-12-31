@@ -215,6 +215,12 @@ describe("la charge envoyée à l'API", () => {
     expect(typeof body?.x).toBe("number");
   });
 
+  it("la gravité part avec la fiche : moyenne tant qu'on ne l'a pas dite, relue à la modification", () => {
+    expect(buildIncidentBody(rempli, ctx)?.sev).toBe("medium");
+    expect(buildIncidentBody({ ...rempli, sev: "high" }, ctx)?.sev).toBe("high");
+    expect(formFromIncident({ ...(buildIncidentBody({ ...rempli, sev: "low" }, ctx) as never as Incident) }).sev).toBe("low");
+  });
+
   it("sans titre, un titre de repli « type — lieu » est fabriqué", () => {
     const types = [{ id: "flood", labels: { fr: "Inondation", ar: "فيضان", en: "Flood" } } as never];
     const body = buildIncidentBody({ ...rempli, title: "" }, { ...ctx, incidentTypes: types });

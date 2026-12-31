@@ -72,6 +72,9 @@ export interface CommandActor {
   role: Role;
 }
 
+/** La gravité, telle que le fil la dit. */
+const SEVERITY_SAID: Record<Incident["sev"], string> = { high: "Critique", medium: "Modérée", low: "Faible" };
+
 const FAR_SEATS = { chef: "far_chef", planification: "far_planification", operations: "far_operations", logistique: "far_logistique" } as const;
 const PCT_SEATS = { chef: "pct_chef", securite: "pct_securite", operations: "pct_operations", logistique: "pct_logistique" } as const;
 /** Ceux qui valident une clôture. */
@@ -304,6 +307,18 @@ export class CommandService {
     this.record(inc, { closure, st: "prog" }, `Incident rouvert par ${a.byName}`, "bg-danger-500");
     this.tell([...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia"])], inc, "reopened", a);
     return this.incident(id);
+  }
+
+  /**
+   * La gravité a changé sur la fiche : le fil le dit. Devenu critique, l'incident
+   * peut demander un PC FAR ou des renforts : ceux qui en décident et ceux qui
+   * le conduisent l'apprennent aussitôt.
+   */
+  regraded(inc: Incident, actor: CommandActor): void {
+    const a = this.act(actor);
+    this.record(inc, {}, `Gravité passée à « ${SEVERITY_SAID[inc.sev]} » par ${a.byName}`, inc.sev === "high" ? "bg-danger-500" : "bg-or-500");
+    if (inc.sev !== "high") return;
+    this.tell([...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia", "strategic"])], inc, "aggravated", a);
   }
 
   /** Les incidents qu'un PC FAR conduit en plus de celui pour lequel il a été activé. */

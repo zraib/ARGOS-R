@@ -1341,7 +1341,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const d = new Date();
     const { at: createdAt, time: heure } = stamp(d);
     const time = input.time ?? heure;
-    const n = (inc.subIncidents?.length ?? 0) + 1;
+    // Le rang suit le plus haut déjà donné : en retirer un ne redonne pas son numéro à un autre.
+    const n = Math.max(0, ...(inc.subIncidents ?? []).map((s) => Number(s.id.split("-S").at(-1)) || 0)) + 1;
     const sub: SubIncident = {
       id: `${inc.id}-S${n}`,
       type: input.type,
@@ -1362,7 +1363,20 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return inc;
   }
 
-  /** Détache un sous-incident d'un incident. */
+  /** Corrige un sous-incident : la situation change, il garde son numéro et son heure. */
+  updateSubIncident(id: string, subId: string, patch: Partial<Omit<SubIncident, "id" | "time" | "createdAt">>): Incident | undefined {
+    const inc = this.incidents.find((i) => i.id === id);
+    const sub = inc?.subIncidents?.find((s) => s.id === subId);
+    if (!inc || !sub) return undefined;
+    const nommees = unitsNamedOn(inc);
+    Object.assign(sub, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+    touched(inc);
+    this.deployNamed(inc, nommees);
+    this.writeFeed(`Sous-incident ${sub.id} mis à jour`, "bg-or-500", inc.id);
+    this.persist();
+    return inc;
+  }
+
   /**
    * Cascades à exécuter lors de la suppression d'un incident.
    *
@@ -1626,6 +1640,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return !!inc && !inc.archived && inc.st !== "closed";
   }
 
+  /** Détache un sous-incident d'un incident. */
   removeSubIncident(id: string, subId: string): Incident | undefined {
     const inc = this.incidents.find((i) => i.id === id);
     if (!inc) return undefined;

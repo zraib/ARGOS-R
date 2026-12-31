@@ -88,7 +88,8 @@ apps/web/src/
 │   ├── flux/                 FluxUI, QuakeAlert, WeatherPopup
 │   ├── incidents/            IncidentWizard (la fenêtre de déclaration, sur une
 │   │                         page) + wizard/ (lieu, moyens, NRBC, brouillon IA,
-│   │                         hooks de formulaire et de localisation)
+│   │                         hooks de formulaire et de localisation), hazard/
+│   │                         (le danger d'un incident NRBC : distances et gestes)
 │   ├── dashboard/            tableau de bord + situational/ (conscience situationnelle)
 │   ├── health/               Hospinet : HospinetIAPanel + parts/, affecteur IA
 │   ├── opsnet/               OPSnet (unités et abris), pendant d'Hospinet

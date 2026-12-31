@@ -4,7 +4,7 @@ import { useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useCan } from "@/lib/usePermissions";
-import type { Incident } from "@/lib/types";
+import type { Incident, SubIncident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
 import { MICRO } from "@/app/operations/incidents/_parts/shared";
 
@@ -12,7 +12,7 @@ import { MICRO } from "@/app/operations/incidents/_parts/shared";
  * Arborescence des sous-incidents affichée sous la ligne de l'incident dans le
  * tableau (guide vertical + connecteurs horizontaux, feuille « ajouter »).
  */
-export function SubIncidentTree({ incident, onAddSub }: { incident: Incident; onAddSub: () => void }) {
+export function SubIncidentTree({ incident, onAddSub, onEditSub }: { incident: Incident; onAddSub: () => void; onEditSub: (sub: SubIncident) => void }) {
   const t = useDict();
   const canAdd = useCan("subincidents:create");
   const subs = incident.subIncidents ?? [];
@@ -29,7 +29,7 @@ export function SubIncidentTree({ incident, onAddSub }: { incident: Incident; on
         {subs.map((s) => (
           <li key={s.id} className="relative min-w-0 max-w-3xl">
             <span aria-hidden="true" className="absolute -start-3 top-4 h-px w-2.5 bg-line-strong md:-start-4 md:w-3.5" />
-            <SubIncidentCard incident={incident} sub={s} />
+            <SubIncidentCard incident={incident} sub={s} onEdit={onEditSub} />
           </li>
         ))}
         {canAdd && (

@@ -3182,6 +3182,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "activated",
+          "aggravated",
           "closed",
           "closure_proposed",
           "closure_refused",
@@ -5765,6 +5766,82 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "no",
       "ok",
       "restricted"
+    ]
+  },
+  "HazardNotice": {
+    "description": "La nature du danger NRBC est identifiée ou corrigée : les distances changent pour tous (ADR 0065).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "hazard"
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "family": {
+        "type": "string",
+        "enum": [
+          "B",
+          "C",
+          "N",
+          "R"
+        ]
+      },
+      "substance": {
+        "type": "object",
+        "properties": {
+          "fr": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fr",
+          "en",
+          "ar"
+        ],
+        "description": "Famille chimique : la substance, nommée dans les trois langues, et son isolement initial en mètres."
+      },
+      "isolationM": {
+        "type": "number"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "incidentId",
+      "titre",
+      "family",
+      "byName",
+      "id",
+      "at"
     ]
   },
   "HealthStatus": {
@@ -10026,6 +10103,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/TracingNotice"
+      },
+      {
+        "$ref": "#/components/schemas/HazardNotice"
       },
       {
         "$ref": "#/components/schemas/MeansNotice"

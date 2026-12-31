@@ -57,7 +57,7 @@ src/
 | `points` | `http/points.controller` | `domain/` règles d'un point · `application/` · `infrastructure/` : synthèse au COIA, point de situation aux autorités civiles (ADR 0047) | authz, architecture |
 | `missions` | `http/missions.controller` | `domain/` machine d'états · `application/mission.service` · `ports/` · `infrastructure/` (mémoire, publication opérationnelle) | 5 suites (service, contrat, authz, publisher, architecture) |
 | `orders` | `http/orders.controller` | idem, bons de travail | 4 suites |
-| `nrbc` | `http/nrbc.controller` (library, substances, plume) | `plume/` moteur ATP-45 · `infrastructure/substance-import` | library, plume.engine |
+| `nrbc` | `http/nrbc.controller` (identifier le danger, library, substances, plume) | `plume/` moteur ATP-45 · `infrastructure/substance-import` | authz, library, plume.engine |
 | `aviation` | `http/aviation.controller` (states, aircraft) | `ports/feed` · `infrastructure/opensky.feed` · `exercise.feed` | aircraft.matching |
 | `tracking` | `http/tracking.controller` (trackers, positions) | `infrastructure/fmc920.tcp-server` (Codec 8/8E) · `ports/` | codec8, tracking |
 | `comms` | `http/comms.controller` (canaux, messages, canaux privés, annuaire, pièces jointes) | `domain/channels` (qui entre dans quel canal) · `domain/conversations` (messages, membres, lecture) · `application/comms.service` · `ports/` · `infrastructure/` (sièges, instantané, reprise, jeu de démonstration) | 5 suites |

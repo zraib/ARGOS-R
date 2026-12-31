@@ -5,8 +5,9 @@
 import type { Dict } from "@/lib/i18n/translations";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { tpl } from "@/lib/i18n/format";
+import { nrbcFamilyLabel } from "@/lib/helpers";
 import type { NeedLevel } from "@/lib/data/dispatch";
-import type { MyEntity, Notice } from "@/lib/types";
+import type { Lang, MyEntity, Notice } from "@/lib/types";
 
 /** Les alertes que l'opérateur n'a pas encore ouvertes. */
 export function unseenNotices(notices: readonly Notice[], seen: readonly string[]): Notice[] {
@@ -46,7 +47,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "exercice">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "exercice">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -88,6 +89,11 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       const c = m.traces;
       const rule = (c.rules[n.shape] as Record<string, string>)[n.rule];
       return { title: n.name, what: [tpl(c.notice[n.step], { kind: c.kinds[n.shape], name: n.byName }), rule, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
+    }
+    case "hazard": {
+      const h = m.operations.hazard.notice;
+      const what = tpl(h.what, { name: n.substance?.[lang] ?? nrbcFamilyLabel(n.family, t) });
+      return { title: n.titre, what: [what, n.isolationM ? tpl(h.isolation, { n: n.isolationM }) : "", n.byName].filter(Boolean).join(" · "), detail: n.incidentId };
     }
     case "means":
       return { title: n.name, what: [m.moyens.notice.kinds[n.means], tpl(m.moyens.notice[n.step], { name: n.byName })].join(" · "), detail: n.incidentId };

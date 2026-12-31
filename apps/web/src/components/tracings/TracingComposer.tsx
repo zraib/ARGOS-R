@@ -37,7 +37,7 @@ export function TracingComposer({ draft, tracing, onClose, onSaved }: Props) {
     return nearestIncident(anchorOf(draftShape(draft!)), open)?.id ?? "";
   });
   const [rule, setRule] = useState<TracingRule>(tracing?.rule ?? RULES_OF[kind][0]);
-  const [name, setName] = useState(tracing?.name ?? "");
+  const [name, setName] = useState(tracing?.name ?? draft?.name ?? "");
   const [unitId, setUnitId] = useState(tracing?.unit?.id ?? "");
   const [note, setNote] = useState(tracing?.note ?? "");
   const [when, setWhen] = useState<"planned" | "active">("planned");

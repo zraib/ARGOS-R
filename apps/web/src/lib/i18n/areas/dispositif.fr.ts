@@ -364,6 +364,7 @@ export const DISPOSITIF_FR = {
       closure_refused: "{name} renvoie la clôture",
       closed: "Incident clos par {name}",
       reopened: "Incident rouvert par {name}",
+      aggravated: "{name} passe la gravité à « Critique »",
     },
     signal: {
       received: "{name} signale un événement",

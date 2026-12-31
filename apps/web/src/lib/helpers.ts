@@ -11,6 +11,7 @@ import type {
   IncidentType,
   IncidentTypeDef,
   Lang,
+  NrbcFamily,
   Severity,
   SubIncidentTypeDef,
   UnitReadiness,
@@ -41,11 +42,18 @@ export function typeIcon(type: IncidentType, types: IncidentTypeDef[]): string {
   return types.find((x) => x.id === type)?.icon ?? TYPE_FALLBACK_ICON;
 }
 
+/** Les trois gravités, de la plus lourde à la plus légère : l'ordre de tout choix et de tout filtre. */
+export const SEVERITIES: readonly Severity[] = ["high", "medium", "low"];
+
 export function sevBadge(sev: Severity, t: Dict): { type: BadgeType; label: string } {
   return {
     type: sev,
     label: sev === "high" ? t.sev_high : sev === "medium" ? t.sev_med : t.sev_low,
   };
+}
+
+export function nrbcFamilyLabel(family: NrbcFamily, t: Dict): string {
+  return { N: t.nrbc_fam_n, R: t.nrbc_fam_r, B: t.nrbc_fam_b, C: t.nrbc_fam_c }[family];
 }
 
 export function stBadge(st: IncidentStatus, t: Dict): { type: BadgeType; label: string } {

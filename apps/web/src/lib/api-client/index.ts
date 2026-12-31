@@ -25,6 +25,9 @@ export type MeansShareKind = CreateMeansShareBody["kind"];
 type CreateMeansShareBody = Json<NonNullable<paths["/api/incidents/{id}/shares"]["post"]["requestBody"]>>;
 export type UpdateIncidentBody = Json<NonNullable<paths["/api/incidents/{id}"]["patch"]["requestBody"]>>;
 export type CreateSubIncidentBody = Json<NonNullable<paths["/api/incidents/{id}/sub-incidents"]["post"]["requestBody"]>>;
+export type UpdateSubIncidentBody = Json<NonNullable<paths["/api/incidents/{id}/sub-incidents/{subId}"]["patch"]["requestBody"]>>;
+/** Ce qu'on a identifié d'un danger NRBC (ADR 0065). */
+export type IdentifyNrbcBody = Json<NonNullable<paths["/api/nrbc/incidents/{incidentId}"]["patch"]["requestBody"]>>;
 export type RegisterIncidentTypeBody = Json<NonNullable<paths["/api/incident-types"]["post"]["requestBody"]>>;
 export type CreateUnitBody = Json<NonNullable<paths["/api/units"]["post"]["requestBody"]>>;
 export type CreateShelterBody = Json<NonNullable<paths["/api/shelters"]["post"]["requestBody"]>>;
@@ -205,6 +208,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     registerIncidentType: (body: RegisterIncidentTypeBody) => client.POST("/api/incident-types", { body }),
     addSubIncident: (id: string, body: CreateSubIncidentBody) =>
       client.POST("/api/incidents/{id}/sub-incidents", { params: { path: { id } }, body }),
+    updateSubIncident: (id: string, subId: string, body: UpdateSubIncidentBody) =>
+      client.PATCH("/api/incidents/{id}/sub-incidents/{subId}", { params: { path: { id, subId } }, body }),
     removeSubIncident: (id: string, subId: string) =>
       client.DELETE("/api/incidents/{id}/sub-incidents/{subId}", { params: { path: { id, subId } } }),
     getDashboardStats: () => client.GET("/api/dashboard/stats"),
@@ -851,6 +856,9 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // --- capacité NRBC (panache chimique, ADR 0005) ---
     /** Catalogue des substances chimiques (table 1 de l'ERG 2024). */
     getNrbcSubstances: () => client.GET("/api/nrbc/substances", {}),
+    /** Dire (ou corriger) ce qu'est le danger d'un incident NRBC : toute l'opération est prévenue. */
+    identifyNrbc: (incidentId: string, body: IdentifyNrbcBody) =>
+      client.PATCH("/api/nrbc/incidents/{incidentId}", { params: { path: { incidentId } }, body }),
     /** Panache estimé d'un incident NRBC : référentiels choisis, échéance H+n. */
     getNrbcPlume: (incidentId: string, models: string, hour: number) =>
       client.GET("/api/nrbc/plume/{incidentId}", {

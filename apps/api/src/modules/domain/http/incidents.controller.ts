@@ -9,7 +9,7 @@
 
 import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, ShareMeansDto, UpdateIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
+import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, ShareMeansDto, UpdateIncidentDto, UpdateSubIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
@@ -34,6 +34,7 @@ import { MeansNotices } from "@/modules/domain/means-notices";
 import { ReportNotices } from "@/modules/domain/report-notices";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { ClosingService } from "@/modules/domain/closing.service";
+import { CommandService } from "@/modules/domain/command.service";
 import { DeclarationService } from "@/modules/domain/declaration.service";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -57,6 +58,7 @@ export class IncidentsController {
     private readonly reportNotices: ReportNotices,
     private readonly meansNotices: MeansNotices,
     private readonly closing: ClosingService,
+    private readonly command: CommandService,
   ) {}
 
   @Get("incident-types")
@@ -265,12 +267,15 @@ export class IncidentsController {
     if (dto.archived) await this.assertNothingLeft(id);
     // Ce que la fiche a tu à un civil n'est pas ce qu'il a retiré : on le remet
     // avant de comparer et d'écrire.
-    const before = this.domain.findIncident(id)?.responders;
+    const known = this.domain.findIncident(id);
+    const before = known?.responders;
+    const was = known?.sev;
     const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, before, this.means.readerOf(user)) } : dto;
     this.assertMayAssign(user, before?.units ?? [], patch.responders?.units);
     if (dto.militaryLosses) this.assertCountsSoldiers(user);
     const inc = this.domain.updateIncident(id, patch);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    if (dto.sev && inc.sev !== was) this.command.regraded(inc, user);
     return this.forReader(inc, user);
   }
 
@@ -364,10 +369,32 @@ export class IncidentsController {
     if (!this.subIncidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Sous-type inconnu : ${dto.type}`);
     }
+    this.assertUnderWay(id);
     const current = this.domain.findIncident(id);
     this.assertMayAssign(user, current ? unitsNamedOn(current) : [], dto.responders?.units, false);
     const inc = this.domain.addSubIncident(id, dto);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    return this.forReader(inc, user);
+  }
+
+  @Patch("incidents/:id/sub-incidents/:subId")
+  @ApiReturns("Incident")
+  @RequirePermission("subincidents:update")
+  @ApiOperation({
+    summary: "Corriger un sous-incident : gravité, précision, lieu, bilan, intervenants (audité)",
+    description: "Ce qui est omis ne change pas. Il garde son numéro et l'heure de son rattachement. Changer ses unités, c'est les affecter : la même règle que sur la fiche.",
+  })
+  @ApiResponse({ status: 404, description: "Incident ou sous-incident inconnu, ou hors périmètre." })
+  @ApiResponse({ status: 409, description: "L'opération est close." })
+  updateSubIncident(@Param("id") id: string, @Param("subId") subId: string, @Body() dto: UpdateSubIncidentDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    if (dto.type && !this.subIncidentTypes.isValid(dto.type)) throw new BadRequestException(`Sous-type inconnu : ${dto.type}`);
+    this.assertUnderWay(id);
+    const before = this.domain.findIncident(id)?.subIncidents?.find((s) => s.id === subId)?.responders;
+    const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, before, this.means.readerOf(user)) } : dto;
+    this.assertMayAssign(user, before?.units ?? [], patch.responders?.units);
+    const inc = this.domain.updateSubIncident(id, subId, patch);
+    if (!inc) throw new NotFoundException(`Sous-incident inconnu : ${subId}`);
     return this.forReader(inc, user);
   }
 
@@ -540,6 +567,12 @@ export class IncidentsController {
     if (!next || !now || next === now) return;
     if (next === "closed") throw new ConflictException("Un incident ne se clôt pas en modifiant sa fiche : la clôture se propose, puis une autre personne la valide.");
     if (now === "closed") throw new ConflictException("Un incident clos se rouvre avec un motif, par ceux qui valident la clôture.");
+  }
+
+  /** Un sous-incident détaille une opération en cours : close, sa fiche ne bouge plus. */
+  private assertUnderWay(id: string): void {
+    const inc = this.domain.findIncident(id);
+    if (inc && (inc.st === "closed" || inc.archived)) throw new ConflictException(`${id} est clos : rouvrez l'incident pour y détailler une suite.`);
   }
 
   /** Archivé, un incident quitte les écrans : ce qui tient encore pour lui (un abri plein, un barrage) y serait avec lui sans suite (ADR 0061). */

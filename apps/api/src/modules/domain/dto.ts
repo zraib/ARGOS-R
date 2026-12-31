@@ -2,7 +2,7 @@ import { UNIT_CAPABILITIES, type UnitCapability } from "@/shared/unit-capabiliti
 import { UNIT_CORPS, type UnitCorps } from "@/shared/unit-corps";
 import { MEANS_KINDS, SIDES, type MeansKind, type Side } from "@/shared/sides";
 import { POST_KINDS, SITREP_KINDS, type SitrepKind } from "@/modules/domain/domain.types";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
 import { LAYOUT_LIMITS, SHELTER_PARTS, type ShelterPartType } from "@/modules/domain/shelter.layout";
 import { SHELTER_NEEDS, type ShelterNeed } from "@/shared/shelter-needs";
@@ -197,9 +197,6 @@ export class UpdateIncidentDto {
   @ApiPropertyOptional({ type: RespondersDto })
   @IsOptional() @ValidateNested() @Type(() => RespondersDto)
   responders?: RespondersDto;
-  @ApiPropertyOptional({ type: NrbcDto })
-  @IsOptional() @ValidateNested() @Type(() => NrbcDto)
-  nrbc?: NrbcDto;
 }
 
 /** Rattachement d'un sous-incident (aléa secondaire) à un incident. */
@@ -230,6 +227,9 @@ export class CreateSubIncidentDto {
   @IsOptional() @ValidateNested() @Type(() => RespondersDto)
   responders?: RespondersDto;
 }
+
+/** Correction d'un sous-incident : ce qui est omis ne change pas. */
+export class UpdateSubIncidentDto extends PartialType(CreateSubIncidentDto) {}
 
 /** Libellés trilingues d'un type d'incident. */
 export class IncidentTypeLabelsDto {
