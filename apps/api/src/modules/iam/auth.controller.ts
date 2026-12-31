@@ -9,6 +9,7 @@ import { Public } from "@/common/decorators/public.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
 import { ChangePasswordDto, DevTokenDto, LoginDto, PasswordResetRequestDto, SelectRoleDto, UpdateProfileDto } from "@/modules/iam/dto";
+import { accountName } from "@/modules/iam/account-name";
 import { displayName, PasswordChangeRefused, UsersService } from "@/modules/iam/users.service";
 import { RateWindow } from "@/modules/iam/rate-window";
 import { NoticesService } from "@/modules/realtime/notices.service";
@@ -183,7 +184,7 @@ export class AuthController {
     if (user) {
       this.notices.push(
         this.users.listAdminsFor(user).map((a) => a.matricule),
-        { kind: "password_reset_requested", userId: user.id, matricule: user.matricule, nom: displayName(user) },
+        { kind: "password_reset_requested", userId: user.id, matricule: user.matricule, nom: accountName(this.users, user.matricule) },
       );
     }
     audit({ matricule: key, registered: !!user });

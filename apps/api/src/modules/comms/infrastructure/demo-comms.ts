@@ -14,7 +14,7 @@ type Line = readonly [ago: number, author: string | null, txt: string, extra?: P
 
 const NAMES: Record<string, string> = {
   "a.berrami": DEMO_PEOPLE.coia,
-  "r.idrissi": "Cne. R. Idrissi",
+  "r.idrissi": DEMO_PEOPLE.etatMajor,
   "t.mansouri": DEMO_PEOPLE.farChef,
   "d.rami": DEMO_PEOPLE.farPlanification,
   "b.haddad": DEMO_PEOPLE.farOperations,

@@ -42,7 +42,7 @@ describe("Comms — responsables", () => {
     expect((res.body as Resp[]).some((r) => r.entityId === "U2")).toBe(false);
     const list = (await base().get("/api/comms/responsables").set(auth(await token("a.berrami", "coia"))).expect(200)).body as Resp[];
     const u2 = list.find((r) => r.kind === "unit" && r.entityId === "U2");
-    expect(u2).toMatchObject({ role: "resp_unit", matricule: "s.bennani", grade: "Commandant" });
+    expect(u2).toMatchObject({ role: "resp_unit", matricule: "s.bennani", grade: "Commandant du génie" });
     // Un rôle déployable sans déploiement ne tient aucun poste d'incident.
     expect(list.some((r) => r.kind === "incident" && r.matricule === "s.bennani")).toBe(false);
     const h2 = list.find((r) => r.kind === "hospital" && r.entityId === "H2");
