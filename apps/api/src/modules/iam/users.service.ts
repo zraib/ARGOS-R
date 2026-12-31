@@ -583,6 +583,24 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   }
 
 
+  // --- exercice (ADR 0060) ---------------------------------------------------
+
+  /** Le registre remis à un exercice : qui, quel rôle, quelle entité. Ni mot de passe, ni code. */
+  registryForExercise(): IamSnapshot {
+    const users = this.users.map(({ password: _password, resetRequestedAt: _asked, ...u }) => ({ ...u, tempPassword: null, passwordChanged: true, online: false }));
+    return structuredClone({ users, roleFeatures: this.roleFeatures, featureGrants: this.featureGrants });
+  }
+
+  /** Côté exercice : les comptes de la station remplacent ceux d'hier. La présence du moment reste. */
+  adopt(registry: Partial<IamSnapshot>): void {
+    if (!Array.isArray(registry.users) || registry.users.length === 0) return;
+    const online = new Set(this.users.filter((u) => u.online).map((u) => u.id));
+    this.users.splice(0, this.users.length, ...registry.users.map((u) => ({ ...u, online: online.has(u.id) })));
+    if (registry.roleFeatures) this.roleFeatures = registry.roleFeatures;
+    if (registry.featureGrants) this.featureGrants = registry.featureGrants;
+    this.persist();
+  }
+
   // --- lecture -------------------------------------------------------------
 
   /**
@@ -1084,6 +1102,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   /** Comptes actifs tenant ce rôle, où qu'ils soient — le COIA, prévenu de toute déclaration. */
   listByRole(role: Role): ManagedUser[] {
     return this.users.filter((u) => !u.disabled && u.roles.includes(role));
+  }
+
+  /** Matricules de tous les comptes en service. */
+  everyone(): string[] {
+    return this.users.filter((u) => !u.disabled).map((u) => u.matricule);
   }
 
   /** Matricules des comptes actifs qui répondent de cette entité. */

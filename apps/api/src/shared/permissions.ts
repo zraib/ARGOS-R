@@ -61,6 +61,7 @@ export const LEGACY_FEATURES = [
   "identities", // Lire les noms des blessés et des morts
   "relatives",  // Recherche d'un proche
   "releases",   // Communiqués de presse
+  "exercises",  // Mode exercice : un monde à part, où rien ne touche au réel
   "tracings",   // Périmètres, barrages et itinéraires tracés sur la carte
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
@@ -122,6 +123,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   identities: "Noms des blessés et des morts",
   relatives: "Recherche d'un proche",
   releases: "Communiqués de presse",
+  exercises: "Exercices",
   tracings: "Périmètres, barrages et itinéraires",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
@@ -410,6 +412,9 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, ...a(V, HAUT, ["pct_chef", "interieur", "pco_secretariat", "pco_operations"]),
     ...a(VM, ["coia", "far_chef", "far_planification", "far_operations", "wali"]), pco_communication: AV,
   },
+  // S'exercer (réponse 83, ADR 0060). Tous y entrent, avec leur rôle ; le COIA,
+  // l'état-major général et l'Administrateur ouvrent et ferment.
+  exercises: { ...a(V, MILITAIRES, CIVILS, RESPONSABLES), ...a(AMV, ["admin", "coia", "strategic"]) },
   // Tracer un périmètre, un barrage ou un itinéraire (réponse 51, ADR 0057). Un
   // PC tient les siens ; tous ceux qui suivent l'opération les lisent.
   tracings: {
@@ -719,6 +724,32 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-resp_morgue-tracings", role: "resp_morgue", feature: "tracings" },
   { id: "2026-12-31-resp_mobile_morgue-tracings", role: "resp_mobile_morgue", feature: "tracings" },
   { id: "2026-12-31-resp_unit-tracings", role: "resp_unit", feature: "tracings" },
+  { id: "2026-12-31-admin-exercises", role: "admin", feature: "exercises" },
+  { id: "2026-12-31-coia-exercises", role: "coia", feature: "exercises" },
+  { id: "2026-12-31-strategic-exercises", role: "strategic", feature: "exercises" },
+  { id: "2026-12-31-place_arme-exercises", role: "place_arme", feature: "exercises" },
+  { id: "2026-12-31-far_chef-exercises", role: "far_chef", feature: "exercises" },
+  { id: "2026-12-31-far_planification-exercises", role: "far_planification", feature: "exercises" },
+  { id: "2026-12-31-far_operations-exercises", role: "far_operations", feature: "exercises" },
+  { id: "2026-12-31-far_logistique-exercises", role: "far_logistique", feature: "exercises" },
+  { id: "2026-12-31-pct_chef-exercises", role: "pct_chef", feature: "exercises" },
+  { id: "2026-12-31-pct_securite-exercises", role: "pct_securite", feature: "exercises" },
+  { id: "2026-12-31-pct_operations-exercises", role: "pct_operations", feature: "exercises" },
+  { id: "2026-12-31-pct_logistique-exercises", role: "pct_logistique", feature: "exercises" },
+  { id: "2026-12-31-interieur-exercises", role: "interieur", feature: "exercises" },
+  { id: "2026-12-31-wali-exercises", role: "wali", feature: "exercises" },
+  { id: "2026-12-31-pco_secretariat-exercises", role: "pco_secretariat", feature: "exercises" },
+  { id: "2026-12-31-pco_operations-exercises", role: "pco_operations", feature: "exercises" },
+  { id: "2026-12-31-pco_logistique-exercises", role: "pco_logistique", feature: "exercises" },
+  { id: "2026-12-31-pco_technique-exercises", role: "pco_technique", feature: "exercises" },
+  { id: "2026-12-31-pco_communication-exercises", role: "pco_communication", feature: "exercises" },
+  { id: "2026-12-31-resp_hospital-exercises", role: "resp_hospital", feature: "exercises" },
+  { id: "2026-12-31-resp_field_hospital-exercises", role: "resp_field_hospital", feature: "exercises" },
+  { id: "2026-12-31-resp_shelter-exercises", role: "resp_shelter", feature: "exercises" },
+  { id: "2026-12-31-resp_morgue-exercises", role: "resp_morgue", feature: "exercises" },
+  { id: "2026-12-31-resp_mobile_morgue-exercises", role: "resp_mobile_morgue", feature: "exercises" },
+  { id: "2026-12-31-resp_unit-exercises", role: "resp_unit", feature: "exercises" },
+  { id: "2026-12-31-resp_equipment-exercises", role: "resp_equipment", feature: "exercises" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

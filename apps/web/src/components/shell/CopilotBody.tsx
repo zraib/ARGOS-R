@@ -390,7 +390,7 @@ export default function CopilotBody() {
         aria-modal="true"
         aria-label={t.cp_title}
         inert={!copilotOpen}
-        className={`fixed end-0 top-0 z-[70] flex h-dvh w-full max-w-full flex-col border-line bg-surface shadow-overlay transition-transform duration-300 ease-out motion-reduce:transition-none sm:w-[460px] sm:border-s md:w-[500px] ${
+        className={`fixed bottom-0 end-0 top-[var(--bandeau)] z-[70] flex w-full max-w-full flex-col border-line bg-surface shadow-overlay transition-transform duration-300 ease-out motion-reduce:transition-none sm:w-[460px] sm:border-s md:w-[500px] ${
           copilotOpen ? "translate-x-0" : "pointer-events-none translate-x-[110%] rtl:-translate-x-[110%]"
         }`}
       >

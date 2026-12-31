@@ -210,11 +210,12 @@ calcule sur les tuiles d'altitude de la station et reste disponible.
 | Unités, hôpitaux, abris, morgues, matériel, missions, balises, comptes rendus, canaux et messages, alertes, aéronefs suivis, réglages | PostgreSQL (`iris_db_data`), table `state_snapshots` (une ligne par module) | `backup.ps1` (pg_dump) |
 | Copie de secours JSON de ces mêmes données (`STATE_SNAPSHOT=on`) | volume `iris_api_data` | `backup.ps1` (archive) |
 | Pièces jointes des messages (fichiers) | `iris_api_data/attachments` | `backup.ps1` (archive) |
+| Exercices (chacun son dossier : situation, messages, pièces jointes), jamais dans la base | `iris_api_data/exercices/ex-n` | `backup.ps1` (archive) ; effacer l'exercice à l'écran retire son dossier |
 | Tuiles, polices, styles | `iris_argos_tiles` | à recopier une fois (`docker run --rm -v iris_argos_tiles:/data -v D:\tuiles:/out alpine tar czf /out/tiles.tgz -C /data .`) |
 | Tuiles de routage, extrait OSM | `iris_valhalla_data` | se reconstruit (~3 min depuis l'extrait) |
 | Jeux annexes de planetiler (Natural Earth, lacs, polygones d'eau) | `iris_planetiler_cache` | se retélécharge ; inutile une fois `plan-vector.mbtiles` produit |
 
-Tout l'état vit dans PostgreSQL. Les comptes et les incidents ont leurs
+Tout l'état réel vit dans PostgreSQL. Les comptes et les incidents ont leurs
 tables, interrogeables en SQL. Le reste est gardé une ligne par module (son
 état complet en JSON) : c'est durable et sauvegardé par `pg_dump`, mais pas
 encore découpé en tables ; un module le sera le jour où il faudra l'interroger

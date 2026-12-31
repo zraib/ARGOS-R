@@ -992,6 +992,8 @@ function formatPdfDate(d: Date): string {
 
 export interface PdfMessageReportOptions {
   operatorName?: string;
+  /** Le nom de l'exercice où le rapport a été tiré (ADR 0060) : le document et son nom de fichier le disent. */
+  exercise?: string;
 }
 
 const INTENT_LABELS: Partial<Record<NonNullable<AiMessage["intent"]>, string>> = {
@@ -1298,6 +1300,7 @@ export function buildPdfReport(
   const docBlocks: Block[] = [];
   // Bannière simple : IRIS (niveau 1) + sous-titre « intention »
   docBlocks.push({ kind: "heading", level: 1, text: "IRIS" });
+  if (opts.exercise) docBlocks.push({ kind: "heading", level: 2, text: `EXERCICE : ${opts.exercise}. Rien de ce document n'est réel.` });
   docBlocks.push({
     kind: "text",
     lines: [{ spans: parseInlineMd(intentLabel), size: 12 }],
@@ -1330,7 +1333,7 @@ export function buildPdfReport(
   const d = createdAt;
   const prefix = `${pad(d.getFullYear(), 4)}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
   const suffix = msg.intent ? msg.intent.toUpperCase() : "REPORT";
-  const filename = `${prefix}_IRIS_${suffix.slice(0, 24)}.pdf`;
+  const filename = `${opts.exercise ? "EXERCICE_" : ""}${prefix}_IRIS_${suffix.slice(0, 24)}.pdf`;
 
   return { bytes, filename };
 }

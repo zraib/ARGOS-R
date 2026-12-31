@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, channelHref, incidentHref, needHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, needHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -56,6 +56,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   release: { icon: UI_ICONS.megaphone, urgent: false },
   tracing: { icon: UI_ICONS.outline, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
+  exercise: { icon: UI_ICONS.flag, urgent: false },
 };
 
 export function NotificationBell() {
@@ -164,6 +165,10 @@ export function NotificationBell() {
       router.push(HREF.map);
       return;
     }
+    if (n.kind === "exercise") {
+      router.push(exerciseHref(n.exerciseId));
+      return;
+    }
     if (n.kind === "relative") {
       router.push(relativeHref(n.requestId));
       return;
@@ -207,6 +212,7 @@ export function NotificationBell() {
     release: m.points.notice.open,
     tracing: t.notif_open_map,
     channel_invite: m.comms.invitation.open,
+    exercise: m.exercice.notice.open,
   };
   // Ligne du panneau, dans le style des menus de la barre du haut.
   const ligne =

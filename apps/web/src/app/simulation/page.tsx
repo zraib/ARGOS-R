@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useCan } from "@/lib/usePermissions";
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { Pill } from "@/components/ui/Pill";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead } from "@/lib/permissions";
@@ -193,6 +194,9 @@ export default function SimulationPage() {
     };
   }, [chemOpen, litNrbc]);
 
+  const exercises = navItem("exercises")!;
+  const running = useArgos((st) => st.exercisesBoard?.open ?? null);
+
   const active = incidents.filter(isActiveIncident);
   const critical = active.filter((i) => i.sev === "high").length;
   const count = (v: number | null, c: { live_none: string; live_one: string; live_many: string }) =>
@@ -210,7 +214,17 @@ export default function SimulationPage() {
 
   return (
     <SectionLanding area="simulation" screens={false}>
-      {/* L'exercice d'un côté, le réel de l'autre : on sait dans quel monde on joue. */}
+      {/* S'exercer tous ensemble, sur les vrais écrans ; dessous, simuler un phénomène chacun pour soi. */}
+      {itemVisible(exercises, ctx) && (
+        <ScreenCard
+          href={exercises.href}
+          icon={exercises.icon}
+          label={running ? running.name : md.exercice.eyebrow}
+          meta={<Pill tone={running ? "amber" : "gray"} label={running ? md.exercice.status.open : navLabel("exercises", t)} size="sm" />}
+        />
+      )}
+
+      {/* La simulation d'un côté, le réel de l'autre : on sait dans quel monde on joue. */}
       <aside aria-label={s.exercise_title} className="flex flex-col gap-4 rounded-card border border-dashed border-sec/50 bg-sec/5 p-4 lg:flex-row lg:items-center lg:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sec/15 text-sec">

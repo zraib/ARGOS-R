@@ -108,6 +108,9 @@ apps/web/src/
 │   │                         entité
 │   ├── field-hospitals/      hôpitaux de campagne : leur fiche, leur stock, et
 │   │                         la liste de ceux d'un établissement
+│   ├── exercises/            fenêtres du mode exercice (ouvrir, fermer avec un
+│   │                         bilan, effacer) et la fiche ; le bandeau est dans
+│   │                         shell/ExerciseBand (ADR 0060)
 │   ├── voice/                salle vocale (VoiceRoomPanel), bandeau d'appel
 │   │                         (CallBar), useVoiceCall
 └── lib/
@@ -117,8 +120,11 @@ apps/web/src/
     │                         · nrbc · realtime · ai · aviation · chat · flood
     │                         · fire · wards · orsec · damage · plans
     │                         · triage · ics · dispatch · inventory · roster
-    │                         · field-hospitals · transport · voice
-    ├── api.ts · config.ts    accès API (jeton, base) et configuration
+    │                         · field-hospitals · transport · voice · exercises
+    ├── api.ts · config.ts    accès API (jeton, base) et configuration ; `station`
+    │                         parle au réel depuis un exercice
+    ├── exercise-seat.ts      où est l'onglet, dans le réel ou dans un exercice :
+    │                         session réelle mise de côté, retour (testé)
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
     │                         areas/ (un jeu fr/en/ar par aire de la
@@ -205,6 +211,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | **Simulation** | |
 | `/simulation` | les simulateurs |
 | `/simulation/nrbc` · `/feux` · `/crues` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, aéronefs) |
+| `/simulation/exercice` | mode exercice (ADR 0060) : l'exercice ouvert et la porte pour y entrer, ceux qui sont fermés avec leur bilan ; fiche `?ex=EX-n` |
 | `/simulation/what-if` | effet d'un scénario sur la situation globale |
 | `/simulation/substances` | bibliothèque des substances dangereuses |
 | **Administration** | |
@@ -253,6 +260,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `transport` | mouvements de transport lus sur l'API (`loadTransport`, lecture selon `dispatch:view`) et leurs gestes (inscrire, modifier, départ, point de situation, arrivée, annuler) ; chaque réponse remplace aussi la liste `movements` de la carte et de l'assistant ; relus sur l'événement temps réel `transport`, et chaque minute tant que la vue est ouverte (ADR 0028) |
 | `voice` | appels en cours, un par canal, lus sur l'API (`loadVoice`, selon `comms:view`, relue à chaque reconnexion du flux), mises à jour par l'événement `voice` ; entrer et quitter (`joinVoiceRoom`, `leaveVoiceRoom`). L'appel lui-même (micro, liaisons WebRTC, qui parle) vit hors du magasin, dans `lib/voice-call.ts`, un objet par onglet que les écrans lisent par `useVoiceCall` ; il survit au changement d'écran (ADR 0029) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
+| `exercises` | registre des exercices lu sur l'API (`loadExercises`), ses gestes et l'entrée (`enterExercise`) ; `exercise` dit où est l'onglet ; relu sur l'événement temps réel `exercises` (ADR 0060) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client
 généré. En développement, `window.__argos` expose le magasin pour inspection.

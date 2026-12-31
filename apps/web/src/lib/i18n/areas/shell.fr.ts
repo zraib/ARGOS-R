@@ -101,6 +101,7 @@ export const SHELL_FR = {
     users: "Comptes, rôles",
     settings: "Modules, assistant IA, alertes, journal d'audit",
     assistant: "Copilot, questions en langage naturel",
+    exercises: "Mode exercice, entraînement, s'exercer sans toucher au réel",
   },
 };
 

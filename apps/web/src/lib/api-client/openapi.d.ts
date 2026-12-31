@@ -4317,6 +4317,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Les exercices de la station, et celui qui est ouvert */
+        get: operations["ExercisesController_board"];
+        put?: never;
+        /**
+         * Ouvrir un exercice
+         * @description Un seul à la fois. Tous les comptes en sont prévenus.
+         */
+        post: operations["ExercisesController_open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{id}/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrer dans l'exercice ouvert, avec son rôle du moment
+         * @description Rend un jeton qui ne vaut que sous `/api/exercise-world`, où l'on retrouve toutes les routes de l'API.
+         */
+        post: operations["ExercisesController_enter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fermer l'exercice, avec ce qu'on en retient
+         * @description Ceux qui y étaient reviennent au réel. Ce qui s'y est passé reste, et se rouvre.
+         */
+        post: operations["ExercisesController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir un exercice là où il s'était arrêté */
+        post: operations["ExercisesController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exercises/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Effacer un exercice fermé, avec tout ce qui s'y est passé */
+        delete: operations["ExercisesController_erase"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -5274,7 +5369,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "tracings" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "exercises" | "tracings" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -7039,6 +7134,21 @@ export interface components {
         LiftTracingDto: {
             /** @description Pourquoi il est levé */
             note?: string;
+        };
+        NewExerciseDto: {
+            /** @example Séisme de nuit à Al Haouz */
+            name: string;
+            /** @description Ce qu'on veut éprouver */
+            goal?: string;
+            /**
+             * @description `means` : les moyens réels de la station, sans incident. `sample` : la situation de démonstration.
+             * @enum {string}
+             */
+            start: "means" | "sample";
+        };
+        CloseExerciseDto: {
+            /** @description Ce qu'on en retient */
+            lesson?: string;
         };
         NewPlanDto: {
             /** @description Nom du plan. */
@@ -8823,6 +8933,61 @@ export interface components {
             /** @description Distance d'action de protection sous le vent, en km — de nuit. */
             protectNightKm: number;
         };
+        /** @description Un exercice s'ouvre, et chacun peut y entrer ; ou il se ferme, avec ce qu'on en retient (ADR 0060). */
+        ExerciseNotice: {
+            /** @enum {string} */
+            kind: "exercise";
+            /** @enum {string} */
+            step: "closed" | "opened";
+            exerciseId: string;
+            name: string;
+            byName: string;
+            /** @description L'objectif à l'ouverture, le bilan à la fermeture. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
+        ExerciseParticipant: {
+            username: string;
+            name: string;
+            role: string;
+            /** @description Première entrée (ISO 8601). */
+            at: string;
+        };
+        /** @description De quoi entrer : un jeton qui ne vaut que dans l'exercice. */
+        ExercisePass: {
+            exercise: components["schemas"]["ExerciseView"];
+            access_token: string;
+            role: string;
+        };
+        ExerciseView: {
+            id: string;
+            name: string;
+            goal: string;
+            /** @enum {string} */
+            start: "means" | "sample";
+            /** @enum {string} */
+            status: "closed" | "open";
+            openedAt: string;
+            openedByName: string;
+            closedAt: string | null;
+            closedByName: string | null;
+            lesson: string;
+            participants: components["schemas"]["ExerciseParticipant"][];
+        };
+        ExercisesBoardView: {
+            exercises: components["schemas"]["ExerciseView"][];
+            /** @description L'exercice en cours : tout compte peut y entrer. */
+            open: components["schemas"]["ExerciseView"] | null;
+            /** @description Ce compte ouvre, ferme et efface. */
+            canRun: boolean;
+        };
         /** @description Le PC FAR activé pour un incident ou une mission. */
         FarPost: {
             activated: components["schemas"]["CommandAct"];
@@ -10551,7 +10716,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -10765,7 +10930,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "exercises:archive" | "exercises:create" | "exercises:delete" | "exercises:update" | "exercises:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -12477,13 +12642,13 @@ export interface components {
             origin: components["schemas"]["TransportPlace"];
             label: string;
             cancelNote: string;
+            /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
+            means: string;
             /**
              * @description Qui l'a inscrit ; absent : les militaires.
              * @enum {string}
              */
             side?: "civil" | "military";
-            /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
-            means: string;
             /** @description Véhicules nommés (`VH-n`) du parc des unités. */
             vehicleIds: string[];
             destination: components["schemas"]["TransportPlace"];
@@ -20727,6 +20892,195 @@ export interface operations {
                 content?: never;
             };
             /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExercisesController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ExercisesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExercisesBoardView"];
+                };
+            };
+        };
+    };
+    ExercisesController_open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewExerciseDto"];
+            };
+        };
+        responses: {
+            /** @description ExerciseView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseView"];
+                };
+            };
+            /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'exercice n'a pas démarré. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExercisesController_enter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ExercisePass */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExercisePass"];
+                };
+            };
+            /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'exercice n'a pas démarré. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExercisesController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseExerciseDto"];
+            };
+        };
+        responses: {
+            /** @description ExerciseView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseView"];
+                };
+            };
+            /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExercisesController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ExerciseView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseView"];
+                };
+            };
+            /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'exercice n'a pas démarré. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ExercisesController_erase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
             409: {
                 headers: {
                     [name: string]: unknown;

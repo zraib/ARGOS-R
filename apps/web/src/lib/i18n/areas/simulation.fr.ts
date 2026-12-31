@@ -7,7 +7,7 @@ export const SIMULATION_FR = {
 
   // --- accueil de la section : les simulateurs ---
   landing: {
-    exercise_title: "Espace d'exercice",
+    exercise_title: "Simuler n'engage rien",
     exercise_body:
       "Un scénario joué ici ne déclare aucun incident et n'engage aucun moyen\u00a0: les opérations en cours restent telles quelles.",
     real_link: "Voir la mosaïque",

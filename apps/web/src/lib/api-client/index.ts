@@ -70,6 +70,7 @@ export type NewSignalBody = Json<NonNullable<paths["/api/signals"]["post"]["requ
 export type NewReleaseBody = Json<NonNullable<paths["/api/releases"]["post"]["requestBody"]>>;
 export type EditReleaseBody = Json<NonNullable<paths["/api/releases/{id}"]["patch"]["requestBody"]>>;
 export type IssueReleaseBody = Json<NonNullable<paths["/api/releases/{id}/issue"]["post"]["requestBody"]>>;
+export type NewExerciseBody = Json<NonNullable<paths["/api/exercises"]["post"]["requestBody"]>>;
 export type NewTracingBody = Json<NonNullable<paths["/api/tracings"]["post"]["requestBody"]>>;
 export type EditTracingBody = Json<NonNullable<paths["/api/tracings/{id}"]["patch"]["requestBody"]>>;
 export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["requestBody"]>>;
@@ -144,6 +145,8 @@ export interface ArgosClientOptions {
    * de connexion au lieu de rester bloqué sur une coquille vide.
    */
   onUnauthorized?: () => void;
+  /** Appelé sur toute réponse en échec : dans un exercice, c'est ainsi qu'on apprend qu'il s'est fermé. */
+  onRefused?: (response: Response) => void;
 }
 
 /** Instancie un client typé pour l'API ARGOS. */
@@ -162,6 +165,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
       if (response.status === 401 && !request.url.includes("/auth/login")) {
         opts.onUnauthorized?.();
       }
+      if (!response.ok) opts.onRefused?.(response);
       return response;
     },
   };
@@ -374,6 +378,13 @@ export function createArgosClient(opts: ArgosClientOptions) {
     placeTracing: (id: string) => client.POST("/api/tracings/{id}/place", { params: { path: { id } } }),
     liftTracing: (id: string, note?: string) => client.POST("/api/tracings/{id}/lift", { params: { path: { id } }, body: { note } }),
     eraseTracing: (id: string) => client.DELETE("/api/tracings/{id}", { params: { path: { id } } }),
+    // --- exercices (ADR 0060) ---
+    getExercises: () => client.GET("/api/exercises", {}),
+    openExercise: (body: NewExerciseBody) => client.POST("/api/exercises", { body }),
+    enterExercise: (id: string) => client.POST("/api/exercises/{id}/enter", { params: { path: { id } } }),
+    closeExercise: (id: string, lesson?: string) => client.POST("/api/exercises/{id}/close", { params: { path: { id } }, body: { lesson } }),
+    reopenExercise: (id: string) => client.POST("/api/exercises/{id}/reopen", { params: { path: { id } } }),
+    eraseExercise: (id: string) => client.DELETE("/api/exercises/{id}", { params: { path: { id } } }),
     // --- signalements (ADR 0042) ---
     getSignals: () => client.GET("/api/signals", {}),
     sendSignal: (body: NewSignalBody) => client.POST("/api/signals", { body }),

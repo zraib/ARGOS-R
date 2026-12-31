@@ -178,7 +178,7 @@ export function Modal({ open, title, onClose, size = "lg", held = false, childre
   if (!open || !monte) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+    <div className="fixed inset-x-0 bottom-0 top-[var(--bandeau)] z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
         className="absolute inset-0 animate-fade-in bg-black/55"
         onClick={leave}

@@ -1,4 +1,4 @@
-import { API_BASE, getStoredToken } from "@/lib/api";
+import { API_BASE, exerciseLost, getStoredToken } from "@/lib/api";
 import { tabId } from "@/lib/realtime/tab";
 
 // ============================================================================
@@ -64,6 +64,8 @@ export function openRealtimeStream(
         headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
         signal: controller.signal,
       });
+      // Dans un exercice : fermé, ou jeton à reprendre.
+      if (!res.ok) void exerciseLost(res);
       // UN REFUS PERMANENT NE SE RETENTE PAS. 403 : le compte n'a pas
       // `comms:view` — réessayer toutes les secondes ne le lui donnera jamais,
       // et martèlerait le serveur pour chaque utilisateur concerné jusqu'à la

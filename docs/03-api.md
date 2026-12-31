@@ -457,6 +457,17 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/tracings/{id}/lift` | `tracings:update` | Lever un tracé en place |
 | `POST` | `/api/tracings/{id}/place` | `tracings:update` | Dire qu'un tracé prévu est en place sur le terrain |
 
+## exercises
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/exercises` | `exercises:view` | Les exercices de la station, et celui qui est ouvert |
+| `POST` | `/api/exercises` | `exercises:create` | Ouvrir un exercice |
+| `DELETE` | `/api/exercises/{id}` | `exercises:update` | Effacer un exercice fermé, avec tout ce qui s'y est passé |
+| `POST` | `/api/exercises/{id}/close` | `exercises:update` | Fermer l'exercice, avec ce qu'on en retient |
+| `POST` | `/api/exercises/{id}/enter` | `exercises:view` | Entrer dans l'exercice ouvert, avec son rôle du moment |
+| `POST` | `/api/exercises/{id}/reopen` | `exercises:update` | Rouvrir un exercice là où il s'était arrêté |
+
 ## plans
 
 | Méthode | Route | Accès | Rôle |
@@ -560,7 +571,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-271 chemins · 354 opérations · 34 groupes.
+276 chemins · 360 opérations · 35 groupes.
 
 ## Modifier le contrat
 

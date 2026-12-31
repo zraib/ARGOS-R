@@ -4502,6 +4502,198 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "protectNightKm"
     ]
   },
+  "ExerciseNotice": {
+    "description": "Un exercice s'ouvre, et chacun peut y entrer ; ou il se ferme, avec ce qu'on en retient (ADR 0060).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "exercise"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "opened"
+        ]
+      },
+      "exerciseId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "L'objectif à l'ouverture, le bilan à la fermeture."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "exerciseId",
+      "name",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "ExerciseParticipant": {
+    "type": "object",
+    "properties": {
+      "username": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "Première entrée (ISO 8601)."
+      }
+    },
+    "required": [
+      "username",
+      "name",
+      "role",
+      "at"
+    ]
+  },
+  "ExercisePass": {
+    "description": "De quoi entrer : un jeton qui ne vaut que dans l'exercice.",
+    "type": "object",
+    "properties": {
+      "exercise": {
+        "$ref": "#/components/schemas/ExerciseView"
+      },
+      "access_token": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "exercise",
+      "access_token",
+      "role"
+    ]
+  },
+  "ExerciseView": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "goal": {
+        "type": "string"
+      },
+      "start": {
+        "type": "string",
+        "enum": [
+          "means",
+          "sample"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "open"
+        ]
+      },
+      "openedAt": {
+        "type": "string"
+      },
+      "openedByName": {
+        "type": "string"
+      },
+      "closedAt": {
+        "type": "string",
+        "nullable": true
+      },
+      "closedByName": {
+        "type": "string",
+        "nullable": true
+      },
+      "lesson": {
+        "type": "string"
+      },
+      "participants": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExerciseParticipant"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "goal",
+      "start",
+      "status",
+      "openedAt",
+      "openedByName",
+      "closedAt",
+      "closedByName",
+      "lesson",
+      "participants"
+    ]
+  },
+  "ExercisesBoardView": {
+    "type": "object",
+    "properties": {
+      "exercises": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExerciseView"
+        }
+      },
+      "open": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ExerciseView"
+          }
+        ],
+        "nullable": true,
+        "description": "L'exercice en cours : tout compte peut y entrer."
+      },
+      "canRun": {
+        "type": "boolean",
+        "description": "Ce compte ouvre, ferme et efface."
+      }
+    },
+    "required": [
+      "exercises",
+      "open",
+      "canRun"
+    ]
+  },
   "FarPost": {
     "description": "Le PC FAR activé pour un incident ou une mission.",
     "type": "object",
@@ -9769,6 +9961,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/TracingNotice"
       },
       {
+        "$ref": "#/components/schemas/ExerciseNotice"
+      },
+      {
         "$ref": "#/components/schemas/ChannelInviteNotice"
       }
     ]
@@ -10485,6 +10680,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "equipment:delete",
       "equipment:update",
       "equipment:view",
+      "exercises:archive",
+      "exercises:create",
+      "exercises:delete",
+      "exercises:update",
+      "exercises:view",
       "field_deployment:archive",
       "field_deployment:create",
       "field_deployment:delete",
@@ -15786,6 +15986,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "cancelNote": {
             "type": "string"
           },
+          "means": {
+            "type": "string",
+            "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
+          },
           "side": {
             "type": "string",
             "enum": [
@@ -15793,10 +15997,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
               "military"
             ],
             "description": "Qui l'a inscrit ; absent : les militaires."
-          },
-          "means": {
-            "type": "string",
-            "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
           },
           "vehicleIds": {
             "type": "array",

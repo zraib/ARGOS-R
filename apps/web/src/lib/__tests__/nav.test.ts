@@ -18,6 +18,7 @@ import {
   groupLabel,
   incidentHref,
   itemVisible,
+  keptForReal,
   keyForPath,
   navItem,
   navLabel,
@@ -223,6 +224,19 @@ describe("visibilité", () => {
     expect(itemVisible(navItem("triage")!, ctx("pct_securite"))).toBe(false);
     expect(itemVisible(navItem("dispatch")!, ctx("pco_operations"))).toBe(true);
     expect(itemVisible(navItem("hospitals")!, ctx("pct_securite"))).toBe(true);
+  });
+
+  it("dans un exercice, ce qui ne se fait que dans le réel sort du menu", () => {
+    const reel = ctx("superadmin");
+    const exercice = { ...reel, exercise: true };
+    for (const key of ["users", "settings", "exercises"] as const) {
+      expect(itemVisible(navItem(key)!, reel), key).toBe(true);
+      expect(itemVisible(navItem(key)!, exercice), key).toBe(false);
+      expect(keptForReal(key, reel), key).toBe(false);
+      expect(keptForReal(key, exercice), key).toBe(true);
+    }
+    const autres = NAV_ITEMS.filter((it) => itemVisible(it, reel) && !itemVisible(it, exercice)).map((it) => it.key).sort();
+    expect(autres).toEqual(["admin", "exercises", "settings", "users"]);
   });
 
   it("gateForPath rend l'écran qui garde un chemin", () => {

@@ -5,7 +5,7 @@ export const SIMULATION_AR: SimulationDict = {
   title: "المحاكاة",
 
   landing: {
-    exercise_title: "فضاء التمرين",
+    exercise_title: "المحاكاة لا تُلزم بشيء",
     exercise_body: "السيناريو الذي يُلعب هنا لا يصرّح بأي حادث ولا يعبّئ أي وسيلة: العمليات الجارية تبقى كما هي.",
     real_link: "عرض الفسيفساء",
     launch: "تشغيل",

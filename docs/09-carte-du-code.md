@@ -63,6 +63,7 @@ src/
 | `comms` | `http/comms.controller` (canaux, messages, canaux privés, annuaire, pièces jointes) | `domain/channels` (qui entre dans quel canal) · `domain/conversations` (messages, membres, lecture) · `application/comms.service` · `ports/` · `infrastructure/` (sièges, instantané, reprise, jeu de démonstration) | 5 suites |
 | `realtime` | `realtime.controller` (stream SSE, presence) | `realtime.service` (présence = connexion) · `attachments.service` (liste blanche + octets) | comms |
 | `capacity-history` | `http/capacity-history.controller` (relevés de capacité) | `domain/readings` (conservation, lecture selon les droits) · `application/capacity-history.service` · `ports/` · `infrastructure/` (sources, horloge, instantané, jeu de démonstration) | 5 suites |
+| `exercises` | `http/exercises.controller` ; la porte `/api/exercise-world` (`infrastructure/world.proxy`) | `domain/` registre, photo de départ, refus · `application/` · `infrastructure/child-world` (le second processus), `exercise-env` (ce qu'il ne reçoit pas) | 7 suites |
 
 **Règle de dépendance** (vérifiée par `architecture.spec.ts` dans `orders` et
 `missions`) : `domain` ne dépend de rien ; `application` dépend de `domain` et
@@ -80,7 +81,7 @@ des `ports` ; `infrastructure` implémente les ports ; `http` n'appelle que
 | `/capacite` · `/capacite/…` | tableau de bord de la section ; unités, personnel, OPSnet, traceurs GPS (N-2), Hospinet, morgue, moyens, abris, ma-responsabilité(/gestion), supervision |
 | `/operations` · `/operations/incidents` · `/operations/incidents/[id]` | mosaïque des incidents ; registre et déclaration ; tableau de bord d'une opération |
 | `/operations/…` | situation nationale, carte (2D/3D, satellite, couches, météo), répartition, triage, bons de travail, dommages, ICS, rapports, communication temps réel |
-| `/simulation/…` | simulateurs sur la carte (NRBC, feux, crues, trafic aérien), What-If, substances dangereuses (N-3/N-5) |
+| `/simulation/…` | mode exercice, simulateurs sur la carte (NRBC, feux, crues, trafic aérien), What-If, substances dangereuses (N-3/N-5) |
 | `/administration/…` · `/profil` | utilisateurs, paramètres (Super Admin) ; profil |
 
 Le détail est dans [05-frontend.md § 3](05-frontend.md#3-écrans). Les adresses

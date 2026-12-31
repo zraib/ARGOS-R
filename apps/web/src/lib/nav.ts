@@ -59,6 +59,8 @@ export type NavKey =
   /** Accueil de Simulation : les simulateurs. */
   | "simulators"
   | "simNrbc" | "simFire" | "simFlood" | "simAir"
+  /** Le mode exercice (ADR 0060). */
+  | "exercises"
   /** Accueil de l'administration. */
   | "admin";
 
@@ -66,7 +68,7 @@ export type GroupKey =
   | "veille" | "prevision" | "planification"
   | "ressources" | "responsabilites"
   | "incidents" | "conduite" | "suivi" | "liaison"
-  | "scenarios" | "referentiels"
+  | "entrainement" | "scenarios" | "referentiels"
   | "comptes";
 
 export interface NavItem {
@@ -166,6 +168,7 @@ export const HREF: Record<ScreenKey, string> = {
   simFlood: "/simulation/crues",
   simAir: "/simulation/trafic-aerien",
   simulation: "/simulation/what-if",
+  exercises: "/simulation/exercice",
   chemlib: "/simulation/substances",
   // --- Administration ---
   admin: "/administration",
@@ -191,6 +194,11 @@ export const SIGNALS_HREF = `${HREF.incidents}?vue=signalements`;
 /** Un point d'opération, ou un compte rendu, ouvert dans les rapports. */
 export function reportHref(id: string, kind: "point" | "cr"): string {
   return `${HREF.reports}?${kind}=${encodeURIComponent(id)}`;
+}
+
+/** Un exercice, dans le registre. */
+export function exerciseHref(id: string): string {
+  return `${HREF.exercises}?ex=${encodeURIComponent(id)}`;
 }
 
 /** La fiche d'une victime, sur l'écran de tri. */
@@ -255,6 +263,7 @@ const ICONS: Record<NavKey, string> = {
   simFlood: TYPE_ICONS.flood,
   simAir: UI_ICONS.plane,
   simulation: UI_ICONS.sliders,
+  exercises: UI_ICONS.flag,
   chemlib: NAV_ICONS.chemlib,
   admin: NAV_ICONS.settings,
   users: UI_ICONS.users,
@@ -343,8 +352,10 @@ export const AREAS: NavArea[] = [
     key: "simulation",
     href: HREF.simulators,
     icon: AREA_ICONS.simulation,
-    home: item("simulators"),
+    // Un compte sans la carte n'a pas de simulateur : il arrive droit sur les exercices.
+    home: item("simulators", { gate: "map" }),
     groups: [
+      { key: "entrainement", items: [item("exercises", { needs: "exercises:view" })] },
       {
         key: "scenarios",
         items: [
@@ -412,7 +423,14 @@ export interface NavContext {
   roleFeatures: Partial<Record<Role, Record<string, boolean>>>;
   /** Permissions effectives du rôle actif (`/iam/me`) ; absentes ou `null` tant qu'elles ne sont pas lues. */
   permissions?: Permissions;
+  /** L'onglet est dans un exercice (ADR 0060) : ce qui ne se fait que dans le réel n'y est pas. */
+  exercise?: boolean;
 }
+
+/** Les écrans du réel seulement : les comptes, les réglages, et le registre des exercices lui-même. */
+const REAL_ONLY: ReadonlySet<NavKey> = new Set<NavKey>(["admin", "users", "settings", "exercises"]);
+/** Cet écran ne se trouve que dans le réel, et l'onglet est dans un exercice. */
+export const keptForReal = (key: NavKey, ctx: NavContext): boolean => ctx.exercise === true && REAL_ONLY.has(key);
 
 /** Le module est-il ouvert à ce rôle (interrupteur global + matrice) ? */
 export function moduleEnabled(key: NavKey, ctx: NavContext): boolean {
@@ -435,6 +453,7 @@ function readOf(it: NavItem): string | null {
  */
 export function itemVisible(it: NavItem, ctx: NavContext): boolean {
   if (it.roles && !it.roles.includes(ctx.role)) return false;
+  if (keptForReal(it.key, ctx)) return false;
   const read = readOf(it);
   if (read && !mayRead(ctx.permissions ?? null, read)) return false;
   return moduleEnabled(it.gate ?? it.key, ctx);
@@ -520,7 +539,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
   chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives", releases: "nav_releases",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
-  simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air",
+  simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air", exercises: "nav_exercises",
   admin: "nav_admin_home",
 };
 
@@ -536,7 +555,7 @@ const GROUP_LABEL_KEYS: Record<GroupKey, keyof Dict> = {
   veille: "grp_veille", prevision: "grp_prevision", planification: "grp_planification",
   ressources: "grp_ressources", responsabilites: "grp_responsabilites",
   incidents: "grp_incidents", conduite: "grp_conduite", suivi: "grp_suivi", liaison: "grp_liaison",
-  scenarios: "grp_scenarios", referentiels: "grp_referentiels",
+  entrainement: "grp_entrainement", scenarios: "grp_scenarios", referentiels: "grp_referentiels",
   comptes: "grp_comptes",
 };
 

@@ -152,6 +152,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (n.kind === "signal") void get().loadSignals();
           if (n.kind === "release") void get().loadReleases();
           if (n.kind === "tracing") void get().loadTracings();
+          if (n.kind === "exercise") void get().loadExercises();
           if (s.sounds.alerts) playNotificationTone();
           return;
         }
@@ -203,6 +204,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
         if (e.kind === "tracings") {
           // Un périmètre, un barrage ou un itinéraire a changé : même règle.
           if (get().tracingsBoard) void get().loadTracings();
+          return;
+        }
+        if (e.kind === "exercises") {
+          // Un exercice s'est ouvert, fermé, ou quelqu'un y est entré : le menu du compte et la page le disent.
+          void get().loadExercises();
           return;
         }
         if (e.kind === "damage") {
