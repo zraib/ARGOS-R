@@ -2,15 +2,17 @@
 
 import { useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
+import { exerciseSeat } from "@/lib/exercise-seat";
 
 // ============================================================================
-// Partage de la position de CET appareil (ADR 0008, révision)
+// Partage de la position de CET appareil (ADR 0008 révisé, ADR 0067)
 //
-// Le téléphone d'un compte devient un traceur : la géolocalisation du
-// navigateur alimente le partage déclaré au registre pour ce compte. L'état
-// vit au niveau du module, pas d'un écran : ouvrir la carte ou changer de page
-// n'interrompt pas l'envoi ; seuls « Arrêter », la fermeture de l'application
-// ou un refus définitif du serveur (partage archivé) l'arrêtent.
+// Un geste suffit, pour tout compte : `openShare` ouvre le partage du compte au
+// registre s'il ne l'a pas encore, puis la géolocalisation du navigateur
+// l'alimente. L'état vit au niveau du module, pas d'un écran : changer de page
+// n'interrompt pas l'envoi, et une page rechargée le reprend. « Arrêter », la
+// déconnexion, une permission refusée ou un partage retiré du service
+// l'arrêtent ; la position arrêtée quitte la carte, au lieu d'y vieillir.
 //
 // Cadence : une position part quand l'appareil a bougé d'au moins MOVE_M
 // mètres, ou toutes les EVERY_MS au plus — assez pour suivre un déplacement,
@@ -77,7 +79,7 @@ async function envoyer(pos: GeolocationPosition): Promise<void> {
     const code = res.response?.status;
     if (res.error || (code !== undefined && code >= 400)) {
       // 409 = partage archivé (ou boîtier) : inutile d'insister ; le reste se retente à la position suivante.
-      if (code === 409) { stopSharing(); set({ error: "archived" }); }
+      if (code === 409) { stopSharing(); remember(null); set({ error: "archived" }); }
       else set({ error: "send" });
       return;
     }
@@ -88,23 +90,71 @@ async function envoyer(pos: GeolocationPosition): Promise<void> {
   }
 }
 
-/** Démarre le partage sur le traceur `trackerId` (le partage déclaré pour ce compte). */
-export function startSharing(trackerId: string): void {
-  if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-    set({ active: false, trackerId, error: "unsupported" });
-    return;
+/** Le partage en cours de cet onglet, un par monde : l'exercice et le réel ne se mélangent pas. */
+const resumeKey = () => `iris_partage:${exerciseSeat()?.id ?? "reel"}`;
+const remember = (account: string | null) => {
+  try {
+    if (account) sessionStorage.setItem(resumeKey(), account);
+    else sessionStorage.removeItem(resumeKey());
+  } catch {
+    /* stockage refusé : le partage tient jusqu'au rechargement */
+  }
+};
+
+/**
+ * Partager ma position : ouvre le partage du compte au registre, puis envoie.
+ * `false` si rien n'est parti ; le motif est dans `error`.
+ */
+export async function openShare(account: string): Promise<boolean> {
+  // Sans HTTPS (hors `localhost`), le navigateur n'expose pas la position.
+  if (typeof navigator === "undefined" || !("geolocation" in navigator) || !window.isSecureContext) {
+    set({ active: false, error: "unsupported" });
+    return false;
+  }
+  const res = await api.openMyTracker().catch(() => null);
+  if (!res?.data) {
+    set({ active: false, error: res?.response.status === 409 ? "archived" : "send" });
+    return false;
   }
   stopSharing();
   lastSent = null;
-  set({ active: true, trackerId, error: null });
+  set({ active: true, trackerId: res.data.id, lastAt: null, sent: 0, error: null });
+  remember(account);
   watchId = navigator.geolocation.watchPosition(
     (pos) => void envoyer(pos),
-    () => set({ error: "geo" }),
+    (e) => {
+      // Refusée par la personne : l'appareil ne la redonnera pas de lui-même.
+      if (e.code === e.PERMISSION_DENIED) {
+        stopSharing();
+        remember(null);
+      }
+      set({ error: "geo" });
+    },
     { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
   );
+  return true;
 }
 
-export function stopSharing(): void {
+/** Arrête l'envoi et retire la position de la carte ; `false` si le serveur n'a pas répondu. */
+export async function closeShare(): Promise<boolean> {
+  stopSharing();
+  remember(null);
+  set({ error: null, lastAt: null, sent: 0 });
+  const res = await api.stopMyPosition().catch(() => null);
+  return res?.response.ok === true;
+}
+
+/** Page rechargée : reprend le partage que ce compte avait en cours dans cet onglet. */
+export function resumeShare(account: string): void {
+  if (state.active) return;
+  try {
+    if (sessionStorage.getItem(resumeKey()) === account) void openShare(account);
+  } catch {
+    /* rien à reprendre */
+  }
+}
+
+function stopSharing(): void {
   if (watchId !== null && typeof navigator !== "undefined" && "geolocation" in navigator) navigator.geolocation.clearWatch(watchId);
   watchId = null;
   if (state.active) set({ active: false });
@@ -115,6 +165,9 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const snapshot = () => state;
+
+/** Cet onglet envoie-t-il sa position ? */
+export const sharing = (): boolean => state.active;
 
 /** L'état du partage, réactif — le même d'un écran à l'autre. */
 export function useShare(): ShareState {

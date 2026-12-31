@@ -118,7 +118,7 @@ export const FENETRES_FR = {
     subject: "Un objet",
     unit: "Une unité",
     imei: "Les 15 chiffres de l'IMEI",
-    target: "L'identifiant du moyen équipé",
+    target: "Le moyen équipé, choisi dans son registre",
     any_incident: "Un incident",
     form: "Un formulaire",
     plan_type: "Un type de plan",

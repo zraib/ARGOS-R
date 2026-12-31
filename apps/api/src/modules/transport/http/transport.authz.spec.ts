@@ -156,11 +156,11 @@ describe("Mouvements de transport — droits, portée et gestes via HTTP", () =>
     await base()
       .post("/api/tracking/trackers")
       .set(su)
-      .send({ source: "app", account: "t.chauffeur", label: "Chauffeur LOG-1", target: { kind: "vehicle", id: "VH-9" }, incidentId: SEISME })
+      .send({ source: "app", account: "n.fassi", label: "Chauffeur LOG-1", target: { kind: "vehicle", id: "VH-9" }, incidentId: SEISME })
       .expect(201);
     const before = (await board(await auth("admin"))).movements.find((x) => x.id === "TR-1")!;
     expect(before.position?.source).toBe("report");
-    await base().post("/api/tracking/trackers/trk-app-t.chauffeur/position").set(await auth("resp_unit", "t.chauffeur")).send({ ll: [-7.9, 31.9] }).expect(201);
+    await base().post("/api/tracking/trackers/trk-app-n.fassi/position").set(await auth("resp_unit", "n.fassi")).send({ ll: [-7.9, 31.9] }).expect(201);
     const after = (await board(await auth("admin"))).movements.find((x) => x.id === "TR-1")!;
     expect(after.position).toMatchObject({ source: "tracker", ll: [-7.9, 31.9] });
   });

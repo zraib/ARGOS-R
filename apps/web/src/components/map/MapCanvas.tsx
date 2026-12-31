@@ -16,6 +16,7 @@ import { TILES_MODE } from "@/lib/map/tiles";
 import { installPlanStyle, loadPlanStyle } from "@/lib/map/plan";
 import { routeThrough, type RouteResult } from "@/lib/map/routing";
 import { MAP_BTN_ON, MAP_SURFACE } from "@/lib/map/overlay";
+import { fieldLL } from "@/lib/map/markers";
 import { publishMapCenter } from "@/lib/map/vue";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -52,7 +53,10 @@ import { FireRuntime, applyFireSeed, applyFireSim, fitFireExtent, focusFireStart
 import { applyMorgues, setupMorgueLayers } from "@/components/map/layers/morgues";
 import { applyShelters, setupShelterLayers } from "@/components/map/layers/shelters";
 import { NAMES_MIN_ZOOM, TracingsRuntime, applyDraft, applyTracings, focusTracing, setupTracingLayers, tracingAt } from "@/components/map/layers/tracings";
+import { applyTrackers, setupTrackerLayers, type TrackersRegistry } from "@/components/map/layers/trackers";
 import { addPoint, type TracingView } from "@/lib/tracings";
+import { TRACKERS_POLL_MS } from "@/lib/tracking/tracker";
+import { onTheRoad, shownByConvoy } from "@/lib/transport";
 import type { Shelter } from "@/lib/data/modules";
 import { applySituationIncidents, applySituationLevel, setupSituationLayers } from "@/components/map/layers/situation";
 import {
@@ -95,6 +99,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // Un objet d'état par couche : ce que le rendu garde entre deux images.
   const markersRt = useRef(new MarkersRuntime());
   const acftRegistry = useRef<AircraftRegistry>(new Map());
+  const trackRegistry = useRef<TrackersRegistry>(new Map());
   const plumeRt = useRef(new PlumeRuntime());
   const wxRt = useRef(new WeatherRuntime());
   const floodRt = useRef(new FloodRuntime());
@@ -218,6 +223,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // --- périmètres, barrages et itinéraires de la conduite, dessin en cours (ADR 0057) ---
   const tracingsBoard = useArgos((s) => s.tracingsBoard);
   const tracingDraft = useArgos((s) => s.tracingDraft);
+  const trackers = useArgos((s) => s.trackers);
   const tracingArmed = useArgos((s) => s.tracingArmed);
   const wxGrid = useArgos((s) => s.wxGrid);
   const wxWorld = useArgos((s) => s.wxWorld);
@@ -494,6 +500,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       setupSituationLayers(map);
       setupTracingLayers(map);
       setupRoutesLayer(map);
+      setupTrackerLayers(map);
       setupMissionLayers(map);
       setupMeasureLayer(map);
       setupWeatherLayers(wx, map);
@@ -509,6 +516,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       applyMorgues(map, st.morgues, st.layers.morgues, morgueSideRef.current);
       applyShelters(map, st.shelters, st.layers.shelters, placesLabelRef.current);
       applyTracings(tracingsRt.current, map, st.tracingsBoard?.tracings ?? [], st.layers.tracings, st.selMarker?.kind === "trace" ? st.selMarker.id : null, (tr) => tracingNameRef.current(tr));
+      applyTrackers(trackRegistry.current, map, st.trackers, st.layers.trackers, st.selMarker?.kind === "track" ? st.selMarker.id : null, convoysRef.current, st.modulesDict.suivi);
       syncDraftRef.current();
       applyFireSeed(map, st.fireSeed);
       applyFireSim(fireRt.current, map, st.fireSim, st.fireProgress, st.firePlaying);
@@ -589,6 +597,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       mapRef.current = null;
       setCarte(null);
       markersRt.current.markers = [];
+      trackRegistry.current.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -659,6 +668,36 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     mapRef.current?.getContainer().classList.toggle("carte-dessin", drawing);
   }, [tracingDraft, tracingArmed, drawing, traces]);
 
+  // --- moyens suivis au sol, et convois en route : relus tant que leur couche est affichée ---
+  useEffect(() => {
+    if (!layers.trackers) return;
+    const load = () => void useArgos.getState().loadTrackers();
+    load();
+    const timer = window.setInterval(load, TRACKERS_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [layers.trackers, permissions]);
+  const rolling = layers.vehicles && onTheRoad(movements).length > 0 && mayRead(permissions, "dispatch:view");
+  useEffect(() => {
+    if (!rolling) return;
+    const timer = window.setInterval(() => void useArgos.getState().loadTransport(), TRACKERS_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [rolling]);
+  /** Un véhicule que son convoi montre déjà, au même point, n'est pas dessiné deux fois. */
+  const convoysRef = useRef<ReturnType<typeof shownByConvoy>>(new Map());
+  convoysRef.current = layers.vehicles ? shownByConvoy(movements) : new Map();
+  const selTrack = selMarker?.kind === "track" ? selMarker.id : null;
+  useEffect(() => {
+    if (readyRef.current) applyTrackers(trackRegistry.current, mapRef.current, trackers, layers.trackers, selTrack, convoysRef.current, m.suivi);
+  }, [trackers, layers.trackers, layers.vehicles, movements, selTrack, m]);
+  // « Voir sur la carte » peut précéder la première lecture : on y va dès que la position est connue, une fois.
+  const trackKnown = selTrack !== null && !!trackers.find((x) => x.id === selTrack)?.last;
+  useEffect(() => {
+    if (!trackKnown || (restes?.sel?.kind === "track" && restes.sel.id === selTrack)) return;
+    const map = mapRef.current;
+    const ll = useArgos.getState().trackers.find((x) => x.id === selTrack)?.last?.ll;
+    if (map && ll) map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 12), duration: 1200 });
+  }, [selTrack, trackKnown]);
+
   // --- suivi aérien : interrogation du flux ---
   // Le minuteur s'arrête dès que la couche est masquée, pour ne pas consommer
   // de quota au profit d'une carte que personne ne regarde.
@@ -695,14 +734,19 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     const map = mapRef.current;
     if (!map || !selMarker || selMarker === restes?.sel) return;
     const st = useArgos.getState();
-    if (selMarker.kind === "trace") return; // cadré en entier, une fois lu (voir plus haut)
+    if (selMarker.kind === "trace" || selMarker.kind === "track") return; // cadrés une fois lus (voir plus haut)
+    const field = selMarker.kind === "field" ? st.fieldHosps.find((x) => x.nom === selMarker.id) : undefined;
+    const fieldAt = field && fieldLL(field);
     const ll =
       selMarker.kind === "inc" ? st.incidents.find((i) => i.id === selMarker.id)?.ll
       : selMarker.kind === "unit" ? st.units.find((u) => u.id === selMarker.id)?.ll
       : selMarker.kind === "hosp" ? st.hospitals.find((h) => h.id === selMarker.id)?.ll
       : selMarker.kind === "morgue" ? st.morgues.find((x) => x.id === selMarker.id)?.ll
       : selMarker.kind === "shelter" ? st.shelters.find((x) => x.id === selMarker.id)?.ll
-      : undefined;
+      : selMarker.kind === "veh" ? st.movements.find((x) => x.id === selMarker.id)?.position?.ll
+      : selMarker.kind === "acft" ? st.aircraft.find((x) => x.aircraft.id === selMarker.id)?.position?.ll
+      : selMarker.kind === "post" ? st.posts.find((x) => x.id === selMarker.id)?.ll
+      : fieldAt;
     if (ll) map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 10.5), duration: 1200 });
   }, [selMarker]);
 

@@ -36,6 +36,7 @@ import {
   readDuration,
   reportBody,
   reportDraftOf,
+  shownByConvoy,
   splitMinutes,
   splitMovements,
   type TransportBoardView,
@@ -102,6 +103,12 @@ describe("mouvements de transport — lectures pures", () => {
     expect(places.map((p) => p.label)).toEqual(["Séisme Al Haouz", "CHU Mohammed VI", "Marrakech"]);
     expect(matchPlace(places, "  chu mohammed vi ")?.ll).toEqual([-8.02, 31.64]);
     expect(matchPlace(places, "Nulle part")).toBeUndefined();
+  });
+
+  it("les véhicules que leur convoi montre : seulement s'il roule à la position d'un traceur", () => {
+    const at = (source: "tracker" | "report") => ({ ll: MARRAKECH.ll, at: "2026-12-15T08:00:00.000Z", source });
+    expect([...shownByConvoy([mouvement({ status: "en_route", position: at("tracker") })])]).toEqual([["VH-9", MARRAKECH.ll]]);
+    expect(shownByConvoy([mouvement({ status: "en_route", position: at("report") }), mouvement({ status: "arrived", position: at("tracker") })]).size).toBe(0);
   });
 
   it("une saisie se vérifie avant l'envoi ; ce qui part est nettoyé", () => {

@@ -6,6 +6,7 @@ import { FLUX } from "@/lib/i18n/flux";
 import { hospKind } from "@/lib/hospitals";
 import { mayRead } from "@/lib/permissions";
 import { postCaption } from "@/lib/posts";
+import { onMap, trackedName } from "@/lib/tracking/tracker";
 import { onTheRoad } from "@/lib/transport";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import { TreeFamily } from "@/components/map/parts/shared";
@@ -48,6 +49,8 @@ export function LayersPanel() {
   const voitAerien = mayRead(permissions, "aviation:view");
   const voitTraces = mayRead(permissions, "tracings:view");
   const tracings = useArgos((s) => s.tracingsBoard?.tracings);
+  const voitSuivis = mayRead(permissions, "tracking:view");
+  const trackers = useArgos((s) => s.trackers);
   const voitFlux = mayRead(permissions, "seismic:view");
   /** Ordres en cours tracés sur la carte (inbox + outbox, sans doublon). */
   const missionInbox = useArgos((s) => s.missionInbox);
@@ -83,12 +86,17 @@ export function LayersPanel() {
       layers: [
         { key: "units", label: t.lg_units, leaves: units.map((u) => ({ id: u.id, label: u.nom, kind: "unit" })) },
         { key: "vehicles", label: t.lg_veh, leaves: onRoad.map((v) => ({ id: v.id, label: `${v.label} · ${m.conduite.transport.kinds[v.kind]}`, kind: "veh" })) },
+        // Ce qu'un traceur ou un téléphone suit au sol, là où il a été relevé (ADR 0067).
+        ...(voitSuivis
+          ? [{ key: "trackers" as const, label: m.suivi.layer, leaves: trackers.filter((x) => onMap(x)).map((x) => ({ id: x.id, label: x.means ? `${trackedName(x)} · ${x.target?.kind === "unit" ? x.label : x.means.holderName}` : x.label, kind: "track" as const })) }]
+          : []),
         {
           // Ce qui SE JOUE, à côté de ce qui EST : les boucles engagent des
           // unités, leur place est donc dans « Forces », pas ailleurs.
           key: "missions",
           label: t.ms_layer,
-          leaves: missionLines.map((x) => ({ id: x.id, label: `${x.id} · ${x.label}`, kind: "inc" as const })),
+          // Un ordre se lit sur l'incident où il envoie l'unité.
+          leaves: missionLines.map((x) => ({ id: x.id, label: `${x.id} · ${x.label}`, kind: "inc" as const, opens: x.incidentId })),
         },
       ],
     },

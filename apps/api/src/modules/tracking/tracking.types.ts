@@ -1,4 +1,5 @@
 import type { AvlPriority } from "@/modules/tracking/codec8";
+import type { MeansKind, Side } from "@/shared/sides";
 
 // ============================================================================
 // ARGOS — suivi de traceurs FMC920 : types du domaine (lot N-2)
@@ -29,6 +30,20 @@ export interface TrackerTarget {
   kind: TrackerTargetKind;
   /** Identifiant du moyen dans son propre registre (U1, VEH-12, matricule…). */
   id: string;
+}
+
+/** Le moyen équipé, tel que son registre le dit : son nom, à qui il est, où il sert (ADR 0067). */
+export interface TrackedThing {
+  /** « 7e Régiment Aéroporté », « 12345-A-6 », « Adj. K. Slimani ». */
+  label: string;
+  /** La ville de l'unité, le modèle du véhicule, la fonction de la personne, la catégorie de l'article. */
+  detail: string;
+  holderKind: MeansKind;
+  holderId: string;
+  holderName: string;
+  side: Side;
+  /** L'opération où ce moyen est engagé aujourd'hui. */
+  incidentId: string | null;
 }
 
 /** Une position relevée par un traceur, telle qu'ARGOS la conserve. */
@@ -74,7 +89,9 @@ export interface Tracker {
   /** Nom d'usage : « Ambulance 04 », « VLTT Cne Alami ». */
   label: string;
   target: TrackerTarget | null;
-  /** Opération sur laquelle le moyen est engagé, si elle est connue. */
+  /** Militaire ou civil : le côté du moyen, sinon celui de qui l'a déclaré. Absent des traceurs d'avant l'ADR 0067, tenus pour militaires. */
+  side?: Side;
+  /** Opération sur laquelle le moyen est engagé, quand on la dit ; sinon, celle où son registre l'engage. */
   incidentId: string | null;
   /**
    * Traceur retiré du service sans être effacé : il cesse d'être admis à la
@@ -104,13 +121,24 @@ export interface Tracker {
  */
 export const TRAIL_MAX = 240;
 
+/** Un traceur tel qu'un poste le lit. */
+export interface TrackerView extends Omit<Tracker, "side"> {
+  side: Side;
+  /** Le moyen équipé ; `null` s'il n'y en a pas, ou si son registre ne le connaît plus (`target` reste). */
+  means: Omit<TrackedThing, "side" | "incidentId"> | null;
+  /** L'opération est hors de la portée du lecteur : `incidentId` la tait. */
+  incidentElsewhere?: boolean;
+  /** L'opération n'est pas dite du traceur : c'est celle où le moyen est engagé, et elle le suivra. */
+  incidentFollowed?: boolean;
+}
+
 /** Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
 export interface MyTracker {
-  tracker: Tracker | null;
+  tracker: TrackerView | null;
 }
 
 /** Ce qu'un opérateur peut modifier sur un traceur déclaré. */
-export type TrackerPatch = Partial<Pick<Tracker, "label" | "target" | "incidentId" | "archived">>;
+export type TrackerPatch = Partial<Pick<Tracker, "label" | "target" | "incidentId" | "archived" | "side">>;
 
 /** Une position partagée depuis l'application (géolocalisation du navigateur). */
 export interface SharedPosition {

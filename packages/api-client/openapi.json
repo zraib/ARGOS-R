@@ -6560,13 +6560,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Liste de Tracker",
+            "description": "Liste de TrackerView",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Tracker"
+                    "$ref": "#/components/schemas/TrackerView"
                   }
                 }
               }
@@ -6599,17 +6599,23 @@
         },
         "responses": {
           "201": {
-            "description": "Tracker",
+            "description": "TrackerView",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tracker"
+                  "$ref": "#/components/schemas/TrackerView"
                 }
               }
             }
           },
           "400": {
-            "description": "IMEI mal formé ou déjà déclaré ; compte partageant déjà sa position."
+            "description": "IMEI mal formé ou déjà déclaré ; compte partageant déjà sa position ; moyen absent des registres."
+          },
+          "403": {
+            "description": "Moyen de l'autre côté : chaque PC équipe les siens."
+          },
+          "409": {
+            "description": "Ce véhicule ou cette personne a déjà un traceur en service."
           }
         },
         "security": [
@@ -6648,6 +6654,62 @@
         "tags": [
           "tracking"
         ]
+      },
+      "post": {
+        "description": "Dire où l'on est ne demande la permission de personne. Le chef d'une unité dit où elle est : son partage l'équipe d'office.",
+        "operationId": "TrackingController_openMine",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "TrackerView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Partage retiré du service par ceux qui tiennent le registre."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir le partage de MA position, ou retrouver celui qui existe.",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/tracking/trackers/mine/position": {
+      "delete": {
+        "operationId": "TrackingController_stopMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "MyTracker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTracker"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Arrêter de partager MA position : la dernière quitte la carte.",
+        "tags": [
+          "tracking"
+        ]
       }
     },
     "/api/tracking/trackers/{id}/position": {
@@ -6675,11 +6737,11 @@
         },
         "responses": {
           "201": {
-            "description": "Tracker",
+            "description": "TrackerView",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tracker"
+                  "$ref": "#/components/schemas/TrackerView"
                 }
               }
             }
@@ -6717,11 +6779,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Tracker",
+            "description": "TrackerView",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tracker"
+                  "$ref": "#/components/schemas/TrackerView"
                 }
               }
             }
@@ -6765,17 +6827,23 @@
         },
         "responses": {
           "200": {
-            "description": "Tracker",
+            "description": "TrackerView",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Tracker"
+                  "$ref": "#/components/schemas/TrackerView"
                 }
               }
             }
           },
+          "403": {
+            "description": "Moyen de l'autre côté : chaque PC équipe les siens."
+          },
           "404": {
             "description": "Traceur inconnu."
+          },
+          "409": {
+            "description": "Ce véhicule ou cette personne a déjà un traceur en service."
           }
         },
         "security": [
@@ -6828,6 +6896,1851 @@
         "tags": [
           "tracking"
         ]
+      }
+    },
+    "/api/units/{holderId}/members": {
+      "get": {
+        "operationId": "UnitRosterController_members",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'une unité (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "personnel:view"
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "UnitRosterController_addMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'une unité",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "personnel:create"
+      }
+    },
+    "/api/units/{holderId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+        "operationId": "UnitRosterController_updateMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne d'une unité : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "personnel:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
+        "operationId": "UnitRosterController_removeMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative d'une unité",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "personnel:update"
+      }
+    },
+    "/api/units/{holderId}/vehicles": {
+      "get": {
+        "operationId": "UnitRosterController_vehicles",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'une unité (immatriculations, états, engagements, historique)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "equipment:view"
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "UnitRosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'une unité — dans SON entité pour un responsable",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "equipment:create"
+      }
+    },
+    "/api/units/{holderId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+        "operationId": "UnitRosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule d'une unité : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "equipment:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
+        "operationId": "UnitRosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc d'une unité",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "equipment:update"
+      }
+    },
+    "/api/hospitals/{holderId}/members": {
+      "get": {
+        "operationId": "HospitalRosterController_members",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'un hôpital (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:view"
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "HospitalRosterController_addMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'un hôpital",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:create"
+      }
+    },
+    "/api/hospitals/{holderId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+        "operationId": "HospitalRosterController_updateMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne d'un hôpital : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
+        "operationId": "HospitalRosterController_removeMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative d'un hôpital",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/hospitals/{holderId}/vehicles": {
+      "get": {
+        "operationId": "HospitalRosterController_vehicles",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'un hôpital (immatriculations, états, engagements, historique)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:view"
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "HospitalRosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'un hôpital — dans SON entité pour un responsable",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:create"
+      }
+    },
+    "/api/hospitals/{holderId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+        "operationId": "HospitalRosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule d'un hôpital : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
+        "operationId": "HospitalRosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc d'un hôpital",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/members": {
+      "get": {
+        "operationId": "FieldHospitalRosterController_members",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:view"
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "FieldHospitalRosterController_addMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'un hôpital de campagne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+        "operationId": "FieldHospitalRosterController_updateMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
+        "operationId": "FieldHospitalRosterController_removeMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative d'un hôpital de campagne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/vehicles": {
+      "get": {
+        "operationId": "FieldHospitalRosterController_vehicles",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:view"
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "FieldHospitalRosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+        "operationId": "FieldHospitalRosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
+        "operationId": "FieldHospitalRosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc d'un hôpital de campagne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/shelters/{holderId}/members": {
+      "get": {
+        "operationId": "ShelterRosterController_members",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'un abri (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:view"
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "ShelterRosterController_addMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'un abri",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:create"
+      }
+    },
+    "/api/shelters/{holderId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+        "operationId": "ShelterRosterController_updateMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne d'un abri : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
+        "operationId": "ShelterRosterController_removeMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative d'un abri",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:update"
+      }
+    },
+    "/api/shelters/{holderId}/vehicles": {
+      "get": {
+        "operationId": "ShelterRosterController_vehicles",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'un abri (immatriculations, états, engagements, historique)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:view"
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "ShelterRosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'un abri — dans SON entité pour un responsable",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:create"
+      }
+    },
+    "/api/shelters/{holderId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+        "operationId": "ShelterRosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule d'un abri : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
+        "operationId": "ShelterRosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc d'un abri",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "shelters:update"
+      }
+    },
+    "/api/morgues/{holderId}/members": {
+      "get": {
+        "operationId": "MorgueRosterController_members",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'un site mortuaire (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:view"
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "MorgueRosterController_addMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'un site mortuaire",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:create"
+      }
+    },
+    "/api/morgues/{holderId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+        "operationId": "MorgueRosterController_updateMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne d'un site mortuaire : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
+        "operationId": "MorgueRosterController_removeMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative d'un site mortuaire",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:update"
+      }
+    },
+    "/api/morgues/{holderId}/vehicles": {
+      "get": {
+        "operationId": "MorgueRosterController_vehicles",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'un site mortuaire (immatriculations, états, engagements, historique)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:view"
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "MorgueRosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'un site mortuaire — dans SON entité pour un responsable",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:create"
+      }
+    },
+    "/api/morgues/{holderId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+        "operationId": "MorgueRosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule d'un site mortuaire : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
+        "operationId": "MorgueRosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc d'un site mortuaire",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "morgue:update"
       }
     },
     "/api/comms/stream": {
@@ -9163,1851 +11076,6 @@
         "tags": [
           "transport"
         ]
-      }
-    },
-    "/api/units/{holderId}/members": {
-      "get": {
-        "operationId": "UnitRosterController_members",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Liste nominative d'une unité (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "personnel:view"
-      },
-      "post": {
-        "description": "409 si le matricule figure déjà dans la station.",
-        "operationId": "UnitRosterController_addMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire une personne dans la liste nominative d'une unité",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "personnel:create"
-      }
-    },
-    "/api/units/{holderId}/members/{memberId}": {
-      "patch": {
-        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
-        "operationId": "UnitRosterController_updateMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier une personne d'une unité : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "personnel:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
-        "operationId": "UnitRosterController_removeMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une personne de la liste nominative d'une unité",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "personnel:update"
-      }
-    },
-    "/api/units/{holderId}/vehicles": {
-      "get": {
-        "operationId": "UnitRosterController_vehicles",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Parc de véhicules d'une unité (immatriculations, états, engagements, historique)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "equipment:view"
-      },
-      "post": {
-        "description": "409 si l'immatriculation figure déjà dans un parc.",
-        "operationId": "UnitRosterController_addVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVehicleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un véhicule dans le parc d'une unité — dans SON entité pour un responsable",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "equipment:create"
-      }
-    },
-    "/api/units/{holderId}/vehicles/{vehicleId}": {
-      "patch": {
-        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
-        "operationId": "UnitRosterController_updateVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VehicleChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un véhicule d'une unité : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "equipment:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
-        "operationId": "UnitRosterController_removeVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un véhicule du parc d'une unité",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "equipment:update"
-      }
-    },
-    "/api/hospitals/{holderId}/members": {
-      "get": {
-        "operationId": "HospitalRosterController_members",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Liste nominative d'un hôpital (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:view"
-      },
-      "post": {
-        "description": "409 si le matricule figure déjà dans la station.",
-        "operationId": "HospitalRosterController_addMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire une personne dans la liste nominative d'un hôpital",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:create"
-      }
-    },
-    "/api/hospitals/{holderId}/members/{memberId}": {
-      "patch": {
-        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
-        "operationId": "HospitalRosterController_updateMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier une personne d'un hôpital : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
-        "operationId": "HospitalRosterController_removeMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une personne de la liste nominative d'un hôpital",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      }
-    },
-    "/api/hospitals/{holderId}/vehicles": {
-      "get": {
-        "operationId": "HospitalRosterController_vehicles",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Parc de véhicules d'un hôpital (immatriculations, états, engagements, historique)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:view"
-      },
-      "post": {
-        "description": "409 si l'immatriculation figure déjà dans un parc.",
-        "operationId": "HospitalRosterController_addVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVehicleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un véhicule dans le parc d'un hôpital — dans SON entité pour un responsable",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:create"
-      }
-    },
-    "/api/hospitals/{holderId}/vehicles/{vehicleId}": {
-      "patch": {
-        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
-        "operationId": "HospitalRosterController_updateVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VehicleChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un véhicule d'un hôpital : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
-        "operationId": "HospitalRosterController_removeVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un véhicule du parc d'un hôpital",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      }
-    },
-    "/api/field-hospitals/{holderId}/members": {
-      "get": {
-        "operationId": "FieldHospitalRosterController_members",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:view"
-      },
-      "post": {
-        "description": "409 si le matricule figure déjà dans la station.",
-        "operationId": "FieldHospitalRosterController_addMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire une personne dans la liste nominative d'un hôpital de campagne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      }
-    },
-    "/api/field-hospitals/{holderId}/members/{memberId}": {
-      "patch": {
-        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
-        "operationId": "FieldHospitalRosterController_updateMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
-        "operationId": "FieldHospitalRosterController_removeMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une personne de la liste nominative d'un hôpital de campagne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      }
-    },
-    "/api/field-hospitals/{holderId}/vehicles": {
-      "get": {
-        "operationId": "FieldHospitalRosterController_vehicles",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:view"
-      },
-      "post": {
-        "description": "409 si l'immatriculation figure déjà dans un parc.",
-        "operationId": "FieldHospitalRosterController_addVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVehicleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      }
-    },
-    "/api/field-hospitals/{holderId}/vehicles/{vehicleId}": {
-      "patch": {
-        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
-        "operationId": "FieldHospitalRosterController_updateVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VehicleChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
-        "operationId": "FieldHospitalRosterController_removeVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un véhicule du parc d'un hôpital de campagne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "hospinet:update"
-      }
-    },
-    "/api/shelters/{holderId}/members": {
-      "get": {
-        "operationId": "ShelterRosterController_members",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Liste nominative d'un abri (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:view"
-      },
-      "post": {
-        "description": "409 si le matricule figure déjà dans la station.",
-        "operationId": "ShelterRosterController_addMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire une personne dans la liste nominative d'un abri",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:create"
-      }
-    },
-    "/api/shelters/{holderId}/members/{memberId}": {
-      "patch": {
-        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
-        "operationId": "ShelterRosterController_updateMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier une personne d'un abri : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
-        "operationId": "ShelterRosterController_removeMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une personne de la liste nominative d'un abri",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:update"
-      }
-    },
-    "/api/shelters/{holderId}/vehicles": {
-      "get": {
-        "operationId": "ShelterRosterController_vehicles",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Parc de véhicules d'un abri (immatriculations, états, engagements, historique)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:view"
-      },
-      "post": {
-        "description": "409 si l'immatriculation figure déjà dans un parc.",
-        "operationId": "ShelterRosterController_addVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVehicleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un véhicule dans le parc d'un abri — dans SON entité pour un responsable",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:create"
-      }
-    },
-    "/api/shelters/{holderId}/vehicles/{vehicleId}": {
-      "patch": {
-        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
-        "operationId": "ShelterRosterController_updateVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VehicleChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un véhicule d'un abri : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
-        "operationId": "ShelterRosterController_removeVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un véhicule du parc d'un abri",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "shelters:update"
-      }
-    },
-    "/api/morgues/{holderId}/members": {
-      "get": {
-        "operationId": "MorgueRosterController_members",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Liste nominative d'un site mortuaire (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:view"
-      },
-      "post": {
-        "description": "409 si le matricule figure déjà dans la station.",
-        "operationId": "MorgueRosterController_addMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire une personne dans la liste nominative d'un site mortuaire",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:create"
-      }
-    },
-    "/api/morgues/{holderId}/members/{memberId}": {
-      "patch": {
-        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
-        "operationId": "MorgueRosterController_updateMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier une personne d'un site mortuaire : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
-        "operationId": "MorgueRosterController_removeMember",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une personne de la liste nominative d'un site mortuaire",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:update"
-      }
-    },
-    "/api/morgues/{holderId}/vehicles": {
-      "get": {
-        "operationId": "MorgueRosterController_vehicles",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Parc de véhicules d'un site mortuaire (immatriculations, états, engagements, historique)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:view"
-      },
-      "post": {
-        "description": "409 si l'immatriculation figure déjà dans un parc.",
-        "operationId": "MorgueRosterController_addVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVehicleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un véhicule dans le parc d'un site mortuaire — dans SON entité pour un responsable",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:create"
-      }
-    },
-    "/api/morgues/{holderId}/vehicles/{vehicleId}": {
-      "patch": {
-        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
-        "operationId": "MorgueRosterController_updateVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VehicleChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un véhicule d'un site mortuaire : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:update"
-      },
-      "delete": {
-        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
-        "operationId": "MorgueRosterController_removeVehicle",
-        "parameters": [
-          {
-            "name": "holderId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un véhicule du parc d'un site mortuaire",
-        "tags": [
-          "roster"
-        ],
-        "x-permission": "morgue:update"
       }
     },
     "/api/orsec": {
@@ -18088,6 +18156,247 @@
           }
         }
       },
+      "NewMemberDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Matricule, unique dans la station (casse ignorée), mis en majuscules."
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom (initiale du prénom et nom)."
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fonction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Spécialité."
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "medical",
+              "paramedical",
+              "rescue",
+              "command",
+              "technical",
+              "logistics",
+              "forensic",
+              "social",
+              "support"
+            ],
+            "description": "Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité."
+          },
+          "skills": {
+            "maxItems": 12,
+            "description": "Compétences et qualifications, sans doublon (casse ignorée).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Téléphone ou poste."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ],
+            "description": "Disponibilité ; `available` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Observation libre."
+          }
+        },
+        "required": [
+          "matricule",
+          "nom"
+        ]
+      },
+      "MemberChangeDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fonction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "medical",
+              "paramedical",
+              "rescue",
+              "command",
+              "technical",
+              "logistics",
+              "forensic",
+              "social",
+              "support"
+            ],
+            "description": "Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité."
+          },
+          "skills": {
+            "maxItems": 12,
+            "description": "Compétences et qualifications, sans doublon (casse ignorée).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Téléphone ou poste."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "holderId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Mutation : l'entité de même nature (unité, hôpital, abri, site) où la personne passe."
+          }
+        }
+      },
+      "NewVehicleDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Immatriculation, unique dans la station (casse ignorée), mise en majuscules."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "light",
+              "truck",
+              "ambulance",
+              "medical",
+              "engineering",
+              "tanker",
+              "bus",
+              "boat",
+              "helicopter",
+              "other"
+            ],
+            "description": "Catégorie : léger, transport, ambulance, véhicule médicalisé, engin, citerne, bus, embarcation, hélicoptère, autre."
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Modèle ou désignation."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ],
+            "description": "État ; `available` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "plate",
+          "kind"
+        ]
+      },
+      "VehicleChangeDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "light",
+              "truck",
+              "ambulance",
+              "medical",
+              "engineering",
+              "tanker",
+              "bus",
+              "boat",
+              "helicopter",
+              "other"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "holderId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Réaffectation : l'entité de même nature dont le parc reçoit le véhicule."
+          }
+        }
+      },
       "PartyDto": {
         "type": "object",
         "properties": {
@@ -18985,247 +19294,6 @@
         "required": [
           "reason"
         ]
-      },
-      "NewMemberDto": {
-        "type": "object",
-        "properties": {
-          "matricule": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Matricule, unique dans la station (casse ignorée), mis en majuscules."
-          },
-          "nom": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Nom (initiale du prénom et nom)."
-          },
-          "grade": {
-            "type": "string",
-            "maxLength": 30
-          },
-          "fonction": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "spec": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Spécialité."
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "medical",
-              "paramedical",
-              "rescue",
-              "command",
-              "technical",
-              "logistics",
-              "forensic",
-              "social",
-              "support"
-            ],
-            "description": "Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité."
-          },
-          "skills": {
-            "maxItems": 12,
-            "description": "Compétences et qualifications, sans doublon (casse ignorée).",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "phone": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Téléphone ou poste."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "deployed",
-              "rest",
-              "unavailable"
-            ],
-            "description": "Disponibilité ; `available` par défaut."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Observation libre."
-          }
-        },
-        "required": [
-          "matricule",
-          "nom"
-        ]
-      },
-      "MemberChangeDto": {
-        "type": "object",
-        "properties": {
-          "matricule": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "nom": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "grade": {
-            "type": "string",
-            "maxLength": 30
-          },
-          "fonction": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "spec": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "medical",
-              "paramedical",
-              "rescue",
-              "command",
-              "technical",
-              "logistics",
-              "forensic",
-              "social",
-              "support"
-            ],
-            "description": "Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité."
-          },
-          "skills": {
-            "maxItems": 12,
-            "description": "Compétences et qualifications, sans doublon (casse ignorée).",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "phone": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Téléphone ou poste."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "deployed",
-              "rest",
-              "unavailable"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "holderId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Mutation : l'entité de même nature (unité, hôpital, abri, site) où la personne passe."
-          }
-        }
-      },
-      "NewVehicleDto": {
-        "type": "object",
-        "properties": {
-          "plate": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Immatriculation, unique dans la station (casse ignorée), mise en majuscules."
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "light",
-              "truck",
-              "ambulance",
-              "medical",
-              "engineering",
-              "tanker",
-              "bus",
-              "boat",
-              "helicopter",
-              "other"
-            ],
-            "description": "Catégorie : léger, transport, ambulance, véhicule médicalisé, engin, citerne, bus, embarcation, hélicoptère, autre."
-          },
-          "model": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Modèle ou désignation."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "engaged",
-              "maintenance",
-              "out_of_service"
-            ],
-            "description": "État ; `available` par défaut."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "plate",
-          "kind"
-        ]
-      },
-      "VehicleChangeDto": {
-        "type": "object",
-        "properties": {
-          "plate": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "light",
-              "truck",
-              "ambulance",
-              "medical",
-              "engineering",
-              "tanker",
-              "bus",
-              "boat",
-              "helicopter",
-              "other"
-            ]
-          },
-          "model": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "engaged",
-              "maintenance",
-              "out_of_service"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "holderId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Réaffectation : l'entité de même nature dont le parc reçoit le véhicule."
-          }
-        }
       },
       "ActivationDto": {
         "type": "object",
@@ -30540,7 +30608,7 @@
           "tracker": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Tracker"
+                "$ref": "#/components/schemas/TrackerView"
               }
             ],
             "nullable": true
@@ -34856,6 +34924,14 @@
           "place": {
             "type": "string"
           },
+          "source": {
+            "type": "string",
+            "enum": [
+              "partner",
+              "seen",
+              "told"
+            ]
+          },
           "decision": {
             "$ref": "#/components/schemas/SignalDecision"
           },
@@ -34882,14 +34958,6 @@
               "medium"
             ]
           },
-          "source": {
-            "type": "string",
-            "enum": [
-              "partner",
-              "seen",
-              "told"
-            ]
-          },
           "region": {
             "type": "string"
           },
@@ -34906,11 +34974,11 @@
           "type",
           "ll",
           "place",
+          "source",
           "state",
           "title",
           "desc",
           "sev",
-          "source",
           "region",
           "byRole"
         ]
@@ -35456,6 +35524,7 @@
               "request",
               "shelter",
               "tracing",
+              "tracker",
               "triage_point",
               "unit",
               "vehicles",
@@ -36853,88 +36922,6 @@
           "status"
         ]
       },
-      "Tracker": {
-        "description": "Un traceur déclaré au registre.",
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "imei": {
-            "type": "string",
-            "description": "IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un\npartage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne\npeut présenter."
-          },
-          "source": {
-            "$ref": "#/components/schemas/TrackerSource"
-          },
-          "account": {
-            "type": "string",
-            "description": "Partage par l'application : le compte (matricule) qui partage sa position."
-          },
-          "label": {
-            "type": "string",
-            "description": "Nom d'usage : « Ambulance 04 », « VLTT Cne Alami »."
-          },
-          "target": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TrackerTarget"
-              }
-            ],
-            "nullable": true
-          },
-          "incidentId": {
-            "type": "string",
-            "nullable": true,
-            "description": "Opération sur laquelle le moyen est engagé, si elle est connue."
-          },
-          "archived": {
-            "type": "boolean",
-            "description": "Traceur retiré du service sans être effacé : il cesse d'être admis à la\npoignée de main et sort des cartes, mais son historique reste lisible."
-          },
-          "createdBy": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "last": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TrackerFix"
-              }
-            ],
-            "nullable": true,
-            "description": "Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix."
-          },
-          "lastSeenAt": {
-            "type": "string",
-            "nullable": true,
-            "description": "Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut\némettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre\nles deux ferait passer un boîtier vivant pour un boîtier muet."
-          },
-          "trail": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TrackerFix"
-            },
-            "description": "Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX."
-          }
-        },
-        "required": [
-          "id",
-          "imei",
-          "source",
-          "label",
-          "target",
-          "incidentId",
-          "archived",
-          "createdBy",
-          "createdAt",
-          "last",
-          "lastSeenAt",
-          "trail"
-        ]
-      },
       "TrackerFix": {
         "description": "Une position relevée par un traceur, telle qu'ARGOS la conserve.",
         "type": "object",
@@ -37010,6 +36997,143 @@
           "personnel",
           "unit",
           "vehicle"
+        ]
+      },
+      "TrackerView": {
+        "description": "Un traceur tel qu'un poste le lit.",
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ]
+          },
+          "means": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "« 7e Régiment Aéroporté », « 12345-A-6 », « Adj. K. Slimani »."
+              },
+              "detail": {
+                "type": "string",
+                "description": "La ville de l'unité, le modèle du véhicule, la fonction de la personne, la catégorie de l'article."
+              },
+              "holderKind": {
+                "type": "string",
+                "enum": [
+                  "field_hospital",
+                  "hospital",
+                  "morgue",
+                  "shelter",
+                  "unit"
+                ]
+              },
+              "holderId": {
+                "type": "string"
+              },
+              "holderName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "detail",
+              "holderKind",
+              "holderId",
+              "holderName"
+            ],
+            "nullable": true,
+            "description": "Le moyen équipé ; `null` s'il n'y en a pas, ou si son registre ne le connaît plus (`target` reste)."
+          },
+          "incidentElsewhere": {
+            "type": "boolean",
+            "description": "L'opération est hors de la portée du lecteur : `incidentId` la tait."
+          },
+          "incidentFollowed": {
+            "type": "boolean",
+            "description": "L'opération n'est pas dite du traceur : c'est celle où le moyen est engagé, et elle le suivra."
+          },
+          "id": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opération sur laquelle le moyen est engagé, quand on la dit ; sinon, celle où son registre l'engage."
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Nom d'usage : « Ambulance 04 », « VLTT Cne Alami »."
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackerTarget"
+              }
+            ],
+            "nullable": true
+          },
+          "imei": {
+            "type": "string",
+            "description": "IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un\npartage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne\npeut présenter."
+          },
+          "source": {
+            "$ref": "#/components/schemas/TrackerSource"
+          },
+          "account": {
+            "type": "string",
+            "description": "Partage par l'application : le compte (matricule) qui partage sa position."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Traceur retiré du service sans être effacé : il cesse d'être admis à la\npoignée de main et sort des cartes, mais son historique reste lisible."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "last": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackerFix"
+              }
+            ],
+            "nullable": true,
+            "description": "Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix."
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut\némettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre\nles deux ferait passer un boîtier vivant pour un boîtier muet."
+          },
+          "trail": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackerFix"
+            },
+            "description": "Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX."
+          }
+        },
+        "required": [
+          "side",
+          "means",
+          "id",
+          "incidentId",
+          "createdAt",
+          "label",
+          "target",
+          "imei",
+          "source",
+          "archived",
+          "createdBy",
+          "last",
+          "lastSeenAt",
+          "trail"
         ]
       },
       "TrackingStatus": {
@@ -37167,10 +37291,6 @@
               "cancelNote": {
                 "type": "string"
               },
-              "means": {
-                "type": "string",
-                "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
-              },
               "side": {
                 "type": "string",
                 "enum": [
@@ -37178,6 +37298,10 @@
                   "military"
                 ],
                 "description": "Qui l'a inscrit ; absent : les militaires."
+              },
+              "means": {
+                "type": "string",
+                "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
               },
               "vehicleIds": {
                 "type": "array",

@@ -41,7 +41,11 @@ export interface SelInfo {
 // ---------------------------------------------------------------------------
 
 /** Élément réel de la carte, listé sous sa couche. */
-export interface TreeLeaf { id: string; label: string; kind: MarkerKind }
+export interface TreeLeaf {
+  id: string; label: string; kind: MarkerKind;
+  /** L'élément que la ligne ouvre, quand ce n'est pas elle : un ordre ouvre son incident. */
+  opens?: string;
+}
 
 /** Couche cartographique : interrupteur + éléments qu'elle contient. */
 export interface TreeLayer { key: keyof LayerState; label: string; leaves: TreeLeaf[] }

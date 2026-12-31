@@ -2480,8 +2480,29 @@ export interface paths {
         /** Le partage de position de MON compte (null si aucun n'est déclaré). */
         get: operations["TrackingController_mine"];
         put?: never;
-        post?: never;
+        /**
+         * Ouvrir le partage de MA position, ou retrouver celui qui existe.
+         * @description Dire où l'on est ne demande la permission de personne. Le chef d'une unité dit où elle est : son partage l'équipe d'office.
+         */
+        post: operations["TrackingController_openMine"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracking/trackers/mine/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Arrêter de partager MA position : la dernière quitte la carte. */
+        delete: operations["TrackingController_stopMine"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2527,6 +2548,456 @@ export interface paths {
          * @description Archiver retire le boîtier du service : il cesse d'être admis à la poignée de main et sort des cartes, mais son historique reste lisible. C'est le geste attendu pour un boîtier volé, réformé ou rendu.
          */
         patch: operations["TrackingController_update"];
+        trace?: never;
+    };
+    "/api/units/{holderId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'une unité (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
+        get: operations["UnitRosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'une unité
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["UnitRosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{holderId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une personne de la liste nominative d'une unité
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
+         */
+        delete: operations["UnitRosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne d'une unité : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
+         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
+         */
+        patch: operations["UnitRosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/units/{holderId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'une unité (immatriculations, états, engagements, historique) */
+        get: operations["UnitRosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'une unité — dans SON entité pour un responsable
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["UnitRosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{holderId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un véhicule du parc d'une unité
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
+         */
+        delete: operations["UnitRosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule d'une unité : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
+         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
+         */
+        patch: operations["UnitRosterController_updateVehicle"];
+        trace?: never;
+    };
+    "/api/hospitals/{holderId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'un hôpital (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
+        get: operations["HospitalRosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'un hôpital
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["HospitalRosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hospitals/{holderId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une personne de la liste nominative d'un hôpital
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
+         */
+        delete: operations["HospitalRosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne d'un hôpital : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
+         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
+         */
+        patch: operations["HospitalRosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/hospitals/{holderId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'un hôpital (immatriculations, états, engagements, historique) */
+        get: operations["HospitalRosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'un hôpital — dans SON entité pour un responsable
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["HospitalRosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hospitals/{holderId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un véhicule du parc d'un hôpital
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
+         */
+        delete: operations["HospitalRosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule d'un hôpital : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
+         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
+         */
+        patch: operations["HospitalRosterController_updateVehicle"];
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
+        get: operations["FieldHospitalRosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'un hôpital de campagne
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["FieldHospitalRosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une personne de la liste nominative d'un hôpital de campagne
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
+         */
+        delete: operations["FieldHospitalRosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
+         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
+         */
+        patch: operations["FieldHospitalRosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique) */
+        get: operations["FieldHospitalRosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["FieldHospitalRosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un véhicule du parc d'un hôpital de campagne
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
+         */
+        delete: operations["FieldHospitalRosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
+         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
+         */
+        patch: operations["FieldHospitalRosterController_updateVehicle"];
+        trace?: never;
+    };
+    "/api/shelters/{holderId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'un abri (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
+        get: operations["ShelterRosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'un abri
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["ShelterRosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelters/{holderId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une personne de la liste nominative d'un abri
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
+         */
+        delete: operations["ShelterRosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne d'un abri : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
+         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
+         */
+        patch: operations["ShelterRosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/shelters/{holderId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'un abri (immatriculations, états, engagements, historique) */
+        get: operations["ShelterRosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'un abri — dans SON entité pour un responsable
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["ShelterRosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelters/{holderId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un véhicule du parc d'un abri
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
+         */
+        delete: operations["ShelterRosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule d'un abri : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
+         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
+         */
+        patch: operations["ShelterRosterController_updateVehicle"];
+        trace?: never;
+    };
+    "/api/morgues/{holderId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'un site mortuaire (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
+        get: operations["MorgueRosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'un site mortuaire
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["MorgueRosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/morgues/{holderId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une personne de la liste nominative d'un site mortuaire
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
+         */
+        delete: operations["MorgueRosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne d'un site mortuaire : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
+         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
+         */
+        patch: operations["MorgueRosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/morgues/{holderId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'un site mortuaire (immatriculations, états, engagements, historique) */
+        get: operations["MorgueRosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'un site mortuaire — dans SON entité pour un responsable
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["MorgueRosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/morgues/{holderId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un véhicule du parc d'un site mortuaire
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
+         */
+        delete: operations["MorgueRosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule d'un site mortuaire : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
+         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
+         */
+        patch: operations["MorgueRosterController_updateVehicle"];
         trace?: never;
     };
     "/api/comms/stream": {
@@ -3442,456 +3913,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/units/{holderId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liste nominative d'une unité (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
-        get: operations["UnitRosterController_members"];
-        put?: never;
-        /**
-         * Inscrire une personne dans la liste nominative d'une unité
-         * @description 409 si le matricule figure déjà dans la station.
-         */
-        post: operations["UnitRosterController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/units/{holderId}/members/{memberId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer une personne de la liste nominative d'une unité
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
-         */
-        delete: operations["UnitRosterController_removeMember"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier une personne d'une unité : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
-         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
-         */
-        patch: operations["UnitRosterController_updateMember"];
-        trace?: never;
-    };
-    "/api/units/{holderId}/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Parc de véhicules d'une unité (immatriculations, états, engagements, historique) */
-        get: operations["UnitRosterController_vehicles"];
-        put?: never;
-        /**
-         * Inscrire un véhicule dans le parc d'une unité — dans SON entité pour un responsable
-         * @description 409 si l'immatriculation figure déjà dans un parc.
-         */
-        post: operations["UnitRosterController_addVehicle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/units/{holderId}/vehicles/{vehicleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer un véhicule du parc d'une unité
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
-         */
-        delete: operations["UnitRosterController_removeVehicle"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un véhicule d'une unité : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
-         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
-         */
-        patch: operations["UnitRosterController_updateVehicle"];
-        trace?: never;
-    };
-    "/api/hospitals/{holderId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liste nominative d'un hôpital (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
-        get: operations["HospitalRosterController_members"];
-        put?: never;
-        /**
-         * Inscrire une personne dans la liste nominative d'un hôpital
-         * @description 409 si le matricule figure déjà dans la station.
-         */
-        post: operations["HospitalRosterController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/hospitals/{holderId}/members/{memberId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer une personne de la liste nominative d'un hôpital
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
-         */
-        delete: operations["HospitalRosterController_removeMember"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier une personne d'un hôpital : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
-         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
-         */
-        patch: operations["HospitalRosterController_updateMember"];
-        trace?: never;
-    };
-    "/api/hospitals/{holderId}/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Parc de véhicules d'un hôpital (immatriculations, états, engagements, historique) */
-        get: operations["HospitalRosterController_vehicles"];
-        put?: never;
-        /**
-         * Inscrire un véhicule dans le parc d'un hôpital — dans SON entité pour un responsable
-         * @description 409 si l'immatriculation figure déjà dans un parc.
-         */
-        post: operations["HospitalRosterController_addVehicle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/hospitals/{holderId}/vehicles/{vehicleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer un véhicule du parc d'un hôpital
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
-         */
-        delete: operations["HospitalRosterController_removeVehicle"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un véhicule d'un hôpital : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
-         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
-         */
-        patch: operations["HospitalRosterController_updateVehicle"];
-        trace?: never;
-    };
-    "/api/field-hospitals/{holderId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
-        get: operations["FieldHospitalRosterController_members"];
-        put?: never;
-        /**
-         * Inscrire une personne dans la liste nominative d'un hôpital de campagne
-         * @description 409 si le matricule figure déjà dans la station.
-         */
-        post: operations["FieldHospitalRosterController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/field-hospitals/{holderId}/members/{memberId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer une personne de la liste nominative d'un hôpital de campagne
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
-         */
-        delete: operations["FieldHospitalRosterController_removeMember"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
-         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
-         */
-        patch: operations["FieldHospitalRosterController_updateMember"];
-        trace?: never;
-    };
-    "/api/field-hospitals/{holderId}/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique) */
-        get: operations["FieldHospitalRosterController_vehicles"];
-        put?: never;
-        /**
-         * Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable
-         * @description 409 si l'immatriculation figure déjà dans un parc.
-         */
-        post: operations["FieldHospitalRosterController_addVehicle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/field-hospitals/{holderId}/vehicles/{vehicleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer un véhicule du parc d'un hôpital de campagne
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
-         */
-        delete: operations["FieldHospitalRosterController_removeVehicle"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
-         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
-         */
-        patch: operations["FieldHospitalRosterController_updateVehicle"];
-        trace?: never;
-    };
-    "/api/shelters/{holderId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liste nominative d'un abri (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
-        get: operations["ShelterRosterController_members"];
-        put?: never;
-        /**
-         * Inscrire une personne dans la liste nominative d'un abri
-         * @description 409 si le matricule figure déjà dans la station.
-         */
-        post: operations["ShelterRosterController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shelters/{holderId}/members/{memberId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer une personne de la liste nominative d'un abri
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
-         */
-        delete: operations["ShelterRosterController_removeMember"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier une personne d'un abri : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
-         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
-         */
-        patch: operations["ShelterRosterController_updateMember"];
-        trace?: never;
-    };
-    "/api/shelters/{holderId}/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Parc de véhicules d'un abri (immatriculations, états, engagements, historique) */
-        get: operations["ShelterRosterController_vehicles"];
-        put?: never;
-        /**
-         * Inscrire un véhicule dans le parc d'un abri — dans SON entité pour un responsable
-         * @description 409 si l'immatriculation figure déjà dans un parc.
-         */
-        post: operations["ShelterRosterController_addVehicle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shelters/{holderId}/vehicles/{vehicleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer un véhicule du parc d'un abri
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
-         */
-        delete: operations["ShelterRosterController_removeVehicle"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un véhicule d'un abri : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
-         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
-         */
-        patch: operations["ShelterRosterController_updateVehicle"];
-        trace?: never;
-    };
-    "/api/morgues/{holderId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liste nominative d'un site mortuaire (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
-        get: operations["MorgueRosterController_members"];
-        put?: never;
-        /**
-         * Inscrire une personne dans la liste nominative d'un site mortuaire
-         * @description 409 si le matricule figure déjà dans la station.
-         */
-        post: operations["MorgueRosterController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/morgues/{holderId}/members/{memberId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer une personne de la liste nominative d'un site mortuaire
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
-         */
-        delete: operations["MorgueRosterController_removeMember"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier une personne d'un site mortuaire : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
-         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
-         */
-        patch: operations["MorgueRosterController_updateMember"];
-        trace?: never;
-    };
-    "/api/morgues/{holderId}/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Parc de véhicules d'un site mortuaire (immatriculations, états, engagements, historique) */
-        get: operations["MorgueRosterController_vehicles"];
-        put?: never;
-        /**
-         * Inscrire un véhicule dans le parc d'un site mortuaire — dans SON entité pour un responsable
-         * @description 409 si l'immatriculation figure déjà dans un parc.
-         */
-        post: operations["MorgueRosterController_addVehicle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/morgues/{holderId}/vehicles/{vehicleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Retirer un véhicule du parc d'un site mortuaire
-         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
-         */
-        delete: operations["MorgueRosterController_removeVehicle"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un véhicule d'un site mortuaire : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
-         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
-         */
-        patch: operations["MorgueRosterController_updateVehicle"];
         trace?: never;
     };
     "/api/orsec": {
@@ -6563,6 +6584,81 @@ export interface components {
             /** @description Retirer du service sans effacer l'historique. */
             archived?: boolean;
         };
+        NewMemberDto: {
+            /** @description Matricule, unique dans la station (casse ignorée), mis en majuscules. */
+            matricule: string;
+            /** @description Nom (initiale du prénom et nom). */
+            nom: string;
+            grade?: string;
+            fonction?: string;
+            /** @description Spécialité. */
+            spec?: string;
+            /**
+             * @description Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité.
+             * @enum {string}
+             */
+            category?: "medical" | "paramedical" | "rescue" | "command" | "technical" | "logistics" | "forensic" | "social" | "support";
+            /** @description Compétences et qualifications, sans doublon (casse ignorée). */
+            skills?: string[];
+            /** @description Téléphone ou poste. */
+            phone?: string;
+            /**
+             * @description Disponibilité ; `available` par défaut.
+             * @enum {string}
+             */
+            status?: "available" | "deployed" | "rest" | "unavailable";
+            /** @description Observation libre. */
+            note?: string;
+        };
+        MemberChangeDto: {
+            matricule?: string;
+            nom?: string;
+            grade?: string;
+            fonction?: string;
+            spec?: string;
+            /**
+             * @description Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité.
+             * @enum {string}
+             */
+            category?: "medical" | "paramedical" | "rescue" | "command" | "technical" | "logistics" | "forensic" | "social" | "support";
+            /** @description Compétences et qualifications, sans doublon (casse ignorée). */
+            skills?: string[];
+            /** @description Téléphone ou poste. */
+            phone?: string;
+            /** @enum {string} */
+            status?: "available" | "deployed" | "rest" | "unavailable";
+            note?: string;
+            /** @description Mutation : l'entité de même nature (unité, hôpital, abri, site) où la personne passe. */
+            holderId?: string;
+        };
+        NewVehicleDto: {
+            /** @description Immatriculation, unique dans la station (casse ignorée), mise en majuscules. */
+            plate: string;
+            /**
+             * @description Catégorie : léger, transport, ambulance, véhicule médicalisé, engin, citerne, bus, embarcation, hélicoptère, autre.
+             * @enum {string}
+             */
+            kind: "light" | "truck" | "ambulance" | "medical" | "engineering" | "tanker" | "bus" | "boat" | "helicopter" | "other";
+            /** @description Modèle ou désignation. */
+            model?: string;
+            /**
+             * @description État ; `available` par défaut.
+             * @enum {string}
+             */
+            status?: "available" | "engaged" | "maintenance" | "out_of_service";
+            note?: string;
+        };
+        VehicleChangeDto: {
+            plate?: string;
+            /** @enum {string} */
+            kind?: "light" | "truck" | "ambulance" | "medical" | "engineering" | "tanker" | "bus" | "boat" | "helicopter" | "other";
+            model?: string;
+            /** @enum {string} */
+            status?: "available" | "engaged" | "maintenance" | "out_of_service";
+            note?: string;
+            /** @description Réaffectation : l'entité de même nature dont le parc reçoit le véhicule. */
+            holderId?: string;
+        };
         PartyDto: {
             /**
              * @description Rôle attendu du côté concerné
@@ -6912,81 +7008,6 @@ export interface components {
         CancelTransportDto: {
             /** @description Pourquoi le mouvement est annulé. */
             reason: string;
-        };
-        NewMemberDto: {
-            /** @description Matricule, unique dans la station (casse ignorée), mis en majuscules. */
-            matricule: string;
-            /** @description Nom (initiale du prénom et nom). */
-            nom: string;
-            grade?: string;
-            fonction?: string;
-            /** @description Spécialité. */
-            spec?: string;
-            /**
-             * @description Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité.
-             * @enum {string}
-             */
-            category?: "medical" | "paramedical" | "rescue" | "command" | "technical" | "logistics" | "forensic" | "social" | "support";
-            /** @description Compétences et qualifications, sans doublon (casse ignorée). */
-            skills?: string[];
-            /** @description Téléphone ou poste. */
-            phone?: string;
-            /**
-             * @description Disponibilité ; `available` par défaut.
-             * @enum {string}
-             */
-            status?: "available" | "deployed" | "rest" | "unavailable";
-            /** @description Observation libre. */
-            note?: string;
-        };
-        MemberChangeDto: {
-            matricule?: string;
-            nom?: string;
-            grade?: string;
-            fonction?: string;
-            spec?: string;
-            /**
-             * @description Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité.
-             * @enum {string}
-             */
-            category?: "medical" | "paramedical" | "rescue" | "command" | "technical" | "logistics" | "forensic" | "social" | "support";
-            /** @description Compétences et qualifications, sans doublon (casse ignorée). */
-            skills?: string[];
-            /** @description Téléphone ou poste. */
-            phone?: string;
-            /** @enum {string} */
-            status?: "available" | "deployed" | "rest" | "unavailable";
-            note?: string;
-            /** @description Mutation : l'entité de même nature (unité, hôpital, abri, site) où la personne passe. */
-            holderId?: string;
-        };
-        NewVehicleDto: {
-            /** @description Immatriculation, unique dans la station (casse ignorée), mise en majuscules. */
-            plate: string;
-            /**
-             * @description Catégorie : léger, transport, ambulance, véhicule médicalisé, engin, citerne, bus, embarcation, hélicoptère, autre.
-             * @enum {string}
-             */
-            kind: "light" | "truck" | "ambulance" | "medical" | "engineering" | "tanker" | "bus" | "boat" | "helicopter" | "other";
-            /** @description Modèle ou désignation. */
-            model?: string;
-            /**
-             * @description État ; `available` par défaut.
-             * @enum {string}
-             */
-            status?: "available" | "engaged" | "maintenance" | "out_of_service";
-            note?: string;
-        };
-        VehicleChangeDto: {
-            plate?: string;
-            /** @enum {string} */
-            kind?: "light" | "truck" | "ambulance" | "medical" | "engineering" | "tanker" | "bus" | "boat" | "helicopter" | "other";
-            model?: string;
-            /** @enum {string} */
-            status?: "available" | "engaged" | "maintenance" | "out_of_service";
-            note?: string;
-            /** @description Réaffectation : l'entité de même nature dont le parc reçoit le véhicule. */
-            holderId?: string;
         };
         ActivationDto: {
             /** @description true : déclencher le plan ; false : le lever. */
@@ -10671,7 +10692,7 @@ export interface components {
         };
         /** @description Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
         MyTracker: {
-            tracker: components["schemas"]["Tracker"] | null;
+            tracker: components["schemas"]["TrackerView"] | null;
         };
         /** @description L'engagement qui sert le besoin. */
         NeedAssignment: {
@@ -11999,6 +12020,8 @@ export interface components {
                 number
             ];
             place: string;
+            /** @enum {string} */
+            source: "partner" | "seen" | "told";
             decision?: components["schemas"]["SignalDecision"];
             /** @enum {string} */
             state: "attached" | "confirmed" | "pending" | "rejected";
@@ -12006,8 +12029,6 @@ export interface components {
             desc: string;
             /** @enum {string} */
             sev: "high" | "low" | "medium";
-            /** @enum {string} */
-            source: "partner" | "seen" | "told";
             region: string;
             /** @description Rôle tenu par celui qui signale. */
             byRole: string;
@@ -12181,7 +12202,7 @@ export interface components {
         /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
         StandingItem: {
             /** @enum {string} */
-            kind: "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
+            kind: "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
             /** @enum {string} */
             fate: "blocks" | "ends" | "stays";
             /** @description L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête. */
@@ -12666,41 +12687,6 @@ export interface components {
             position: components["schemas"]["AircraftPosition"] | null;
             status: components["schemas"]["TrackingStatus"];
         };
-        /** @description Un traceur déclaré au registre. */
-        Tracker: {
-            id: string;
-            /**
-             * @description IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un
-             *     partage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne
-             *     peut présenter.
-             */
-            imei: string;
-            source: components["schemas"]["TrackerSource"];
-            /** @description Partage par l'application : le compte (matricule) qui partage sa position. */
-            account?: string;
-            /** @description Nom d'usage : « Ambulance 04 », « VLTT Cne Alami ». */
-            label: string;
-            target: components["schemas"]["TrackerTarget"] | null;
-            /** @description Opération sur laquelle le moyen est engagé, si elle est connue. */
-            incidentId: string | null;
-            /**
-             * @description Traceur retiré du service sans être effacé : il cesse d'être admis à la
-             *     poignée de main et sort des cartes, mais son historique reste lisible.
-             */
-            archived: boolean;
-            createdBy: string;
-            createdAt: string;
-            /** @description Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix. */
-            last: components["schemas"]["TrackerFix"] | null;
-            /**
-             * @description Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut
-             *     émettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre
-             *     les deux ferait passer un boîtier vivant pour un boîtier muet.
-             */
-            lastSeenAt: string | null;
-            /** @description Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX. */
-            trail: components["schemas"]["TrackerFix"][];
-        };
         /** @description Une position relevée par un traceur, telle qu'ARGOS la conserve. */
         TrackerFix: {
             /** @description Millisecondes UTC — l'horodatage du BOÎTIER, pas celui de la réception. */
@@ -12741,6 +12727,58 @@ export interface components {
          * @enum {string}
          */
         TrackerTargetKind: "equipment" | "personnel" | "unit" | "vehicle";
+        /** @description Un traceur tel qu'un poste le lit. */
+        TrackerView: {
+            /** @enum {string} */
+            side: "civil" | "military";
+            /** @description Le moyen équipé ; `null` s'il n'y en a pas, ou si son registre ne le connaît plus (`target` reste). */
+            means: {
+                /** @description « 7e Régiment Aéroporté », « 12345-A-6 », « Adj. K. Slimani ». */
+                label: string;
+                /** @description La ville de l'unité, le modèle du véhicule, la fonction de la personne, la catégorie de l'article. */
+                detail: string;
+                /** @enum {string} */
+                holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
+                holderId: string;
+                holderName: string;
+            } | null;
+            /** @description L'opération est hors de la portée du lecteur : `incidentId` la tait. */
+            incidentElsewhere?: boolean;
+            /** @description L'opération n'est pas dite du traceur : c'est celle où le moyen est engagé, et elle le suivra. */
+            incidentFollowed?: boolean;
+            id: string;
+            /** @description Opération sur laquelle le moyen est engagé, quand on la dit ; sinon, celle où son registre l'engage. */
+            incidentId: string | null;
+            createdAt: string;
+            /** @description Nom d'usage : « Ambulance 04 », « VLTT Cne Alami ». */
+            label: string;
+            target: components["schemas"]["TrackerTarget"] | null;
+            /**
+             * @description IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un
+             *     partage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne
+             *     peut présenter.
+             */
+            imei: string;
+            source: components["schemas"]["TrackerSource"];
+            /** @description Partage par l'application : le compte (matricule) qui partage sa position. */
+            account?: string;
+            /**
+             * @description Traceur retiré du service sans être effacé : il cesse d'être admis à la
+             *     poignée de main et sort des cartes, mais son historique reste lisible.
+             */
+            archived: boolean;
+            createdBy: string;
+            /** @description Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix. */
+            last: components["schemas"]["TrackerFix"] | null;
+            /**
+             * @description Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut
+             *     émettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre
+             *     les deux ferait passer un boîtier vivant pour un boîtier muet.
+             */
+            lastSeenAt: string | null;
+            /** @description Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX. */
+            trail: components["schemas"]["TrackerFix"][];
+        };
         /**
          * @description État de suivi d'un appareil inscrit.
          * @enum {string}
@@ -12792,13 +12830,13 @@ export interface components {
             origin: components["schemas"]["TransportPlace"];
             label: string;
             cancelNote: string;
-            /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
-            means: string;
             /**
              * @description Qui l'a inscrit ; absent : les militaires.
              * @enum {string}
              */
             side?: "civil" | "military";
+            /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
+            means: string;
             /** @description Véhicules nommés (`VH-n`) du parc des unités. */
             vehicleIds: string[];
             destination: components["schemas"]["TransportPlace"];
@@ -17428,13 +17466,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Liste de Tracker */
+            /** @description Liste de TrackerView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tracker"][];
+                    "application/json": components["schemas"]["TrackerView"][];
                 };
             };
         };
@@ -17452,17 +17490,31 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Tracker */
+            /** @description TrackerView */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tracker"];
+                    "application/json": components["schemas"]["TrackerView"];
                 };
             };
-            /** @description IMEI mal formé ou déjà déclaré ; compte partageant déjà sa position. */
+            /** @description IMEI mal formé ou déjà déclaré ; compte partageant déjà sa position ; moyen absent des registres. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Moyen de l'autre côté : chaque PC équipe les siens. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce véhicule ou cette personne a déjà un traceur en service. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17471,6 +17523,53 @@ export interface operations {
         };
     };
     TrackingController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MyTracker */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyTracker"];
+                };
+            };
+        };
+    };
+    TrackingController_openMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TrackerView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackerView"];
+                };
+            };
+            /** @description Partage retiré du service par ceux qui tiennent le registre. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TrackingController_stopMine: {
         parameters: {
             query?: never;
             header?: never;
@@ -17505,13 +17604,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Tracker */
+            /** @description TrackerView */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tracker"];
+                    "application/json": components["schemas"]["TrackerView"];
                 };
             };
             /** @description Ce partage n'est pas celui du compte connecté. */
@@ -17541,13 +17640,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Tracker */
+            /** @description TrackerView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tracker"];
+                    "application/json": components["schemas"]["TrackerView"];
                 };
             };
             /** @description Traceur inconnu. */
@@ -17610,14 +17709,21 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Tracker */
+            /** @description TrackerView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Tracker"];
+                    "application/json": components["schemas"]["TrackerView"];
                 };
+            };
+            /** @description Moyen de l'autre côté : chaque PC équipe les siens. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Traceur inconnu. */
             404: {
@@ -17625,6 +17731,1028 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Ce véhicule ou cette personne a déjà un traceur en service. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitRosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    UnitRosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    UnitRosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    UnitRosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    UnitRosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    UnitRosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitRosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    UnitRosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HospitalRosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    HospitalRosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalRosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ShelterRosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    ShelterRosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MorgueRosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    MorgueRosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
             };
         };
     };
@@ -19221,1021 +20349,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMemberDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberChangeDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_vehicles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_addVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVehicleDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    UnitRosterController_removeVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    UnitRosterController_updateVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VehicleChangeDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMemberDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberChangeDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_vehicles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_addVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVehicleDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    HospitalRosterController_removeVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    HospitalRosterController_updateVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VehicleChangeDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMemberDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberChangeDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_vehicles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_addVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVehicleDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FieldHospitalRosterController_removeVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    FieldHospitalRosterController_updateVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VehicleChangeDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMemberDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberChangeDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_vehicles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_addVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVehicleDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ShelterRosterController_removeVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    ShelterRosterController_updateVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VehicleChangeDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMemberDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberChangeDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_vehicles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_addVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVehicleDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MorgueRosterController_removeVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    MorgueRosterController_updateVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                holderId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VehicleChangeDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
                 };
             };
         };

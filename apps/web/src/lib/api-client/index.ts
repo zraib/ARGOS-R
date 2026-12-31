@@ -336,6 +336,10 @@ export function createArgosClient(opts: ArgosClientOptions) {
     deleteTracker: (id: string) => client.DELETE("/api/tracking/trackers/{id}", { params: { path: { id } } }),
     /** Le partage de position de MON compte (null si aucun) — ouvert à tout compte connecté. */
     getMyTracker: () => client.GET("/api/tracking/trackers/mine"),
+    /** Ouvre le partage de position du compte connecté, ou rend celui qu'il a déjà (ADR 0067). */
+    openMyTracker: () => client.POST("/api/tracking/trackers/mine"),
+    /** Arrête le partage : la dernière position quitte la carte. */
+    stopMyPosition: () => client.DELETE("/api/tracking/trackers/mine/position"),
     /** Verser la position de mon téléphone sur MON partage ; refusé sur un boîtier ou le partage d'un autre compte. */
     sharePosition: (id: string, body: SharePositionBody) =>
       client.POST("/api/tracking/trackers/{id}/position", { params: { path: { id } }, body }),

@@ -17,16 +17,10 @@ const RACINE = join(__dirname, "..");
 const ROUTE = /@(Get|Post|Patch|Put|Delete|Sse)\(/;
 
 function blocsDeRoute(source: string): { route: string; bloc: string }[] {
-  // Un bloc = la suite de décorateurs qui précède un nom de méthode.
-  const out: { route: string; bloc: string }[] = [];
-  const re = /((?:^\s*@\w+\([^\n]*\)\s*\n)+)\s*(?:async\s+)?(\w+)\s*\(/gm;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(source))) {
-    const bloc = m[1];
-    const r = bloc.match(/@(Get|Post|Patch|Put|Delete|Sse)\((?:"([^"]*)")?\)/);
-    if (r) out.push({ route: `${r[1].toUpperCase()} ${r[2] ?? ""} → ${m[2]}`, bloc });
-  }
-  return out;
+  // Un bloc va du verbe au nom de la méthode, à la même marge : un décorateur
+  // écrit sur plusieurs lignes n'y échappe pas.
+  const re = /^(?:[ \t]*@\w+\([^\n]*\)[^\n]*\n)*([ \t]*)@(Get|Post|Patch|Put|Delete|Sse)\((?:"([^"]*)")?\)[^\n]*(\n[\s\S]*?)\n\1(?:async\s+)?(\w+)\s*\(/gm;
+  return [...source.matchAll(re)].map((m) => ({ route: `${m[2].toUpperCase()} ${m[3] ?? ""} → ${m[5]}`, bloc: m[0] }));
 }
 
 describe("couverture des gardes", () => {
@@ -74,6 +68,8 @@ describe("couverture des gardes", () => {
       // Partage de position par l'application (ADR 0008, révision) : un compte ne
       // lit et ne verse que SON partage — la propriété est vérifiée par le service.
       "tracking/http/tracking.controller.ts : GET trackers/mine → mine",
+      "tracking/http/tracking.controller.ts : POST trackers/mine → openMine",
+      "tracking/http/tracking.controller.ts : DELETE trackers/mine/position → stopMine",
       "tracking/http/tracking.controller.ts : POST trackers/:id/position → share",
     ]);
     const vues: string[] = [];

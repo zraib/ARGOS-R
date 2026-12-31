@@ -59,7 +59,7 @@ src/
 | `orders` | `http/orders.controller` | idem, bons de travail ; `infrastructure/registrar` (clôture, retrait, suppression, retards) | 4 suites |
 | `nrbc` | `http/nrbc.controller` (identifier le danger, library, substances, plume) | `plume/` moteur ATP-45 · `infrastructure/substance-import` | authz, library, plume.engine |
 | `aviation` | `http/aviation.controller` (states, aircraft) | `ports/feed` · `infrastructure/opensky.feed` · `exercise.feed` | aircraft.matching |
-| `tracking` | `http/tracking.controller` (trackers, positions) | `infrastructure/fmc920.tcp-server` (Codec 8/8E) · `ports/` | codec8, tracking |
+| `tracking` | `http/tracking.controller` (trackers, positions, mon partage) | `infrastructure/fmc920.tcp-server` (Codec 8/8E) · `infrastructure/adapters` (le moyen lu dans son registre) · `infrastructure/registrar` (clôture, retrait) · `ports/` | codec8, tracking, authz |
 | `comms` | `http/comms.controller` (canaux, messages, canaux privés, annuaire, pièces jointes) | `domain/channels` (qui entre dans quel canal) · `domain/conversations` (messages, membres, lecture) · `application/comms.service` · `ports/` · `infrastructure/` (sièges, instantané, reprise, jeu de démonstration) | 5 suites |
 | `realtime` | `realtime.controller` (stream SSE, presence) | `realtime.service` (présence = connexion) · `attachments.service` (liste blanche + octets) | comms |
 | `capacity-history` | `http/capacity-history.controller` (relevés de capacité) | `domain/readings` (conservation, lecture selon les droits) · `application/capacity-history.service` · `ports/` · `infrastructure/` (sources, horloge, instantané, jeu de démonstration) | 5 suites |

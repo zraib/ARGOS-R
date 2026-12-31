@@ -9594,7 +9594,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "tracker": {
         "allOf": [
           {
-            "$ref": "#/components/schemas/Tracker"
+            "$ref": "#/components/schemas/TrackerView"
           }
         ],
         "nullable": true
@@ -13910,6 +13910,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "place": {
         "type": "string"
       },
+      "source": {
+        "type": "string",
+        "enum": [
+          "partner",
+          "seen",
+          "told"
+        ]
+      },
       "decision": {
         "$ref": "#/components/schemas/SignalDecision"
       },
@@ -13936,14 +13944,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "medium"
         ]
       },
-      "source": {
-        "type": "string",
-        "enum": [
-          "partner",
-          "seen",
-          "told"
-        ]
-      },
       "region": {
         "type": "string"
       },
@@ -13960,11 +13960,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "type",
       "ll",
       "place",
+      "source",
       "state",
       "title",
       "desc",
       "sev",
-      "source",
       "region",
       "byRole"
     ]
@@ -14510,6 +14510,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "request",
           "shelter",
           "tracing",
+          "tracker",
           "triage_point",
           "unit",
           "vehicles",
@@ -15907,88 +15908,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "status"
     ]
   },
-  "Tracker": {
-    "description": "Un traceur déclaré au registre.",
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "imei": {
-        "type": "string",
-        "description": "IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un\npartage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne\npeut présenter."
-      },
-      "source": {
-        "$ref": "#/components/schemas/TrackerSource"
-      },
-      "account": {
-        "type": "string",
-        "description": "Partage par l'application : le compte (matricule) qui partage sa position."
-      },
-      "label": {
-        "type": "string",
-        "description": "Nom d'usage : « Ambulance 04 », « VLTT Cne Alami »."
-      },
-      "target": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/TrackerTarget"
-          }
-        ],
-        "nullable": true
-      },
-      "incidentId": {
-        "type": "string",
-        "nullable": true,
-        "description": "Opération sur laquelle le moyen est engagé, si elle est connue."
-      },
-      "archived": {
-        "type": "boolean",
-        "description": "Traceur retiré du service sans être effacé : il cesse d'être admis à la\npoignée de main et sort des cartes, mais son historique reste lisible."
-      },
-      "createdBy": {
-        "type": "string"
-      },
-      "createdAt": {
-        "type": "string"
-      },
-      "last": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/TrackerFix"
-          }
-        ],
-        "nullable": true,
-        "description": "Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix."
-      },
-      "lastSeenAt": {
-        "type": "string",
-        "nullable": true,
-        "description": "Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut\némettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre\nles deux ferait passer un boîtier vivant pour un boîtier muet."
-      },
-      "trail": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/TrackerFix"
-        },
-        "description": "Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX."
-      }
-    },
-    "required": [
-      "id",
-      "imei",
-      "source",
-      "label",
-      "target",
-      "incidentId",
-      "archived",
-      "createdBy",
-      "createdAt",
-      "last",
-      "lastSeenAt",
-      "trail"
-    ]
-  },
   "TrackerFix": {
     "description": "Une position relevée par un traceur, telle qu'ARGOS la conserve.",
     "type": "object",
@@ -16064,6 +15983,143 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "personnel",
       "unit",
       "vehicle"
+    ]
+  },
+  "TrackerView": {
+    "description": "Un traceur tel qu'un poste le lit.",
+    "type": "object",
+    "properties": {
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "means": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "« 7e Régiment Aéroporté », « 12345-A-6 », « Adj. K. Slimani »."
+          },
+          "detail": {
+            "type": "string",
+            "description": "La ville de l'unité, le modèle du véhicule, la fonction de la personne, la catégorie de l'article."
+          },
+          "holderKind": {
+            "type": "string",
+            "enum": [
+              "field_hospital",
+              "hospital",
+              "morgue",
+              "shelter",
+              "unit"
+            ]
+          },
+          "holderId": {
+            "type": "string"
+          },
+          "holderName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "detail",
+          "holderKind",
+          "holderId",
+          "holderName"
+        ],
+        "nullable": true,
+        "description": "Le moyen équipé ; `null` s'il n'y en a pas, ou si son registre ne le connaît plus (`target` reste)."
+      },
+      "incidentElsewhere": {
+        "type": "boolean",
+        "description": "L'opération est hors de la portée du lecteur : `incidentId` la tait."
+      },
+      "incidentFollowed": {
+        "type": "boolean",
+        "description": "L'opération n'est pas dite du traceur : c'est celle où le moyen est engagé, et elle le suivra."
+      },
+      "id": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Opération sur laquelle le moyen est engagé, quand on la dit ; sinon, celle où son registre l'engage."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string",
+        "description": "Nom d'usage : « Ambulance 04 », « VLTT Cne Alami »."
+      },
+      "target": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TrackerTarget"
+          }
+        ],
+        "nullable": true
+      },
+      "imei": {
+        "type": "string",
+        "description": "IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un\npartage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne\npeut présenter."
+      },
+      "source": {
+        "$ref": "#/components/schemas/TrackerSource"
+      },
+      "account": {
+        "type": "string",
+        "description": "Partage par l'application : le compte (matricule) qui partage sa position."
+      },
+      "archived": {
+        "type": "boolean",
+        "description": "Traceur retiré du service sans être effacé : il cesse d'être admis à la\npoignée de main et sort des cartes, mais son historique reste lisible."
+      },
+      "createdBy": {
+        "type": "string"
+      },
+      "last": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TrackerFix"
+          }
+        ],
+        "nullable": true,
+        "description": "Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix."
+      },
+      "lastSeenAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut\némettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre\nles deux ferait passer un boîtier vivant pour un boîtier muet."
+      },
+      "trail": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrackerFix"
+        },
+        "description": "Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX."
+      }
+    },
+    "required": [
+      "side",
+      "means",
+      "id",
+      "incidentId",
+      "createdAt",
+      "label",
+      "target",
+      "imei",
+      "source",
+      "archived",
+      "createdBy",
+      "last",
+      "lastSeenAt",
+      "trail"
     ]
   },
   "TrackingStatus": {
@@ -16221,10 +16277,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "cancelNote": {
             "type": "string"
           },
-          "means": {
-            "type": "string",
-            "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
-          },
           "side": {
             "type": "string",
             "enum": [
@@ -16232,6 +16284,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
               "military"
             ],
             "description": "Qui l'a inscrit ; absent : les militaires."
+          },
+          "means": {
+            "type": "string",
+            "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
           },
           "vehicleIds": {
             "type": "array",

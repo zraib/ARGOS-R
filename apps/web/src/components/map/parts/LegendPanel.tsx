@@ -23,6 +23,7 @@ import {
   TRACING_COLOR,
   QUAKE_CLASS_COLOR,
 } from "@/lib/map/palette";
+import { mayRead } from "@/lib/permissions";
 import { MAP_CREDITS, TILES_MODE } from "@/lib/map/tiles";
 import { TracingSymbol } from "@/components/tracings/TracingSymbol";
 import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
@@ -71,6 +72,15 @@ function Incident({ sev, closed = false }: { sev: Severity; closed?: boolean }) 
   );
 }
 
+/** Flèche d'un moyen suivi, telle que la carte la pose. */
+function Fleche({ color }: { color: string }) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.5l7.6 18.6L12 17l-7.6 4.1z" fill={color} stroke={MAP_INK} strokeWidth={1.8} strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** Point de couleur cerclé : séisme, jauge, site mortuaire. */
 function Point({ color }: { color: string }) {
   return <span aria-hidden="true" className="h-3 w-3 rounded-full ring-1 ring-fg/30" style={{ background: color }} />;
@@ -97,6 +107,7 @@ export function LegendPanel() {
   const m = useModules();
   const c = m.carte;
   const lang = useArgos((s) => s.lang);
+  const voitSuivis = mayRead(useArgos((s) => s.permissions), "tracking:view");
   const fx = FLUX[lang];
 
   return (
@@ -133,6 +144,16 @@ export function LegendPanel() {
           <Ligne symbole={<Trait color={MAP_STATE.ok} />}>{t.ms_state_progress}</Ligne>
         </ul>
       </PanelSection>
+
+      {voitSuivis && (
+        <PanelSection title={m.suivi.layer}>
+          <ul className="flex flex-col gap-0.5">
+            <Ligne symbole={<Fleche color={MAP_GOLD} />}>{m.suivi.legend.military}</Ligne>
+            <Ligne symbole={<Fleche color={MAP_PAPER} />}>{m.suivi.legend.civil}</Ligne>
+            <Ligne symbole={<Fleche color={MAP_STATE.neutral} />}>{m.suivi.legend.old}</Ligne>
+          </ul>
+        </PanelSection>
+      )}
 
       <PanelSection title={m.traces.layer}>
         <ul className="flex flex-col gap-0.5">

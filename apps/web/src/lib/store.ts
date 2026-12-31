@@ -20,6 +20,7 @@ import { createOrsecSlice, type OrsecSlice } from "@/lib/store/slices/orsec";
 import { createPointsSlice, type PointsSlice } from "@/lib/store/slices/points";
 import { createReleasesSlice, type ReleasesSlice } from "@/lib/store/slices/releases";
 import { createTracingsSlice, type TracingsSlice } from "@/lib/store/slices/tracings";
+import { createTrackingSlice, type TrackingSlice } from "@/lib/store/slices/tracking";
 import { createExercisesSlice, type ExercisesSlice } from "@/lib/store/slices/exercises";
 import { createCommandSlice, type CommandSlice } from "@/lib/store/slices/command";
 import { createDamageSlice, type DamageSlice } from "@/lib/store/slices/damage";
@@ -47,7 +48,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, ExercisesSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -70,6 +71,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createPointsSlice(...a),
   ...createReleasesSlice(...a),
   ...createTracingsSlice(...a),
+  ...createTrackingSlice(...a),
   ...createExercisesSlice(...a),
   ...createDamageSlice(...a),
   ...createPlansSlice(...a),

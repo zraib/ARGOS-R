@@ -714,7 +714,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Les incidents ouverts sur lesquels l'entité est engagée (intervenants, sous-incidents). */
-  private openIncidentsOf(kind: RemovableKind, id: string): string[] {
+  openIncidentsOf(kind: RemovableKind, id: string): string[] {
     if (kind === "shelter") return [];
     return this.incidents
       .filter((i) => i.st !== "closed" && !i.archived)

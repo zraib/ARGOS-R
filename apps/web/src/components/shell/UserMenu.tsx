@@ -14,6 +14,7 @@ import { AREA_ICONS, HREF, PROFILE_HREF, areaDef, areaLabel, areaVisible } from 
 import { useNavContext } from "@/lib/useNavContext";
 import { useMyEntities } from "@/lib/responsibility";
 import type { MyEntity } from "@/lib/types";
+import { ShareMark, ShareMenuItem } from "@/components/shell/ShareMenuItem";
 import { usePopover } from "@/components/shell/usePopover";
 import { returnToReal } from "@/lib/api";
 import { useEnterExercise } from "@/components/exercises/useEnterExercise";
@@ -86,7 +87,10 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <span aria-hidden className="shrink-0"><Avatar nom={nom} photo={sessionUser?.photo} size={32} /></span>
+        <span className="relative shrink-0">
+          <span aria-hidden><Avatar nom={nom} photo={sessionUser?.photo} size={32} /></span>
+          <ShareMark />
+        </span>
         {/* Sous `xl`, le nom n'est plus à l'écran mais reste lu : c'est lui qui nomme le bouton. */}
         <span className="sr-only text-start xl:not-sr-only xl:min-w-0">
           <span className="block max-w-[150px] truncate text-xs font-semibold leading-tight text-fg">{nom}</span>
@@ -149,6 +153,7 @@ export function UserMenu() {
               })}
             </div>
           )}
+          <ShareMenuItem className={ITEM} />
           {adminVisible && (
             <Link role="menuitem" href={admin.href} className={ITEM} onClick={() => setOpen(false)}>
               <Icon path={AREA_ICONS.admin} size={15} className="text-fg-3" />

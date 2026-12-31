@@ -89,11 +89,11 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     expect(qui("orsec:update")).toEqual(["admin", "coia", "strategic", "interieur", "wali"]);
   });
 
-  it("les civils collaborent : aucun ne lit la synthèse nationale ni la position des moyens militaires, ne met une unité en œuvre, ne tient le registre des unités", () => {
+  it("les civils collaborent : aucun ne lit la synthèse nationale, ne met une unité en œuvre, ne tient le registre des unités", () => {
     expect([...COLLABORATEURS_CIVILS].sort()).toEqual(["interieur", "pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "wali"]);
     for (const role of COLLABORATEURS_CIVILS) {
       expect(isCollaborateurCivil(role)).toBe(true);
-      for (const p of ["dashboard:view", "tracking:view", "units:update", "teams:create", "personnel:create"] as const) {
+      for (const p of ["dashboard:view", "units:update", "teams:create", "personnel:create"] as const) {
         expect([role, p, roleHasPermission(role, p)]).toEqual([role, p, false]);
       }
       // Les parcs civils sont tenus par la cellule logistique du PC opérationnel, et par elle seule.

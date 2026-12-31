@@ -264,6 +264,21 @@ export function vehMarkerHTML(v: { id: string; delayMin: number; position: { sou
 }
 
 /**
+ * Moyen suivi au sol (boîtier ou téléphone) : une flèche posée au dernier cap,
+ * dorée si le moyen est militaire, claire s'il est civil, grise quand sa
+ * position est ancienne. L'étiquette reste droite.
+ */
+export function trackMarkerHTML(v: { label: string; civil: boolean; old: boolean; headingDeg: number }, sel: boolean): string {
+  const fill = v.old ? MAP_STATE.neutral : v.civil ? MAP_PAPER : MAP_GOLD;
+  return (
+    '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
+    `<div style="width:20px;height:20px;transform:rotate(${Math.round(v.headingDeg) % 360}deg);filter:drop-shadow(0 0 1px rgba(255,255,255,.6));${selRing(sel)}">` +
+    `<svg width="20" height="20" viewBox="0 0 24 24" style="display:block"><path d="M12 2.5l7.6 18.6L12 17l-7.6 4.1z" fill="${fill}" stroke="${MAP_INK}" stroke-width="1.8" stroke-linejoin="round"/></svg></div>` +
+    `${labelHTML(esc(v.label), "max-width:110px;overflow:hidden;text-overflow:ellipsis;")}</div>`
+  );
+}
+
+/**
  * Marqueur d'aéronef suivi : silhouette orientée au cap réel.
  *
  * Le cap porte une information opérationnelle — savoir qu'un bombardier fait
