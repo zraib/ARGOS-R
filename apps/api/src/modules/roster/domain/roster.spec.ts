@@ -28,6 +28,7 @@ import {
 const NAMES: Record<HolderKind, Record<string, string>> = {
   unit: { U1: "1er Groupement d'Intervention", U2: "3e Bataillon du Génie", U4: "2e Groupe Logistique" },
   hospital: { H4: "CHP Al Haouz", H5: "CHP Taroudant" },
+  field_hospital: { "FH-1": "HMC Amizmiz" },
   shelter: { "AB-01": "Abri Amizmiz" },
   morgue: { M2: "Morgue CHU Marrakech" },
 };

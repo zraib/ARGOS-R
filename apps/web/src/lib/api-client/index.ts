@@ -104,7 +104,11 @@ export type VehicleChangeBody = Json<NonNullable<paths["/api/units/{holderId}/ve
 export type AssignBody = Json<NonNullable<paths["/api/engagements"]["post"]["requestBody"]>>;
 export type ReleaseBody = Json<NonNullable<paths["/api/engagements/release"]["post"]["requestBody"]>>;
 /** Une entité qui tient des personnes et des véhicules. */
-export type HolderKind = "unit" | "hospital" | "shelter" | "morgue";
+export type HolderKind = "unit" | "hospital" | "field_hospital" | "shelter" | "morgue";
+/** Celles qui s'effacent (ADR 0032) : un hôpital de campagne se replie, il ne s'efface pas. */
+export type ErasableKind = Exclude<HolderKind, "field_hospital">;
+/** Demander un moyen au nom de l'entité dont le compte est responsable (ADR 0043). */
+export type EntityRequestBody = Json<NonNullable<paths["/api/dispatch/requests"]["post"]["requestBody"]>>;
 export type NewFieldHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals"]["post"]["requestBody"]>>;
 export type FieldHospitalChangeBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals/{fid}"]["patch"]["requestBody"]>>;
 /** Mouvements de transport : inscription, modification, point de situation (contrat OpenAPI). */
@@ -562,6 +566,15 @@ export function createArgosClient(opts: ArgosClientOptions) {
     cancelDispatchNeed: (id: string, reason: string) =>
       client.POST("/api/dispatch/needs/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
+    // --- les demandes d'une entité, par son responsable (ADR 0043) ---
+    /** Les demandes de l'entité du compte, et le côté qui y répond (`missions:view`). */
+    getMyRequests: () => client.GET("/api/dispatch/requests"),
+    /** Demander un moyen pour son entité ; rend ses demandes (`missions:create`). */
+    askRequest: (body: EntityRequestBody) => client.POST("/api/dispatch/requests", { body }),
+    /** Retirer une demande qui attend encore, avec un motif. */
+    withdrawRequest: (id: string, reason: string) =>
+      client.POST("/api/dispatch/requests/{id}/withdraw", { params: { path: { id } }, body: { reason } }),
+
     // --- journal des mouvements de stock (ADR 0025) ---
     /** Les mouvements de stock des parcs, les plus récents d'abord (permission `equipment:view`). */
     getInventoryMovements: () => client.GET("/api/inventory/movements"),
@@ -569,11 +582,12 @@ export function createArgosClient(opts: ArgosClientOptions) {
     recordInventoryMovement: (body: NewMovementBody) => client.POST("/api/inventory/movements", { body }),
 
     // --- liste nominative et parc de véhicules des entités (ADR 0026, 0032) ---
-    // Mêmes routes pour les quatre natures d'entité ; le chemin dit laquelle.
+    // Mêmes routes pour chaque nature d'entité ; le chemin dit laquelle.
     /** La liste nominative d'une entité (droit de lecture de son module ; la sienne seulement pour un responsable). */
     getMembers: (kind: HolderKind, holderId: string) => {
       const params = { path: { holderId } };
       if (kind === "hospital") return client.GET("/api/hospitals/{holderId}/members", { params });
+      if (kind === "field_hospital") return client.GET("/api/field-hospitals/{holderId}/members", { params });
       if (kind === "shelter") return client.GET("/api/shelters/{holderId}/members", { params });
       if (kind === "morgue") return client.GET("/api/morgues/{holderId}/members", { params });
       return client.GET("/api/units/{holderId}/members", { params });
@@ -581,6 +595,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     addMember: (kind: HolderKind, holderId: string, body: NewMemberBody) => {
       const params = { path: { holderId } };
       if (kind === "hospital") return client.POST("/api/hospitals/{holderId}/members", { params, body });
+      if (kind === "field_hospital") return client.POST("/api/field-hospitals/{holderId}/members", { params, body });
       if (kind === "shelter") return client.POST("/api/shelters/{holderId}/members", { params, body });
       if (kind === "morgue") return client.POST("/api/morgues/{holderId}/members", { params, body });
       return client.POST("/api/units/{holderId}/members", { params, body });
@@ -589,6 +604,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     updateMember: (kind: HolderKind, holderId: string, memberId: string, body: MemberChangeBody) => {
       const params = { path: { holderId, memberId } };
       if (kind === "hospital") return client.PATCH("/api/hospitals/{holderId}/members/{memberId}", { params, body });
+      if (kind === "field_hospital") return client.PATCH("/api/field-hospitals/{holderId}/members/{memberId}", { params, body });
       if (kind === "shelter") return client.PATCH("/api/shelters/{holderId}/members/{memberId}", { params, body });
       if (kind === "morgue") return client.PATCH("/api/morgues/{holderId}/members/{memberId}", { params, body });
       return client.PATCH("/api/units/{holderId}/members/{memberId}", { params, body });
@@ -596,6 +612,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     removeMember: (kind: HolderKind, holderId: string, memberId: string) => {
       const params = { path: { holderId, memberId } };
       if (kind === "hospital") return client.DELETE("/api/hospitals/{holderId}/members/{memberId}", { params });
+      if (kind === "field_hospital") return client.DELETE("/api/field-hospitals/{holderId}/members/{memberId}", { params });
       if (kind === "shelter") return client.DELETE("/api/shelters/{holderId}/members/{memberId}", { params });
       if (kind === "morgue") return client.DELETE("/api/morgues/{holderId}/members/{memberId}", { params });
       return client.DELETE("/api/units/{holderId}/members/{memberId}", { params });
@@ -604,6 +621,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getVehicles: (kind: HolderKind, holderId: string) => {
       const params = { path: { holderId } };
       if (kind === "hospital") return client.GET("/api/hospitals/{holderId}/vehicles", { params });
+      if (kind === "field_hospital") return client.GET("/api/field-hospitals/{holderId}/vehicles", { params });
       if (kind === "shelter") return client.GET("/api/shelters/{holderId}/vehicles", { params });
       if (kind === "morgue") return client.GET("/api/morgues/{holderId}/vehicles", { params });
       return client.GET("/api/units/{holderId}/vehicles", { params });
@@ -611,6 +629,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     addVehicle: (kind: HolderKind, holderId: string, body: NewVehicleBody) => {
       const params = { path: { holderId } };
       if (kind === "hospital") return client.POST("/api/hospitals/{holderId}/vehicles", { params, body });
+      if (kind === "field_hospital") return client.POST("/api/field-hospitals/{holderId}/vehicles", { params, body });
       if (kind === "shelter") return client.POST("/api/shelters/{holderId}/vehicles", { params, body });
       if (kind === "morgue") return client.POST("/api/morgues/{holderId}/vehicles", { params, body });
       return client.POST("/api/units/{holderId}/vehicles", { params, body });
@@ -619,6 +638,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     updateVehicle: (kind: HolderKind, holderId: string, vehicleId: string, body: VehicleChangeBody) => {
       const params = { path: { holderId, vehicleId } };
       if (kind === "hospital") return client.PATCH("/api/hospitals/{holderId}/vehicles/{vehicleId}", { params, body });
+      if (kind === "field_hospital") return client.PATCH("/api/field-hospitals/{holderId}/vehicles/{vehicleId}", { params, body });
       if (kind === "shelter") return client.PATCH("/api/shelters/{holderId}/vehicles/{vehicleId}", { params, body });
       if (kind === "morgue") return client.PATCH("/api/morgues/{holderId}/vehicles/{vehicleId}", { params, body });
       return client.PATCH("/api/units/{holderId}/vehicles/{vehicleId}", { params, body });
@@ -626,13 +646,14 @@ export function createArgosClient(opts: ArgosClientOptions) {
     removeVehicle: (kind: HolderKind, holderId: string, vehicleId: string) => {
       const params = { path: { holderId, vehicleId } };
       if (kind === "hospital") return client.DELETE("/api/hospitals/{holderId}/vehicles/{vehicleId}", { params });
+      if (kind === "field_hospital") return client.DELETE("/api/field-hospitals/{holderId}/vehicles/{vehicleId}", { params });
       if (kind === "shelter") return client.DELETE("/api/shelters/{holderId}/vehicles/{vehicleId}", { params });
       if (kind === "morgue") return client.DELETE("/api/morgues/{holderId}/vehicles/{vehicleId}", { params });
       return client.DELETE("/api/units/{holderId}/vehicles/{vehicleId}", { params });
     },
 
     // --- effacer une entité (ADR 0032) : seulement vide, sinon 409 avec ce qui reste ---
-    removeEntity: (kind: HolderKind, id: string) => {
+    removeEntity: (kind: ErasableKind, id: string) => {
       const params = { path: { id } };
       if (kind === "hospital") return client.DELETE("/api/hospitals/{id}", { params });
       if (kind === "shelter") return client.DELETE("/api/shelters/{id}", { params });

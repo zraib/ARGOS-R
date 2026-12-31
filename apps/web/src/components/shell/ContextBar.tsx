@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { PROFILE_HREF, areaDef, areaEntryHref, areaForPath, areaLabel, detailOf, groupLabel, keyForPath, navLabel, screenTitle } from "@/lib/nav";
+import { PROFILE_HREF, areaDef, areaEntryHref, areaForPath, areaLabel, detailOf, groupLabel, keyForPath, screenTitle } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { EventTime } from "@/components/ui/EventTime";
+import { useNavLabel } from "@/lib/responsibility";
 
 /**
  * Bandeau de contexte, sous la barre du haut : où l'on est (section › groupe ›
@@ -18,6 +19,7 @@ import { EventTime } from "@/components/ui/EventTime";
  */
 export function ContextBar() {
   const t = useDict();
+  const nameOf = useNavLabel();
   const sh = useModules().shell;
   const pathname = usePathname();
   const ticker = useArgos((s) => s.feed[0]);
@@ -34,7 +36,7 @@ export function ContextBar() {
   // la fiche d'un incident s'intitulait « Registre des incidents ».
   const fiche = detailOf(pathname);
   const parent = fiche?.parent ?? null;
-  const title = fiche?.ref ?? (key ? navLabel(key, t) : screenTitle(pathname, t));
+  const title = fiche?.ref ?? (key ? nameOf(key) : screenTitle(pathname, t, nameOf));
   const separator = <Icon path={UI_ICONS.chevronRight} size={11} strokeWidth={2.4} className="shrink-0 text-fg-3 rtl:rotate-180" aria-hidden />;
 
   return (
@@ -58,7 +60,7 @@ export function ContextBar() {
           {parent && key && (
             <li className="flex min-w-0 shrink items-center gap-2 max-sm:hidden">
               <Link href={parent} className="truncate text-fg-2 hover:text-fg hover:underline">
-                {navLabel(key, t)}
+                {nameOf(key)}
               </Link>
               {separator}
             </li>

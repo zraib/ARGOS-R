@@ -508,12 +508,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Comptes rendus de situation, du plus récent au plus ancien. */
+        /** Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable. */
         get: operations["IncidentsController_sitreps"];
         put?: never;
         /**
          * Publier un compte rendu — IMMUABLE et numéroté une fois publié.
-         * @description Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement.
+         * @description Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement. Un responsable rend compte de SON entité ; la conduite peut inscrire celui qu'une entité lui donne de vive voix.
          */
         post: operations["IncidentsController_publishSitrep"];
         delete?: never;
@@ -531,7 +531,7 @@ export interface paths {
         };
         /**
          * Entités EN RETARD de compte rendu.
-         * @description Le silence devient un signal : une entité sans compte rendu depuis plus que la cadence attendue apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). La cadence découle du niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.
+         * @description Le silence devient un signal : une entité sans compte rendu depuis plus que la cadence attendue apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). Seules comptent les entités dont un compte répond. La cadence découle du niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.
          */
         get: operations["IncidentsController_missingSitreps"];
         put?: never;
@@ -1329,7 +1329,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Sortir un article du parc — dans SON parc uniquement */
+        /**
+         * Sortir un article du parc
+         * @description Réservé au responsable du parc, dans le sien, et à l'Administration (403 sinon).
+         */
         delete: operations["ResourcesController_removeParkItem"];
         options?: never;
         head?: never;
@@ -1583,7 +1586,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Fermer un service de soins — dans SON établissement uniquement */
+        /**
+         * Fermer un service de soins
+         * @description Réservé au responsable de l'établissement, dans le sien, et à l'Administration (403 sinon).
+         */
         delete: operations["HospitalsController_deleteWard"];
         options?: never;
         head?: never;
@@ -2315,8 +2321,8 @@ export interface paths {
         get: operations["MissionsController_list"];
         put?: never;
         /**
-         * Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).
-         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.
+         * Émettre une mission (affectation, mise en œuvre, transfert).
+         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. L'émetteur est toujours le compte de la session.
          */
         post: operations["MissionsController_issue"];
         delete?: never;
@@ -2817,7 +2823,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer une personne de la liste nominative d'une unité
-         * @description 409 si la personne est engagée sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
          */
         delete: operations["UnitRosterController_removeMember"];
         options?: never;
@@ -2862,7 +2868,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer un véhicule du parc d'une unité
-         * @description 409 si le véhicule est engagé sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
          */
         delete: operations["UnitRosterController_removeVehicle"];
         options?: never;
@@ -2907,7 +2913,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer une personne de la liste nominative d'un hôpital
-         * @description 409 si la personne est engagée sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
          */
         delete: operations["HospitalRosterController_removeMember"];
         options?: never;
@@ -2952,7 +2958,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer un véhicule du parc d'un hôpital
-         * @description 409 si le véhicule est engagé sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
          */
         delete: operations["HospitalRosterController_removeVehicle"];
         options?: never;
@@ -2962,6 +2968,96 @@ export interface paths {
          * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
          */
         patch: operations["HospitalRosterController_updateVehicle"];
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne */
+        get: operations["FieldHospitalRosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'un hôpital de campagne
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["FieldHospitalRosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une personne de la liste nominative d'un hôpital de campagne
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
+         */
+        delete: operations["FieldHospitalRosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)
+         * @description Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).
+         */
+        patch: operations["FieldHospitalRosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique) */
+        get: operations["FieldHospitalRosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["FieldHospitalRosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{holderId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un véhicule du parc d'un hôpital de campagne
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
+         */
+        delete: operations["FieldHospitalRosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)
+         * @description Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).
+         */
+        patch: operations["FieldHospitalRosterController_updateVehicle"];
         trace?: never;
     };
     "/api/shelters/{holderId}/members": {
@@ -2997,7 +3093,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer une personne de la liste nominative d'un abri
-         * @description 409 si la personne est engagée sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
          */
         delete: operations["ShelterRosterController_removeMember"];
         options?: never;
@@ -3042,7 +3138,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer un véhicule du parc d'un abri
-         * @description 409 si le véhicule est engagé sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
          */
         delete: operations["ShelterRosterController_removeVehicle"];
         options?: never;
@@ -3087,7 +3183,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer une personne de la liste nominative d'un site mortuaire
-         * @description 409 si la personne est engagée sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.
          */
         delete: operations["MorgueRosterController_removeMember"];
         options?: never;
@@ -3132,7 +3228,7 @@ export interface paths {
         post?: never;
         /**
          * Retirer un véhicule du parc d'un site mortuaire
-         * @description 409 si le véhicule est engagé sur un incident.
+         * @description Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.
          */
         delete: operations["MorgueRosterController_removeVehicle"];
         options?: never;
@@ -3655,6 +3751,44 @@ export interface paths {
          * @description Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres, et refuse une demande adressée à son côté : l'auteur est prévenu du motif.
          */
         post: operations["DispatchController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demandes de moyens de l'entité du compte, avec la réponse reçue */
+        get: operations["RequestsController_mine"];
+        put?: never;
+        /**
+         * Demander un moyen au nom de son entité, pour un incident visible
+         * @description Une entité militaire s'adresse au PC FAR (le COIA est prévenu), une entité civile au PC opérationnel : le serveur le sait, l'écran ne le demande pas. La demande entre dans la file, au point où se trouve l'entité. 404 si l'incident est inconnu ou hors de portée.
+         */
+        post: operations["RequestsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/requests/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse */
+        post: operations["RequestsController_withdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4229,7 +4363,7 @@ export interface components {
         };
         PublishSitrepDto: {
             /** @enum {string} */
-            entityKind: "hospital" | "unit" | "shelter" | "morgue";
+            entityKind: "hospital" | "field_hospital" | "unit" | "shelter" | "morgue";
             /** @example H1 */
             entityId: string;
             /**
@@ -5716,6 +5850,22 @@ export interface components {
             /** @description Pourquoi le besoin quitte la file (doublon, couvert autrement, sans objet). */
             reason: string;
         };
+        EntityRequestDto: {
+            /**
+             * @description Nature du besoin : logistique, évacuation sanitaire, abris.
+             * @enum {string}
+             */
+            kind: "logistics" | "evac" | "shelter";
+            /**
+             * @description Urgence, de la plus forte à la plus faible.
+             * @enum {string}
+             */
+            urgency: "urgent" | "high" | "medium";
+            /** @description Ce qui est demandé, et où. */
+            label: string;
+            /** @description L'incident (INC-…), qui doit exister et être visible du compte. */
+            incidentId: string;
+        };
         NewMovementDto: {
             /**
              * @description Entrée (le parc reçoit), sortie (le parc envoie), transfert (vers un autre parc) ou correction (le stock compté).
@@ -6898,7 +7048,7 @@ export interface components {
             /** @description Fonction et spécialité, modèle, catégorie du matériel. */
             detail: string;
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             holderName: string;
             incidentLabel: string;
@@ -6950,6 +7100,13 @@ export interface components {
             grade?: string;
             /** @description Heure de la désignation (ISO 8601, horloge du serveur). */
             at: string;
+        };
+        /** @description Les demandes d'une entité, telles que son responsable les suit. */
+        EntityRequestsView: {
+            entity: components["schemas"]["NeedEntity"];
+            to: components["schemas"]["NeedSide"];
+            /** @description Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête. */
+            requests: components["schemas"]["NeedView"][];
         };
         /** @enum {string} */
         EquipCondition: "ok" | "oos" | "repair";
@@ -7136,12 +7293,14 @@ export interface components {
             /** @description Nom de l'établissement de rattachement ; vide pour un autonome. */
             hospitalName: string;
             canEdit: boolean;
+            /** @description Retirer une fiche saisie par erreur. */
+            canRemove: boolean;
         };
         /**
          * @description Les entités qui tiennent un parc.
          * @enum {string}
          */
-        FleetHolderKind: "hospital" | "morgue" | "shelter" | "unit";
+        FleetHolderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
         /** @description Un véhicule nommé du parc des unités. */
         FleetVehicle: {
             id: string;
@@ -7275,7 +7434,7 @@ export interface components {
         /** @description Une entité de la station : de quoi la nommer et la situer. */
         HolderFacts: {
             /** @enum {string} */
-            kind: "hospital" | "morgue" | "shelter" | "unit";
+            kind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             id: string;
             name: string;
             city: string;
@@ -7283,7 +7442,7 @@ export interface components {
         /** @description Une entité de la station, pour nommer celle où l'on mute une fiche. */
         HolderRef: {
             /** @enum {string} */
-            kind: "hospital" | "morgue" | "shelter" | "unit";
+            kind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             id: string;
             name: string;
             city: string;
@@ -7851,6 +8010,7 @@ export interface components {
              * @enum {string}
              */
             from: "civil" | "military";
+            /** @description Qui demande : le nom d'un compte, ou celui de l'entité au nom de laquelle son responsable demande. */
             byName: string;
             id: string;
             /** @description ISO 8601. */
@@ -7883,7 +8043,7 @@ export interface components {
             createdAt: string;
             updatedAt: string;
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             matricule: string;
             nom: string;
@@ -7900,7 +8060,7 @@ export interface components {
         /** @description La liste nominative d'une entité. */
         MembersView: {
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             holderName: string;
             /** @description L'effectif que l'entité déclare (un nombre, tenu par sa fiche). */
@@ -7923,7 +8083,7 @@ export interface components {
         /** @description Entité en retard de compte rendu. */
         MissingSitrep: {
             /** @enum {string} */
-            entityKind: "hospital" | "morgue" | "shelter" | "unit";
+            entityKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             entityId: string;
             nom: string;
             /** @description Dernier compte rendu publié (ISO 8601), `null` s'il n'y en a jamais eu. */
@@ -8244,6 +8404,17 @@ export interface components {
             by: string;
             byName: string;
         };
+        /** @description L'entité au nom de laquelle un responsable demande ; son nom est celui du moment de la demande. */
+        NeedEntity: {
+            kind: components["schemas"]["NeedEntityKind"];
+            id: string;
+            name: string;
+        };
+        /**
+         * @description Les entités qui demandent en leur nom : celles qu'un compte responsable tient.
+         * @enum {string}
+         */
+        NeedEntityKind: "equipment" | "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
         /** @description Un geste sur le besoin. */
         NeedEvent: {
             kind: components["schemas"]["NeedEventKind"];
@@ -8307,6 +8478,7 @@ export interface components {
             updatedAt: string;
             from: components["schemas"]["NeedSide"];
             to: components["schemas"]["NeedSide"];
+            entity?: components["schemas"]["NeedEntity"];
             urgency: components["schemas"]["NeedUrgency"];
             /** @description Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
             label: string;
@@ -8542,7 +8714,7 @@ export interface components {
             status: components["schemas"]["PersonStatusName"];
             id: string;
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             holderName: string;
             holderCity: string;
@@ -9221,7 +9393,7 @@ export interface components {
             /** @description Numéro d'ordre — un compte rendu publié est immuable et numéroté. */
             number: number;
             /** @enum {string} */
-            entityKind: "hospital" | "morgue" | "shelter" | "unit";
+            entityKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             entityId: string;
             /**
              * @description État général en un mot : nominal, tendu, débordé.
@@ -9910,7 +10082,7 @@ export interface components {
             status: components["schemas"]["VehicleStatusName"];
             id: string;
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             holderName: string;
             holderCity: string;
@@ -9952,7 +10124,7 @@ export interface components {
             createdAt: string;
             updatedAt: string;
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             /** @description Engagement en cours ; `null` quand la fiche est libre. */
             engagement: components["schemas"]["CardEngagement"] | null;
@@ -9962,7 +10134,7 @@ export interface components {
         /** @description Le parc de véhicules d'une entité. */
         VehiclesView: {
             /** @enum {string} */
-            holderKind: "hospital" | "morgue" | "shelter" | "unit";
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             holderId: string;
             holderName: string;
             /** @description Par état (engagés d'abord), puis par immatriculation. */
@@ -10995,6 +11167,20 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Sitrep"];
                 };
+            };
+            /** @description Responsable : ce n'est pas son entité. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entité inconnue, ou que ce compte ne voit pas. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -15321,6 +15507,209 @@ export interface operations {
             };
         };
     };
+    FieldHospitalRosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable : ce n'est pas son entité, ou aucune ne lui est affectée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalRosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    FieldHospitalRosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holderId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
     ShelterRosterController_members: {
         parameters: {
             query?: never;
@@ -16657,6 +17046,90 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RequestsController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description EntityRequestsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
+            };
+            /** @description Ce compte ne tient aucune entité. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RequestsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntityRequestDto"];
+            };
+        };
+        responses: {
+            /** @description EntityRequestsView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
+            };
+            /** @description Ce compte ne tient aucune entité. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RequestsController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelNeedDto"];
+            };
+        };
+        responses: {
+            /** @description EntityRequestsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
             };
         };
     };

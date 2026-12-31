@@ -165,9 +165,7 @@ export const OPERATIONS_EN: OperationsDict = {
     assist_regen: "Ask for another draft: {field}",
   },
   missions: {
-    requests_pending: "Requests in progress: {n}",
     choose: "— Choose —",
-    request_need: "Choose the incident and the resource requested.",
     cadence: "Expected every {n} h",
     late: "{n} h overdue",
   },

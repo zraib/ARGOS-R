@@ -17,7 +17,7 @@ import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
-import { removalOutcome } from "@/modules/domain/http/removal";
+import { assertRemover, removalOutcome } from "@/modules/domain/http/removal";
 import { LeadsService } from "@/modules/domain/leads.service";
 import type { Hospital } from "@/modules/domain/domain.types";
 
@@ -123,10 +123,11 @@ export class HospitalsController {
 
   @Delete("hospitals/:id/wards/:wid")
   @ApiReturns("Ok")
-  @RequirePermission("hospinet:archive")
+  @RequirePermission("hospinet:update")
   @RequireScope("hospital")
-  @ApiOperation({ summary: "Fermer un service de soins — dans SON établissement uniquement" })
-  deleteWard(@Param("id") id: string, @Param("wid") wid: string) {
+  @ApiOperation({ summary: "Fermer un service de soins", description: "Réservé au responsable de l'établissement, dans le sien, et à l'Administration (403 sinon)." })
+  deleteWard(@Param("id") id: string, @Param("wid") wid: string, @CurrentUser() user: AuthUser) {
+    assertRemover(user, "hospinet:archive");
     if (!this.domain.deleteWard(id, wid)) throw new NotFoundException(`Service introuvable dans ${id} : ${wid}`);
     return { ok: true as const };
   }

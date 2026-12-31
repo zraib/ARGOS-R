@@ -1,7 +1,7 @@
 // ============================================================================
 // IRIS — personnes et véhicules de DÉMONSTRATION (`SEED_DEMO_DATA=on`)
 //
-// Trois versions, semées une fois chacune :
+// Quatre versions, semées une fois chacune :
 //   1. les unités (ADR 0026) : les quatorze personnes de l'ancien catalogue,
 //      rattachées à leur unité, et quinze véhicules ;
 //   2. les hôpitaux, abris et sites mortuaires (ADR 0032) : médecins et
@@ -9,7 +9,9 @@
 //      médicalisés, bus d'évacuation, camion frigorifique ;
 //   3. les corps (OPSnet par corps) : quelques policiers de la DGSN,
 //      gendarmes et sapeurs de la Protection Civile, avec leurs véhicules,
-//      pour que chaque corps ait des visages et des moyens nommés.
+//      pour que chaque corps ait des visages et des moyens nommés ;
+//   4. l'hôpital de campagne et la morgue mobile déployés après le séisme :
+//      leurs responsables tiennent une équipe et des véhicules.
 // Une station qui a reçu la première reçoit la seconde à la montée de
 // version, sans perdre ce qu'un opérateur a inscrit : une fiche dont le
 // matricule ou l'immatriculation est déjà pris n'est pas semée.
@@ -37,14 +39,14 @@ import type {
 } from "@/modules/roster/domain/roster";
 
 /** Version du jeu semé par ce fichier. */
-export const ROSTER_DEMO_VERSION = 3;
+export const ROSTER_DEMO_VERSION = 4;
 
 interface Person {
   by: string;
   byName: string;
 }
 
-const CELLULE_VERTE: Person = { by: "demo-cellule-verte", byName: "Cdt. H. Alaoui" };
+const LOGISTIQUE: Person = { by: "demo-logistique", byName: "Cdt. H. Alaoui" };
 const MAGASIN: Person = { by: "demo-magasin", byName: "Adj. K. Ouali" };
 const PARCS: Record<string, Person> = {
   U1: { by: "demo-parc-u1", byName: "Cne. R. Chraibi" },
@@ -53,8 +55,9 @@ const PARCS: Record<string, Person> = {
   U5: { by: "demo-parc-u5", byName: "Lt. F. Zeroual" },
 };
 const DIRECTIONS: Record<HolderKind, Person> = {
-  unit: CELLULE_VERTE,
+  unit: LOGISTIQUE,
   hospital: { by: "demo-direction-hopital", byName: "Méd. Col. S. Moutaouakil" },
+  field_hospital: LOGISTIQUE,
   shelter: { by: "demo-entraide", byName: "M. A. Benjelloun" },
   morgue: { by: "demo-medecine-legale", byName: "Pr. L. Tazi" },
 };
@@ -163,6 +166,19 @@ const MEMBERS_V3: DemoMember[] = [
   ["unit:U11", "PC-50522", "Cpl.", "F. Naciri", "rescue", "Plongeur sauveteur", "Sauvetage aquatique", "available", ["Plongée", "Secourisme"]],
 ];
 
+/** Version 4 : l'hôpital de campagne d'Amizmiz et la morgue mobile de Talat N'Yaaqoub. */
+const MEMBERS_V4: DemoMember[] = [
+  ["field_hospital:FH-1", "HMC-60101", "Méd. Cne.", "A. Bouhlal", "medical", "Médecin-chef adjoint", "Médecine d'urgence", "available", ["Médecine de catastrophe", "Triage START"], "7101"],
+  ["field_hospital:FH-1", "HMC-60108", "Méd. Cne.", "S. Tahiri", "medical", "Chirurgien de l'avant", "Chirurgie générale", "available", ["Damage control"]],
+  ["field_hospital:FH-1", "HMC-60115", "Méd. Lt.", "N. Berrada", "medical", "Anesthésiste-réanimateur", "Anesthésie-réanimation", "available", ["Réanimation"]],
+  ["field_hospital:FH-1", "HMC-60122", "Inf. Maj.", "H. Lazrak", "paramedical", "Infirmier chef", "Urgences", "available", ["Triage START", "PHTLS"], "7104"],
+  ["field_hospital:FH-1", "HMC-60129", "Inf.", "O. Sabir", "paramedical", "Infirmier de bloc", "Bloc opératoire", "rest", ["Instrumentation"]],
+  ["field_hospital:FH-1", "HMC-60136", "Sgt.", "Y. Kabil", "logistics", "Chef de camp", "Tentes, eau, énergie", "available", ["Groupes électrogènes", "Potabilisation"], "7108"],
+  ["morgue:MM1", "MMF-80101", "Méd. Cne.", "I. Rachidi", "forensic", "Médecin légiste", "Médecine légale", "available", ["Identification DVI"], "9801"],
+  ["morgue:MM1", "MMF-80107", "Adj.", "K. Mouline", "forensic", "Technicien de prélèvement", "Prélèvements", "available", ["Prélèvements ADN", "Empreintes digitales"]],
+  ["morgue:MM1", "MMF-80112", "Cpl.", "A. Rifai", "logistics", "Conducteur frigoriste", "Chaîne du froid", "available", ["Permis C+E", "Chaîne du froid"]],
+];
+
 type DemoVehicle = [holder: `${HolderKind}:${string}`, plate: string, kind: VehicleKind, model: string, status: VehicleStatus, note?: string];
 
 const VEHICLES_V1: DemoVehicle[] = [
@@ -212,6 +228,14 @@ const VEHICLES_V3: DemoVehicle[] = [
   ["unit:U7", "PC-0702", "ambulance", "Ambulance de secours", "available"],
   ["unit:U8", "PC-0801", "other", "Cellule de décontamination NRBC", "available"],
   ["unit:U11", "PC-1101", "boat", "Embarcation de sauvetage sur remorque", "available"],
+];
+
+const VEHICLES_V4: DemoVehicle[] = [
+  ["field_hospital:FH-1", "HMC-0101", "ambulance", "Ambulance tout-terrain", "available"],
+  ["field_hospital:FH-1", "HMC-0104", "medical", "Module de réanimation mobile", "available"],
+  ["field_hospital:FH-1", "HMC-0109", "truck", "Porteur de groupe électrogène 150 kVA", "available"],
+  ["morgue:MM1", "MMF-0101", "truck", "Remorque frigorifique 20 emplacements", "available"],
+  ["morgue:MM1", "MMF-0103", "light", "Tout-terrain de liaison", "maintenance", "Freins à reprendre"],
 ];
 
 const holderOf = (h: `${HolderKind}:${string}`): { holderKind: HolderKind; holderId: string } => {
@@ -318,6 +342,7 @@ export function topUpDemo(state: RosterState, now: Date): RosterState {
   if (out.demoVersion < 1) out = { ...sow(out, MEMBERS_V1, VEHICLES_V1, now, 21), demoVersion: 1 };
   if (out.demoVersion < 2) out = { ...sow(out, MEMBERS_V2, VEHICLES_V2, now, 14), demoVersion: 2 };
   if (out.demoVersion < 3) out = { ...sow(out, MEMBERS_V3, VEHICLES_V3, now, 7), demoVersion: 3 };
+  if (out.demoVersion < 4) out = { ...sow(out, MEMBERS_V4, VEHICLES_V4, now, 0.2), demoVersion: 4 };
   return out;
 }
 

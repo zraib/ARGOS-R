@@ -26,7 +26,7 @@ export type VehicleKind = VehicleView["kind"];
 export type VehicleStatus = VehicleView["status"];
 
 /** Les natures d'entité, dans l'ordre des écrans (Opsnet, Hospinet, Abris, Morgues). */
-export const HOLDER_KINDS: readonly HolderKind[] = ["unit", "hospital", "shelter", "morgue"];
+export const HOLDER_KINDS: readonly HolderKind[] = ["unit", "hospital", "field_hospital", "shelter", "morgue"];
 
 /** Dans l'ordre où l'écran les montre (celui du serveur). */
 export const MEMBER_STATUSES: readonly MemberStatus[] = ["deployed", "available", "rest", "unavailable"];
@@ -35,7 +35,7 @@ export const VEHICLE_KINDS: readonly VehicleKind[] = ["light", "truck", "ambulan
 export const PERSON_CATEGORIES: readonly PersonCategory[] = ["medical", "paramedical", "rescue", "command", "technical", "logistics", "forensic", "social", "support"];
 
 /** La catégorie proposée à l'inscription, selon l'entité (celle du serveur). */
-export const DEFAULT_CATEGORY: Record<HolderKind, PersonCategory> = { unit: "rescue", hospital: "paramedical", shelter: "support", morgue: "forensic" };
+export const DEFAULT_CATEGORY: Record<HolderKind, PersonCategory> = { unit: "rescue", hospital: "paramedical", field_hospital: "paramedical", shelter: "support", morgue: "forensic" };
 
 /** Bornes du serveur (`ROSTER_LIMITS`). */
 export const ROSTER_LIMITS = { id: 20, grade: 30, text: 80, note: 200, skills: 12, skill: 40, phone: 20 } as const;

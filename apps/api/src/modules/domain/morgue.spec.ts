@@ -74,7 +74,12 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
     // Un corps à bord : pas de repli.
     expect(d.recallMorgue(mobile.id).error).toMatch(/encore présents/);
     d.receiveBody(mobile.id, rec.id, "t.mobile");
-    expect(d.updateMortuaryRecord(mobile.id, rec.id, { status: "released", releasedTo: "Famille X" }, "t.mobile").record?.custody?.at(-1)).toMatchObject({ step: "released", to: "Famille X" });
+    // Elle reçoit, prélève et transfère ; l'identité et la remise reviennent à une morgue fixe (ADR 0043).
+    expect(d.updateMortuaryRecord(mobile.id, rec.id, { samples: ["dna"] }, "t.mobile").error).toBeUndefined();
+    expect(d.updateMortuaryRecord(mobile.id, rec.id, { status: "released", releasedTo: "Famille X" }, "t.mobile").error).toMatch(/morgue fixe/);
+    expect(d.transferBody(mobile.id, rec.id, institut.id, "t.mobile").error).toBeUndefined();
+    d.receiveBody(institut.id, rec.id, "m.legiste");
+    expect(d.updateMortuaryRecord(institut.id, rec.id, { status: "released", releasedTo: "Famille X" }, "m.legiste").record?.custody?.at(-1)).toMatchObject({ step: "released", to: "Famille X" });
     expect(d.recallMorgue(mobile.id).site).toMatchObject({ statut: "closed", deployment: null });
     expect(d.recallMorgue(institut.id).error).toMatch(/mobile/);
   });

@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { useDict, useModules } from "@/lib/store";
 import { ScreenCard } from "@/components/ui/ScreenCard";
 import { SectionEmblem } from "@/components/emblems/SectionEmblem";
-import { areaDef, areaLabel, groupLabel, navLabel, visibleGroups, type AreaKey } from "@/lib/nav";
+import { areaDef, areaLabel, groupLabel, visibleGroups, type AreaKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { useNavLabel } from "@/lib/responsibility";
 
 interface SectionLandingProps {
   area: AreaKey;
@@ -37,6 +38,7 @@ interface SectionLandingProps {
  */
 export function SectionLanding({ area: areaKey, screens = true, header = false, children }: SectionLandingProps) {
   const t = useDict();
+  const nameOf = useNavLabel();
   const sh = useModules().shell;
   const ctx = useNavContext();
   const area = areaDef(areaKey);
@@ -64,7 +66,7 @@ export function SectionLanding({ area: areaKey, screens = true, header = false, 
               </GroupTitle>
               <div className="grid gap-3 sm:grid-cols-2">
                 {g.items.map((it) => (
-                  <ScreenCard key={it.key} href={it.href} icon={it.icon} label={navLabel(it.key, t)} />
+                  <ScreenCard key={it.key} href={it.href} icon={it.icon} label={nameOf(it.key)} />
                 ))}
               </div>
             </section>

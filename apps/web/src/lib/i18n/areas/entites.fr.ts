@@ -211,8 +211,6 @@ export const ENTITES_FR = {
   },
 
   // --- ma responsabilité ---
-  resp_roster: "Personnel et véhicules",
-  resp_roster_hint: "La liste nominative et le parc de votre entité. Un engagement sur incident se décide au centre de commandement.",
 };
 
 export type EntitesDict = typeof ENTITES_FR;

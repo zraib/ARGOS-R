@@ -122,7 +122,6 @@ function RepartitionDesk() {
   const engagements = useArgos((s) => s.engagements);
   const movements = useArgos((s) => s.transportBoard?.movements ?? s.movements);
   const loadTransport = useArgos((s) => s.loadTransport);
-  const resourceRequests = useArgos((s) => s.resourceRequests);
   const board = useArgos((s) => s.dispatchBoard);
   const boardStatus = useArgos((s) => s.dispatchStatus);
   const loadDispatch = useArgos((s) => s.loadDispatch);
@@ -135,15 +134,14 @@ function RepartitionDesk() {
     void loadTransport();
   }, [loadDispatch, loadTransport, permissions]);
   /**
-   * La file du répartiteur, DANS LES DEUX SENS (lot P2-a) : les demandes
-   * émises depuis le terrain (hôpital saturé, abri à court d'eau) et les
-   * besoins inscrits par la conduite arrivent au MÊME endroit.
+   * Les demandes des entités (hôpital saturé, abri à court d'eau) et les
+   * besoins inscrits par la conduite arrivent au MÊME endroit : une seule
+   * file, tenue par le serveur.
    */
-  const queue = useMemo(() => queueOf(board?.needs ?? [], resourceRequests, incidents), [board, resourceRequests, incidents]);
+  const queue = useMemo(() => queueOf(board?.needs ?? [], incidents), [board, incidents]);
   const closed = useMemo(() => closedNeeds(board?.needs ?? []), [board]);
   const engageUnit = useArgos((s) => s.engageUnit);
   const relieveUnit = useArgos((s) => s.relieveUnit);
-  const resolveQueueItem = useArgos((s) => s.resolveQueueItem);
   const showToast = useArgos((s) => s.showToast);
 
   const [view, setView] = useState<View>("desk");
@@ -259,7 +257,6 @@ function RepartitionDesk() {
     void engageUnit(sug.unit.id, incidentId, reason, sug.etaMin).then((ok) => {
       if (!ok) return;
       showToast(tpl(isRequested(sug.unit) ? m.moyens.request.asked_toast : c.engaged_toast, { unit: sug.unit.nom, incident: incidentId }));
-      if (queueId) void resolveQueueItem(queueId);
     });
   };
 
@@ -363,7 +360,7 @@ function RepartitionDesk() {
                   <ul>
                     {queue.map((q: QueueItem) => {
                       const active = sel?.kind === "queue" && sel.id === q.id;
-                      const besoin = q.source === "need" ? board?.needs.find((n) => n.id === q.id) : undefined;
+                      const besoin = board?.needs.find((n) => n.id === q.id);
                       const retour = besoin ? lastReopen(besoin) : null;
                       return (
                         <li key={q.id} className="border-b border-line/60 last:border-b-0">
@@ -376,10 +373,15 @@ function RepartitionDesk() {
                               </span>
                               <span dir="auto" className="mt-1 block text-[13px] font-medium leading-snug text-fg [text-align:match-parent]">{q.label}</span>
                               <span className={`mt-0.5 block text-[11px] ${sub(active)}`}>
-                                {q.source === "need" ? <span className="font-mono">{q.id}</span> : c.src_request}
+                                <span className="font-mono">{q.id}</span>
                                 <span aria-hidden="true"> · </span>
                                 <span className="font-mono">{q.incidentId}</span>
                               </span>
+                              {q.entity && (
+                                <span className={`mt-0.5 block text-[11px] ${sub(active)}`}>
+                                  <bdi>{tpl(c.asked_by, { entity: q.entity })}</bdi>
+                                </span>
+                              )}
                               {retour && (
                                 <span className="mt-1 block text-[11px] text-amber-800 dark:text-amber-300">
                                   {tpl(retour.cause === "declined" ? c.reopened_declined : c.reopened_cancelled, { unit: unitName(retour.unitId ?? "") })}

@@ -167,7 +167,6 @@ export const MATERIEL_FR = {
   by: "par {name}",
   open_engagement: "Ouvrir {label}",
   // --- parc du responsable d'équipement ---
-  park_out_title: "Matériel du parc sorti sur incident",
   park_out_empty: "Aucun matériel de ce parc n'est engagé sur un incident.",
   park_out_row: "{qty} × {item} — {incident}",
   park_open: "Voir les engagements",

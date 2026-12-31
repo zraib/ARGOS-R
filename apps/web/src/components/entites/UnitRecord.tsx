@@ -32,10 +32,15 @@ import { EraseEntityButton } from "@/components/registres/EraseEntity";
 import { ArcGauge, DISPO_SIGNAL, Dossier, DossierIdentity, FactList, Insignia, readinessSignal, type Signal } from "@/components/console";
 import { CORPS_ICONS, corpsOf } from "@/lib/corps";
 import { dispoLabel } from "@/lib/helpers";
-import { namedCoverage } from "@/lib/entites";
+import { namedCoverage, parkReading } from "@/lib/entites";
 import { EditUnitModal } from "@/components/entites/EditUnitModal";
-import { useHolderEngagements } from "@/components/entites/EngagementsPanel";
-import { HolderTabs } from "@/components/entites/HolderTabs";
+import { EngagementsPanel, useHolderEngagements } from "@/components/entites/EngagementsPanel";
+import { ParkPanel, usePark } from "@/components/entites/ParkPanel";
+import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
+import { RecordTabs } from "@/components/poste/RecordTabs";
+import { ROSTER_READ } from "@/lib/store/slices/roster";
+import { unitTodos } from "@/lib/poste";
+import { fleetOf } from "@/lib/soins";
 import type { Unit } from "@/lib/types";
 import { sideOfUnit } from "@/lib/sides";
 
@@ -49,7 +54,7 @@ export function useCanEditUnit(unitId: string): boolean {
   return !kind || (kind === "unit" && entityId === unitId);
 }
 
-export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void }) {
+export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }) {
   const t = useDict();
   const m = useModules();
   const e = m.entites;
@@ -59,15 +64,21 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
   const incidents = useArgos((s) => s.incidents);
   const membres = useArgos((s) => s.holderMembers);
   const canEdit = useCanEditUnit(unit.id);
+  const vehicules = useArgos((s) => s.holderVehicles);
   const [edition, setEdition] = useState(false);
+  useHolderRoster("unit", unit.id);
   const engagements = useHolderEngagements("unit", unit.id);
+  const lit = (permission: string) => permissions === null || mayRead(permissions, permission);
+  const parc = usePark(unit.id, lit("equipment:view"));
 
   const corps = corpsOf(unit);
   const libCorps = k.corps[corps];
   const liste = membres && membres.holderKind === "unit" && membres.holderId === unit.id ? membres : null;
+  const flotte = vehicules && vehicules.holderKind === "unit" && vehicules.holderId === unit.id ? vehicules.vehicles : null;
   const nommes = liste?.members.length ?? null;
   const couverture = nommes === null ? null : namedCoverage(nommes, unit.eff);
-  const engageSur = incidents.find((i) => !i.archived && i.responders?.units?.includes(unit.id));
+  const servies = incidents.filter((i) => !i.archived && i.responders?.units?.includes(unit.id));
+  const engageSur = servies[0];
   // Le compte des engagés n'a de sens que tiré du registre : une lecture partielle (fiches seules) se tait.
   const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
   const engages = engagements.loading ? undefined : engagements.rows.length;
@@ -104,7 +115,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
   return (
     <>
       <Dossier
-        back={{ label: tpl(k.back_to, { name: t.nav_opsnet }), onClick: onBack }}
+        back={onBack && { label: tpl(k.back_to, { name: t.nav_opsnet }), onClick: onBack }}
         trail={<bdi dir="ltr">{corps === "none" ? unit.id : `${libCorps.short} · ${unit.id}`}</bdi>}
         actions={
           <>
@@ -114,7 +125,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
                 {e.edit}
               </button>
             )}
-            <EraseEntityButton kind="unit" id={unit.id} name={unit.nom} onErased={onBack} />
+            {onBack && <EraseEntityButton kind="unit" id={unit.id} name={unit.nom} onErased={onBack} />}
           </>
         }
         identity={
@@ -136,7 +147,24 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
           </DossierIdentity>
         }
       >
-        <HolderTabs kind="unit" id={unit.id} />
+        <RecordTabs
+          name={unit.nom}
+          label={e.record_tabs}
+          onEdit={() => setEdition(true)}
+          served={servies.map((i) => i.id)}
+          todos={unitTodos(unit, {
+            named: nommes,
+            vehiclesDown: flotte ? fleetOf(flotte).down : 0,
+            stockLow: Array.isArray(parc) ? parkReading(parc).low : 0,
+            reliefs: releves,
+          })}
+          tabs={[
+            { value: "pers", label: e.tab_staff, count: nommes ?? undefined, show: lit(ROSTER_READ.unit.members), content: () => <MembersPanel /> },
+            { value: "veh", label: e.tab_vehicles, count: flotte?.length, show: lit(ROSTER_READ.unit.vehicles), content: () => <VehiclesPanel /> },
+            { value: "equip", label: e.tab_equipment, count: Array.isArray(parc) ? parc.length : undefined, show: lit("equipment:view"), content: () => <ParkPanel park={parc} /> },
+            { value: "eng", label: e.tab_engagements, count: engages, content: () => <EngagementsPanel kind="unit" id={unit.id} /> },
+          ]}
+        />
       </Dossier>
 
       {edition && <EditUnitModal unit={unit} onClose={() => setEdition(false)} />}

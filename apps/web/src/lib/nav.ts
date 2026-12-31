@@ -35,7 +35,7 @@ export type NavKey =
   | "hospitals" | "ics" | "damage" | "shelters"
   | "orsec" | "plans" | "comms" | "reports" | "analytics" | "assistant" | "simulation"
   | "users" | "settings"
-  | "myresp" | "myrespManage" | "supervision"
+  | "myresp" | "supervision"
   // Bibliothèque de substances dangereuses (lot N-3).
   | "chemlib"
   // Traceurs GPS FMC920 (lot N-2).
@@ -140,7 +140,6 @@ export const HREF: Record<ScreenKey, string> = {
   equip: "/capacite/moyens",
   shelters: "/capacite/abris",
   myresp: "/capacite/ma-responsabilite",
-  myrespManage: "/capacite/ma-responsabilite/gestion",
   supervision: "/capacite/supervision",
   // --- Opérations ---
   mosaic: "/operations",
@@ -205,7 +204,6 @@ const ICONS: Record<NavKey, string> = {
   equip: NAV_ICONS.res,
   shelters: NAV_ICONS.shelters,
   myresp: UI_ICONS.shield,
-  myrespManage: UI_ICONS.edit,
   supervision: UI_ICONS.shield,
   mosaic: NAV_ICONS.dashboard,
   incidents: NAV_ICONS.incidents,
@@ -267,7 +265,6 @@ export const AREAS: NavArea[] = [
         items: [
           // « Ma responsabilité » — visible des seuls rôles rattachés à une entité.
           item("myresp", { roles: RESPONSABLES }),
-          item("myrespManage", { roles: RESPONSABLES }),
           // Supervision des responsabilités — réservée au Super Administrateur.
           item("supervision", { roles: ["superadmin"] }),
         ],
@@ -454,8 +451,7 @@ export const DEFAULT_FLAGS: Record<string, boolean> = Object.fromEntries(
 /**
  * Clé de navigation d'un chemin.
  *
- * Le chemin le plus LONG l'emporte : « /capacite/ma-responsabilite/gestion »
- * appartient à `myrespManage`, pas à `myresp`, et « /operations/carte » à `map`,
+ * Le chemin le plus LONG l'emporte : « /operations/carte » appartient à `map`,
  * pas à l'accueil de la section dont il porte le préfixe.
  */
 export function keyForPath(pathname: string): ScreenKey | null {
@@ -488,7 +484,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   dashboard: "nav_dash", incidents: "nav_inc_list", map: "nav_map", seismic: "nav_seismic", dispatch: "nav_dispatch", triage: "nav_triage",
   equip: "nav_equip", units: "nav_units", personnel: "nav_pers", workorders: "nav_wo",
   hospitals: "nav_hosp", ics: "nav_ics", damage: "nav_damage", shelters: "nav_shelters",
-  orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", myrespManage: "nav_myresp_manage", supervision: "nav_supervision",
+  orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
   chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
   simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air",
@@ -538,18 +534,18 @@ export function detailOf(pathname: string): { parent: string; ref: string } | nu
 }
 
 /** Résout un chemin vers le libellé de l'écran courant (titre de page, onglet). */
-export function screenTitle(pathname: string, t: Dict): string {
+export function screenTitle(pathname: string, t: Dict, label: (key: NavKey) => string = (k) => navLabel(k, t)): string {
   if (pathname === PROFILE_HREF || pathname.startsWith(PROFILE_HREF + "/")) return t.pr_title;
   const key = keyForPath(pathname);
-  return key ? navLabel(key, t) : t.nav_home;
+  return key ? label(key) : t.nav_home;
 }
 
 /**
  * Titre de l'onglet du navigateur : la fiche ou l'écran, puis sa section quand
  * le libellé seul ne dit pas où l'on est (« Vue d'ensemble · Capacité »).
  */
-export function documentTitle(pathname: string, t: Dict): string {
-  const ecran = detailOf(pathname)?.ref ?? screenTitle(pathname, t);
+export function documentTitle(pathname: string, t: Dict, label?: (key: NavKey) => string): string {
+  const ecran = detailOf(pathname)?.ref ?? screenTitle(pathname, t, label);
   const aire = areaForPath(pathname);
   const section = aire ? areaLabel(aire, t) : null;
   return section && section !== ecran ? `${ecran} · ${section}` : ecran;

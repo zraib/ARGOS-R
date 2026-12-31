@@ -26,7 +26,7 @@ export interface TransportIncidents {
 export const TRANSPORT_INCIDENTS = Symbol("TRANSPORT_INCIDENTS");
 
 /** Les entités qui tiennent un parc. */
-export type FleetHolderKind = "unit" | "hospital" | "shelter" | "morgue";
+export type FleetHolderKind = "unit" | "hospital" | "field_hospital" | "shelter" | "morgue";
 
 /** Un véhicule nommé du parc des unités. */
 export interface FleetVehicle {

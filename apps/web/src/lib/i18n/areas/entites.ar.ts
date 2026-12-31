@@ -197,6 +197,4 @@ export const ENTITES_AR: EntitesDict = {
     position: "الموقع",
   },
 
-  resp_roster: "الأفراد والمركبات",
-  resp_roster_hint: "القائمة الاسمية وحظيرة كيانكم. يُقرر التكليف على حادث في مركز القيادة.",
 };

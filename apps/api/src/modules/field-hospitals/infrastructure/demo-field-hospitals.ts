@@ -20,7 +20,7 @@ interface Person {
   byName: string;
 }
 
-const LOGISTIQUE: Person = { by: "demo-cellule-verte", byName: "Cdt. H. Alaoui" };
+const LOGISTIQUE: Person = { by: "demo-logistique", byName: "Cdt. H. Alaoui" };
 const SANTE: Person = { by: "demo-sante", byName: "Dr. L. Benjelloun" };
 
 type DemoField = [hid: string, nom: string, cap: number, occ: number, statut: FieldStatus, kind: FieldKind, ll: [number, number], hoursAfter: number, who: Person, specialties: CareSpecialty[]];

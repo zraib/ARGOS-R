@@ -20,19 +20,19 @@ import { Modal } from "@/components/ui/Modal";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { FIELD_CODE, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
-import type { HolderKind } from "@/lib/roster";
+import type { ErasableKind } from "@/lib/api-client";
 import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
 
 /** La permission qui garde l'effacement de chaque nature d'entité (celle du serveur). */
-export const ERASE_PERMISSION: Record<HolderKind, string> = {
+export const ERASE_PERMISSION: Record<ErasableKind, string> = {
   unit: "units:archive",
   hospital: "hospinet:archive",
   shelter: "shelters:archive",
   morgue: "morgue:archive",
 };
 
-export function useCanErase(kind: HolderKind): boolean {
+export function useCanErase(kind: ErasableKind): boolean {
   const permissions = useArgos((s) => s.permissions);
   return hasPermission(permissions, ERASE_PERMISSION[kind]);
 }
@@ -44,7 +44,7 @@ export function EraseEntityButton({
   onErased,
   className = "",
 }: {
-  kind: HolderKind;
+  kind: ErasableKind;
   id: string;
   name: string;
   /** Après l'effacement : quitter la fiche, relire la liste. */
@@ -66,7 +66,7 @@ export function EraseEntityButton({
   );
 }
 
-export function EraseEntityModal({ kind, id, name, onClose, onErased }: { kind: HolderKind; id: string; name: string; onClose: () => void; onErased: () => void }) {
+export function EraseEntityModal({ kind, id, name, onClose, onErased }: { kind: ErasableKind; id: string; name: string; onClose: () => void; onErased: () => void }) {
   const d = useModules().registres;
   const e = d.erase;
   const t = useDict();

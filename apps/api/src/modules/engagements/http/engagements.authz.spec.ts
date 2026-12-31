@@ -105,7 +105,7 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
 
   it("la recherche du personnel couvre toute la station ; la démonstration est engagée au séisme", async () => {
     const all = await people(await auth("admin"));
-    expect(new Set(all.people.map((p) => p.holderKind))).toEqual(new Set(["unit", "hospital", "shelter", "morgue"]));
+    expect(new Set(all.people.map((p) => p.holderKind))).toEqual(new Set(["unit", "hospital", "field_hospital", "shelter", "morgue"]));
     expect(all.restricted).toBe(false);
     const engaged = all.people.filter((p) => p.engagement);
     expect(engaged.length).toBeGreaterThan(0);

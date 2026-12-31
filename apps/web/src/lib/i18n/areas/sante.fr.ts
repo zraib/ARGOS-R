@@ -147,18 +147,7 @@ export const SANTE_FR = {
   mg_actions: "Actions du service",
 
   // --- Ma responsabilité ---
-  rs_update: "Mettre à jour",
-  rs_back: "Retour au tableau de bord",
-  rs_declared_at: "Chiffres déclarés le {d}",
-  rs_not_declared: "Chiffres jamais déclarés",
-  rs_sitrep_due: "Compte rendu attendu toutes les {h} h",
-  rs_sitrep_daily: "Compte rendu attendu chaque jour",
-  rs_sitrep_late: "Compte rendu en retard de {h} h",
-  rs_sitrep_never: "Aucun compte rendu publié",
   rs_of_total: "sur {t}",
-  rs_heli_n: "hélicoptères : {n}",
-  rs_figures: "Chiffres à tenir à jour",
-  rs_figures_hint: "Ces valeurs alimentent Hospinet, OPSnet et la carte. Tenez-les à jour.",
 
   // --- Supervision ---
   sv_kind_label: "Type d'entité",

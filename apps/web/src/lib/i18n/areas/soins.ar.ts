@@ -137,6 +137,4 @@ export const SOINS_AR: SoinsDict = {
     tab_morgue: "الوفيات والمشرحة",
     beds_hint: "الإشغال المصرّح به لكل مصلحة: مشبّع ابتداءً من {s}، متوتر ابتداءً من {t}.",
   },
-  my_staff: "الموظفون بالأسماء",
-  my_vehicles: "المركبات",
 };

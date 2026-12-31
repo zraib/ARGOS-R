@@ -58,13 +58,15 @@ const dviLimit = (c: IdentificationTeams, s: SoinsDict): string | null =>
   c.limit === null ? null : tpl(s.limit, { what: c.limit === "legiste" ? s.limit_legiste : s.limit_technician });
 
 /** Lit la liste et le parc ouverts dans le magasin (ceux de `HolderRosterScope`). */
-export function StaffingSummary({ kind }: { kind: "hospital" | "morgue" }) {
+export function StaffingSummary({ kind }: { kind: "hospital" | "field_hospital" | "morgue" }) {
   const s = useModules().soins;
   const uid = useId();
   const { n } = useFormat();
   const view = useArgos((st) => st.holderMembers);
   const vehicles = useArgos((st) => st.holderVehicles);
   if (!view || view.holderKind !== kind) return null;
+  // Un hôpital de campagne soigne comme un établissement : mêmes catégories, mêmes équipes.
+  const soigne = kind !== "morgue";
 
   const st = staffingOf(view.members);
   const sameHolder = vehicles && vehicles.holderKind === view.holderKind && vehicles.holderId === view.holderId;
@@ -77,7 +79,7 @@ export function StaffingSummary({ kind }: { kind: "hospital" | "morgue" }) {
     <section aria-labelledby={`${uid}-t`} className="flex flex-col gap-3">
       <h3 id={`${uid}-t`} className="surtitre">{s.staff_title}</h3>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {kind === "hospital" ? (
+        {soigne ? (
           <>
             <Chiffre label={s.k_doctors} value={n(st.medical)} />
             <Chiffre label={s.k_paramedical} value={n(st.paramedical)} />
@@ -101,7 +103,7 @@ export function StaffingSummary({ kind }: { kind: "hospital" | "morgue" }) {
         </div>
         {view.members.length === 0 ? (
           <p className="rounded-lg border border-line p-3 text-sm text-fg-2">{s.teams_empty}</p>
-        ) : kind === "hospital" ? (
+        ) : soigne ? (
           (() => {
             const c = careTeams(view.members, fleet);
             return (

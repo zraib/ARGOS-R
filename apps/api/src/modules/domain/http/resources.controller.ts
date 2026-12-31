@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
-import { removalOutcome } from "@/modules/domain/http/removal";
+import { assertRemover, removalOutcome } from "@/modules/domain/http/removal";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AdmitBodyDto, CreateEquipDto, CreateMorgueDto, CreateUnitDto, DeployMobileMorgueDto, TransferBodyDto, UpdateEquipDto, UpdateMorgueDto, UpdateMortuaryRecordDto, CreateShelterDto, UpdateShelterDto, UpdateUnitDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
@@ -194,10 +194,11 @@ export class ResourcesController {
 
   @Delete("equipment-parks/:id/items/:eid")
   @ApiReturns("Ok")
-  @RequirePermission("equipment:archive")
+  @RequirePermission("equipment:update")
   @RequireScope("equipment")
-  @ApiOperation({ summary: "Sortir un article du parc — dans SON parc uniquement" })
+  @ApiOperation({ summary: "Sortir un article du parc", description: "Réservé au responsable du parc, dans le sien, et à l'Administration (403 sinon)." })
   removeParkItem(@Param("id") id: string, @Param("eid") eid: string, @CurrentUser() user: AuthUser) {
+    assertRemover(user, "equipment:archive");
     if (!this.domain.removeEquipment(id, eid, user.username)) {
       throw new NotFoundException(`Article introuvable dans le parc ${id} : ${eid}`);
     }

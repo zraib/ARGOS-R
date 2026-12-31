@@ -5,7 +5,7 @@
 // libre) sont celles du domaine et du cas d'usage ; ici, la forme et les bornes.
 // ============================================================================
 
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { NEED_KINDS, NEED_LIMITS, NEED_SIDES, NEED_URGENCIES, type NeedKind, type NeedSide, type NeedUrgency } from "@/modules/dispatch/domain/needs";
 
@@ -47,6 +47,9 @@ export class NewNeedDto {
   @IsIn(NEED_SIDES)
   to?: NeedSide;
 }
+
+/** Ce qu'un responsable demande au nom de son entité : ni le destinataire ni le point ne se choisissent. */
+export class EntityRequestDto extends OmitType(NewNeedDto, ["target", "to"] as const) {}
 
 export class ServeNeedDto {
   @ApiProperty({ maxLength: 40, description: "L'unité engagée (U…)." })

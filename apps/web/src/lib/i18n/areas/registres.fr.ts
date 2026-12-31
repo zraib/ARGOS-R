@@ -7,7 +7,7 @@
 
 export const REGISTRES_FR = {
   kind: { person: "Personne", vehicle: "Véhicule", stock: "Matériel" },
-  holder_kind: { unit: "Unité", hospital: "Établissement de santé", shelter: "Abri", morgue: "Site mortuaire" },
+  holder_kind: { unit: "Unité", hospital: "Établissement de santé", field_hospital: "Hôpital de campagne", shelter: "Abri", morgue: "Site mortuaire" },
   hours: { h: "h", d: "j" },
   relief: "Relève à prévoir",
   incident_closed: "Incident clos : à libérer",

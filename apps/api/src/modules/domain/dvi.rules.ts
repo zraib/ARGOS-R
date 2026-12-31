@@ -29,6 +29,7 @@ const ALLOWED: Readonly<Record<DviStatus, readonly DviStatus[]>> = {
 export function checkRecordUpdate(
   current: MortuaryRecord,
   patch: Partial<Omit<MortuaryRecord, "id" | "mid" | "admittedAt" | "updatedAt">>,
+  site: { mobile: boolean } = { mobile: false },
 ): string | null {
   // Dossier clos : plus aucune modification.
   if (current.status === "released") {
@@ -39,6 +40,11 @@ export function checkRecordUpdate(
 
   if (patch.status !== undefined && patch.status !== current.status && !ALLOWED[current.status].includes(patch.status)) {
     return `Transition interdite : « ${current.status} » → « ${patch.status} ».`;
+  }
+
+  // Une morgue mobile reçoit, prélève et transfère : elle n'établit pas l'identité et ne remet pas un corps (ADR 0043).
+  if (site.mobile && next !== current.status && (next === "identified" || next === "released")) {
+    return "Une morgue mobile reçoit, prélève et transfère : l'identité s'établit et le corps se remet dans une morgue fixe.";
   }
 
   // Une identité confirmée est exigée dès le statut « identifié ».

@@ -168,10 +168,10 @@ export class MissionsController {
   @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:create")
   @ApiOperation({
-    summary: "Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).",
+    summary: "Émettre une mission (affectation, mise en œuvre, transfert).",
     description:
       "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident " +
-      "(COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. " +
+      "(COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. " +
       "L'émetteur est toujours le compte de la session.",
   })
   @ApiResponse({ status: 400, description: "Corps invalide ou nature de mission inconnue." })
@@ -204,6 +204,11 @@ export class MissionsController {
       throw new NotFoundException(`Incident inconnu : ${dto.incidentId}`);
     }
     const { kind, unitId } = dto.payload;
+    // Une demande de moyen a sa file, où le PC compétent répond (ADR 0043) ; les
+    // boucles de cette nature déjà ouvertes restent lisibles et se closent.
+    if (kind === "resource_request") {
+      throw new BadRequestException("Une demande de moyen passe par la file de répartition : POST /dispatch/requests.");
+    }
     if (kind !== "order" && kind !== "task") return;
     if (kind === "order") {
       if (!holds(user, "assignments:create")) {

@@ -508,6 +508,8 @@ export const MORGUE_SEEDS: readonly MorgueSite[] = [
   { id: "M5", nom: "Morgue régionale — HM Avicenne", ville: "Marrakech", region: "Marrakech-Safi", province: "Marrakech", level: "regional", type: "hospital", hospitalId: "H4", capacity: 70, staff: 16, statut: "op", kind: "fixed", code: "MRR", ll: [-8.0102, 31.6438] },
   { id: "M6", nom: "Chambre mortuaire — HM Moulay Ismaïl", ville: "Meknès", region: "Fès-Meknès", province: "Meknès", level: "city", type: "hospital", hospitalId: "H3", capacity: 30, staff: 8, statut: "op", kind: "fixed", code: "MKN", ll: [-5.5473, 33.8935] },
   { id: "M7", nom: "Morgue régionale — HM Ben Sergao", ville: "Agadir", region: "Souss-Massa", province: "Agadir Ida-Ou-Tanane", level: "regional", type: "hospital", hospitalId: "H5", capacity: 50, staff: 12, statut: "op", kind: "fixed", code: "AGA", ll: [-9.5495, 30.3811] },
+  // Déployée après le séisme : elle reçoit les corps au plus près et les transfère vers M3 ou M5.
+  { id: "MM1", nom: "Morgue mobile — Talat N'Yaaqoub", ville: "Talat N'Yaaqoub", region: "Marrakech-Safi", province: "Al Haouz", type: "truck", capacity: 20, staff: 6, statut: "op", kind: "mobile", code: "MM1", ll: [-8.2491, 30.9954], deployment: { site: "Piste d'accès, 2 km au nord de Talat N'Yaaqoub", ll: [-8.2491, 30.9954], incidentId: "INC-2616", at: later(SEISME_AT, 9 * 60), by: "demo-far_logistique" } },
 ];
 
 /**
@@ -519,6 +521,8 @@ export const MORTUARY_RECORD_SEEDS: MortuaryRecord[] = [
   { id: "DVI-1", mid: "M3", reference: "AH-2026-001", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "m", ageRange: "40-55", status: "identified", samples: ["dental", "fingerprint"], identifiedAs: "M. Brahim Ait Oussaid", admittedAt: later(SEISME_AT, 38), updatedAt: later(SEISME_AT, 26 * 60) },
   { id: "DVI-2", mid: "M3", reference: "AH-2026-002", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "f", ageRange: "20-35", status: "in_progress", samples: ["dna"], admittedAt: later(SEISME_AT, 53), updatedAt: later(SEISME_AT, 11 * 60) },
   { id: "DVI-3", mid: "M3", reference: "AH-2026-003", incidentId: "INC-2616", foundAt: "Piste RP2010", sex: "unknown", status: "unidentified", samples: [], admittedAt: later(SEISME_AT, 4 * 60 + 23), updatedAt: later(SEISME_AT, 4 * 60 + 23) },
+  { id: "DVI-6", mid: "MM1", reference: "MM1-2026-001", incidentId: "INC-2616", foundAt: "Douar Tnirt", sex: "f", ageRange: "60-75", status: "unidentified", samples: ["fingerprint"], admittedAt: later(SEISME_AT, 11 * 60), updatedAt: later(SEISME_AT, 11 * 60) },
+  { id: "DVI-7", mid: "MM1", reference: "MM1-2026-002", incidentId: "INC-2616", foundAt: "Douar Tnirt", sex: "m", ageRange: "30-45", status: "in_progress", samples: ["dna", "fingerprint"], admittedAt: later(SEISME_AT, 12 * 60), updatedAt: later(SEISME_AT, 14 * 60) },
   { id: "DVI-4", mid: "M2", reference: "MK-2026-014", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "m", ageRange: "10-18", status: "released", samples: ["dna", "dental"], identifiedAs: "Youssef El Alaoui", releasedTo: "Famille El Alaoui (père)", admittedAt: later(CRUES_AT, 90), updatedAt: later(CRUES_AT, 40 * 60) },
   { id: "DVI-5", mid: "M2", reference: "MK-2026-015", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "f", ageRange: "55-70", status: "identified", samples: ["fingerprint"], identifiedAs: "Mme Fatima Benhima", admittedAt: later(CRUES_AT, 120), updatedAt: later(CRUES_AT, 38 * 60) },
 ];

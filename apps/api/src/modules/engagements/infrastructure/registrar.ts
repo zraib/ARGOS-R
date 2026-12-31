@@ -21,6 +21,7 @@ import { EngagementsService } from "@/modules/engagements/application/engagement
 const DEMO_MISSION = {
   unit: "Recherche, sauvetage et soutien — Al Haouz",
   hospital: "Renfort médical — Al Haouz",
+  field_hospital: "Soins de l'avant — Al Haouz",
   shelter: "Gestion de l'hébergement d'urgence",
   morgue: "Identification des victimes",
 } as const;

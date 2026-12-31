@@ -213,8 +213,11 @@ describe("ABAC — cantonnement des responsables à leur entité", () => {
 
     const eid = created.body.id as string;
     await base().patch(`/api/equipment-parks/U2/items/${eid}`).set("Authorization", `Bearer ${tok}`).send({ stock: 2, cond: "repair" }).expect(200);
-    // MATRICE : le Responsable Équipement a A-M-V, PAS Ar.
-    await base().delete(`/api/equipment-parks/U2/items/${eid}`).set("Authorization", `Bearer ${tok}`).expect(403);
+    // Il tient son parc de bout en bout (ADR 0043) ; une cellule logistique ne retire pas à sa place.
+    const log = await tokenFor("far.log.parc", "far_logistique");
+    await base().delete(`/api/equipment-parks/U2/items/${eid}`).set("Authorization", `Bearer ${log}`).expect(403);
+    await base().delete(`/api/equipment-parks/U2/items/${eid}`).set("Authorization", `Bearer ${tok}`).expect(200);
+    await base().delete("/api/equipment-parks/U1/items/EQ-1012").set("Authorization", `Bearer ${tok}`).expect(403);
 
     // HORS PÉRIMÈTRE : le parc d'une autre unité lui est interdit.
     await base()
@@ -256,10 +259,12 @@ describe("ABAC — cantonnement des responsables à leur entité", () => {
       .expect(200);
     expect(patched.body.statut).toBe("saturated");
 
-    // MATRICE : le Responsable Hôpital a A-M-V, PAS Ar — il ne retire rien.
-    await base().delete(`/api/hospitals/H4/wards/${wid}`).set("Authorization", `Bearer ${tok}`).expect(403);
+    // Il ferme ses services (ADR 0043) ; une cellule logistique ne le fait pas à sa place.
+    const log = await tokenFor("far.log.h4", "far_logistique");
+    await base().delete(`/api/hospitals/H4/wards/${wid}`).set("Authorization", `Bearer ${log}`).expect(403);
+    await base().delete(`/api/hospitals/H4/wards/${wid}`).set("Authorization", `Bearer ${tok}`).expect(200);
     const after = await base().get("/api/hospitals/H4/wards").set("Authorization", `Bearer ${tok}`).expect(200);
-    expect((after.body as { id: string }[]).some((w) => w.id === wid)).toBe(true);
+    expect((after.body as { id: string }[]).some((w) => w.id === wid)).toBe(false);
   });
 
   it("HORS PÉRIMÈTRE : il ne peut pas ouvrir de service ailleurs (403)", async () => {

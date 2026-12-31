@@ -65,7 +65,6 @@ export const SHELL_AR: ShellDict = {
     equip: "المعدات، المخزون، الحركات",
     shelters: "الملاجئ، الإشغال، التموين",
     myresp: "لوحة قيادة كيانكم",
-    myrespManage: "أرقام كيانكم",
     supervision: "لوحات قيادة المسؤولين",
     mosaic: "الحوادث النشطة",
     incidents: "السجل، المرشحات، الأرشيف، الحوادث الفرعية",

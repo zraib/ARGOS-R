@@ -17,6 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
 import { Composer, ComposerPreview, Preflight, type PreflightItem } from "@/components/console/Composer";
 import { FactList } from "@/components/console/Dossier";
+import type { Signal } from "@/components/console/signal";
 
 export function ComposerModal({
   open = true,
@@ -81,7 +82,7 @@ export function ComposerModal({
           aside={
             <>
               {preview && (
-                <ComposerPreview title={k.preview_record} hint={previewHint ?? k.preview_record_hint}>
+                <ComposerPreview title={k.preview_record} hint={previewHint ?? (danger ? k.preview_danger_hint : k.preview_record_hint)}>
                   {preview}
                 </ComposerPreview>
               )}
@@ -112,7 +113,7 @@ export function ComposerModal({
 }
 
 /** L'aperçu d'une fiche qui n'est pas un nœud du réseau (un besoin, un ordre, une demande) : son titre, ses marques, ses faits. */
-export function ComposerSummary({ code, title, marks, facts }: { code?: string; title: ReactNode; marks?: ReactNode; facts?: { label: string; value: ReactNode }[] }) {
+export function ComposerSummary({ code, title, marks, facts }: { code?: string; title: ReactNode; marks?: ReactNode; facts?: { label: string; value: ReactNode; signal?: Signal }[] }) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-card">
       <div>

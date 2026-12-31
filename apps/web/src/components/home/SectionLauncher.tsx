@@ -30,12 +30,12 @@ import {
   areaLabel,
   areaVisible,
   moduleEnabled,
-  navLabel,
   type NavArea,
   type SectionKey,
 } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { useSectionFigures, type SectionFigure } from "@/components/home/useSectionFigures";
+import { useNavLabel } from "@/lib/responsibility";
 
 const TITRE_ID = "iris-launcher-titre";
 
@@ -130,6 +130,7 @@ function SectionRow({ area, figures }: { area: NavArea; figures: SectionFigure[]
 
 function LauncherPanel() {
   const t = useDict();
+  const nameOf = useNavLabel();
   const sh = useModules().shell;
   const ctx = useNavContext();
   const role = useArgos((s) => s.role);
@@ -257,7 +258,7 @@ function LauncherPanel() {
           {isResponsibleRole(role) && (
             <Link href={HREF.myresp} className={shortcut}>
               <Icon path={UI_ICONS.shield} size={15} className="text-fg-3" />
-              {navLabel("myresp", t)}
+              {nameOf("myresp")}
             </Link>
           )}
           {areaVisible(admin, ctx) && (

@@ -108,7 +108,6 @@ describe("chemins", () => {
 
   it("le chemin le plus long l'emporte", () => {
     expect(keyForPath("/capacite/ma-responsabilite")).toBe("myresp");
-    expect(keyForPath("/capacite/ma-responsabilite/gestion")).toBe("myrespManage");
     expect(keyForPath("/operations")).toBe("mosaic");
     expect(keyForPath("/operations/carte")).toBe("map");
     expect(keyForPath("/simulation")).toBe("simulators");

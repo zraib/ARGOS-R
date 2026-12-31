@@ -83,7 +83,7 @@ export const CONDUITE_FR = {
     submit_need: "Inscrire",
     keep_queue: "Garder dans la file",
     need_created: "Besoin {id} inscrit",
-    src_request: "Demande du terrain",
+    asked_by: "Demandé par {entity}",
     need_meta: "Inscrit par {by} à {time}",
     reopened_declined: "Revenu dans la file : ordre refusé par {unit}",
     reopened_cancelled: "Revenu dans la file : {unit} relevée",

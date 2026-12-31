@@ -29,6 +29,7 @@ import { voiceCall } from "@/lib/voice-call";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
 import { primeAudio } from "@/lib/sound";
 import { installerKiosque } from "@/lib/kiosque";
+import { useNavLabel } from "@/lib/responsibility";
 import { QuakeAlert } from "@/components/flux/QuakeAlert";
 
 // L'assistant de déclaration (formulaire en quatre étapes, brouillon rédigé par
@@ -93,6 +94,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const closeNav = useArgos((s) => s.closeNav);
   const m = useModules();
   const t = useDict();
+  const nameOf = useNavLabel();
   const navCtx = useNavContext();
   const permissions = useMyPermissions();
   // L'assistant et le dock des conversations suivent leur module : coupé
@@ -246,7 +248,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   // L'onglet du navigateur porte le nom de l'écran : plusieurs onglets IRIS
   // ouverts se distinguent, et un lecteur d'écran annonce où l'on arrive.
-  const titreOnglet = !ready ? t.app : home ? `${m.shell.launcher_globe} — ${t.app}` : `${documentTitle(pathname, t)} — ${t.app}`;
+  const titreOnglet = !ready ? t.app : home ? `${m.shell.launcher_globe} — ${t.app}` : `${documentTitle(pathname, t, nameOf)} — ${t.app}`;
   useEffect(() => {
     if (prefsReady) document.title = titreOnglet;
   }, [prefsReady, titreOnglet]);

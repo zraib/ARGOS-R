@@ -25,7 +25,7 @@
 export const ENGAGEMENT_KINDS = ["person", "vehicle", "stock"] as const;
 export type EngagementKind = (typeof ENGAGEMENT_KINDS)[number];
 
-export const HOLDER_KINDS = ["unit", "hospital", "shelter", "morgue"] as const;
+export const HOLDER_KINDS = ["unit", "hospital", "field_hospital", "shelter", "morgue"] as const;
 export type EngagementHolderKind = (typeof HOLDER_KINDS)[number];
 
 /** Retour d'une personne : disponible, ou au repos. Retour d'un véhicule : disponible, ou en maintenance. */

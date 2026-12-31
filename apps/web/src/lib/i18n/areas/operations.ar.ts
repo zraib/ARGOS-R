@@ -165,9 +165,7 @@ export const OPERATIONS_AR: OperationsDict = {
     assist_regen: "طلب اقتراح آخر: {field}",
   },
   missions: {
-    requests_pending: "الطلبات الجارية: {n}",
     choose: "— اختر —",
-    request_need: "اختر الحادث والوسيلة المطلوبة.",
     cadence: "مُنتظَر كل {n} س",
     late: "متأخر بـ {n} س",
   },

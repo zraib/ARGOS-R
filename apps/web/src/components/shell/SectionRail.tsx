@@ -19,11 +19,11 @@ import {
   groupLabel,
   itemVisible,
   keyForPath,
-  navLabel,
   visibleGroups,
   type NavItem,
 } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { useNavLabel } from "@/lib/responsibility";
 
 /**
  * Menu de la section courante.
@@ -36,6 +36,7 @@ import { useNavContext } from "@/lib/useNavContext";
  */
 export function SectionRail() {
   const t = useDict();
+  const nameOf = useNavLabel();
   const sh = useModules().shell;
   const ctx = useNavContext();
   const pathname = usePathname();
@@ -86,7 +87,7 @@ export function SectionRail() {
 
   const renderItem = (it: NavItem) => {
     const active = currentKey === it.key;
-    const label = navLabel(it.key, t);
+    const label = nameOf(it.key);
     const count = it.key === "mosaic" ? activeIncidents : 0;
     return (
       <li key={it.key}>

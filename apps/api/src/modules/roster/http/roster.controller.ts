@@ -30,6 +30,7 @@ import {
   ConflictException,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -74,6 +75,12 @@ export function run<T>(fn: () => T): T {
 interface Register {
   module: Feature;
   scope: ResponsibilityKind;
+  /**
+   * Le droit qu'il faut pour y inscrire une fiche ; à défaut, celui de créer.
+   * Dans un hôpital de campagne, c'est celui de le tenir : créer dans ce
+   * module, c'est en déployer un autre.
+   */
+  adds?: "update";
 }
 
 interface HolderDef {
@@ -91,11 +98,19 @@ interface HolderDef {
 export const HOLDER_DEFS: readonly HolderDef[] = [
   { kind: "unit", path: "units", name: "UnitRosterController", label: "d'une unité", members: { module: "personnel", scope: "unit" }, vehicles: { module: "equipment", scope: "equipment" } },
   { kind: "hospital", path: "hospitals", name: "HospitalRosterController", label: "d'un hôpital", members: { module: "hospinet", scope: "hospital" }, vehicles: { module: "hospinet", scope: "hospital" } },
+  {
+    kind: "field_hospital", path: "field-hospitals", name: "FieldHospitalRosterController", label: "d'un hôpital de campagne",
+    members: { module: "hospinet", scope: "field_hospital", adds: "update" }, vehicles: { module: "hospinet", scope: "field_hospital", adds: "update" },
+  },
   { kind: "shelter", path: "shelters", name: "ShelterRosterController", label: "d'un abri", members: { module: "shelters", scope: "shelter" }, vehicles: { module: "shelters", scope: "shelter" } },
   { kind: "morgue", path: "morgues", name: "MorgueRosterController", label: "d'un site mortuaire", members: { module: "morgue", scope: "morgue" }, vehicles: { module: "morgue", scope: "morgue" } },
 ];
 
-const perm = (r: Register, action: "view" | "create" | "update" | "archive") => `${r.module}:${action}` as Permission;
+const perm = (r: Register, action: "view" | "create" | "update" | "archive") =>
+  `${r.module}:${action === "create" ? r.adds ?? "create" : action}` as Permission;
+
+/** Retirer une fiche : l'administration partout, un responsable dans SA liste seulement. */
+const REMOVE_REFUSED = "Retirer une fiche revient à l'administration, ou au responsable de l'entité.";
 
 /**
  * Ce que le compte peut faire sur CETTE entité : le droit de la matrice, et,
@@ -103,13 +118,15 @@ const perm = (r: Register, action: "view" | "create" | "update" | "archive") => 
  * `sees` : les incidents qu'il voit — l'engagement d'une fiche ailleurs se tait.
  */
 export function readerOf(user: AuthUser, holderId: string, register: Register, sees?: (incidentId: string) => boolean): RosterReader {
-  const mine = responsibilityOfRole(user.role) !== register.scope || user.scope?.[register.scope] === holderId;
+  const holder = responsibilityOfRole(user.role) === register.scope;
+  const mine = !holder || user.scope?.[register.scope] === holderId;
   return {
     username: user.username,
     ...(sees ? { sees } : {}),
     canAdd: mine && holds(user, perm(register, "create")),
     canEdit: mine && holds(user, perm(register, "update")),
-    canRemove: mine && holds(user, perm(register, "archive")),
+    // Un responsable défait dans sa liste ce qu'il y a inscrit par erreur.
+    canRemove: mine && holds(user, perm(register, holder ? "update" : "archive")),
   };
 }
 
@@ -131,6 +148,12 @@ function rosterController(def: HolderDef): Type<unknown> {
     /** Le lecteur de cette requête, avec la portée de ses incidents. */
     reader(user: AuthUser, holderId: string, register: Register): RosterReader {
       return { ...readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility)), seesHolder: this.means.readerOf(user).sees };
+    }
+
+    remover(user: AuthUser, holderId: string, register: Register): RosterReader {
+      const reader = this.reader(user, holderId, register);
+      if (!reader.canRemove) throw new ForbiddenException(REMOVE_REFUSED);
+      return reader;
     }
 
     // --- liste nominative ----------------------------------------------------------
@@ -176,12 +199,12 @@ function rosterController(def: HolderDef): Type<unknown> {
 
     @Delete("members/:memberId")
     @ApiReturns("MembersView")
-    @RequirePermission(perm(M, "archive"))
-    @ApiExtension("x-permission", perm(M, "archive"))
+    @RequirePermission(perm(M, "update"))
+    @ApiExtension("x-permission", perm(M, "update"))
     @RequireScope(M.scope, "holderId")
-    @ApiOperation({ summary: `Retirer une personne de la liste nominative ${def.label}`, description: "409 si la personne est engagée sur un incident." })
+    @ApiOperation({ summary: `Retirer une personne de la liste nominative ${def.label}`, description: "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident." })
     removeMember(@Param("holderId") holderId: string, @Param("memberId") memberId: string, @CurrentUser() user: AuthUser): MembersView {
-      return run(() => this.roster.removeMember(kind, holderId, memberId, this.reader(user, holderId, M)));
+      return run(() => this.roster.removeMember(kind, holderId, memberId, this.remover(user, holderId, M)));
     }
 
     // --- parc de véhicules -----------------------------------------------------------
@@ -227,12 +250,12 @@ function rosterController(def: HolderDef): Type<unknown> {
 
     @Delete("vehicles/:vehicleId")
     @ApiReturns("VehiclesView")
-    @RequirePermission(perm(V, "archive"))
-    @ApiExtension("x-permission", perm(V, "archive"))
+    @RequirePermission(perm(V, "update"))
+    @ApiExtension("x-permission", perm(V, "update"))
     @RequireScope(V.scope, "holderId")
-    @ApiOperation({ summary: `Retirer un véhicule du parc ${def.label}`, description: "409 si le véhicule est engagé sur un incident." })
+    @ApiOperation({ summary: `Retirer un véhicule du parc ${def.label}`, description: "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident." })
     removeVehicle(@Param("holderId") holderId: string, @Param("vehicleId") vehicleId: string, @CurrentUser() user: AuthUser): VehiclesView {
-      return run(() => this.roster.removeVehicle(kind, holderId, vehicleId, this.reader(user, holderId, V)));
+      return run(() => this.roster.removeVehicle(kind, holderId, vehicleId, this.remover(user, holderId, V)));
     }
   }
 
@@ -241,5 +264,5 @@ function rosterController(def: HolderDef): Type<unknown> {
   return HolderRosterController;
 }
 
-/** Les quatre contrôleurs, dans l'ordre des natures d'entité. */
+/** Un contrôleur par nature d'entité. */
 export const ROSTER_CONTROLLERS: Type<unknown>[] = HOLDER_DEFS.map(rosterController);

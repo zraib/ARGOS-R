@@ -82,6 +82,17 @@ export interface NeedEvent {
 export type NeedSide = "military" | "civil";
 export const NEED_SIDES: readonly NeedSide[] = ["military", "civil"];
 
+/** Les entités qui demandent en leur nom : celles qu'un compte responsable tient. */
+export type NeedEntityKind = "hospital" | "field_hospital" | "unit" | "shelter" | "morgue" | "equipment";
+export const NEED_ENTITY_KINDS: readonly NeedEntityKind[] = ["hospital", "field_hospital", "unit", "shelter", "morgue", "equipment"];
+
+/** L'entité au nom de laquelle un responsable demande ; son nom est celui du moment de la demande. */
+export interface NeedEntity {
+  kind: NeedEntityKind;
+  id: string;
+  name: string;
+}
+
 /** Un besoin de la file. */
 export interface DispatchNeed {
   /** « REQ-<n> », attribué par le serveur. */
@@ -90,6 +101,8 @@ export interface DispatchNeed {
   from: NeedSide;
   /** Le côté à qui l'on demande : c'est lui qui sert, ou refuse avec un motif. */
   to: NeedSide;
+  /** L'entité qui demande, quand c'est son responsable qui l'inscrit ; absente pour un besoin de la conduite. */
+  entity?: NeedEntity;
   kind: NeedKind;
   urgency: NeedUrgency;
   /** Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
@@ -248,7 +261,7 @@ export function createNeed(
   state: DispatchState,
   input: NewNeedInput,
   incidentPoint: [number, number],
-  actor: NeedActor & { side: NeedSide },
+  actor: NeedActor & { side: NeedSide; entity?: NeedEntity },
   at: string,
   id: string,
 ): DispatchState {
@@ -263,6 +276,7 @@ export function createNeed(
     id,
     from: actor.side,
     to: sideOf(input.to),
+    ...(actor.entity ? { entity: { ...actor.entity } } : {}),
     kind,
     urgency,
     label,
@@ -393,6 +407,10 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       ...(str(e.note) ? { note: str(e.note) } : {}),
     };
   };
+  const entity = (v: unknown): NeedEntity | null => {
+    const e = v && typeof v === "object" ? (v as Partial<NeedEntity>) : {};
+    return NEED_ENTITY_KINDS.includes(e.kind as NeedEntityKind) && str(e.id) ? { kind: e.kind as NeedEntityKind, id: str(e.id), name: str(e.name) || str(e.id) } : null;
+  };
   const needs: DispatchNeed[] = [];
   const seen = new Set<string>();
   for (const v of Array.isArray(r.needs) ? r.needs : []) {
@@ -412,12 +430,14 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       .map(event)
       .filter((e): e is NeedEvent => e !== null)
       .slice(-NEED_LIMITS.history);
+    const asker = entity(n.entity);
     seen.add(n.id);
     needs.push({
       id: n.id,
       // Un besoin inscrit avant que son côté soit noté est militaire, de part et d'autre : il se tait pour les civils.
       from: NEED_SIDES.includes(n.from as NeedSide) ? (n.from as NeedSide) : "military",
       to: NEED_SIDES.includes(n.to as NeedSide) ? (n.to as NeedSide) : "military",
+      ...(asker ? { entity: asker } : {}),
       kind: n.kind as NeedKind,
       urgency: n.urgency as NeedUrgency,
       label: str(n.label),

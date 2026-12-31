@@ -33,6 +33,7 @@ import {
   type DispatchNeed,
   type DispatchState,
   type NeedActor,
+  type NeedEntity,
   type NeedReopenCause,
   type NeedSide,
   type NewNeedInput,
@@ -77,6 +78,16 @@ export interface DispatchBoardView {
   canEngage: boolean;
 }
 
+/** Les demandes d'une entité, telles que son responsable les suit. */
+export interface EntityRequestsView {
+  /** L'entité qui demande. */
+  entity: NeedEntity;
+  /** À qui elle demande : le PC FAR et le COIA pour une entité militaire, le PC opérationnel pour une entité civile. */
+  to: NeedSide;
+  /** Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête. */
+  requests: NeedView[];
+}
+
 /** Ce que le compte peut faire ici. */
 export interface DispatchRights {
   canCreate: boolean;
@@ -97,6 +108,13 @@ export interface DispatchReader {
   sees(incidentId: string): boolean;
 }
 
+/** Un responsable : il demande au nom de son entité, à l'endroit où elle se trouve, et ne lit que ses demandes. */
+export interface EntityReader extends DispatchReader {
+  entity: NeedEntity;
+  /** Où se trouve l'entité ; à défaut, le besoin se sert au point de l'incident. */
+  point?: [number, number];
+}
+
 /** Engager une unité pour un besoin. */
 export interface ServeNeedInput {
   unitId: unknown;
@@ -113,6 +131,8 @@ const ORDER_LABEL_CHARS = 200;
 const MAX_ETA_MIN = 7 * 24 * 60;
 /** L'auteur d'une transition sans compte (annulation en cascade). */
 const SYSTEM: NeedActor = { username: "système", name: "Système" };
+
+const ownedBy = (need: DispatchNeed, { entity }: EntityReader) => need.entity?.kind === entity.kind && need.entity.id === entity.id;
 
 @Injectable()
 export class DispatchService {
@@ -134,8 +154,17 @@ export class DispatchService {
   }
 
   view(reader: DispatchReader): DispatchBoardView {
-    const needs = this.state.needs
-      .filter((n) => this.reads(n, reader))
+    return { needs: this.shown((n) => this.reads(n, reader), reader), ...reader.rights };
+  }
+
+  /** Les demandes de l'entité, celles des incidents clos ou devenus hors de portée comprises : elles restent les siennes. */
+  requests(reader: EntityReader): EntityRequestsView {
+    return { entity: reader.entity, to: reader.side, requests: this.shown((n) => ownedBy(n, reader), reader) };
+  }
+
+  private shown(keep: (need: DispatchNeed) => boolean, reader: DispatchReader): NeedView[] {
+    return this.state.needs
+      .filter(keep)
       .sort(compareNeeds)
       .map(({ seeded: _seeded, ...n }) => ({
         ...n,
@@ -145,10 +174,32 @@ export class DispatchService {
         history: n.history.map(({ unitId, ...e }) => ({ ...e, ...(unitId && reader.seesUnit(unitId) ? { unitId } : {}) })),
         incidentType: this.incidents.find(n.incidentId)?.type ?? "",
       }));
-    return { needs, ...reader.rights };
   }
 
   create(input: NewNeedInput, reader: DispatchReader): DispatchBoardView {
+    this.inscribe(input, reader);
+    return this.view(reader);
+  }
+
+  /**
+   * Un responsable demande au nom de son entité. À qui, il ne le choisit pas :
+   * une entité militaire s'adresse au PC FAR, une entité civile au PC
+   * opérationnel, qui sont les seuls à pouvoir la servir.
+   */
+  ask(input: Omit<NewNeedInput, "to" | "target">, reader: EntityReader): EntityRequestsView {
+    this.inscribe({ ...input, to: reader.side, ...(reader.point ? { target: reader.point } : {}) }, reader, reader.entity);
+    return this.requests(reader);
+  }
+
+  /** Le responsable retire une demande de son entité, la sienne ou celle de son prédécesseur au poste. */
+  withdraw(id: string, note: unknown, reader: EntityReader): EntityRequestsView {
+    const need = this.state.needs.find((n) => n.id === id);
+    if (!need || !ownedBy(need, reader)) throw new NeedNotFoundError(`Demande ${id} introuvable.`);
+    this.commit(cancelNeed(this.state, id, note, this.actor(reader.username), this.at()));
+    return this.requests(reader);
+  }
+
+  private inscribe(input: NewNeedInput, reader: DispatchReader, entity?: NeedEntity): void {
     const incidentId = typeof input.incidentId === "string" ? input.incidentId.trim() : "";
     // Inconnu ou hors de portée : la même réponse, pour ne rien apprendre au
     // compte d'une opération qu'il ne voit pas.
@@ -158,13 +209,12 @@ export class DispatchService {
       this.state,
       { ...input, incidentId },
       incident?.point ?? [0, 0],
-      { ...this.actor(reader.username), side: reader.side },
+      { ...this.actor(reader.username), side: reader.side, ...(entity ? { entity } : {}) },
       this.at(),
       needId(this.state.seq + 1),
     );
     this.commit({ ...next, seq: this.state.seq + 1 });
     this.notices.requested(next.needs[next.needs.length - 1]);
-    return this.view(reader);
   }
 
   /**

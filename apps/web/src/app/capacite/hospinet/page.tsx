@@ -46,12 +46,13 @@ import { AddHospitalModal } from "@/components/org/AddEntityModals";
 import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
 import { useCanReadEngagements } from "@/components/soins/HolderEngagements";
 import { HOSPITAL_KIND_ICONS, HOSPITAL_KIND_ORDER, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
-import { HospitalRecord, type HospitalTab } from "@/app/capacite/hospinet/_parts/HospitalRecord";
+import { HospitalRecord } from "@/components/soins/HospitalRecord";
 import { HospitalsEngagements } from "@/app/capacite/hospinet/_parts/HospitalsEngagements";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
+import { FieldHospitalRecord } from "@/components/field-hospitals/FieldHospitalRecord";
 import { STANDALONE_BOARD } from "@/lib/store/slices/field-hospitals";
-import { fieldOccupancy } from "@/lib/field-hospitals";
+import { fieldOccupancy, isFieldId } from "@/lib/field-hospitals";
 import { hasPermission } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 import { recordHref } from "@/components/entites/useRecordParam";
@@ -91,7 +92,6 @@ function Hospinet() {
   const m = useModules();
   const net = m.soins.net;
   const hospitals = useArgos((st) => st.hospitals);
-  const fieldHosps = useArgos((st) => st.fieldHosps);
   const loaded = useArgos((st) => st.domainLoaded);
   const selHosp = useArgos((st) => st.selHosp);
   const setSelHosp = useArgos((st) => st.setSelHosp);
@@ -99,14 +99,11 @@ function Hospinet() {
   const path = usePathname();
   const params = useSearchParams();
   const fromUrl = params.get(PARAM);
-  // L'onglet demandé avec la fiche (un hôpital de campagne ouvre la fiche de son établissement sur « Campagne »).
-  const [volet, setVolet] = useState<HospitalTab | undefined>(undefined);
-  // Les hôpitaux de campagne autonomes n'ont pas d'établissement : leur gestion s'ouvre par-dessus la liste.
+  // Les hôpitaux de campagne autonomes n'ont pas d'établissement : leur liste, repliés compris, s'ouvre par-dessus.
   const [autonomes, setAutonomes] = useState(false);
 
   const open = useCallback(
-    (id: string, tab?: HospitalTab) => {
-      setVolet(tab);
+    (id: string) => {
       router.push(recordHref(path, window.location.search, PARAM, id), { scroll: true });
     },
     [path, router],
@@ -128,24 +125,16 @@ function Hospinet() {
   }, [fromUrl, setSelHosp]);
 
   // Une fiche demandée d'ailleurs (l'affecteur IA, la carte) : la page la
-  // reprend dans l'adresse. Un hôpital de campagne ouvre son établissement ;
-  // un autonome (sans établissement, ADR 0034) ouvre la gestion des autonomes.
+  // reprend dans l'adresse. Un hôpital de campagne y a sa propre fiche.
   useEffect(() => {
-    if (!selHosp || selHosp === urlPrec.current) return;
-    const campagne = fieldHosps.find((f) => f.id === selHosp);
-    if (campagne && !campagne.hid) {
-      setSelHosp(null);
-      setAutonomes(true);
-      return;
-    }
-    const cible = campagne?.hid || selHosp;
-    if (cible === urlPrec.current) return;
-    open(cible, campagne ? "field" : undefined);
-  }, [selHosp, fieldHosps, open, setSelHosp]);
+    if (selHosp && selHosp !== urlPrec.current) open(selHosp);
+  }, [selHosp, open]);
 
   if (fromUrl) {
     const hosp = hospitals.find((h) => h.id === fromUrl);
-    if (hosp) return <HospitalRecord key={hosp.id} hospital={hosp} onBack={close} initialTab={volet} />;
+    if (hosp) return <HospitalRecord key={hosp.id} hospital={hosp} onBack={close} />;
+    // Un replié n'est plus dans le réseau ouvert : sa fiche se demande au serveur.
+    if (isFieldId(fromUrl)) return <FieldHospitalRecord key={fromUrl} id={fromUrl} onBack={close} />;
     if (!loaded) return <Chargement />;
     return (
       <div className="flex flex-col gap-3">
@@ -167,7 +156,7 @@ function Hospinet() {
   );
 }
 
-function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: HospitalTab) => void; onStandalone: () => void }) {
+function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string) => void; onStandalone: () => void }) {
   const t = useDict();
   const m = useModules();
   const s = m.sante;
@@ -336,6 +325,10 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
         <div className="flex flex-wrap items-center gap-2">
           <Segmented options={vuesOptions} value={vue} onChange={setVue} label={net.views} controls={PANEL} />
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
+            <button type="button" className="btn-discret cible-tactile text-[13px]" aria-label={f.standalone_manage_label} title={f.standalone_manage_label} onClick={onStandalone}>
+              <Icon path={HOSPITAL_KIND_ICONS.mil_field} size={15} />
+              {f.standalone_manage}
+            </button>
             {/* Taper une recherche ramène au réseau : chercher sans voir où l'on cherche n'apprend rien. */}
             <Recherche
               value={q}
@@ -404,11 +397,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
           ) : (
             <HospinetDashboard
               onOpen={onOpen}
-              onField={(id) => {
-                const hid = fieldHosps.find((x) => x.id === id)?.hid;
-                if (hid) onOpen(hid, "field");
-                else onStandalone();
-              }}
+              onField={onOpen}
             />
           ))}
 
@@ -420,7 +409,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
       <DeployFieldHospitalModal
         open={deploiement}
         onClose={() => setDeploiement(false)}
-        onDeployed={({ hid }) => (hid ? onOpen(hid, "field") : onStandalone())}
+        onDeployed={({ id, hid }) => (id || hid) && onOpen(id ?? hid)}
       />
       <Modal open={affecteurOpen} onClose={() => setAffecteurOpen(false)} size="2xl" title={`${t.af_launcher} · ${t.nav_hosp}`}>
         <HospinetAffecteurIA />
@@ -507,7 +496,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
                       { label: f.f_kind, value: parent ? f.kind[c.kind] : f.standalone },
                     ]}
                     note={c.statut === "partial" ? { label: f.status.partial, signal: "warn" } : undefined}
-                    onOpen={() => (c.hid ? onOpen(c.hid, "field") : onStandalone())}
+                    onOpen={() => onOpen(c.id)}
                   />
                 );
               })]}

@@ -16,6 +16,7 @@
 // déploiements simultanés du même nom ne passent pas tous les deux.
 // ============================================================================
 import { Inject, Injectable } from "@nestjs/common";
+import type { FieldFacts } from "@/modules/domain/domain.service";
 import type { CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 import {
   FIELD_LIMITS,
@@ -98,6 +99,8 @@ export interface FieldRecordView {
   /** Nom de l'établissement de rattachement ; vide pour un autonome. */
   hospitalName: string;
   canEdit: boolean;
+  /** Retirer une fiche saisie par erreur. */
+  canRemove: boolean;
 }
 
 /** Le compte qui lit ou agit, et ce qu'il peut faire sur CET établissement. */
@@ -151,15 +154,9 @@ export class FieldHospitalsService {
     return this.state.hospitals.filter((h) => h.lead).map((h) => ({ id: h.id, lead: h.lead as FieldLead }));
   }
 
-  /** Où se trouve un hôpital de campagne, replié compris ; `undefined` s'il n'existe pas. */
-  placeOf(fieldId: string): { hid: string; ll: [number, number]; kind: FieldKind } | undefined {
-    const h = this.state.hospitals.find((x) => x.id === fieldId);
-    return h && { hid: h.hid, ll: h.ll, kind: h.kind };
-  }
-
-  /** Le nom de chaque hôpital de campagne, replié compris. */
-  names(): { id: string; nom: string }[] {
-    return this.state.hospitals.map(({ id, nom }) => ({ id, nom }));
+  /** Ce que le reste de la station doit savoir de chaque hôpital de campagne, repliés compris : où, de quel réseau, avec quelle charge. */
+  facts(): FieldFacts[] {
+    return this.state.hospitals.map(({ id, nom, hid, kind, ll, cap, occ, statut }) => ({ id, nom, hid, kind, ll, cap, occ, open: statut !== "closed" }));
   }
 
   board(hid: string, reader: FieldReader): FieldBoardView {
@@ -250,7 +247,13 @@ export class FieldHospitalsService {
       field: strip(h),
       hospitalName: h.hid === STANDALONE ? "" : (this.parents.find(h.hid)?.name ?? ""),
       canEdit: reader.canEdit,
+      canRemove: reader.canRemove,
     };
+  }
+
+  /** L'établissement de rattachement ; vide pour un autonome ou une fiche inconnue. */
+  parentIdOf(fieldId: string): string {
+    return this.state.hospitals.find((x) => x.id === fieldId)?.hid ?? STANDALONE;
   }
 
   updateRecord(fieldId: string, input: FieldInput, reader: FieldReader): FieldRecordView {

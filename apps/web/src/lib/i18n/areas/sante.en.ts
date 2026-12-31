@@ -128,18 +128,7 @@ export const SANTE_EN: SanteDict = {
   mg_actions: "Service actions",
 
   // --- My responsibility ---
-  rs_update: "Update",
-  rs_back: "Back to the dashboard",
-  rs_declared_at: "Figures reported on {d}",
-  rs_not_declared: "Figures never reported",
-  rs_sitrep_due: "Situation report expected every {h} h",
-  rs_sitrep_daily: "Situation report expected daily",
-  rs_sitrep_late: "Situation report {h} h overdue",
-  rs_sitrep_never: "No situation report published",
   rs_of_total: "of {t}",
-  rs_heli_n: "helicopters: {n}",
-  rs_figures: "Figures to keep current",
-  rs_figures_hint: "These values feed Hospinet, OPSnet and the map. Keep them up to date.",
 
   // --- Supervision ---
   sv_kind_label: "Entity type",

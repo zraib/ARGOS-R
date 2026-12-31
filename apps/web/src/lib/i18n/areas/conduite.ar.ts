@@ -76,7 +76,7 @@ export const CONDUITE_AR: ConduiteDict = {
     submit_need: "تسجيل",
     keep_queue: "الإبقاء في القائمة",
     need_created: "سُجّل الاحتياج {id}",
-    src_request: "طلب من الميدان",
+    asked_by: "بطلب من {entity}",
     need_meta: "سجّله {by} في {time}",
     reopened_declined: "عاد إلى القائمة: رفضت {unit} الأمر",
     reopened_cancelled: "عاد إلى القائمة: أُنهيت تعبئة {unit}",

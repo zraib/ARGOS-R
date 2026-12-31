@@ -81,7 +81,7 @@ describe("SITREP — publier", () => {
     const avant = domain.listFeed().length;
     domain.publishSitrep({ entityKind: "shelter", entityId: "S1", state: "overwhelmed", author: "c" });
     expect(domain.listFeed().length).toBe(avant + 1);
-    expect(domain.listFeed()[0].txt).toContain("SIT-0001");
+    expect(domain.listFeed()[0].txt).toMatch(/^SIT-0001 — compte rendu de .+ : débordé$/);
   });
 });
 
@@ -92,6 +92,12 @@ describe("SITREP — le silence est un signal", () => {
     // Toutes les entités surveillées, puisque aucune n'a rendu compte.
     expect(manquants.length).toBeGreaterThan(0);
     expect(manquants.every((m) => m.lastAt === null && m.overdueMin === -1)).toBe(true);
+  });
+
+  it("seules comptent les entités dont un compte répond, quand le registre le dit", async () => {
+    const domain = await build();
+    domain.registerHeldEntities(() => new Set(["hospital:H1", "shelter:AB-01", "unit:ABSENTE"]));
+    expect(domain.missingSitreps().map((m) => m.entityId).sort()).toEqual(["AB-01", "H1"]);
   });
 
   it("publier sort l'entité de la liste des manquants", async () => {

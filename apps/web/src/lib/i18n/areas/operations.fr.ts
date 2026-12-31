@@ -178,9 +178,7 @@ export const OPERATIONS_FR = {
   },
   // --- ordres, demandes de moyens et comptes rendus ---
   missions: {
-    requests_pending: "Demandes en cours : {n}",
     choose: "— Choisir —",
-    request_need: "Choisissez l'incident et le moyen demandé.",
     cadence: "Attendu toutes les {n} h",
     late: "En retard de {n} h",
   },

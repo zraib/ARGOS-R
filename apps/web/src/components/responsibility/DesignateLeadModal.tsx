@@ -12,6 +12,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { useResponsibility } from "@/lib/responsibility";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { Modal } from "@/components/ui/Modal";
@@ -31,10 +32,11 @@ export const LEAD_UPDATE: Record<LeadKind, string> = {
 
 /**
  * Écrire la désignation sur la fiche, par sa route de modification : `lead`
- * est le matricule, `""` pour retirer. Un hôpital de campagne passe par son
- * établissement (`hid`), ou par la route des autonomes.
+ * est le matricule, `""` pour retirer. Le responsable d'un établissement tient
+ * ses hôpitaux de campagne par le sien (`ofHospital`) ; les autres, par la
+ * fiche de l'hôpital de campagne.
  */
-export function sendLead(kind: LeadKind, entityId: string, lead: string, hid?: string) {
+export function sendLead(kind: LeadKind, entityId: string, lead: string, ofHospital?: string) {
   switch (kind) {
     case "unit":
       return api.updateUnit(entityId, { lead });
@@ -45,7 +47,7 @@ export function sendLead(kind: LeadKind, entityId: string, lead: string, hid?: s
     case "morgue":
       return api.updateMorgue(entityId, { lead });
     case "field_hospital":
-      return hid ? api.updateFieldHospital(hid, entityId, { lead }) : api.updateStandaloneField(entityId, { lead });
+      return ofHospital ? api.updateFieldHospital(ofHospital, entityId, { lead }) : api.updateFieldRecord(entityId, { lead });
   }
 }
 
@@ -53,15 +55,14 @@ const choiceOf = (lead: EntityLead | null | undefined): LeadChoice | null =>
   lead ? { matricule: lead.matricule, nom: lead.nom, ...(lead.grade ? { grade: lead.grade } : {}) } : null;
 
 /** Le responsable désigné tel que les fiches chargées le portent. */
-export function useCurrentLead(kind: LeadKind, entityId: string): { lead: EntityLead | null; hid?: string } {
+export function useCurrentLead(kind: LeadKind, entityId: string): { lead: EntityLead | null } {
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
   const shelters = useArgos((s) => s.shelters);
   const morgues = useArgos((s) => s.morgues);
   const fieldHosps = useArgos((s) => s.fieldHosps);
   if (kind === "field_hospital") {
-    const f = fieldHosps.find((x) => x.id === entityId);
-    return { lead: f?.lead ?? null, hid: f?.hid };
+    return { lead: fieldHosps.find((x) => x.id === entityId)?.lead ?? null };
   }
   const list: readonly { id: string; lead?: EntityLead }[] =
     kind === "unit" ? units : kind === "hospital" ? hospitals : kind === "shelter" ? shelters : morgues;
@@ -74,7 +75,8 @@ export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { ki
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
   const reloadMorgues = useArgos((s) => s.reloadMorgues);
-  const { lead: current, hid } = useCurrentLead(kind, entityId);
+  const { lead: current } = useCurrentLead(kind, entityId);
+  const mine = useResponsibility();
   const [value, setValue] = useState<LeadChoice | null>(() => choiceOf(current));
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState(false);
@@ -85,7 +87,7 @@ export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { ki
     setBusy(true);
     setErreur(false);
     try {
-      const res = await sendLead(kind, entityId, patch, hid);
+      const res = await sendLead(kind, entityId, patch, mine.kind === "hospital" ? (mine.entityId ?? undefined) : undefined);
       if (res.error || !res.response.ok) {
         setErreur(true);
         return;

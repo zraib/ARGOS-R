@@ -218,6 +218,8 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
             void get().loadDispatch();
             void get().loadMissions();
           }
+          // Le poste d'un responsable suit les demandes de son entité.
+          if (get().myRequests) void get().loadMyRequests();
           return;
         }
         if (e.kind === "inventory") {

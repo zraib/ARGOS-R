@@ -137,6 +137,4 @@ export const SOINS_EN: SoinsDict = {
     tab_morgue: "Deaths and morgue",
     beds_hint: "Declared occupancy of each ward: saturated from {s}, strained from {t}.",
   },
-  my_staff: "Named staff",
-  my_vehicles: "Vehicles",
 };
