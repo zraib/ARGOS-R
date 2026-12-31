@@ -103,8 +103,8 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
       await members(await auth(role), "U2", 404);
     }
     const mine = await members(await unite(), "U2");
-    // Le chef d'unité tient la liste de SON unité (ADR 0034) : il inscrit et modifie, il ne retire pas.
-    expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: true, canEdit: true, canRemove: false });
+    // Le chef d'unité tient la liste de SON unité (ADR 0034) : il inscrit, modifie et retire.
+    expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: true, canEdit: true, canRemove: true });
     await members(await unite(), "U4", 403);
     // Un Responsable Unité sans unité affectée ne lit rien.
     await members(await auth("resp_unit"), "U2", 403);
@@ -146,7 +146,11 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     expect(d.history[0]).toMatchObject({ kind: "added", by: "resp.unite.u2" });
     await base().patch(`/api/units/U2/members/${d.id}`).set(chef).send({ status: "rest" }).expect(200);
     await base().post("/api/units/U4/members").set(chef).send({ matricule: "M-5", nom: "E" }).expect(403);
-    await base().delete(`/api/units/U2/members/${d.id}`).set(chef).expect(403);
+    // Il retire de SA liste une fiche saisie par erreur, pas de celle d'un autre ; l'équipe logistique ne retire rien.
+    await base().delete(`/api/units/U2/members/${d.id}`).set(vert).expect(403);
+    await base().delete(`/api/units/U4/members/PE-6`).set(chef).expect(403);
+    const erreur = ((await base().post("/api/units/U2/members").set(chef).send({ matricule: "M-ERR", nom: "Saisie par erreur" }).expect(201)).body as Members).members.find((m) => m.matricule === "M-ERR")!;
+    expect(((await base().delete(`/api/units/U2/members/${erreur.id}`).set(chef).expect(200)).body as Members).members.some((m) => m.id === erreur.id)).toBe(false);
 
     await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ status: "deployed" }).expect(200);
     const moved = (await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ holderId: "U4" }).expect(200)).body as Members;
@@ -180,7 +184,7 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     const demo = await vehicles(await auth("far_operations"), "U2");
     expect(demo.vehicles[0]).toMatchObject({ status: "engaged" });
     expect(demo).toMatchObject({ canAdd: false, canEdit: false, canRemove: false });
-    expect(await vehicles(await parc(), "U2")).toMatchObject({ canAdd: true, canEdit: true, canRemove: false });
+    expect(await vehicles(await parc(), "U2")).toMatchObject({ canAdd: true, canEdit: true, canRemove: true });
     expect(await vehicles(await parc(), "U4")).toMatchObject({ canAdd: false, canEdit: false });
     expect(await vehicles(await auth("admin"), "U4")).toMatchObject({ canAdd: true, canEdit: true, canRemove: true });
 
@@ -195,11 +199,11 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
 
     const parked = (await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ status: "maintenance" }).expect(200)).body as Vehicles;
     expect(parked.vehicles.find((x) => x.id === v.id)?.history.at(-1)).toMatchObject({ kind: "status", to: "maintenance" });
-    // Il réaffecte un véhicule de SON parc vers un autre ; il ne retire rien (droit d'archiver).
+    // Il réaffecte un véhicule de SON parc vers un autre ; il ne retire un véhicule que du sien.
     await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ holderId: "U5" }).expect(200);
     expect((await vehicles(p, "U5")).vehicles.some((x) => x.id === v.id)).toBe(true);
     await base().patch(`/api/units/U5/vehicles/${v.id}`).set(p).send({ status: "available" }).expect(403);
-    await base().delete(`/api/units/U2/vehicles/VH-4`).set(p).expect(403);
+    await base().delete(`/api/units/U5/vehicles/${v.id}`).set(p).expect(403);
     await base().delete(`/api/units/U5/vehicles/${v.id}`).set(await auth("admin")).expect(200);
     expect((await vehicles(p, "U5")).vehicles.some((x) => x.id === v.id)).toBe(false);
   });
@@ -213,7 +217,7 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
 
     // Hôpital : la démonstration, puis le responsable inscrit dans le sien, pas ailleurs.
     const staff = (await base().get("/api/hospitals/H4/members").set(h4).expect(200)).body as Members;
-    expect(staff).toMatchObject({ holderKind: "hospital", holderId: "H4", canAdd: true, canEdit: true, canRemove: false });
+    expect(staff).toMatchObject({ holderKind: "hospital", holderId: "H4", canAdd: true, canEdit: true, canRemove: true });
     expect(staff.members.some((m) => m.category === "medical")).toBe(true);
     expect(staff.holders.every((h) => /^H/.test(h.id))).toBe(true);
     const added = (await base().post("/api/hospitals/H4/members").set(h4).send({ matricule: "H4-9001", nom: "Dr N. Berrada", category: "medical", spec: "Chirurgie orthopédique", skills: ["Damage control"], phone: "4402" }).expect(201)).body as Members;
@@ -240,5 +244,23 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     expect(morgue).toMatchObject({ holderKind: "morgue", canAdd: true, canRemove: true });
     expect(morgue.members.every((m) => m.category === "forensic" || m.category === "support" || m.category === "technical")).toBe(true);
     await base().post("/api/morgues/M2/members").set(await auth("pct_chef")).send({ matricule: "M2-9001", nom: "Z" }).expect(403);
+  });
+
+  it("un hôpital de campagne et une morgue mobile tiennent les leurs : leur responsable n'en crée pas d'autre", async () => {
+    const hmc = await auth("resp_field_hospital", "n.zerouali");
+    const equipe = (await base().get("/api/field-hospitals/FH-1/members").set(hmc).expect(200)).body as Members;
+    expect(equipe).toMatchObject({ holderKind: "field_hospital", holderName: "HMC Amizmiz", canAdd: true, canEdit: true, canRemove: true });
+    expect(equipe.members.length).toBeGreaterThan(3);
+    const plus = (await base().post("/api/field-hospitals/FH-1/members").set(hmc).send({ matricule: "HMC-9001", nom: "Dr I. Alaoui", category: "medical" }).expect(201)).body as Members;
+    expect(plus.members.some((m) => m.matricule === "HMC-9001")).toBe(true);
+    await base().post("/api/field-hospitals/FH-1/vehicles").set(hmc).send({ plate: "HMC-9009", kind: "ambulance", model: "Ambulance légère" }).expect(201);
+    await base().get("/api/field-hospitals/FH-2/members").set(hmc).expect(403);
+    await base().post("/api/hospitals/H4/members").set(hmc).send({ matricule: "HMC-9002", nom: "X" }).expect(403);
+    // Déployer un hôpital de campagne reste un acte de commandement.
+    await base().post("/api/field-hospitals").set(hmc).send({ nom: "HMC de trop", cap: 10, ll: [-8, 31] }).expect(403);
+
+    const mobile = await auth("resp_mobile_morgue", "a.sefrioui");
+    expect((await base().get("/api/morgues/MM1/members").set(mobile).expect(200)).body).toMatchObject({ holderKind: "morgue", canAdd: true });
+    await base().get("/api/morgues/M3/members").set(mobile).expect(403);
   });
 });

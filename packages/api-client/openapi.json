@@ -1240,13 +1240,13 @@
             "bearer": []
           }
         ],
-        "summary": "Comptes rendus de situation, du plus récent au plus ancien.",
+        "summary": "Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable.",
         "tags": [
           "domain"
         ]
       },
       "post": {
-        "description": "Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement.",
+        "description": "Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement. Un responsable rend compte de SON entité ; la conduite peut inscrire celui qu'une entité lui donne de vive voix.",
         "operationId": "IncidentsController_publishSitrep",
         "parameters": [],
         "requestBody": {
@@ -1269,6 +1269,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité."
+          },
+          "404": {
+            "description": "Entité inconnue, ou que ce compte ne voit pas."
           }
         },
         "security": [
@@ -1284,7 +1290,7 @@
     },
     "/api/sitreps/missing": {
       "get": {
-        "description": "Le silence devient un signal : une entité sans compte rendu depuis plus que la cadence attendue apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). La cadence découle du niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.",
+        "description": "Le silence devient un signal : une entité sans compte rendu depuis plus que la cadence attendue apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). Seules comptent les entités dont un compte répond. La cadence découle du niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.",
         "operationId": "IncidentsController_missingSitreps",
         "parameters": [],
         "responses": {
@@ -7506,7 +7512,7 @@
         "x-permission": "personnel:update"
       },
       "delete": {
-        "description": "409 si la personne est engagée sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
         "operationId": "UnitRosterController_removeMember",
         "parameters": [
           {
@@ -7547,7 +7553,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "personnel:archive"
+        "x-permission": "personnel:update"
       }
     },
     "/api/units/{holderId}/vehicles": {
@@ -7692,7 +7698,7 @@
         "x-permission": "equipment:update"
       },
       "delete": {
-        "description": "409 si le véhicule est engagé sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
         "operationId": "UnitRosterController_removeVehicle",
         "parameters": [
           {
@@ -7733,7 +7739,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "equipment:archive"
+        "x-permission": "equipment:update"
       }
     },
     "/api/hospitals/{holderId}/members": {
@@ -7875,7 +7881,7 @@
         "x-permission": "hospinet:update"
       },
       "delete": {
-        "description": "409 si la personne est engagée sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
         "operationId": "HospitalRosterController_removeMember",
         "parameters": [
           {
@@ -7916,7 +7922,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "hospinet:archive"
+        "x-permission": "hospinet:update"
       }
     },
     "/api/hospitals/{holderId}/vehicles": {
@@ -8061,7 +8067,7 @@
         "x-permission": "hospinet:update"
       },
       "delete": {
-        "description": "409 si le véhicule est engagé sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
         "operationId": "HospitalRosterController_removeVehicle",
         "parameters": [
           {
@@ -8102,7 +8108,376 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "hospinet:archive"
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/members": {
+      "get": {
+        "operationId": "FieldHospitalRosterController_members",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'un hôpital de campagne (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:view"
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "FieldHospitalRosterController_addMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'un hôpital de campagne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+        "operationId": "FieldHospitalRosterController_updateMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne d'un hôpital de campagne : ses champs, sa disponibilité, ou la muter dans une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
+        "operationId": "FieldHospitalRosterController_removeMember",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative d'un hôpital de campagne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/vehicles": {
+      "get": {
+        "operationId": "FieldHospitalRosterController_vehicles",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'un hôpital de campagne (immatriculations, états, engagements, historique)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:view"
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "FieldHospitalRosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'un hôpital de campagne — dans SON entité pour un responsable",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      }
+    },
+    "/api/field-hospitals/{holderId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+        "operationId": "FieldHospitalRosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule d'un hôpital de campagne : ses champs, son état, ou le réaffecter à une entité de même nature (`holderId`)",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
+      },
+      "delete": {
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
+        "operationId": "FieldHospitalRosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "holderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc d'un hôpital de campagne",
+        "tags": [
+          "roster"
+        ],
+        "x-permission": "hospinet:update"
       }
     },
     "/api/shelters/{holderId}/members": {
@@ -8244,7 +8619,7 @@
         "x-permission": "shelters:update"
       },
       "delete": {
-        "description": "409 si la personne est engagée sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
         "operationId": "ShelterRosterController_removeMember",
         "parameters": [
           {
@@ -8285,7 +8660,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "shelters:archive"
+        "x-permission": "shelters:update"
       }
     },
     "/api/shelters/{holderId}/vehicles": {
@@ -8430,7 +8805,7 @@
         "x-permission": "shelters:update"
       },
       "delete": {
-        "description": "409 si le véhicule est engagé sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
         "operationId": "ShelterRosterController_removeVehicle",
         "parameters": [
           {
@@ -8471,7 +8846,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "shelters:archive"
+        "x-permission": "shelters:update"
       }
     },
     "/api/morgues/{holderId}/members": {
@@ -8613,7 +8988,7 @@
         "x-permission": "morgue:update"
       },
       "delete": {
-        "description": "409 si la personne est engagée sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si la personne est engagée sur un incident.",
         "operationId": "MorgueRosterController_removeMember",
         "parameters": [
           {
@@ -8654,7 +9029,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "morgue:archive"
+        "x-permission": "morgue:update"
       }
     },
     "/api/morgues/{holderId}/vehicles": {
@@ -8799,7 +9174,7 @@
         "x-permission": "morgue:update"
       },
       "delete": {
-        "description": "409 si le véhicule est engagé sur un incident.",
+        "description": "Réservé à l'administration et au responsable de l'entité (403 sinon). 409 si le véhicule est engagé sur un incident.",
         "operationId": "MorgueRosterController_removeVehicle",
         "parameters": [
           {
@@ -8840,7 +9215,7 @@
         "tags": [
           "roster"
         ],
-        "x-permission": "morgue:archive"
+        "x-permission": "morgue:update"
       }
     },
     "/api/orsec": {
@@ -10287,6 +10662,121 @@
           }
         ],
         "summary": "Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé",
+        "tags": [
+          "dispatch"
+        ]
+      }
+    },
+    "/api/dispatch/requests": {
+      "get": {
+        "operationId": "RequestsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "EntityRequestsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityRequestsView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce compte ne tient aucune entité."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Demandes de moyens de l'entité du compte, avec la réponse reçue",
+        "tags": [
+          "dispatch"
+        ]
+      },
+      "post": {
+        "description": "Une entité militaire s'adresse au PC FAR (le COIA est prévenu), une entité civile au PC opérationnel : le serveur le sait, l'écran ne le demande pas. La demande entre dans la file, au point où se trouve l'entité. 404 si l'incident est inconnu ou hors de portée.",
+        "operationId": "RequestsController_ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntityRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "EntityRequestsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityRequestsView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce compte ne tient aucune entité."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Demander un moyen au nom de son entité, pour un incident visible",
+        "tags": [
+          "dispatch"
+        ]
+      }
+    },
+    "/api/dispatch/requests/{id}/withdraw": {
+      "post": {
+        "operationId": "RequestsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelNeedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "EntityRequestsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityRequestsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse",
         "tags": [
           "dispatch"
         ]
@@ -11888,6 +12378,7 @@
             "type": "string",
             "enum": [
               "hospital",
+              "field_hospital",
               "unit",
               "shelter",
               "morgue"
@@ -15593,6 +16084,45 @@
           "reason"
         ]
       },
+      "EntityRequestDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "evac",
+              "shelter"
+            ],
+            "description": "Nature du besoin : logistique, évacuation sanitaire, abris."
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "urgent",
+              "high",
+              "medium"
+            ],
+            "description": "Urgence, de la plus forte à la plus faible."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ce qui est demandé, et où."
+          },
+          "incidentId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "L'incident (INC-…), qui doit exister et être visible du compte."
+          }
+        },
+        "required": [
+          "kind",
+          "urgency",
+          "label",
+          "incidentId"
+        ]
+      },
       "NewMovementDto": {
         "type": "object",
         "properties": {
@@ -19254,6 +19784,7 @@
               "holderKind": {
                 "type": "string",
                 "enum": [
+                  "field_hospital",
                   "hospital",
                   "morgue",
                   "shelter",
@@ -19445,6 +19976,30 @@
           "matricule",
           "nom",
           "at"
+        ]
+      },
+      "EntityRequestsView": {
+        "description": "Les demandes d'une entité, telles que son responsable les suit.",
+        "type": "object",
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/NeedEntity"
+          },
+          "to": {
+            "$ref": "#/components/schemas/NeedSide"
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NeedView"
+            },
+            "description": "Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête."
+          }
+        },
+        "required": [
+          "entity",
+          "to",
+          "requests"
         ]
       },
       "EquipCondition": {
@@ -19989,6 +20544,7 @@
         "description": "Les entités qui tiennent un parc.",
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -20462,6 +21018,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -20492,6 +21049,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -22163,7 +22721,8 @@
             "description": "Le côté qui demande."
           },
           "byName": {
-            "type": "string"
+            "type": "string",
+            "description": "Qui demande : le nom d'un compte, ou celui de l'entité au nom de laquelle son responsable demande."
           },
           "id": {
             "type": "string"
@@ -22278,6 +22837,7 @@
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -22360,6 +22920,7 @@
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -22444,6 +23005,7 @@
           "entityKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -23301,6 +23863,38 @@
           "byName"
         ]
       },
+      "NeedEntity": {
+        "description": "L'entité au nom de laquelle un responsable demande ; son nom est celui du moment de la demande.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/NeedEntityKind"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "NeedEntityKind": {
+        "description": "Les entités qui demandent en leur nom : celles qu'un compte responsable tient.",
+        "type": "string",
+        "enum": [
+          "equipment",
+          "field_hospital",
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
       "NeedEvent": {
         "description": "Un geste sur le besoin.",
         "type": "object",
@@ -23436,6 +24030,9 @@
               },
               "to": {
                 "$ref": "#/components/schemas/NeedSide"
+              },
+              "entity": {
+                "$ref": "#/components/schemas/NeedEntity"
               },
               "urgency": {
                 "$ref": "#/components/schemas/NeedUrgency"
@@ -24396,6 +24993,7 @@
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -26439,6 +27037,7 @@
           "entityKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -28311,6 +28910,7 @@
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -28506,6 +29106,7 @@
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -28553,6 +29154,7 @@
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",

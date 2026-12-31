@@ -141,7 +141,7 @@ export interface EngageRequest extends CardRef {
 }
 
 const strip = <T extends { seeded?: boolean }>({ seeded: _seeded, ...card }: T): Omit<T, "seeded"> => card;
-const KIND_LABEL: Record<HolderKind, string> = { unit: "Unité", hospital: "Établissement", shelter: "Abri", morgue: "Site mortuaire" };
+const KIND_LABEL: Record<HolderKind, string> = { unit: "Unité", hospital: "Établissement", field_hospital: "Hôpital de campagne", shelter: "Abri", morgue: "Site mortuaire" };
 
 @Injectable()
 export class RosterService {

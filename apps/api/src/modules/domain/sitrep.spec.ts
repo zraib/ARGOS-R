@@ -94,6 +94,12 @@ describe("SITREP — le silence est un signal", () => {
     expect(manquants.every((m) => m.lastAt === null && m.overdueMin === -1)).toBe(true);
   });
 
+  it("seules comptent les entités dont un compte répond, quand le registre le dit", async () => {
+    const domain = await build();
+    domain.registerHeldEntities(() => new Set(["hospital:H1", "shelter:AB-01", "unit:ABSENTE"]));
+    expect(domain.missingSitreps().map((m) => m.entityId).sort()).toEqual(["AB-01", "H1"]);
+  });
+
   it("publier sort l'entité de la liste des manquants", async () => {
     const domain = await build();
     const h = domain.listHospitals()[0];

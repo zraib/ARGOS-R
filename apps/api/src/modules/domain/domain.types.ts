@@ -209,6 +209,10 @@ export interface Unit {
   ll: [number, number];
 }
 
+/** Les entités qui rendent compte : celles qu'un responsable tient. Un parc se lit en direct dans son stock. */
+export const SITREP_KINDS = ["hospital", "field_hospital", "unit", "shelter", "morgue"] as const;
+export type SitrepKind = (typeof SITREP_KINDS)[number];
+
 /**
  * Compte rendu de situation d'une entité. Trois champs saisis, le reste
  * photographié : un compte rendu long n'est pas rendu.
@@ -217,7 +221,7 @@ export interface Sitrep {
   id: string;
   /** Numéro d'ordre — un compte rendu publié est immuable et numéroté. */
   number: number;
-  entityKind: "hospital" | "unit" | "shelter" | "morgue";
+  entityKind: SitrepKind;
   entityId: string;
   /** État général en un mot : nominal, tendu, débordé. */
   state: "nominal" | "strained" | "overwhelmed";

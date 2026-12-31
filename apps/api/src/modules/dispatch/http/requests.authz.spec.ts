@@ -1,0 +1,133 @@
+// ============================================================================
+// IRIS — demandes d'une entité et comptes rendus via HTTP : un responsable agit
+// au nom de la sienne, et d'elle seule
+// ============================================================================
+
+import "reflect-metadata";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import { AppModule } from "@/app.module";
+import { DomainService } from "@/modules/domain/domain.service";
+
+interface Need {
+  id: string;
+  from: string;
+  to: string;
+  status: string;
+  label: string;
+  target: [number, number];
+  entity?: { kind: string; id: string; name: string };
+  served: { unitId: string; unitName: string } | null;
+  cancelNote: string;
+}
+interface Requests {
+  entity: { kind: string; id: string; name: string };
+  to: string;
+  requests: Need[];
+}
+
+const SEISME = "INC-2616";
+
+describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
+  let app: INestApplication;
+  let domain: DomainService;
+  const base = () => request(app.getHttpServer());
+  const tokens = new Map<string, string>();
+  const auth = async (role: string, username: string) => {
+    const key = `${role}/${username}`;
+    if (!tokens.has(key)) {
+      const res = await base().post("/api/auth/dev-token").send({ username, role }).expect(201);
+      tokens.set(key, res.body.access_token as string);
+    }
+    return { Authorization: `Bearer ${tokens.get(key)}` };
+  };
+  const abri = () => auth("resp_shelter", "r.tahiri");
+  const hmc = () => auth("resp_field_hospital", "n.zerouali");
+  const pco = () => auth("pco_operations", "o.chraibi");
+  const far = () => auth("far_operations", "b.haddad");
+  const mine = async (who: Record<string, string>) => (await base().get("/api/dispatch/requests").set(who).expect(200)).body as Requests;
+  const ask = async (who: Record<string, string>, label: string, code = 201, extra: object = {}) =>
+    (await base().post("/api/dispatch/requests").set(who).send({ kind: "logistics", urgency: "high", label, incidentId: SEISME, ...extra }).expect(code)).body as Requests;
+  const queue = async (who: Record<string, string>) => ((await base().get("/api/dispatch/needs").set(who).expect(200)).body as { needs: Need[] }).needs;
+  const called = (r: Requests, label: string) => r.requests.find((n) => n.label === label) as Need;
+
+  beforeAll(async () => {
+    process.env.AUTH_MODE = "dev";
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix("api");
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    await app.init();
+    domain = app.get(DomainService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("un responsable lit les demandes de son entité, et elles seules ; la conduite passe par la file", async () => {
+    expect(await mine(await abri())).toMatchObject({ entity: { kind: "shelter", id: "AB-01", name: "Complexe sportif Amizmiz" }, to: "civil", requests: [{ id: "REQ-5014" }] });
+    expect(await mine(await hmc())).toMatchObject({ entity: { kind: "field_hospital", id: "FH-1" }, to: "military", requests: [{ id: "REQ-5015" }] });
+    await base().get("/api/dispatch/requests").set(await far()).expect(403);
+    await base().get("/api/dispatch/requests").set(await auth("resp_shelter", "sans-abri")).expect(403);
+    await base().get("/api/dispatch/requests").expect(401);
+  });
+
+  it("l'entité, le destinataire et le point viennent du compte, jamais de la requête", async () => {
+    const civil = called(await ask(await abri(), "Deux groupes électrogènes"), "Deux groupes électrogènes");
+    expect(civil).toMatchObject({ from: "civil", to: "civil", entity: { kind: "shelter", id: "AB-01" }, target: domain.entityOf("shelter", "AB-01")?.ll });
+    expect(civil.target[1]).toBeCloseTo(31.2, 1);
+    const militaire = called(await ask(await hmc(), "Oxygène médical"), "Oxygène médical");
+    expect(militaire).toMatchObject({ from: "military", to: "military", entity: { id: "FH-1" } });
+    await ask(await abri(), "x", 400, { to: "military" });
+    await ask(await abri(), "x", 400, { target: [0, 0] });
+    await ask(await abri(), "x", 404, { incidentId: "INC-2618" });
+  });
+
+  it("la demande entre dans la file de celui qui peut la servir ; un civil ne lit pas celle d'une entité militaire", async () => {
+    const libelle = "Citerne d'eau potable";
+    const id = called(await ask(await abri(), libelle), libelle).id;
+    expect((await queue(await pco())).find((n) => n.id === id)).toMatchObject({ entity: { name: "Complexe sportif Amizmiz" } });
+    expect((await queue(await pco())).some((n) => n.entity?.id === "FH-1")).toBe(false);
+    expect((await queue(await far())).some((n) => n.entity?.id === "FH-1")).toBe(true);
+    // Servie par une unité civile : le responsable de l'abri lit laquelle.
+    await base().post(`/api/dispatch/needs/${id}/serve`).set(await pco()).send({ unitId: "U7", reason: "La plus proche", etaMin: 40 }).expect(200);
+    expect(called(await mine(await abri()), libelle)).toMatchObject({ status: "served", served: { unitId: "U7" } });
+    // Servie, elle ne se retire plus.
+    await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await abri()).send({ reason: "Plus besoin" }).expect(409);
+  });
+
+  it("un refus arrive avec son motif ; on retire les siennes, pas celles d'une autre entité", async () => {
+    const refusee = called(await ask(await hmc(), "Hélicoptère de nuit"), "Hélicoptère de nuit").id;
+    await base().post(`/api/dispatch/needs/${refusee}/cancel`).set(await far()).send({ reason: "Vol interdit cette nuit" }).expect(200);
+    expect(called(await mine(await hmc()), "Hélicoptère de nuit")).toMatchObject({ status: "cancelled", cancelNote: "Vol interdit cette nuit" });
+
+    const id = called(await ask(await hmc(), "Tentes chauffées"), "Tentes chauffées").id;
+    await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await abri()).send({ reason: "x" }).expect(404);
+    const apres = (await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await hmc()).send({ reason: "Reçues d'un autre site" }).expect(200)).body as Requests;
+    expect(called(apres, "Tentes chauffées").status).toBe("cancelled");
+  });
+
+  it("compte rendu : un responsable rend compte de son entité, hôpital de campagne compris", async () => {
+    const rendre = async (who: Record<string, string>, entityKind: string, entityId: string, code: number) =>
+      (await base().post("/api/sitreps").set(who).send({ entityKind, entityId, state: "strained", needs: "Eau" }).expect(code)).body;
+    expect(await rendre(await hmc(), "field_hospital", "FH-1", 201)).toMatchObject({ entityKind: "field_hospital", snapshot: { lits: 60, occ: 48 } });
+    await rendre(await hmc(), "field_hospital", "FH-2", 403);
+    await rendre(await hmc(), "hospital", "H4", 403);
+    await rendre(await far(), "unit", "U99", 404);
+    await rendre(await pco(), "field_hospital", "FH-1", 404);
+    // Il relit les siens ; l'abri n'en voit rien.
+    const lus = async (who: Record<string, string>) => ((await base().get("/api/sitreps").set(who).expect(200)).body.sitreps as { entityId: string }[]).map((s) => s.entityId);
+    expect(await lus(await hmc())).toEqual(["FH-1"]);
+    expect(await lus(await abri())).toEqual([]);
+  });
+
+  it("retards : seules figurent les entités dont un compte répond ; un responsable n'y lit que la sienne", async () => {
+    const retards = async (who: Record<string, string>) => ((await base().get("/api/sitreps/missing").set(who).expect(200)).body.missing as { entityId: string }[]).map((m) => m.entityId);
+    const tous = await retards(await auth("coia", "a.berrami"));
+    expect(tous).toEqual(expect.arrayContaining(["AB-01", "M3", "MM1", "H2"]));
+    expect(tous).not.toContain("H7");
+    expect(await retards(await abri())).toEqual(["AB-01"]);
+  });
+});

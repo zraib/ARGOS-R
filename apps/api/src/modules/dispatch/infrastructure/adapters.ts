@@ -148,7 +148,7 @@ export class AccountDispatchNotices implements DispatchNotices {
       label: need.label,
       urgency: need.urgency,
       from: need.from,
-      byName: need.byName || need.by,
+      byName: need.entity?.name || need.byName || need.by,
     });
   }
 

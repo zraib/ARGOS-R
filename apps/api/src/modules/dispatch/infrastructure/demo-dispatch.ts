@@ -3,7 +3,8 @@
 //
 // Semés une seule fois, quand la station n'a encore rien enregistré : ce que
 // réclament le séisme d'Al Haouz (INC-2616) et les crues de l'Ourika
-// (INC-2617). Cinq besoins attendent dans la file ; un sixième, inscrit en
+// (INC-2617). Huit besoins attendent dans la file, dont deux
+// demandés par le responsable d'une entité ; un autre, inscrit en
 // double, a été annulé. Aucun n'est servi : les ordres n'ont pas de données de
 // démonstration, et un besoin servi doit nommer un ordre qui existe.
 //
@@ -12,7 +13,7 @@
 // ============================================================================
 
 import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
-import type { DispatchNeed, DispatchState, NeedKind, NeedSide, NeedUrgency } from "@/modules/dispatch/domain/needs";
+import type { DispatchNeed, DispatchState, NeedEntity, NeedKind, NeedSide, NeedUrgency } from "@/modules/dispatch/domain/needs";
 
 interface Person {
   by: string;
@@ -22,6 +23,8 @@ interface Person {
 const OPS: Person = { by: "demo-ops", byName: "Col. M. El Fassi" };
 const CHEF_PCT: Person = { by: "demo-pct_chef", byName: "Lt-Col. N. Alaoui" };
 const PC_OPERATIONNEL: Person = { by: "demo-pco_operations", byName: "Cdt. K. Mernissi" };
+const CHEF_ABRI: Person = { by: "r.tahiri", byName: "Cne. R. Tahiri" };
+const CHEF_HMC: Person = { by: "n.zerouali", byName: "Méd. Cdt. N. Zerouali" };
 const CELLULE: Person = { by: "demo-pct_operations", byName: "Cdt. H. Berrada" };
 
 /**
@@ -47,11 +50,12 @@ export function demoDispatchState(now: Date): DispatchState {
     target: [number, number],
     at: string,
     who: Person,
-    sides: { from?: NeedSide; to?: NeedSide } = {},
+    sides: { from?: NeedSide; to?: NeedSide; entity?: NeedEntity } = {},
   ): DispatchNeed => ({
     id,
     from: sides.from ?? "military",
     to: sides.to ?? "military",
+    ...(sides.entity ? { entity: sides.entity } : {}),
     kind,
     urgency,
     label,
@@ -79,8 +83,15 @@ export function demoDispatchState(now: Date): DispatchState {
     open("REQ-5011", "logistics", "high", "Groupes électrogènes + éclairage — PC Amizmiz", "INC-2616", [-8.25, 31.22], seisme(0.6), CHEF_PCT),
     open("REQ-5012", "evac", "urgent", "Évacuation 14 blessés graves — Douar Tnirt", "INC-2616", [-8.36, 31.05], seisme(0.75), CHEF_PCT),
     open("REQ-5013", "logistics", "high", "Engins du génie pour rouvrir la piste — Aghbar", "INC-2616", [-8.31, 31.02], seisme(0.82), PC_OPERATIONNEL, { from: "civil" }),
+    // Deux responsables demandent au nom de leur entité : l'une est civile, l'autre militaire.
+    open("REQ-5014", "logistics", "high", "Eau potable pour trois jours et couvertures", "INC-2616", [-8.243, 31.216], seisme(0.86), CHEF_ABRI, {
+      from: "civil", to: "civil", entity: { kind: "shelter", id: "AB-01", name: "Complexe sportif Amizmiz" },
+    }),
+    open("REQ-5015", "evac", "urgent", "Évacuer six opérés vers un hôpital fixe", "INC-2616", [-8.25, 31.22], seisme(0.9), CHEF_HMC, {
+      entity: { kind: "field_hospital", id: "FH-1", name: "HMC Amizmiz" },
+    }),
   ];
-  return { needs, seq: 5013 };
+  return { needs, seq: 5015 };
 }
 
 /** Retire les besoins de démonstration ; rend le nombre retiré. */

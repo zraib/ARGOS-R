@@ -29,7 +29,7 @@
 // ============================================================================
 
 /** Les natures d'entité qui tiennent des personnes et des véhicules. */
-export const HOLDER_KINDS = ["unit", "hospital", "shelter", "morgue"] as const;
+export const HOLDER_KINDS = ["unit", "hospital", "field_hospital", "shelter", "morgue"] as const;
 export type HolderKind = (typeof HOLDER_KINDS)[number];
 
 export const MEMBER_STATUSES = ["available", "deployed", "rest", "unavailable"] as const;
@@ -55,6 +55,7 @@ export type PersonCategory = (typeof PERSON_CATEGORIES)[number];
 export const DEFAULT_CATEGORY: Record<HolderKind, PersonCategory> = {
   unit: "rescue",
   hospital: "paramedical",
+  field_hospital: "paramedical",
   shelter: "support",
   morgue: "forensic",
 };

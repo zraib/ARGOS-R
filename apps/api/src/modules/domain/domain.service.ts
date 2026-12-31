@@ -90,7 +90,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 16;
+export const DOMAIN_SEED_VERSION = 17;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -168,8 +168,8 @@ function shelterWithPlace(s: Shelter): Shelter {
   return ll ? { ...s, ll } : s;
 }
 
-/** La région de la ville du référentiel la plus proche d'un point. */
-function pointRegion(ll: [number, number] | undefined): string | undefined {
+/** La ville du référentiel la plus proche d'un point. */
+function nearestCity(ll: [number, number] | undefined): (typeof CITIES_MA)[number] | undefined {
   if (!ll) return undefined;
   let best: (typeof CITIES_MA)[number] | undefined;
   let bestD = Infinity;
@@ -180,8 +180,10 @@ function pointRegion(ll: [number, number] | undefined): string | undefined {
       best = c;
     }
   }
-  return best?.region;
+  return best;
 }
+
+const pointRegion = (ll: [number, number] | undefined): string | undefined => nearestCity(ll)?.region;
 
 function canonicalizeRegion(inc: Incident): Incident {
   const fixed = LEGACY_REGION_MAP[inc.region];
@@ -200,7 +202,7 @@ function seedSpecs(demo: boolean) {
     hospitals: { key: (h: Hospital) => h.id, seeds: hospitalSeeds(demo), known: hospitalSeeds(true), ignore: ["reportedAt"] } as SeedSpec<Hospital>,
     wards: { key: (w: HospitalWard) => w.id, seeds: marked(WARD_SEEDS), known: WARD_SEEDS } as SeedSpec<HospitalWard>,
     shelters: { key: (s: Shelter) => s.id, seeds: marked(SHELTERS as Shelter[]), known: SHELTERS as Shelter[] } as SeedSpec<Shelter>,
-    morgues: { key: (m: MorgueSite) => m.id, seeds: marked(MORGUE_SEEDS), known: MORGUE_SEEDS } as SeedSpec<MorgueSite>,
+    morgues: { key: (m: MorgueSite) => m.id, seeds: marked(MORGUE_SEEDS), known: MORGUE_SEEDS, ignore: ["deployment"] } as SeedSpec<MorgueSite>,
     mortuaryRecords: { key: (r: MortuaryRecord) => r.id, seeds: marked(MORTUARY_RECORD_SEEDS), known: MORTUARY_RECORD_SEEDS, ignore: MORTUARY_SEED_DRIFT } as SeedSpec<MortuaryRecord>,
     equipment: { key: (e: EquipItem) => e.id, seeds: marked(EQUIPMENT), known: EQUIPMENT } as SeedSpec<EquipItem>,
   };
@@ -282,6 +284,20 @@ function compte(n: number, singulier: string, pluriel: string): string {
 
 /** Nature d'une entité de démonstration qu'un autre module peut encore utiliser. */
 export type DemoEntityKind = "incident" | "unit" | "shelter" | "morgue";
+
+/** Ce que le domaine lit d'un hôpital de campagne, tenu par son module. */
+export interface FieldFacts {
+  id: string;
+  nom: string;
+  /** Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
+  hid: string;
+  kind: string;
+  ll: [number, number];
+  cap: number;
+  occ: number;
+  /** Faux une fois replié. */
+  open: boolean;
+}
 
 /** Nature d'une entité qu'on peut retirer du réseau (ADR 0032). */
 export type RemovableKind = "unit" | "hospital" | "shelter" | "morgue";
@@ -814,8 +830,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       this.victims.some((v) => v.incidentId === i.id) ||
       this.posts.some((p) => p.incidentId === i.id) ||
       this.mortuaryRecords.some((r) => r.incidentId === i.id) ||
-      this.morgues.some((m) => m.deployment?.incidentId === i.id) ||
-      // Un abri de démonstration intact part avec le jeu : seul celui d'un opérateur retient son incident.
+      // Une morgue mobile ou un abri de démonstration intact part avec le jeu : seul celui d'un opérateur retient son incident.
+      this.morgues.some((m) => !m.seeded && m.deployment?.incidentId === i.id) ||
       this.shelters.some((s) => !s.seeded && s.incidentId === i.id),
     );
     this.incidents = this.incidents.filter((i) => !incidents.has(i.id));
@@ -905,7 +921,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   regionOfEntity(kind: ResponsibilityKind, id: string): string | undefined {
     switch (kind) {
       case "field_hospital": {
-        const f = this.fieldPlace(id);
+        const f = this.fieldFacts().find((x) => x.id === id);
         return f && ((f.hid ? this.regionOfEntity("hospital", f.hid) : undefined) ?? pointRegion(f.ll));
       }
       case "hospital": {
@@ -946,7 +962,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
         return h && sideOfHospitalKind(h.kind);
       }
       case "field_hospital": {
-        const f = this.fieldPlace(id);
+        const f = this.fieldFacts().find((x) => x.id === id);
         return f && sideOfHospitalKind(f.kind);
       }
       case "morgue": {
@@ -984,14 +1000,29 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return inc;
   }
 
-  /** Où est un hôpital de campagne, et de quel réseau : donné par son module, que le domaine ne connaît pas. */
-  private fieldPlace: (id: string) => { hid: string; ll: [number, number]; kind: string } | undefined = () => undefined;
-  private fieldNames: () => { id: string; nom: string }[] = () => [];
+  /** Les hôpitaux de campagne, repliés compris : donnés par leur module, que le domaine ne connaît pas. */
+  private fieldFacts: () => readonly FieldFacts[] = () => [];
 
   /** Inscrit la source des hôpitaux de campagne — même inversion que les gardes de retrait. */
-  registerFieldPlaces(fn: (id: string) => { hid: string; ll: [number, number]; kind: string } | undefined, names: () => { id: string; nom: string }[]): void {
-    this.fieldPlace = fn;
-    this.fieldNames = names;
+  registerFieldSource(list: () => readonly FieldFacts[]): void {
+    this.fieldFacts = list;
+  }
+
+  /** Un hôpital de campagne, replié compris, avec la ville où il se trouve. */
+  findField(id: string): (FieldFacts & { ville: string }) | undefined {
+    const f = this.fieldFacts().find((x) => x.id === id);
+    return f && { ...f, ville: this.fieldCity(f) };
+  }
+
+  /** Les hôpitaux de campagne ouverts, avec la ville où ils se trouvent. */
+  listFields(): (FieldFacts & { ville: string })[] {
+    return this.fieldFacts()
+      .filter((f) => f.open)
+      .map((f) => ({ ...f, ville: this.fieldCity(f) }));
+  }
+
+  private fieldCity(f: FieldFacts): string {
+    return (f.hid ? this.findHospital(f.hid)?.ville : undefined) ?? nearestCity(f.ll)?.v ?? "";
   }
 
   /** Le nom de tout ce que la station tient comme moyens, avec sa nature : de quoi reconnaître un moyen cité dans un texte. */
@@ -1000,10 +1031,25 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return [
       ...named("unit", this.units),
       ...named("hospital", this.hospitals),
-      ...named("field_hospital", this.fieldNames()),
+      ...named("field_hospital", this.fieldFacts()),
       ...named("morgue", this.morgues),
       ...named("shelter", this.shelters),
     ];
+  }
+
+  /** Le nom d'une entité tenue par un responsable, et le point où elle se trouve ; `undefined` si elle n'existe pas. */
+  entityOf(kind: ResponsibilityKind, id: string): { nom: string; ll?: [number, number] } | undefined {
+    const e = {
+      hospital: () => this.findHospital(id),
+      field_hospital: () => this.findField(id),
+      unit: () => this.findUnit(id),
+      equipment: () => this.findUnit(id),
+      shelter: () => this.findShelter(id),
+      morgue: () => this.findMorgue(id),
+    }[kind]();
+    // Un abri sans point se situe à sa commune.
+    const ll = e?.ll ?? (kind === "shelter" && e ? shelterWithPlace(e as Shelter).ll : undefined);
+    return e && { nom: e.nom, ...(ll ? { ll: [ll[0], ll[1]] as [number, number] } : {}) };
   }
 
   /** L'entité affectée à un compte existe-t-elle ? `undefined` si oui, sinon ce qui manque. */
@@ -1012,7 +1058,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       case "hospital":
         return this.findHospital(id) ? undefined : `Hôpital inconnu : ${id}`;
       case "field_hospital":
-        return this.fieldPlace(id) ? undefined : `Hôpital de campagne inconnu : ${id}`;
+        return this.findField(id) ? undefined : `Hôpital de campagne inconnu : ${id}`;
       case "unit":
       case "equipment":
         return this.findUnit(id) ? undefined : `Unité inconnue : ${id}`;
@@ -1392,6 +1438,10 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
         ? { lits: h.lits, occ: h.occ, rea: h.rea, reaOcc: h.reaOcc, staff: h.staff, amb: h.amb, heli: h.heli }
         : { lits: h.lits, rea: h.rea };
     }
+    if (kind === "field_hospital") {
+      const f = this.findField(id);
+      return f && { lits: f.cap, occ: f.occ };
+    }
     if (kind === "unit") {
       const u = this.units.find((x) => x.id === id);
       return u && { eff: u.eff, readiness: u.readiness };
@@ -1410,23 +1460,35 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return entityId ? this.sitreps.filter((r) => r.entityId === entityId) : this.sitreps;
   }
 
+  /** Les entités dont un compte répond (`nature:identifiant`) : elles seules peuvent rendre compte. Donné par le registre des comptes. */
+  private held: (() => ReadonlySet<string>) | undefined;
+
+  registerHeldEntities(fn: () => ReadonlySet<string>): void {
+    this.held = fn;
+  }
+
   /**
    * Entités EN RETARD de compte rendu.
    *
    * C'est le cœur du lot : le silence devient un signal. Une entité qui n'a
-   * jamais rendu compte est en retard dès qu'elle est engagée — sinon un
-   * abri muet depuis toujours passerait pour à jour.
+   * jamais rendu compte est en retard dès que quelqu'un en répond — sinon un
+   * abri muet depuis toujours passerait pour à jour. Celle dont aucun compte
+   * ne répond n'y figure pas : personne ne pourrait lever le retard, et cent
+   * hôpitaux muets cacheraient celui qui se tait.
    */
   missingSitreps(): MissingSitrep[] {
     const cadence = this.cadenceMinutes();
     const now = Date.now();
     const watched: { kind: MissingSitrep["entityKind"]; id: string; nom: string }[] = [
       ...this.hospitals.map((h) => ({ kind: "hospital" as const, id: h.id, nom: h.nom })),
+      ...this.listFields().map((f) => ({ kind: "field_hospital" as const, id: f.id, nom: f.nom })),
       ...this.units.map((u) => ({ kind: "unit" as const, id: u.id, nom: u.nom })),
       ...this.shelters.map((s) => ({ kind: "shelter" as const, id: s.id, nom: s.nom })),
       ...this.morgues.map((m) => ({ kind: "morgue" as const, id: m.id, nom: m.nom })),
     ];
+    const held = this.held?.();
     return watched
+      .filter((e) => !held || held.has(`${e.kind}:${e.id}`))
       .map((e) => {
         const last = this.sitreps.find((r) => r.entityId === e.id);
         const lastMs = last ? Date.parse(last.publishedAt) : null;
@@ -1519,6 +1581,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   entitiesOnIncident(incidentId: string): string[] {
     const inc = this.incidents.find((i) => i.id === incidentId);
     const morgues = new Set(this.mortuaryRecords.filter((r) => r.incidentId === incidentId).map((r) => r.mid));
+    // Une morgue mobile sert l'opération pour laquelle elle est déployée, avant même le premier corps reçu.
+    for (const m of this.morgues) if (m.deployment?.incidentId === incidentId) morgues.add(m.id);
     // Un abri rattaché sert l'opération dont il accueille les sinistrés (ADR 0036).
     const shelters = this.shelters.filter((s) => s.incidentId === incidentId).map((s) => s.id);
     return [...(inc?.responders?.units ?? []), ...(inc?.responders?.hospitals ?? []), ...(inc?.responders?.morgues ?? []), ...morgues, ...shelters];

@@ -161,12 +161,12 @@ describe("RosterService — démonstration", () => {
     expect(service.usesHolder("unit", "U4")).toBe(false);
   });
 
-  it("chaque personne et chaque véhicule une fois, des quatre natures d'entité, rien dans le futur, tout retiré sans elle", () => {
+  it("chaque personne et chaque véhicule une fois, des cinq natures d'entité, rien dans le futur, tout retiré sans elle", () => {
     const demo = demoRosterState(now);
     expect(demo.demoVersion).toBe(ROSTER_DEMO_VERSION);
     expect(new Set(demo.members.map((m) => m.matricule)).size).toBe(demo.members.length);
     expect(new Set(demo.vehicles.map((v) => v.plate)).size).toBe(demo.vehicles.length);
-    expect(new Set(demo.members.map((m) => m.holderKind))).toEqual(new Set(["unit", "hospital", "shelter", "morgue"]));
+    expect(new Set(demo.members.map((m) => m.holderKind))).toEqual(new Set(["unit", "hospital", "field_hospital", "shelter", "morgue"]));
     const dates = [...demo.members, ...demo.vehicles].flatMap((c) => c.history.map((e) => Date.parse(e.at)));
     expect(Math.max(...dates)).toBeLessThanOrEqual(now.getTime());
     // Une fiche engagée ou déployée l'a été, à son historique.

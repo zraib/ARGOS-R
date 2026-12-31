@@ -24,10 +24,10 @@ export class UsersDirectory implements RosterDirectory {
   }
 }
 
-/** Les entités tenues par le domaine : unités, hôpitaux, abris, sites mortuaires. */
+/** Les entités tenues par le domaine : unités, hôpitaux, hôpitaux de campagne, abris, sites mortuaires. */
 export class DomainHolders implements RosterHolders {
   constructor(
-    private readonly domain: Pick<DomainService, "findUnit" | "listUnits" | "findHospital" | "listHospitals" | "findShelter" | "listShelters" | "findMorgue" | "listMorgues">,
+    private readonly domain: Pick<DomainService, "findUnit" | "listUnits" | "findHospital" | "listHospitals" | "findField" | "listFields" | "findShelter" | "listShelters" | "findMorgue" | "listMorgues">,
   ) {}
 
   find(kind: HolderKind, id: string): RosterHolder | undefined {
@@ -39,6 +39,11 @@ export class DomainHolders implements RosterHolders {
       case "hospital": {
         const h = this.domain.findHospital(id);
         return h && { kind, id: h.id, name: h.nom, declared: h.staff, city: h.ville };
+      }
+      case "field_hospital": {
+        // Aucun effectif déclaré sur la fiche d'un hôpital de campagne : sa liste nominative le dit.
+        const f = this.domain.findField(id);
+        return f && { kind, id: f.id, name: f.nom, declared: 0, city: f.ville };
       }
       case "shelter": {
         const s = this.domain.findShelter(id);
@@ -55,6 +60,7 @@ export class DomainHolders implements RosterHolders {
     const out: RosterHolder[] = [];
     if (!kind || kind === "unit") for (const u of this.domain.listUnits()) out.push({ kind: "unit", id: u.id, name: u.nom, declared: u.eff, city: u.ville });
     if (!kind || kind === "hospital") for (const h of this.domain.listHospitals()) out.push({ kind: "hospital", id: h.id, name: h.nom, declared: h.staff, city: h.ville });
+    if (!kind || kind === "field_hospital") for (const f of this.domain.listFields()) out.push({ kind: "field_hospital", id: f.id, name: f.nom, declared: 0, city: f.ville });
     if (!kind || kind === "shelter") for (const s of this.domain.listShelters()) out.push({ kind: "shelter", id: s.id, name: s.nom, declared: s.staff, city: s.ville });
     if (!kind || kind === "morgue") for (const m of this.domain.listMorgues()) out.push({ kind: "morgue", id: m.id, name: m.nom, declared: m.staff, city: m.ville });
     return out;

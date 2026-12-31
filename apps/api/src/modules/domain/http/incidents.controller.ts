@@ -15,7 +15,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
-import type { Incident } from "@/modules/domain/domain.types";
+import type { Incident, SitrepKind } from "@/modules/domain/domain.types";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
@@ -26,7 +26,7 @@ import { NoticesService } from "@/modules/realtime/notices.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { accountName } from "@/modules/iam/account-name";
 import type { Permission } from "@/shared/permissions";
-import { isCollaborateurCivil } from "@/shared/responsibilities";
+import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
 import { MEANS_KINDS, assignRefusal, assignableSides, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { DeclarationService } from "@/modules/domain/declaration.service";
@@ -91,11 +91,10 @@ export class IncidentsController {
   // Il suit donc la permission des missions.
   @RequirePermission("missions:view")
   @ApiReturns("SitrepList")
-  @ApiOperation({ summary: "Comptes rendus de situation, du plus récent au plus ancien." })
+  @ApiOperation({ summary: "Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable." })
   @ApiQuery({ name: "entityId", required: false })
   sitreps(@CurrentUser() user: AuthUser, @Query("entityId") entityId?: string) {
-    const reader = this.means.readerOf(user);
-    return { sitreps: this.domain.listSitreps(entityId).filter((r) => reader.sees(r.entityKind, r.entityId)), cadenceMin: this.domain.sitrepCadence() };
+    return { sitreps: this.domain.listSitreps(entityId).filter(this.reportsRead(user)), cadenceMin: this.domain.sitrepCadence() };
   }
 
   @Get("sitreps/missing")
@@ -105,12 +104,22 @@ export class IncidentsController {
     summary: "Entités EN RETARD de compte rendu.",
     description:
       "Le silence devient un signal : une entité sans compte rendu depuis plus que la cadence attendue " +
-      "apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). La cadence découle du " +
+      "apparaît ici, ainsi que celles qui n'en ont jamais rendu (`overdueMin: -1`). Seules comptent les entités dont un compte répond. La cadence découle du " +
       "niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.",
   })
   missingSitreps(@CurrentUser() user: AuthUser) {
+    return { missing: this.domain.missingSitreps().filter(this.reportsRead(user)), cadenceMin: this.domain.sitrepCadence() };
+  }
+
+  /** Un responsable lit les comptes rendus de son entité, la conduite ceux des moyens qu'elle voit. */
+  private reportsRead(user: AuthUser): (r: { entityKind: SitrepKind; entityId: string }) => boolean {
+    const kind = responsibilityOfRole(user.role);
+    if (kind) {
+      const own = user.scope?.[kind];
+      return (r) => r.entityId === own;
+    }
     const reader = this.means.readerOf(user);
-    return { missing: this.domain.missingSitreps().filter((r) => reader.sees(r.entityKind, r.entityId)), cadenceMin: this.domain.sitrepCadence() };
+    return (r) => reader.sees(r.entityKind, r.entityId);
   }
 
   @Post("sitreps")
@@ -118,9 +127,19 @@ export class IncidentsController {
   @ApiReturns("Sitrep", { status: 201 })
   @ApiOperation({
     summary: "Publier un compte rendu — IMMUABLE et numéroté une fois publié.",
-    description: "Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement.",
+    description:
+      "Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement. Un responsable rend compte de SON entité ; " +
+      "la conduite peut inscrire celui qu'une entité lui donne de vive voix.",
   })
+  @ApiResponse({ status: 403, description: "Responsable : ce n'est pas son entité." })
+  @ApiResponse({ status: 404, description: "Entité inconnue, ou que ce compte ne voit pas." })
   publishSitrep(@Body() dto: PublishSitrepDto, @CurrentUser() user: AuthUser) {
+    const kind = responsibilityOfRole(user.role);
+    if (kind && (kind !== dto.entityKind || user.scope?.[kind] !== dto.entityId)) {
+      throw new ForbiddenException("Un responsable rend compte de l'entité qui lui est affectée, et d'elle seule.");
+    }
+    const unknown = this.domain.missingEntity(dto.entityKind, dto.entityId);
+    if (unknown || !this.means.readerOf(user).sees(dto.entityKind, dto.entityId)) throw new NotFoundException(unknown ?? `Entité inconnue : ${dto.entityId}`);
     return this.domain.publishSitrep({ ...dto, author: user.username });
   }
 

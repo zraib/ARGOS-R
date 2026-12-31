@@ -19,7 +19,7 @@ interface Person {
 }
 
 const REPARTITEUR: Person = { by: "demo-repartiteur", byName: "Cdt. Y. Berrada" };
-const CELLULE_BLEUE: Person = { by: "demo-cellule-bleue", byName: "Lt-Col. S. Tahiri" };
+const OPERATIONS: Person = { by: "demo-operations", byName: "Lt-Col. S. Tahiri" };
 
 const RABAT: TransportPlace = { label: "Rabat", ll: [-6.84, 34.02] };
 const MARRAKECH: TransportPlace = { label: "Marrakech (A7)", ll: [-8.01, 31.63] };
@@ -71,7 +71,7 @@ const MOVEMENTS: DemoMovement[] = [
     durationMin: 180,
     departedAgo: 150,
     report: { ago: 10, share: 0.78, etaMin: 52 },
-    who: CELLULE_BLEUE,
+    who: OPERATIONS,
   },
   {
     kind: "medevac",
@@ -83,7 +83,7 @@ const MOVEMENTS: DemoMovement[] = [
     cargo: "Équipe de réanimation, retour avec 6 blessés graves",
     durationMin: 35,
     departedAgo: 12,
-    who: CELLULE_BLEUE,
+    who: OPERATIONS,
   },
   {
     kind: "supply",

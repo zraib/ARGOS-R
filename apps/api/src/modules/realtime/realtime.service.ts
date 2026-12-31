@@ -115,6 +115,7 @@ export interface MeansRequestedNotice extends NoticeBase {
   urgency: string;
   /** Le côté qui demande. */
   from: "military" | "civil";
+  /** Qui demande : le nom d'un compte, ou celui de l'entité au nom de laquelle son responsable demande. */
   byName: string;
 }
 

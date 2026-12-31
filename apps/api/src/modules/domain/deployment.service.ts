@@ -2,7 +2,7 @@ import type { SeatWanted } from "@/modules/domain/command.rules";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { UsersService } from "@/modules/iam/users.service";
-import { isDeployableRole, isFarRole, mayDeploy } from "@/shared/responsibilities";
+import { isDeployableRole, isFarRole, mayDeploy, responsibilityOfRole } from "@/shared/responsibilities";
 import { ROLE_LABELS, type Role } from "@/shared/permissions";
 import type { ManagedUserPublic } from "@/modules/iam/users.service";
 import { leadLabel } from "@/shared/leads";
@@ -108,6 +108,19 @@ export class DeploymentService implements OnApplicationBootstrap {
     this.domain.registerDemoUsage((kind, id) =>
       this.users.list("superadmin").some((u) => u.assignments?.[kind] === id),
     );
+    // Qui répond de quoi : le retard d'un compte rendu ne vaut que pour une entité tenue.
+    this.domain.registerHeldEntities(() => {
+      const held = new Set<string>();
+      for (const u of this.users.list("superadmin")) {
+        if (u.status !== "active") continue;
+        for (const r of u.roles) {
+          const kind = responsibilityOfRole(r as Role);
+          const id = kind && u.assignments?.[kind];
+          if (id) held.add(`${kind}:${id}`);
+        }
+      }
+      return held;
+    });
     // Une entité dont un compte a la responsabilité ne se retire pas : le
     // compte resterait affecté à un identifiant qui n'existe plus, et ne
     // verrait plus rien (ADR 0032). On change d'abord son affectation.

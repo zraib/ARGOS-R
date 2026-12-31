@@ -3193,6 +3193,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "holderKind": {
             "type": "string",
             "enum": [
+              "field_hospital",
               "hospital",
               "morgue",
               "shelter",
@@ -3384,6 +3385,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "matricule",
       "nom",
       "at"
+    ]
+  },
+  "EntityRequestsView": {
+    "description": "Les demandes d'une entité, telles que son responsable les suit.",
+    "type": "object",
+    "properties": {
+      "entity": {
+        "$ref": "#/components/schemas/NeedEntity"
+      },
+      "to": {
+        "$ref": "#/components/schemas/NeedSide"
+      },
+      "requests": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NeedView"
+        },
+        "description": "Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête."
+      }
+    },
+    "required": [
+      "entity",
+      "to",
+      "requests"
     ]
   },
   "EquipCondition": {
@@ -3928,6 +3953,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Les entités qui tiennent un parc.",
     "type": "string",
     "enum": [
+      "field_hospital",
       "hospital",
       "morgue",
       "shelter",
@@ -4401,6 +4427,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -4431,6 +4458,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -6102,7 +6130,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "description": "Le côté qui demande."
       },
       "byName": {
-        "type": "string"
+        "type": "string",
+        "description": "Qui demande : le nom d'un compte, ou celui de l'entité au nom de laquelle son responsable demande."
       },
       "id": {
         "type": "string"
@@ -6217,6 +6246,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holderKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -6299,6 +6329,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holderKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -6383,6 +6414,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "entityKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -7240,6 +7272,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName"
     ]
   },
+  "NeedEntity": {
+    "description": "L'entité au nom de laquelle un responsable demande ; son nom est celui du moment de la demande.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/NeedEntityKind"
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "name"
+    ]
+  },
+  "NeedEntityKind": {
+    "description": "Les entités qui demandent en leur nom : celles qu'un compte responsable tient.",
+    "type": "string",
+    "enum": [
+      "equipment",
+      "field_hospital",
+      "hospital",
+      "morgue",
+      "shelter",
+      "unit"
+    ]
+  },
   "NeedEvent": {
     "description": "Un geste sur le besoin.",
     "type": "object",
@@ -7375,6 +7439,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           },
           "to": {
             "$ref": "#/components/schemas/NeedSide"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/NeedEntity"
           },
           "urgency": {
             "$ref": "#/components/schemas/NeedUrgency"
@@ -8335,6 +8402,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holderKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -10378,6 +10446,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "entityKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -12250,6 +12319,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holderKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -12445,6 +12515,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holderKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",
@@ -12492,6 +12563,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holderKind": {
         "type": "string",
         "enum": [
+          "field_hospital",
           "hospital",
           "morgue",
           "shelter",

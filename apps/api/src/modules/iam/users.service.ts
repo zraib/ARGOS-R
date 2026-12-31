@@ -311,6 +311,7 @@ const DEMO_RESPONSABLES: readonly (readonly [string, string, string, string, str
   ["u-resp-fh1", "n.zerouali", "Nadia", "Zerouali", "Médecin-Cdt", "resp_field_hospital", { field_hospital: "FH-1" }, "HMC"],
   ["u-resp-ab1", "r.tahiri", "Rachida", "Tahiri", "Capitaine", "resp_shelter", { shelter: "AB-01" }, "ABRI"],
   ["u-resp-m3", "j.bouzid", "Jamal", "Bouzid", "Médecin-Cne", "resp_morgue", { morgue: "M3" }, "MORGUE"],
+  ["u-resp-mm1", "a.sefrioui", "Adil", "Sefrioui", "Capitaine", "resp_mobile_morgue", { morgue: "MM1" }, "MORTUAIRE"],
   ["u-resp-parc2", "e.saidi", "Elias", "Saidi", "Adjudant-chef", "resp_equipment", { equipment: "U2" }, "PARC"],
 ];
 

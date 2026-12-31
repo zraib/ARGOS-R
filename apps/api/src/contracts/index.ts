@@ -91,7 +91,7 @@ import type { TriageBoardView } from "@/modules/triage/application/triage.servic
 import type { IcsBoardView } from "@/modules/ics/application/ics.service";
 import type { CapacityHistoryView } from "@/modules/capacity-history/application/capacity-history.service";
 import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
-import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
+import type { DispatchBoardView, EntityRequestsView } from "@/modules/dispatch/application/dispatch.service";
 import type { InventoryBoardView } from "@/modules/inventory/application/inventory.service";
 import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
 import type {
@@ -151,6 +151,7 @@ export interface ContractTypes {
   HospitalWard: HospitalWard;
   IcsBoardView: IcsBoardView;
   DispatchBoardView: DispatchBoardView;
+  EntityRequestsView: EntityRequestsView;
   EngagementsBoardView: EngagementsBoardView;
   InventoryBoardView: InventoryBoardView;
   MeansDirectoryView: MeansDirectoryView;

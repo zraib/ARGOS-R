@@ -13,6 +13,8 @@ import { NoticesService } from "@/modules/realtime/notices.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
 import { DispatchController } from "@/modules/dispatch/http/dispatch.controller";
+import { DispatchReaders } from "@/modules/dispatch/http/readers";
+import { RequestsController } from "@/modules/dispatch/http/requests.controller";
 import {
   AccountDispatchNotices,
   DomainIncidents,
@@ -37,7 +39,7 @@ import {
 
 @Module({
   imports: [IamModule, DomainModule, MissionsModule],
-  controllers: [DispatchController],
+  controllers: [DispatchController, RequestsController],
   providers: [
     { provide: DISPATCH_STORE, useFactory: () => new SnapshotDispatchStore() },
     { provide: DISPATCH_DIRECTORY, useFactory: (users: UsersService) => new UsersDirectory(users), inject: [UsersService] },
@@ -55,6 +57,7 @@ import {
       inject: [DomainService, UsersService, NoticesService],
     },
     { provide: DISPATCH_CLOCK, useClass: SystemClock },
+    DispatchReaders,
     DispatchService,
     DispatchRegistrar,
   ],

@@ -1,7 +1,7 @@
 import { UNIT_CAPABILITIES, type UnitCapability } from "@/shared/unit-capabilities";
 import { UNIT_CORPS, type UnitCorps } from "@/shared/unit-corps";
 import { MEANS_KINDS, SIDES, type MeansKind, type Side } from "@/shared/sides";
-import { POST_KINDS } from "@/modules/domain/domain.types";
+import { POST_KINDS, SITREP_KINDS, type SitrepKind } from "@/modules/domain/domain.types";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
 import { SHELTER_NEEDS, type ShelterNeed } from "@/shared/shelter-needs";
@@ -247,9 +247,9 @@ export class RegisterIncidentTypeDto {
 
 /** Publication d'un compte rendu de situation (SITREP). */
 export class PublishSitrepDto {
-  @ApiProperty({ enum: ["hospital", "unit", "shelter", "morgue"] })
-  @IsIn(["hospital", "unit", "shelter", "morgue"])
-  entityKind!: "hospital" | "unit" | "shelter" | "morgue";
+  @ApiProperty({ enum: SITREP_KINDS })
+  @IsIn(SITREP_KINDS)
+  entityKind!: SitrepKind;
 
   @ApiProperty({ example: "H1" })
   @IsString() @MinLength(1) @MaxLength(40)
