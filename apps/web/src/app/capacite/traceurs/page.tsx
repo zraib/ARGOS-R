@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
@@ -15,9 +14,11 @@ import { incidentHref } from "@/lib/nav";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { isSuperAdmin } from "@/lib/roles";
-import type { Tracker, TrackerSource, TrackerTargetKind } from "@/lib/tracking/tracker";
-import { TRACKER_TARGET_KINDS, contactAge, isStale } from "@/lib/tracking/tracker";
+import type { Tracker } from "@/lib/tracking/tracker";
+import { contactAge, isStale } from "@/lib/tracking/tracker";
 import { startSharing, stopSharing, useShare } from "@/lib/tracking/share";
+import { DeleteTrackerModal } from "./_parts/DeleteTrackerModal";
+import { TrackerModal } from "./_parts/TrackerModal";
 import { Alerte, Compteur, ETAT_TEXTE, GRILLE_CARTES, Recherche, useNombre } from "@/components/opsnet/OpsnetParts";
 
 // ============================================================================
@@ -48,8 +49,6 @@ const REFRESH_MS = 20_000;
 /** Périmètre de la liste : les traceurs en service, ou tous, archivés compris. */
 type Perimetre = "actifs" | "tous";
 
-const LABEL = "mb-1 block text-xs font-medium text-fg-2";
-const AIDE = "mt-1 text-xs leading-snug text-fg-3";
 const BOUTON_ICONE =
   "cible-tactile inline-flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40";
 
@@ -183,7 +182,8 @@ export default function TraceursPage() {
       </section>
 
       {declarer && (
-        <FormulaireTraceur
+        <TrackerModal
+          trackers={list}
           sourceInitiale={declarer}
           onClose={() => setDeclarer(false)}
           onDone={async () => {
@@ -193,7 +193,8 @@ export default function TraceursPage() {
         />
       )}
       {edite && (
-        <FormulaireTraceur
+        <TrackerModal
+          trackers={list}
           tracker={edite}
           onClose={() => setEdite(null)}
           onDone={async () => {
@@ -203,7 +204,7 @@ export default function TraceursPage() {
         />
       )}
       {aSupprimer && (
-        <SuppressionTraceur
+        <DeleteTrackerModal
           tracker={aSupprimer}
           onClose={() => setASupprimer(null)}
           onDone={async () => {
@@ -213,50 +214,6 @@ export default function TraceursPage() {
         />
       )}
     </div>
-  );
-}
-
-// --- suppression définitive : demandée, puis confirmée -------------------------
-
-/**
- * La suppression ne se rattrape pas : elle se confirme, le traceur nommé dans
- * le titre et la conséquence écrite. Un refus du serveur est dit et laisse la
- * fenêtre ouverte — le traceur est toujours au registre.
- */
-function SuppressionTraceur({ tracker, onClose, onDone }: { tracker: Tracker; onClose: () => void; onDone: () => Promise<void> }) {
-  const t = useDict();
-  const c = useModules().capacite;
-  const showToast = useArgos((s) => s.showToast);
-  const [busy, setBusy] = useState(false);
-
-  const supprimer = async () => {
-    if (busy) return;
-    setBusy(true);
-    const { error } = await api.deleteTracker(tracker.id).catch(() => ({ error: true }));
-    if (error) {
-      showToast(c.trackers.delete_failed);
-      setBusy(false);
-      return;
-    }
-    showToast(c.trackers.deleted);
-    await onDone();
-  };
-
-  return (
-    <Modal open title={tpl(c.trackers.delete_title, { nom: tracker.label })} onClose={busy ? () => {} : onClose} size="sm">
-      <div className="flex flex-col gap-4">
-        <p className="text-sm leading-relaxed text-fg-2">{c.trackers.delete_text}</p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose} disabled={busy}>
-            {t.cancel}
-          </button>
-          <button type="button" className="btn-danger cible-tactile text-sm" onClick={() => void supprimer()} disabled={busy}>
-            <Icon path={UI_ICONS.trash} size={15} />
-            {busy ? c.trackers.deleting : t.act_delete}
-          </button>
-        </div>
-      </div>
-    </Modal>
   );
 }
 
@@ -454,222 +411,5 @@ function CarteTraceur({
         </p>
       </div>
     </li>
-  );
-}
-
-// --- déclaration / modification ---------------------------------------------
-
-function FormulaireTraceur({
-  tracker,
-  sourceInitiale = "device",
-  onClose,
-  onDone,
-}: {
-  tracker?: Tracker;
-  sourceInitiale?: TrackerSource;
-  onClose: () => void;
-  onDone: () => Promise<void>;
-}) {
-  const t = useDict();
-  const sessionUser = useArgos((s) => s.sessionUser);
-  const incidents = useArgos((s) => s.incidents);
-  const modif = !!tracker;
-  const [source, setSource] = useState<TrackerSource>(tracker?.source ?? sourceInitiale);
-  const [imei, setImei] = useState(tracker?.source === "app" ? "" : tracker?.imei ?? "");
-  const [account, setAccount] = useState(tracker?.account ?? sessionUser?.matricule ?? "");
-  const [label, setLabel] = useState(tracker?.label ?? "");
-  const [kind, setKind] = useState<TrackerTargetKind | "">(tracker?.target?.kind ?? "");
-  const [targetId, setTargetId] = useState(tracker?.target?.id ?? "");
-  const [incidentId, setIncidentId] = useState(tracker?.incidentId ?? "");
-  const [archived, setArchived] = useState(tracker?.archived ?? false);
-  const [busy, setBusy] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  const imeiOk = /^\d{15}$/.test(imei);
-  // Partage par l'application : sans compte saisi, le serveur prend celui qui déclare.
-  const identiteOk = source === "app" ? true : imeiOk;
-  const valide = identiteOk && label.trim().length > 0 && (kind === "" || targetId.trim().length > 0);
-  // Les incidents à proposer : les actifs, plus celui déjà rattaché (même archivé), pour ne pas le perdre.
-  const choixIncidents = incidents.filter((i) => !i.archived || i.id === incidentId);
-
-  const enregistrer = async () => {
-    if (!valide || busy) return;
-    setBusy(true);
-    setErreur(null);
-    const target = kind === "" ? undefined : { kind, id: targetId.trim() };
-    const res = modif
-      ? await api.updateTracker(tracker.id, {
-          label: label.trim(),
-          ...(target ? { target } : {}),
-          ...(incidentId.trim() ? { incidentId: incidentId.trim() } : {}),
-          archived,
-        })
-      : await api.declareTracker({
-          source,
-          ...(source === "app" ? (account.trim() ? { account: account.trim() } : {}) : { imei }),
-          label: label.trim(),
-          ...(target ? { target } : {}),
-          ...(incidentId.trim() ? { incidentId: incidentId.trim() } : {}),
-        });
-    if (res.error) {
-      // 400 = IMEI mal formé ou déjà déclaré, ou compte partageant déjà ; les deux se corrigent au clavier.
-      setErreur(res.response.status === 400 ? (source === "app" ? t.trk_account_taken : t.trk_imei_taken) : t.trk_save_failed);
-      setBusy(false);
-      return;
-    }
-    await onDone();
-  };
-
-  return (
-    <Modal open title={modif ? t.trk_edit_title : t.trk_declare_title} onClose={busy ? () => {} : onClose} size="md">
-      <div className="flex flex-col gap-4">
-        {/* La source se choisit à la déclaration ; elle ne se change pas ensuite (c'est l'identité du traceur). */}
-        {!modif && (
-          <fieldset>
-            <legend className={LABEL}>{t.trk_source}</legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {(["device", "app"] as TrackerSource[]).map((k) => (
-                <label
-                  key={k}
-                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors ${
-                    source === k ? "border-accent bg-accent-fill/10" : "border-line hover:border-line-strong"
-                  }`}
-                >
-                  <input type="radio" name="trk-source" className="mt-0.5 accent-accent-fill" checked={source === k} onChange={() => { setSource(k); setErreur(null); }} disabled={busy} />
-                  <span className="text-[13px] leading-snug">
-                    <span className="block font-semibold text-fg">{k === "device" ? t.trk_source_device : t.trk_source_app}</span>
-                    <span className="mt-0.5 block text-xs text-fg-2">{k === "device" ? t.trk_source_device_help : t.trk_source_app_help}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
-        {source === "app" ? (
-          <div>
-            <label htmlFor="trk-account" className={LABEL}>
-              {t.trk_account}
-            </label>
-            <input
-              id="trk-account"
-              value={account}
-              placeholder={sessionUser?.matricule ?? ""}
-              onChange={(e) => setAccount(e.target.value.trim().toLowerCase())}
-              disabled={modif || busy}
-              autoComplete="off"
-              aria-describedby="trk-account-aide"
-              className="input-champ w-full font-mono text-base md:text-sm"
-            />
-            <p id="trk-account-aide" className={AIDE}>
-              {t.trk_account_help}
-            </p>
-          </div>
-        ) : (
-          <div>
-            <label htmlFor="trk-imei" className={LABEL}>
-              {t.trk_imei}
-            </label>
-            <input
-              id="trk-imei"
-              value={imei}
-              onChange={(e) => setImei(e.target.value.replace(/\D/g, "").slice(0, 15))}
-              // L'IMEI ne se modifie pas : il EST l'identité présentée par le
-              // boîtier. Le changer reviendrait à créer un autre traceur — et à
-              // laisser l'ancien admis sans que personne l'ait voulu.
-              disabled={modif || busy}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="356307042441013"
-              aria-describedby="trk-imei-aide"
-              aria-invalid={imei !== "" && !imeiOk}
-              className={`input-champ w-full font-mono text-base tracking-wider md:text-sm ${imei && !imeiOk ? "border-danger-500/70" : ""}`}
-            />
-            <p id="trk-imei-aide" className={AIDE}>
-              {modif ? t.trk_imei_locked : t.trk_imei_help}
-            </p>
-          </div>
-        )}
-
-        <div>
-          <label htmlFor="trk-label" className={LABEL}>
-            {t.trk_label}
-          </label>
-          <input
-            id="trk-label"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            disabled={busy}
-            maxLength={60}
-            placeholder={t.trk_label_ph}
-            className="input-champ w-full text-base md:text-sm"
-          />
-        </div>
-
-        <fieldset>
-          <legend className={LABEL}>{t.trk_target}</legend>
-          <div className="flex gap-2">
-            <select
-              value={kind}
-              onChange={(e) => setKind(e.target.value as TrackerTargetKind | "")}
-              disabled={busy}
-              aria-label={t.trk_target_kind}
-              className="input-champ w-[46%] text-base md:text-sm"
-            >
-              <option value="">{t.trk_target_none}</option>
-              {TRACKER_TARGET_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {t[`trk_kind_${k}` as const]}
-                </option>
-              ))}
-            </select>
-            <input
-              value={targetId}
-              onChange={(e) => setTargetId(e.target.value)}
-              disabled={busy || kind === ""}
-              placeholder={t.trk_target_id}
-              aria-label={t.trk_target_id}
-              className="input-champ min-w-0 flex-1 font-mono text-base placeholder:font-sans md:text-sm"
-            />
-          </div>
-        </fieldset>
-
-        <div>
-          <label htmlFor="trk-inc" className={LABEL}>
-            {t.trk_incident}
-          </label>
-          {/* L'incident se choisit par son nom : le moyen est déployé SUR une opération, pas sur un identifiant. */}
-          <select id="trk-inc" value={incidentId} onChange={(e) => setIncidentId(e.target.value)} disabled={busy} className="input-champ w-full text-base md:text-sm">
-            <option value="">{t.trk_incident_none}</option>
-            {choixIncidents.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.titre} — {i.id}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {modif && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
-            <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} disabled={busy} className="mt-0.5 h-4 w-4 accent-accent-fill" />
-            <span className="text-[13px] leading-snug">
-              <span className="block font-semibold text-fg">{t.trk_archive}</span>
-              <span className="mt-0.5 block text-xs text-fg-2">{t.trk_archive_help}</span>
-            </span>
-          </label>
-        )}
-
-        {erreur && <Alerte vif>{erreur}</Alerte>}
-
-        <div className="flex justify-end gap-2 pt-1">
-          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose} disabled={busy}>
-            {t.cancel}
-          </button>
-          <button className="btn-primaire text-sm" onClick={() => void enregistrer()} disabled={!valide || busy}>
-            {busy ? t.trk_saving : modif ? t.save : t.trk_declare}
-          </button>
-        </div>
-      </div>
-    </Modal>
   );
 }

@@ -185,7 +185,8 @@ section).
 
 **Toute fenêtre qui ajoute ou modifie, sur n'importe quel écran, emploie
 `ComposerModal`** (`components/console`). Règle du commandement : elles suivent
-toutes celles d'une unité, d'un hôpital ou d'un abri.
+toutes celles d'une unité, d'un hôpital ou d'un abri
+([ADR 0059](adr/0059-une-seule-fenetre-d-ajout-et-de-modification.md)).
 
 | Élément | Rôle |
 | --- | --- |
@@ -196,8 +197,20 @@ toutes celles d'une unité, d'un hôpital ou d'un abri.
 | `danger` | un geste qui retire ou refuse |
 | `error` | le refus du serveur, au-dessus du bouton, saisie gardée |
 
-Un choix parmi deux à six se fait en `ChoiceTiles`, pas dans un menu. Un geste sans
-saisie (relever, confirmer) garde une petite `Modal`.
+Un choix parmi deux à six se fait en `ChoiceTiles`, pas dans un menu. Les autres
+champs sont `TextField`, `AreaField` et `SelectField` : ils portent l'étiquette,
+l'aide et l'erreur. `hideLabel` cache l'étiquette quand l'étape dit déjà la même
+chose, et `optional` marque une étape facultative : on ne l'écrit pas dans le texte.
+
+- **Une modification sans changement ne s'enregistre pas** (`changed` dans `checks`) ;
+  `Delta` montre l'ancienne valeur à côté de la nouvelle.
+- **Lire une fiche** se fait dans `RecordModal` : ce qu'on lit à gauche
+  (`RecordSection`), l'essentiel et les gestes (`RecordAction`) à droite.
+- **Un geste remplace la fenêtre d'où il part.** Deux fenêtres ne sont jamais
+  l'une dans l'autre : la seconde est posée à côté, dans le même parent.
+- **`useSave`** tient l'envoi : occupé, refus du serveur, fermeture.
+- **`Modal` nue** ne sert qu'aux fenêtres de la liste de
+  `components/console/windows.test.ts`.
 
 ### Militaire ou civil
 

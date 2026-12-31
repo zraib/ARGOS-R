@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { levelOf, presentBodies, sortRegistry } from "@/lib/morgue";
 import { BodiesPanel } from "@/components/morgue/BodiesPanel";
@@ -25,7 +24,8 @@ import { useCanEditEntity, useCanReadRoster, useCanRecallMorgue } from "@/compon
 import { holderEngagements } from "@/lib/soins";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
+import { ArcGauge, ComposerModal, ComposerStep, ComposerSummary, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
+import { useSave } from "@/components/console/useSave";
 import { MORGUE_LEVEL_ICONS, MORGUE_LOAD_SIGNAL, morgueLoad, morgueOccupancy } from "@/components/morgue/morgueConsole";
 import { coordsLabel } from "@/components/console/PointPicker";
 import { sideOfMorgue } from "@/lib/sides";
@@ -68,6 +68,7 @@ export function MorgueRecord({
   const [editing, setEditing] = useState(false);
   // Repli d'une morgue mobile : geste sans retour, confirmé dans une fenêtre.
   const [recalling, setRecalling] = useState(false);
+  const recall = useSave();
   const canEdit = useCanEditEntity("morgue", site.id);
   const canRecall = useCanRecallMorgue(site);
   const canErase = useCanErase("morgue");
@@ -94,18 +95,13 @@ export function MorgueRecord({
   const statutLabel = m.resp.morgue_statut[site.statut] ?? site.statut;
   const typeLabel = site.type ? m.morgue.types[site.type] : echelon === "mobile" ? m.morgue.types.truck : m.morgue.types.temporary;
 
-  const replier = async () => {
-    setRecalling(false);
-    const res = await api.recallMorgue(site.id);
-    const code = res.response?.status;
-    if (res.error || (code !== undefined && code >= 400)) {
-      showToast(code === 409 ? `${m.morgue.err_conflict} ${(res.error as { message?: string } | undefined)?.message ?? ""}` : m.morgue.err_denied);
-      return;
-    }
-    showToast(m.morgue.recalled);
-    onChanged();
-    onBack?.();
-  };
+  const replier = () =>
+    void recall.save(() => api.recallMorgue(site.id), () => {
+      setRecalling(false);
+      showToast(m.morgue.recalled);
+      onChanged();
+      onBack?.();
+    });
 
   const levelLabel = echelon === "mobile" ? m.morgue.level_mobile : echelon === "regional" ? m.morgue.level_regional : m.morgue.level_city;
 
@@ -243,20 +239,23 @@ export function MorgueRecord({
       </Dossier>
 
       {canReadRoster && <HolderRosterScope kind="morgue" id={site.id} />}
-      <Modal open={recalling} onClose={() => setRecalling(false)} size="sm" title={m.morgue.recall}>
-        <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-fg-2">
-            <strong dir="auto" className="block font-semibold text-fg [text-align:match-parent]">{site.nom}</strong>
-            {m.morgue.recall_confirm}
-          </p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => setRecalling(false)}>{m.resp.cancel}</button>
-            <button type="button" className="btn-danger cible-tactile text-sm" onClick={() => void replier()}>
-              {m.morgue.recall}
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <ComposerModal
+        open={recalling}
+        danger
+        size="lg"
+        title={tpl(m.fenetres.edit_title, { what: m.morgue.recall, name: site.nom })}
+        eyebrow={m.fenetres.eb.morgue}
+        onClose={() => setRecalling(false)}
+        onSubmit={replier}
+        busy={recall.busy}
+        error={recall.error}
+        submitLabel={m.morgue.recall}
+        preview={<ComposerSummary code={site.id} title={site.nom} />}
+      >
+        <ComposerStep index={1} last title={m.morgue.recall} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{m.morgue.recall_confirm}</p>
+        </ComposerStep>
+      </ComposerModal>
       {editing && <EditMorgueModal site={site} onClose={() => setEditing(false)} onSaved={onChanged} />}
     </>
   );

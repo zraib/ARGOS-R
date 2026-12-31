@@ -9,14 +9,10 @@
 // parc). Le serveur libère tout ou rien.
 // ============================================================================
 
-import { useId, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useState } from "react";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
-import { UI_ICONS } from "@/lib/icons";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
 import {
   ENGAGEMENT_LIMITS,
   PERSON_BACK,
@@ -28,14 +24,15 @@ import {
   type ReleaseTarget,
 } from "@/lib/registres";
 import { registresFailure } from "@/components/registres/RegistresParts";
+import { AreaField, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, Stepper } from "@/components/console";
 
 const KIND_TONE = { person: "blue", vehicle: "purple", stock: "amber" } as const;
 
 export function ReleaseModal({ targets, onClose, onDone }: { targets: readonly ReleaseTarget[]; onClose: () => void; onDone?: () => void }) {
-  const d = useModules().registres;
+  const m = useModules();
+  const d = m.registres;
   const r = d.release;
-  const t = useDict();
-  const uid = useId();
+  const f = m.fenetres;
   const release = useArgos((s) => s.releaseEngagements);
   const showToast = useArgos((s) => s.showToast);
 
@@ -48,12 +45,8 @@ export function ReleaseModal({ targets, onClose, onDone }: { targets: readonly R
     setChoices((all) => ({ ...all, [id]: { ...all[id], ...c } }));
     setErreur(null);
   };
-  const fermer = () => {
-    if (!busy) onClose();
-  };
 
-  const liberer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const liberer = async () => {
     if (busy || targets.length === 0) return;
     setBusy(true);
     setErreur(null);
@@ -68,83 +61,71 @@ export function ReleaseModal({ targets, onClose, onDone }: { targets: readonly R
     onClose();
   };
 
+  const places = [...new Set(targets.map((x) => x.incidentLabel).filter(Boolean))];
   return (
-    <Modal open title={targets.length === 1 ? r.title : tpl(r.title_n, { n: String(targets.length) })} onClose={fermer} size="lg">
-      <form className="flex flex-col gap-4" onSubmit={(e) => void liberer(e)} noValidate>
-        <p className="text-sm leading-relaxed text-fg-2">{r.intro}</p>
-        <ul className="flex max-h-[45vh] flex-col overflow-y-auto rounded-lg border border-line">
+    <ComposerModal
+      title={targets.length === 1 ? r.title : tpl(r.title_n, { n: String(targets.length) })}
+      eyebrow={f.eb.release}
+      size="2xl"
+      onClose={onClose}
+      onSubmit={() => void liberer()}
+      submitLabel={r.submit}
+      busy={busy}
+      error={erreur}
+      blocked={targets.length === 0}
+      preview={
+        <ComposerSummary
+          title={targets.length === 1 ? targets[0].label : tpl(r.title_n, { n: String(targets.length) })}
+          facts={[
+            { label: f.leaves, value: <span dir="auto">{places.length === 1 ? places[0] : String(places.length)}</span> },
+            ...(["person", "vehicle", "stock"] as const).flatMap((kind) => {
+              const count = targets.filter((x) => x.kind === kind).length;
+              return count > 0 ? [{ label: d.kind[kind], value: String(count) }] : [];
+            }),
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={f.step.back} hint={r.intro} done>
+        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
           {targets.map((x) => {
             const c = choices[x.id] ?? defaultReleaseChoice(x);
-            const backs = x.kind === "person" ? PERSON_BACK : VEHICLE_BACK;
+            const kept = c.returned ?? x.qty;
             return (
-              <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/60 px-3 py-2.5 last:border-b-0">
-                <Pill tone={KIND_TONE[x.kind]} label={d.kind[x.kind]} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate text-sm font-semibold text-fg [text-align:match-parent]"><bdi>{x.label}</bdi></p>
-                  <p dir="auto" className="truncate text-xs text-fg-2 [text-align:match-parent]">
-                    <bdi>{[x.detail, x.incidentLabel].filter(Boolean).join(" · ")}</bdi>
-                  </p>
+              <li key={x.id} className="flex flex-col gap-3 px-3 py-3">
+                <div className="flex items-center gap-3">
+                  <Pill tone={KIND_TONE[x.kind]} label={d.kind[x.kind]} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p dir="auto" className="truncate text-sm font-semibold text-fg [text-align:match-parent]"><bdi>{x.label}</bdi></p>
+                    <p dir="auto" className="truncate text-xs text-fg-2 [text-align:match-parent]">
+                      <bdi>{[x.detail, x.incidentLabel].filter(Boolean).join(" · ")}</bdi>
+                    </p>
+                  </div>
                 </div>
                 {x.kind === "stock" ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <label htmlFor={`${uid}-ret-${x.id}`} className="text-xs text-fg-2">{r.returned}</label>
-                    <input
-                      id={`${uid}-ret-${x.id}`}
-                      type="number"
-                      inputMode="numeric"
-                      dir="ltr"
-                      min={0}
-                      max={x.qty}
-                      className={`${FIELD} w-24 tabular-nums`}
-                      value={c.returned ?? x.qty}
-                      onChange={(e) => choose(x.id, { returned: Math.max(0, Math.min(x.qty, Math.floor(Number(e.target.value) || 0))) })}
-                    />
-                    <span className="text-xs text-fg-2">
-                      {tpl(r.of_engaged, { qty: String(x.qty) })}
-                      {(c.returned ?? x.qty) < x.qty && <> · {tpl(r.consumed, { n: String(x.qty - (c.returned ?? x.qty)) })}</>}
-                    </span>
+                  <div className="sm:max-w-[280px]">
+                    <Stepper label={`${r.returned} (${tpl(r.of_engaged, { qty: String(x.qty) })})`} value={kept} max={x.qty} onChange={(returned) => choose(x.id, { returned })} />
+                    {kept < x.qty && <p className="mt-1.5 text-xs text-fg-2">{tpl(r.consumed, { n: String(x.qty - kept) })}</p>}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5">
-                    <label htmlFor={`${uid}-back-${x.id}`} className="sr-only">{`${x.kind === "person" ? r.back_person : r.back_vehicle} — ${x.label}`}</label>
-                    <select id={`${uid}-back-${x.id}`} className={`${FIELD} w-auto`} value={c.back ?? "available"} onChange={(e) => choose(x.id, { back: e.target.value as ReleaseBack })}>
-                      {backs.map((b) => (
-                        <option key={b} value={b}>{r.back[b]}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <ChoiceTiles<ReleaseBack>
+                    label={`${x.kind === "person" ? r.back_person : r.back_vehicle} — ${x.label}`}
+                    hideLabel
+                    compact
+                    columns="grid-cols-1 min-[420px]:grid-cols-2"
+                    tiles={(x.kind === "person" ? PERSON_BACK : VEHICLE_BACK).map((v) => ({ value: v, title: r.back[v] }))}
+                    value={c.back ?? "available"}
+                    onChange={(back) => choose(x.id, { back })}
+                  />
                 )}
               </li>
             );
           })}
         </ul>
-
-        <div>
-          <label htmlFor={`${uid}-note`} className={LABEL}>{r.note}</label>
-          <textarea
-            id={`${uid}-note`}
-            dir="auto"
-            rows={2}
-            className={`${FIELD} resize-y`}
-            value={note}
-            maxLength={ENGAGEMENT_LIMITS.note}
-            aria-describedby={`${uid}-note-hint`}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <p id={`${uid}-note-hint`} className={HINT}>{r.note_hint}</p>
-        </div>
-
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-            {t.cancel}
-          </button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy || targets.length === 0} aria-busy={busy}>
-            <Icon path={UI_ICONS.check} size={14} />
-            {r.submit}
-          </button>
-        </div>
-      </form>
-    </Modal>
+      </ComposerStep>
+      <ComposerStep index={2} last title={r.note} optional={m.console.compose.optional} done={!!note.trim()}>
+        <AreaField hideLabel label={r.note} value={note} rows={2} maxLength={ENGAGEMENT_LIMITS.note} hint={r.note_hint} onChange={setNote} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

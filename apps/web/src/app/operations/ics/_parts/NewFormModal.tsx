@@ -10,21 +10,16 @@
 // serveur.
 // ============================================================================
 
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
-import { UI_ICONS } from "@/lib/icons";
-import { ICS_LIMITS, type IcsKind } from "@/lib/ics";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
-import { KindPicker } from "./KindPicker";
+import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, SelectField, TextField } from "@/components/console";
+import { ICS_KINDS, ICS_LIMITS, type IcsKind } from "@/lib/ics";
 import { failureText } from "./failure";
 
 export function NewFormModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
   const m = useModules();
   const c = m.conduite.ics;
-  const uid = useId();
   const incidents = useArgos((s) => s.incidents);
   const createIcsForm = useArgos((s) => s.createIcsForm);
   const showToast = useArgos((s) => s.showToast);
@@ -43,14 +38,7 @@ export function NewFormModal({ open, onClose, onCreated }: { open: boolean; onCl
   const incident = incidentId || (enCours.length === 1 ? enCours[0].id : "");
   const ok = incident !== "" && kind !== null && period.trim().length <= ICS_LIMITS.period;
 
-  const fermer = () => {
-    if (busy) return;
-    setErreur(null);
-    onClose();
-  };
-
-  const ouvrir = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const ouvrir = async () => {
     if (!ok || busy || !kind) return;
     setBusy(true);
     setErreur(null);
@@ -68,51 +56,57 @@ export function NewFormModal({ open, onClose, onCreated }: { open: boolean; onCl
     if (r.id) onCreated(r.id);
   };
 
+  const f = m.fenetres;
+  const chosen = choix.find((i) => i.id === incident);
   return (
-    <Modal open={open} title={c.new_title} onClose={fermer} size="lg">
-      <form className="flex flex-col gap-4" onSubmit={(e) => void ouvrir(e)} noValidate>
-        <div>
-          <label htmlFor={`${uid}-incident`} className={LABEL}>{c.incident_label}</label>
-          {choix.length === 0 ? (
-            <p className={`${HINT} mt-0`}>{c.no_incident}</p>
-          ) : (
-            <select id={`${uid}-incident`} className={FIELD} value={incident} onChange={(e) => setIncidentId(e.target.value)}>
-              {incident === "" && <option value="" disabled>—</option>}
-              {choix.map((i) => (
-                <option key={i.id} value={i.id}>{`${i.id} · ${i.titre}`}</option>
-              ))}
-            </select>
-          )}
-        </div>
-        <div>
-          {/* Libellé visible ; le groupe porte le sien pour les lecteurs d'écran. */}
-          <p aria-hidden className={LABEL}>{c.kind_label}</p>
-          <KindPicker label={c.kind_label} value={kind} onChange={setKind} />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-period`} className={LABEL}>{c.period_label}</label>
-          <input
-            id={`${uid}-period`}
-            className={FIELD}
-            value={period}
-            maxLength={ICS_LIMITS.period}
-            placeholder={c.period_ph}
-            onChange={(e) => setPeriod(e.target.value)}
-            aria-describedby={`${uid}-period-hint`}
-          />
-          <p id={`${uid}-period-hint`} className={HINT}>{c.period_hint}</p>
-        </div>
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-            {c.cancel}
-          </button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={!ok || busy} aria-busy={busy}>
-            <Icon path={UI_ICONS.check} size={14} />
-            {c.submit_new}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <ComposerModal
+      open={open}
+      title={c.new_title}
+      eyebrow={f.eb.ics}
+      size="2xl"
+      onClose={() => {
+        setErreur(null);
+        onClose();
+      }}
+      onSubmit={() => void ouvrir()}
+      submitLabel={c.submit_new}
+      busy={busy}
+      error={erreur}
+      checks={[
+        { key: "incident", label: f.ck.any_incident, ok: incident !== "" },
+        { key: "kind", label: f.ck.form, ok: kind !== null },
+      ]}
+      preview={
+        <ComposerSummary
+          code={kind ? tpl(c.code, { kind }) : undefined}
+          title={kind ? m.ics[`f${kind}`] : c.kind_label}
+          facts={[
+            { label: c.incident_label, value: chosen ? <span dir="auto">{chosen.titre}</span> : "—" },
+            { label: c.period_label, value: <span dir="auto">{period.trim() || c.no_period}</span> },
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={c.incident_label} done={incident !== ""}>
+        {choix.length === 0 ? (
+          <p className="rounded-lg border border-line p-3 text-sm text-fg-2">{c.no_incident}</p>
+        ) : (
+          <SelectField hideLabel label={c.incident_label} value={incident} onChange={setIncidentId} options={choix.map((i) => ({ value: i.id, label: `${i.id} · ${i.titre}` }))} />
+        )}
+      </ComposerStep>
+      <ComposerStep index={2} title={c.kind_label} done={kind !== null}>
+        <ChoiceTiles<IcsKind>
+          label={c.kind_label}
+          hideLabel
+          columns="grid-cols-1 sm:grid-cols-2"
+          tiles={ICS_KINDS.map((k) => ({ value: k, code: tpl(c.code, { kind: k }), title: m.ics[`f${k}`], sub: c.kinds_hint[k] }))}
+          value={kind ?? ""}
+          onChange={setKind}
+        />
+      </ComposerStep>
+      <ComposerStep index={3} last title={c.period_label} optional={m.console.compose.optional} done={!!period.trim()}>
+        <TextField hideLabel label={c.period_label} value={period} maxLength={ICS_LIMITS.period} placeholder={c.period_ph} hint={c.period_hint} onChange={setPeriod} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

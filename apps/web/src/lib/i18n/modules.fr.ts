@@ -30,6 +30,7 @@ import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
 import { STOCK_FR } from "@/lib/i18n/areas/stock.fr";
 import { COMMUNIQUES_FR } from "@/lib/i18n/areas/communiques.fr";
 import { TRACES_FR } from "@/lib/i18n/areas/traces.fr";
+import { FENETRES_FR } from "@/lib/i18n/areas/fenetres.fr";
 import { EVACUATION_FR } from "@/lib/i18n/areas/evacuation.fr";
 import { CHAINE_FR } from "@/lib/i18n/areas/chaine.fr";
 import { COMMS_FR } from "@/lib/i18n/areas/comms.fr";
@@ -155,13 +156,11 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     reveal: "Révéler", hide: "Masquer", no_code: "—",
     code_active_note: "Le code provisoire reste consultable tant que l'utilisateur ne l'a pas changé.",
     activate: "Activer", deactivate: "Désactiver", delete: "Supprimer",
-    confirm_delete: "Supprimer définitivement cet utilisateur ?",
     activate_hint: "Activer le compte malgré le mot de passe provisoire (Super Admin).",
     admin_activated: "Activé par le Super Admin",
     you: "vous", builtin: "compte système", created_by: "Créé par", last_login: "Dernière connexion", never: "jamais",
     created_toast: "Compte créé. Code provisoire : ", deleted_toast: "Utilisateur supprimé", activated_toast: "Statut mis à jour",
-    need_role: "Sélectionnez au moins un rôle.", need_fields: "Renseignez le matricule et le nom.", dup_matricule: "Ce nom d'utilisateur existe déjà.",
-    need_assignment: "Affectez une entité à chaque responsabilité.",
+    dup_matricule: "Ce nom d'utilisateur existe déjà.",
     assignment: "Rattachement",
     assignment_hint: "Un responsable ne gère que l'entité choisie ici : toute action sur une autre lui est refusée.",
     assignment_none: "— Sélectionner —",
@@ -485,6 +484,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   points: POINTS_FR,
   communiques: COMMUNIQUES_FR,
   traces: TRACES_FR,
+  fenetres: FENETRES_FR,
   stock: STOCK_FR,
   evacuation: EVACUATION_FR,
   chaine: CHAINE_FR,

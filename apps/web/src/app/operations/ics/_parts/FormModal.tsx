@@ -10,15 +10,12 @@
 // seulement.
 // ============================================================================
 
-import { useEffect, useId, useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
-import { UI_ICONS } from "@/lib/icons";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { incidentHref } from "@/lib/nav";
 import {
   ICS_LIMITS,
@@ -34,7 +31,7 @@ import {
   type IcsHistoryRow,
   type IcsStatus,
 } from "@/lib/ics";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
+import { AreaField, ComposerModal, ComposerStep, ComposerSummary, RecordAction, RecordModal, RecordNote, RecordSection, TextField } from "@/components/console";
 import { failureText } from "./failure";
 import { STATUS } from "./tones";
 
@@ -47,7 +44,6 @@ export function FormModal({ id, onClose, startEditing = false }: { id: string; o
   const m = useModules();
   const c = m.conduite.ics;
   const fmt = useFormat();
-  const uid = useId();
   const board = useArgos((s) => s.icsBoard);
   const incidents = useArgos((s) => s.incidents);
   const editIcsForm = useArgos((s) => s.editIcsForm);
@@ -97,8 +93,7 @@ export function FormModal({ id, onClose, startEditing = false }: { id: string; o
     setMode("edit");
   };
 
-  const enregistrer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const enregistrer = async () => {
     if (!draft || !draftReady(draft)) return;
     const changes = changesOf(draft, f);
     if (!changes) {
@@ -123,156 +118,135 @@ export function FormModal({ id, onClose, startEditing = false }: { id: string; o
 
   const label = (to: IcsStatus) => (f.status === "approved" && to === "review" ? c.reopen : c.go[to]);
 
-  return (
-    <Modal open title={`${f.id} · ${tpl(c.code, { kind: f.kind })} ${m.ics[`f${f.kind}`]}`} onClose={busy ? () => {} : onClose} size="lg">
-      <div className="flex flex-col gap-5">
-        {/* En-tête : l'état, l'opération documentée, la période, qui a ouvert et approuvé. */}
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={st.tone} label={m.ics[st.key]} />
-            <Link
-              href={incidentHref(f.incidentId)}
-              aria-label={tpl(c.open_incident, { id: f.incidentId })}
-              className="inline-flex max-w-full items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-fg-2 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg max-lg:min-h-11"
-            >
-              <span className="shrink-0 font-mono font-semibold text-accent">{f.incidentId}</span>
-              {incident && <span dir="auto" className="min-w-0 truncate">{incident.titre}</span>}
-            </Link>
-          </div>
-          <p dir="auto" className={`text-sm [text-align:match-parent] ${f.period ? "text-fg" : "text-fg-3"}`}>
-            <span className="surtitre me-2">{c.period_label}</span>
-            <bdi>{f.period || c.no_period}</bdi>
-          </p>
-          <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">
-            {tpl(c.opened_by, { name: f.byName || f.by, when: fmt.dayTime(f.createdAt) })}
-            {f.approved && (
-              <>
-                <span aria-hidden className="mx-1.5 text-fg-3">·</span>
-                <span className="font-medium text-fg">{tpl(c.approved_by, { name: f.approved.byName || f.approved.by, when: fmt.dayTime(f.approved.at) })}</span>
-              </>
-            )}
-          </p>
-        </div>
+  const title = `${f.id} · ${tpl(c.code, { kind: f.kind })} ${m.ics[`f${f.kind}`]}`;
+  const keys = ICS_SECTIONS[f.kind];
+  const written = (sections: Partial<Record<string, string>>) => keys.filter((k) => sections[k]?.trim()).length;
+  const sheet = (period: string, sections: Partial<Record<string, string>>) => (
+    <ComposerSummary
+      code={f.id}
+      title={`${tpl(c.code, { kind: f.kind })} ${m.ics[`f${f.kind}`]}`}
+      marks={<Pill tone={st.tone} label={m.ics[st.key]} size="sm" />}
+      facts={[
+        { label: c.incident_label, value: <span dir="auto">{incident?.titre ?? f.incidentId}</span> },
+        { label: c.period_label, value: <span dir="auto">{period || c.no_period}</span> },
+        { label: c.col_filled, value: `${fmt.n(written(sections))} / ${fmt.n(keys.length)}` },
+      ]}
+    />
+  );
 
-        {mode === "edit" && draft ? (
-          <form className="flex flex-col gap-4" onSubmit={(e) => void enregistrer(e)} noValidate>
-            <div>
-              <label htmlFor={`${uid}-period`} className={LABEL}>{c.period_label}</label>
-              <input
-                id={`${uid}-period`}
-                className={FIELD}
-                value={draft.period}
-                maxLength={ICS_LIMITS.period}
-                placeholder={c.period_ph}
-                onChange={(e) => setDraft({ ...draft, period: e.target.value })}
+  if (mode === "edit" && draft)
+    return (
+      <ComposerModal
+        size="2xl"
+        title={title}
+        eyebrow={m.fenetres.eb.ics}
+        onClose={annuler}
+        onSubmit={() => void enregistrer()}
+        submitLabel={c.save}
+        cancelLabel={c.cancel}
+        busy={busy}
+        error={erreur}
+        blocked={!draftReady(draft)}
+        checks={keys.map((k) => ({ key: k, label: sectionLabel(c, f.kind, k), ok: !!draft.sections[k]?.trim(), optional: true }))}
+        preview={sheet(draft.period.trim(), draft.sections)}
+      >
+        <ComposerStep index={1} title={c.period_label} optional={m.console.compose.optional} done={!!draft.period.trim()}>
+          <TextField hideLabel label={c.period_label} value={draft.period} maxLength={ICS_LIMITS.period} placeholder={c.period_ph} onChange={(period) => setDraft({ ...draft, period })} />
+        </ComposerStep>
+        {keys.map((k, i) => {
+          const v = draft.sections[k] ?? "";
+          return (
+            <ComposerStep key={k} index={i + 2} last={i === keys.length - 1} title={sectionLabel(c, f.kind, k)} done={!!v.trim()}>
+              <AreaField
+                hideLabel
+                label={sectionLabel(c, f.kind, k)}
+                rows={rowsOf(v)}
+                value={v}
+                maxLength={ICS_LIMITS.section}
+                onChange={(text) => setDraft({ ...draft, sections: { ...draft.sections, [k]: text } })}
+                hint={v.length > ICS_LIMITS.section * 0.8 ? tpl(c.chars, { n: fmt.n(v.length), max: fmt.n(ICS_LIMITS.section) }) : undefined}
               />
-            </div>
-            {ICS_SECTIONS[f.kind].map((k, i) => {
-              const v = draft.sections[k] ?? "";
-              const proche = v.length > ICS_LIMITS.section * 0.8;
-              return (
-                <div key={k}>
-                  <label htmlFor={`${uid}-${k}`} className={LABEL}>{sectionLabel(c, f.kind, k)}</label>
-                  <textarea
-                    id={`${uid}-${k}`}
-                    dir="auto"
-                    className={`${FIELD} resize-y leading-relaxed`}
-                    rows={rowsOf(v)}
-                    value={v}
-                    maxLength={ICS_LIMITS.section}
-                    autoFocus={i === 0 && startEditing}
-                    onChange={(e) => setDraft({ ...draft, sections: { ...draft.sections, [k]: e.target.value } })}
-                    aria-describedby={proche ? `${uid}-${k}-n` : undefined}
-                  />
-                  {proche && <p id={`${uid}-${k}-n`} className={HINT}>{tpl(c.chars, { n: fmt.n(v.length), max: fmt.n(ICS_LIMITS.section) })}</p>}
-                </div>
-              );
-            })}
-            {erreur && <FieldError>{erreur}</FieldError>}
-            {/* Les boutons restent sous la main pendant la rédaction : collés au bas de
-                la fenêtre (marge du corps comprise) tant que le formulaire défile. */}
-            <div className="sticky -bottom-4 z-10 -mx-1 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-1 pb-4 pt-3 sm:-bottom-6 sm:pb-6">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={annuler} disabled={busy}>
-                {c.cancel}
-              </button>
-              <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy || !draftReady(draft)} aria-busy={busy}>
-                <Icon path={UI_ICONS.check} size={14} />
-                {c.save}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <Sections form={f} />
-        )}
+            </ComposerStep>
+          );
+        })}
+      </ComposerModal>
+    );
 
-        {mode === "remove" && (
-          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-danger-500/40 p-3">
-            <p className="text-sm leading-relaxed text-fg">{tpl(c.remove_confirm, { id: f.id })}</p>
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={annuler} disabled={busy}>
-                {c.cancel}
-              </button>
-              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px]" onClick={() => void retirer()} disabled={busy} aria-busy={busy}>
-                <Icon path={UI_ICONS.trash} size={14} />
-                {c.remove_yes}
-              </button>
-            </div>
-          </div>
-        )}
+  if (mode === "remove")
+    return (
+      <ComposerModal
+        danger
+        size="lg"
+        title={`${c.remove} — ${f.id}`}
+        eyebrow={m.fenetres.eb.ics}
+        onClose={annuler}
+        onSubmit={() => void retirer()}
+        submitLabel={c.remove_yes}
+        submitIcon={UI_ICONS.trash}
+        cancelLabel={c.cancel}
+        busy={busy}
+        error={erreur}
+        preview={sheet(f.period ?? "", f.sections)}
+      >
+        <ComposerStep index={1} last title={c.remove} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{tpl(c.remove_confirm, { id: f.id })}</p>
+        </ComposerStep>
+      </ComposerModal>
+    );
 
-        {mode === "view" && (board.canEdit || board.canDelete) && (
-          <div className="flex flex-col gap-3 border-t border-line pt-4">
-            {board.canEdit && (
-              <>
-                {!editable && <p className={`${HINT} mt-0`}>{c.locked_approved}</p>}
-                <div className="flex flex-wrap items-center gap-2">
-                  {editable && (
-                    <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={rediger} disabled={busy}>
-                      <Icon path={UI_ICONS.edit} size={14} />
-                      {c.edit}
-                    </button>
-                  )}
-                  {NEXT_STATUSES[f.status].map((to, i) => (
-                    <button
-                      key={to}
-                      type="button"
-                      // Le geste attendu (soumettre, approuver) en premier plan ; les retours en arrière en second.
-                      className={`${i === 0 && f.status !== "approved" ? "btn-primaire ms-auto" : "btn-secondaire"} text-sm max-lg:min-h-[44px]`}
-                      onClick={() => passer(to)}
-                      disabled={busy}
-                    >
-                      {to === "approved" && <Icon path={UI_ICONS.check} size={14} />}
-                      {label(to)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {erreur && <FieldError>{erreur}</FieldError>}
-            {board.canDelete && (
-              <div>
-                <button type="button" className="btn-discret text-sm text-red-700 dark:text-danger-400 max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("remove"); }} disabled={busy}>
-                  <Icon path={UI_ICONS.trash} size={14} />
-                  {c.remove}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <section aria-labelledby={`${uid}-history`} className="flex flex-col gap-2">
-          <h3 id={`${uid}-history`} className="surtitre">{c.history}</h3>
-          <ol className="flex flex-col">
-            {lignes.map((row, i) => (
-              <li key={`${row.event.at}-${row.event.kind}-${i}`} className="border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
-                <Event row={row} kind={f.kind} />
-              </li>
+  return (
+    <RecordModal
+      size="2xl"
+      title={title}
+      eyebrow={m.fenetres.eb.ics}
+      onClose={onClose}
+      error={erreur}
+      summary={sheet(f.period ?? "", f.sections)}
+      actions={
+        <>
+          {board.canEdit &&
+            NEXT_STATUSES[f.status].map((to, i) => (
+              // Le geste attendu (soumettre, approuver) en premier plan ; les retours en arrière en second.
+              <RecordAction key={to} tone={i === 0 && f.status !== "approved" ? "main" : "other"} icon={to === "approved" ? UI_ICONS.check : undefined} label={label(to)} disabled={busy} onClick={() => passer(to)} />
             ))}
-          </ol>
-        </section>
-      </div>
-    </Modal>
+          {board.canEdit && editable && <RecordAction icon={UI_ICONS.edit} label={c.edit} disabled={busy} onClick={rediger} />}
+          <RecordAction icon={NAV_ICONS.dashboard} label={tpl(c.open_incident, { id: f.incidentId })} href={incidentHref(f.incidentId)} />
+          {board.canDelete && (
+            <RecordAction
+              tone="danger"
+              icon={UI_ICONS.trash}
+              label={c.remove}
+              disabled={busy}
+              onClick={() => {
+                setErreur(null);
+                setMode("remove");
+              }}
+            />
+          )}
+        </>
+      }
+    >
+      <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">
+        {tpl(c.opened_by, { name: f.byName || f.by, when: fmt.dayTime(f.createdAt) })}
+        {f.approved && (
+          <>
+            <span aria-hidden className="mx-1.5 text-fg-3">·</span>
+            <span className="font-medium text-fg">{tpl(c.approved_by, { name: f.approved.byName || f.approved.by, when: fmt.dayTime(f.approved.at) })}</span>
+          </>
+        )}
+      </p>
+      {board.canEdit && !editable && <RecordNote>{c.locked_approved}</RecordNote>}
+      <Sections form={f} />
+      <RecordSection title={c.history}>
+        <ol className="flex flex-col">
+          {lignes.map((row, i) => (
+            <li key={`${row.event.at}-${row.event.kind}-${i}`} className="border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
+              <Event row={row} kind={f.kind} />
+            </li>
+          ))}
+        </ol>
+      </RecordSection>
+    </RecordModal>
   );
 }
 

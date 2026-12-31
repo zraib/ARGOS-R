@@ -10,7 +10,7 @@ import { useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { FIELD, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
+import { COMPOSE_INPUT, COMPOSE_LABEL, FieldNote } from "@/components/console";
 import { ROSTER_LIMITS, cleanSkills } from "@/lib/roster";
 
 export function SkillsInput({
@@ -48,8 +48,8 @@ export function SkillsInput({
 
   return (
     <div>
-      <label htmlFor={`${uid}-skill`} className={LABEL}>{label}</label>
-      <div className={`${FIELD} flex min-h-[2.5rem] flex-wrap items-center gap-1.5 py-1.5`}>
+      <label htmlFor={`${uid}-skill`} className={COMPOSE_LABEL}>{label}</label>
+      <div className={`${COMPOSE_INPUT} flex min-h-[2.5rem] flex-wrap items-center gap-1.5 py-1.5`}>
         {value.map((s) => (
           <span key={s} className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-fg">
             <bdi>{s}</bdi>
@@ -84,7 +84,7 @@ export function SkillsInput({
           <option key={k} value={k} />
         ))}
       </datalist>
-      <p className={HINT}>{r.skills_hint}</p>
+      <FieldNote>{r.skills_hint}</FieldNote>
     </div>
   );
 }

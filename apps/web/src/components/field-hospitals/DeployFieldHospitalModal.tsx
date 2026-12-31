@@ -276,7 +276,7 @@ export function DeployFieldHospitalModal({
         <ComposerStep index={2} title={kc.s_attach} hint={kc.s_attach_field_hint} done={attachOk}>
           {!fixe && (
             <ChoiceTiles
-              label={kc.s_attach}
+              hideLabel label={kc.s_attach}
               columns="grid-cols-1 sm:grid-cols-2"
               tiles={[
                 { value: "hospital" as const, icon: HOSPITAL_KIND_ICONS.civ, title: kc.attach_hospital, sub: kc.attach_hospital_sub },

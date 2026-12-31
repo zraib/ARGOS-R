@@ -10,21 +10,16 @@
 // et l'heure sont ceux du serveur.
 // ============================================================================
 
-import { useId, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useState, type ReactNode } from "react";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
+import { AreaField, ComposerModal, ComposerStep, ComposerSummary, Stepper, TextField } from "@/components/console";
 import { TRANSPORT_LIMITS, reportBody, reportDraftOf, type ReportDraft, type TransportMovement } from "@/lib/transport";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
-import { Route, transportFailureText } from "./MovementParts";
+import { MovementStatusPill, Route, transportFailureText, useDuration } from "./MovementParts";
 
-function Summary({ m }: { m: TransportMovement }) {
-  return (
-    <div className="rounded-xl border border-line bg-surface-2 p-3">
-      <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{m.label}</div>
-      <div className="mt-1 text-xs text-fg-2"><Route from={m.origin.label} to={m.destination.label} /></div>
-    </div>
-  );
+function Summary({ m, facts }: { m: TransportMovement; facts?: { label: string; value: ReactNode }[] }) {
+  const tr = useModules().conduite.transport;
+  return <ComposerSummary code={m.id} title={m.label} marks={<MovementStatusPill status={m.status} />} facts={[{ label: tr.col_route, value: <Route from={m.origin.label} to={m.destination.label} /> }, ...(facts ?? [])]} />;
 }
 
 export function ReportModal({ movement, onClose }: { movement: TransportMovement | null; onClose: () => void }) {
@@ -33,9 +28,11 @@ export function ReportModal({ movement, onClose }: { movement: TransportMovement
 }
 
 function ReportForm({ m, onClose }: { m: TransportMovement; onClose: () => void }) {
-  const tr = useModules().conduite.transport;
-  const t = useDict();
-  const uid = useId();
+  const mod = useModules();
+  const tr = mod.conduite.transport;
+  const f = mod.fenetres;
+  const optional = mod.console.compose.optional;
+  const duree = useDuration();
   const reportTransport = useArgos((s) => s.reportTransport);
   const showToast = useArgos((s) => s.showToast);
   const [draft, setDraft] = useState<ReportDraft>(() => reportDraftOf(m));
@@ -47,13 +44,9 @@ function ReportForm({ m, onClose }: { m: TransportMovement; onClose: () => void 
   };
   const lu = reportBody(draft);
   const problem = "problem" in lu ? lu.problem : null;
-  const PROBLEMS = { empty: tr.p_empty, position: tr.p_position, duration: tr.p_duration, too_long: tr.p_too_long } as const;
+  const PROBLEMS = { position: tr.p_position, duration: tr.p_duration, too_long: tr.p_too_long } as const;
 
-  const fermer = () => {
-    if (!busy) onClose();
-  };
-  const envoyer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const envoyer = async () => {
     if (!("body" in lu) || busy) return;
     setBusy(true);
     setErreur(null);
@@ -64,49 +57,44 @@ function ReportForm({ m, onClose }: { m: TransportMovement; onClose: () => void 
     onClose();
   };
 
+  const said = "body" in lu ? lu.body : null;
   return (
-    <Modal open title={tpl(tr.report_title, { id: m.id })} onClose={fermer} size="md">
-      <form className="flex flex-col gap-4" onSubmit={(e) => void envoyer(e)} noValidate>
-        <Summary m={m} />
-        <p className="text-xs text-fg-3">{tr.report_hint}</p>
-        <fieldset className="min-w-0">
-          <legend className={LABEL}>{tr.r_position}</legend>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${uid}-lat`} className="mb-1 block text-xs text-fg-3">{tr.f_lat}</label>
-              <input id={`${uid}-lat`} dir="ltr" inputMode="decimal" className={`${FIELD} tabular-nums`} value={draft.lat} autoComplete="off" onChange={(e) => edit({ lat: e.target.value })} />
-            </div>
-            <div>
-              <label htmlFor={`${uid}-lon`} className="mb-1 block text-xs text-fg-3">{tr.f_lon}</label>
-              <input id={`${uid}-lon`} dir="ltr" inputMode="decimal" className={`${FIELD} tabular-nums`} value={draft.lon} autoComplete="off" onChange={(e) => edit({ lon: e.target.value })} />
-            </div>
-          </div>
-        </fieldset>
-        <fieldset className="min-w-0">
-          <legend className={LABEL}>{tr.r_remaining}</legend>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={`${uid}-h`} className="mb-1 block text-xs text-fg-3">{tr.f_hours}</label>
-              <input id={`${uid}-h`} dir="ltr" inputMode="numeric" className={`${FIELD} tabular-nums`} value={draft.hours} autoComplete="off" onChange={(e) => edit({ hours: e.target.value })} />
-            </div>
-            <div>
-              <label htmlFor={`${uid}-m`} className="mb-1 block text-xs text-fg-3">{tr.f_minutes}</label>
-              <input id={`${uid}-m`} dir="ltr" inputMode="numeric" className={`${FIELD} tabular-nums`} value={draft.minutes} autoComplete="off" onChange={(e) => edit({ minutes: e.target.value })} />
-            </div>
-          </div>
-        </fieldset>
-        <div>
-          <label htmlFor={`${uid}-note`} className={LABEL}>{tr.f_note}</label>
-          <textarea id={`${uid}-note`} dir="auto" className={FIELD} rows={2} value={draft.note} maxLength={TRANSPORT_LIMITS.note} placeholder={tr.r_note_ph} onChange={(e) => edit({ note: e.target.value })} />
+    <ComposerModal
+      title={tpl(tr.report_title, { id: m.id })}
+      eyebrow={f.eb.transport}
+      onClose={onClose}
+      onSubmit={() => void envoyer()}
+      submitLabel={tr.submit_report}
+      busy={busy}
+      error={erreur ?? (problem && problem !== "empty" ? PROBLEMS[problem] : null)}
+      blocked={problem !== null}
+      checks={[{ key: "said", label: f.ck.report, ok: problem !== "empty" }]}
+      preview={
+        <Summary
+          m={m}
+          facts={[
+            { label: tr.r_position, value: said?.ll ? <span dir="ltr" className="font-mono text-xs">{`${said.ll[1]}, ${said.ll[0]}`}</span> : "—" },
+            { label: tr.r_remaining, value: said?.etaMin !== undefined ? duree(said.etaMin) : "—" },
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={tr.r_position} hint={tr.report_hint} done={!!said?.ll}>
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+          <TextField code inputMode="decimal" label={tr.f_lat} value={draft.lat} onChange={(lat) => edit({ lat })} />
+          <TextField code inputMode="decimal" label={tr.f_lon} value={draft.lon} onChange={(lon) => edit({ lon })} />
         </div>
-        {problem && <p className="text-xs text-fg-3">{PROBLEMS[problem]}</p>}
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>{t.cancel}</button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={problem !== null || busy} aria-busy={busy}>{tr.submit_report}</button>
+      </ComposerStep>
+      <ComposerStep index={2} title={tr.r_remaining} done={said?.etaMin !== undefined}>
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+          <Stepper label={tr.f_hours} value={Number(draft.hours) || 0} max={168} onChange={(v) => edit({ hours: String(v) })} />
+          <Stepper label={tr.f_minutes} value={Number(draft.minutes) || 0} max={59} step={5} onChange={(v) => edit({ minutes: String(v) })} />
         </div>
-      </form>
-    </Modal>
+      </ComposerStep>
+      <ComposerStep index={3} last title={tr.f_note} optional={optional} done={!!draft.note.trim()}>
+        <AreaField hideLabel label={tr.f_note} value={draft.note} rows={2} maxLength={TRANSPORT_LIMITS.note} placeholder={tr.r_note_ph} onChange={(note) => edit({ note })} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }
 
@@ -116,8 +104,9 @@ export function CancelMovementModal({ movement, onClose }: { movement: Transport
 }
 
 function CancelForm({ m, onClose }: { m: TransportMovement; onClose: () => void }) {
-  const tr = useModules().conduite.transport;
-  const uid = useId();
+  const mod = useModules();
+  const tr = mod.conduite.transport;
+  const f = mod.fenetres;
   const cancelTransport = useArgos((s) => s.cancelTransport);
   const showToast = useArgos((s) => s.showToast);
   const [reason, setReason] = useState("");
@@ -126,11 +115,7 @@ function CancelForm({ m, onClose }: { m: TransportMovement; onClose: () => void 
   const motif = reason.trim();
   const ok = motif.length > 0 && motif.length <= TRANSPORT_LIMITS.note;
 
-  const fermer = () => {
-    if (!busy) onClose();
-  };
-  const annuler = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const annuler = async () => {
     if (!ok || busy) return;
     setBusy(true);
     setErreur(null);
@@ -142,31 +127,23 @@ function CancelForm({ m, onClose }: { m: TransportMovement; onClose: () => void 
   };
 
   return (
-    <Modal open title={tpl(tr.cancel_title, { id: m.id })} onClose={fermer} size="sm">
-      <form className="flex flex-col gap-4" onSubmit={(e) => void annuler(e)} noValidate>
-        <Summary m={m} />
-        <p className="text-xs text-fg-3">{tr.cancel_hint}</p>
-        <div>
-          <label htmlFor={`${uid}-reason`} className={LABEL}>{tr.cancel_reason}</label>
-          <textarea
-            id={`${uid}-reason`}
-            dir="auto"
-            className={FIELD}
-            rows={3}
-            value={reason}
-            maxLength={TRANSPORT_LIMITS.note}
-            placeholder={tr.cancel_reason_ph}
-            onChange={(e) => setReason(e.target.value)}
-            autoFocus
-          />
-          <p className={HINT}>{`${motif.length} / ${TRANSPORT_LIMITS.note}`}</p>
-        </div>
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>{tr.keep}</button>
-          <button type="submit" className="btn-danger text-sm max-lg:min-h-[44px]" disabled={!ok || busy} aria-busy={busy}>{tr.cancel}</button>
-        </div>
-      </form>
-    </Modal>
+    <ComposerModal
+      danger
+      size="lg"
+      title={tpl(tr.cancel_title, { id: m.id })}
+      eyebrow={f.eb.transport}
+      onClose={onClose}
+      onSubmit={() => void annuler()}
+      submitLabel={tr.cancel}
+      cancelLabel={tr.keep}
+      busy={busy}
+      error={erreur}
+      checks={[{ key: "reason", label: f.ck.motive, ok }]}
+      preview={<Summary m={m} />}
+    >
+      <ComposerStep index={1} last title={tr.cancel_reason} hint={tr.cancel_hint} done={ok}>
+        <AreaField hideLabel label={tr.cancel_reason} value={reason} maxLength={TRANSPORT_LIMITS.note} placeholder={tr.cancel_reason_ph} onChange={setReason} hint={`${motif.length} / ${TRANSPORT_LIMITS.note}`} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

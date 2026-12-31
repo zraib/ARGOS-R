@@ -112,7 +112,7 @@ lib/i18n/     trois langues, fichiers séparés, parité vérifiée par test
 | `charts/` | calculs des graphiques : `scale` (graduations, repères de temps, tracés, étiquettes), `flow` (flux entité → opération), `project` (croquis des sites) | charts-scale |
 | `dashboards/` | un fichier par tableau de bord de Capacité (`soins`, `unites`, `abris`, `morgues`, `personnel`, `moyens`), `synthese` (chaîne, points à traiter, régions), `history` (lecture des relevés) | dashboards |
 | `maquette/` | `planShelter` : d'une fiche d'abri à son plan de site (`camp`, `building`, `services`, `people`), `present.ts` (ce que l'écran en dit), `sun.ts` ; plan composé : `parts` (composants), `layout` (site, contrôles), `editor` (gestes), `drawing` (tracés 2D) | maquette, maquette-present, maquette-layout |
-| `incidents/` | `wizard.ts` : formulaire de déclaration — validation par étape, appariement d'adresse, rattachement région, charge envoyée, pré-remplissage | wizard.test |
+| `incidents/` | `wizard.ts` : formulaire de déclaration — ce qui manque, appariement d'adresse, rattachement région, charge envoyée, pré-remplissage | wizard.test |
 | `realtime/` | `stream.ts` (SSE par `fetch`, reconnexion, arrêt sur 401/403) | realtime-stream.test |
 | `tracking/` · `nrbc/` · `hazard/` | traceurs, substances, pictogrammes | tracking, substance, pictograms |
 | `i18n/` · `nav.ts` · `roles.ts` · `helpers.ts` | langues (cœur + modules, trois fichiers par jeu), `format.ts` (gabarits `tpl`), navigation, rôles, aides | i18n, format, nav, roles, helpers |

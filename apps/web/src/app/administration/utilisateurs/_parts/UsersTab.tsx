@@ -7,7 +7,6 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
-import { Modal } from "@/components/ui/Modal";
 import { StatTile } from "@/components/ui/StatTile";
 import { Table, TD, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
@@ -18,9 +17,9 @@ import { type ApiUser, fullName } from "@/app/administration/utilisateurs/_parts
 import { RoleChips } from "@/app/administration/utilisateurs/_parts/RoleChips";
 import { CodeCell } from "@/app/administration/utilisateurs/_parts/CodeCell";
 import { RowActions } from "@/app/administration/utilisateurs/_parts/RowActions";
-import { SummaryRow } from "@/app/administration/utilisateurs/_parts/SummaryRow";
+import { DeleteUserModal, HandOverModal, ResetCodeModal } from "@/app/administration/utilisateurs/_parts/AccountModals";
 import { UserForm } from "@/app/administration/utilisateurs/_parts/UserForm";
-import { AccountDisc, DATA_LINE, DATA_STACK, FIELD, Notice, PresenceDot, Skeleton } from "@/app/administration/_parts/AdminUI";
+import { AccountDisc, FIELD, Notice, PresenceDot, Skeleton } from "@/app/administration/_parts/AdminUI";
 import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
 
 /** Filtre de statut de la barre d'outils. */
@@ -165,45 +164,12 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
     await copyText(code);
   };
 
-  // Activer, désactiver, supprimer : le message de réussite n'est donné que
+  // Activer, désactiver : le message de réussite n'est donné que
   // si le serveur a confirmé ; sinon la phrase d'échec dit quoi faire. La
   // liste est relue dans les deux cas : elle montre l'état réel du compte.
   const toggleActive = async (u: ApiUser, active: boolean) => {
     const issue = await issueDe(() => api.setUserActive(u.id, active));
     showToast(issue.ok ? m.users.activated_toast : messageEchec(a, issue.code));
-    void load();
-  };
-
-  const doDelete = async (u: ApiUser) => {
-    const issue = await issueDe(() => api.deleteUser(u.id));
-    setConfirmDel(null);
-    showToast(issue.ok ? m.users.deleted_toast : messageEchec(a, issue.code));
-    void load();
-  };
-
-  /**
-   * Régénère le code provisoire : l'ancien mot de passe cesse de valoir, le
-   * compte repasse par le premier login. Le code n'est montré qu'ici, une
-   * fois, à remettre par un canal sûr — comme à la création.
-   */
-  const doReset = async (u: ApiUser) => {
-    const issue = await issueDe(() => api.resetUserCode(u.id));
-    setConfirmReset(null);
-    if (!issue.ok) {
-      // Rien n'a été régénéré : l'ancien mot de passe vaut toujours.
-      showToast(messageEchec(a, issue.code));
-      return;
-    }
-    const code = issue.data?.tempPassword;
-    if (!code) {
-      // Régénéré, mais la réponse ne porte pas le code : la liste relue
-      // permet de le révéler depuis la ligne du compte.
-      showToast(a.us_code_error);
-      void load();
-      return;
-    }
-    setCodes((s) => ({ ...s, [u.id]: code }));
-    setRecap({ user: u, code, mode: "reset" });
     void load();
   };
 
@@ -262,21 +228,6 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
 
   const code = (u: ApiUser) => (
     <CodeCell hasCode={u.hasTempCode} code={codes[u.id]} name={fullName(u)} onReveal={() => void reveal(u)} onCopy={() => void copyUserCode(u)} />
-  );
-
-  /** Rappel du compte visé par une confirmation. */
-  const cible = (u: ApiUser) => (
-    <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
-      <AccountDisc text={initials(fullName(u))} />
-      <div className={DATA_STACK}>
-        <span dir="auto" className="max-w-full break-words text-sm font-medium text-fg">
-          {fullName(u)}
-        </span>
-        <span dir="ltr" className="max-w-full break-all font-mono text-[11px] text-fg-3">
-          {u.matricule}
-        </span>
-      </div>
-    </div>
   );
 
   const vide = (
@@ -536,130 +487,42 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
         {m.users.code_active_note}
       </p>
 
-      <Modal open={form !== null} size="lg" title={form?.mode === "edit" ? m.users.edit_user : m.users.new_user} onClose={() => setForm(null)}>
-        {form && (
-          <UserForm
-            creatorRole={creatorRole}
-            user={form.mode === "edit" ? form.user : undefined}
-            onClose={() => setForm(null)}
-            onDone={() => { setForm(null); void load(); }}
-            onCreated={(user, code) => { setForm(null); setRecap({ user, code, mode: "created" }); void load(); }}
-          />
-        )}
-      </Modal>
-
-      {/* Récapitulatif des identifiants à remettre : compte créé, ou code
-          provisoire régénéré pour un compte qui avait oublié son mot de passe. */}
-      <Modal
-        open={recap !== null}
-        size="md"
-        title={recap?.mode === "reset" ? m.users.reset_pw_done_title : m.users.created_title}
-        onClose={() => setRecap(null)}
-      >
-        {recap && (
-          <div className="flex flex-col gap-4">
-            {/* Les rôles passent à la ligne sous `sm` : sur 375 px ils écrasaient
-                le nom du compte à quelques caractères. */}
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
-              <AccountDisc text={initials(fullName(recap.user))} size={44} />
-              <div className={`${DATA_STACK} flex-1`}>
-                <span dir="auto" className="max-w-full break-words text-sm font-semibold text-fg">
-                  {fullName(recap.user)}
-                </span>
-                <span dir="auto" className={`${DATA_LINE} text-xs text-fg-3`}>
-                  {recap.user.grade ?? "—"}
-                </span>
-              </div>
-              <div className="w-full sm:ms-auto sm:w-auto">
-                <RoleChips roles={recap.user.roles} />
-              </div>
-            </div>
-
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-              <SummaryRow label={m.users.matricule} value={recap.user.matricule} mono onCopy={() => void copyText(recap.user.matricule)} copyLabel={a.us_copy_username} />
-              <SummaryRow label={m.users.phone} value={recap.user.phone ?? "—"} mono />
-              <SummaryRow label={m.users.name} value={recap.user.nom} />
-              <SummaryRow label={m.users.firstname} value={recap.user.prenom ?? "—"} />
-              {/* Mot de passe provisoire : lisible et copiable en un geste, sans
-                  aplat de couleur — c'est un secret, pas une annonce. */}
-              <div className="sm:col-span-2">
-                <dt className="surtitre mb-1">{m.users.col_code}</dt>
-                <dd className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface-2 py-1.5 pe-1.5 ps-3">
-                  <Icon path={UI_ICONS.key} size={15} className="shrink-0 text-fg-3" />
-                  <span dir="ltr" className="min-w-0 flex-1 select-all break-all font-mono text-base font-semibold tracking-wider text-fg">
-                    {recap.code}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn-secondaire min-h-[36px] shrink-0 px-3 py-1 text-xs max-lg:min-h-[44px]"
-                    onClick={() => void copyText(recap.code)}
-                  >
-                    <Icon path={UI_ICONS.copy} size={14} />
-                    {m.users.copy_code}
-                  </button>
-                </dd>
-              </div>
-            </dl>
-
-            <p className="flex items-start gap-2 text-xs leading-snug text-fg-2">
-              <Icon path={UI_ICONS.shield} size={13} className="mt-0.5 shrink-0 text-fg-3" />
-              {recap.mode === "reset" ? m.users.reset_pw_done_hint : m.users.created_hint}
-            </p>
-
-            <div className="flex justify-end">
-              <button type="button" className="btn-primaire w-full text-sm max-lg:min-h-[44px] sm:w-auto" onClick={() => setRecap(null)}>
-                {m.users.created_close}
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Réinitialiser n'est pas anodin : l'ancien mot de passe cesse de valoir. */}
-      <Modal open={confirmReset !== null} size="sm" title={m.users.reset_pw} onClose={() => setConfirmReset(null)}>
-        {confirmReset && (
-          <div className="flex flex-col gap-4">
-            {cible(confirmReset)}
-            {confirmReset.resetRequestedAt && (
-              <p className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-400">
-                <Icon path={UI_ICONS.key} size={14} className="shrink-0" />
-                {m.users.reset_requested} · {f.dayTime(confirmReset.resetRequestedAt)}
-              </p>
-            )}
-            <p className="text-sm leading-relaxed text-fg-2">{m.users.reset_pw_body}</p>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setConfirmReset(null)}>
-                {m.users.cancel}
-              </button>
-              <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" onClick={() => void doReset(confirmReset)}>
-                {m.users.reset_pw_confirm}
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      <Modal open={confirmDel !== null} size="sm" title={m.users.delete_title} onClose={() => setConfirmDel(null)}>
-        {confirmDel && (
-          <div className="flex flex-col gap-4">
-            {cible(confirmDel)}
-            <Notice tone="danger" icon={UI_ICONS.alert}>
-              {m.users.delete_body}
-            </Notice>
-            {/* Empilé sous `sm`, l'annulation en bas de pile : l'action
-                destructrice n'est jamais sous le pouce par défaut. */}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setConfirmDel(null)}>
-                {m.users.cancel}
-              </button>
-              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px]" onClick={() => void doDelete(confirmDel)}>
-                <Icon path={UI_ICONS.trash} size={14} />
-                {m.users.delete}
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      {form && (
+        <UserForm
+          creatorRole={creatorRole}
+          user={form.mode === "edit" ? form.user : undefined}
+          onClose={() => setForm(null)}
+          onDone={() => { setForm(null); void load(); }}
+          onCreated={(user, code) => { setForm(null); setRecap({ user, code, mode: "created" }); void load(); }}
+        />
+      )}
+      {recap && <HandOverModal user={recap.user} code={recap.code} reset={recap.mode === "reset"} onCopy={(text) => void copyText(text)} onClose={() => setRecap(null)} />}
+      {confirmReset && (
+        <ResetCodeModal
+          user={confirmReset}
+          onClose={() => setConfirmReset(null)}
+          onDone={(code) => {
+            setConfirmReset(null);
+            void load();
+            // Régénéré, mais la réponse ne porte pas le code : la liste relue
+            // permet de le révéler depuis la ligne du compte.
+            if (!code) return showToast(a.us_code_error);
+            setCodes((c) => ({ ...c, [confirmReset.id]: code }));
+            setRecap({ user: confirmReset, code, mode: "reset" });
+          }}
+        />
+      )}
+      {confirmDel && (
+        <DeleteUserModal
+          user={confirmDel}
+          onClose={() => setConfirmDel(null)}
+          onDone={() => {
+            setConfirmDel(null);
+            showToast(m.users.deleted_toast);
+            void load();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -8,25 +8,23 @@
 // fenêtre.
 // ============================================================================
 
-import { useEffect, useId, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { trendOf, type DamageEvaluation } from "@/lib/damage";
-import { FieldError, HINT } from "@/app/administration/_parts/AdminUI";
-import { EvaluationFields, draftReady, type EvaluationDraft } from "./EvaluationFields";
+import { ComposerModal, ComposerStep, ComposerSummary, RecordAction, RecordModal, RecordSection } from "@/components/console";
+import { EvaluationFields, EvaluationNote, draftReady, useEvaluationFacts, type EvaluationDraft } from "./EvaluationFields";
 import { failureText } from "./failure";
 import { GRADE_KEY, GRADE_TONE, HAB } from "./tones";
 
 export function AssessmentModal({ id, onClose }: { id: string; onClose: () => void }) {
   const m = useModules();
   const c = m.conduite.damage;
-  const t = useDict();
-  const uid = useId();
+  const fmt = useFormat();
+  const facts = useEvaluationFacts();
   const board = useArgos((s) => s.damageBoard);
   const reassessDamage = useArgos((s) => s.reassessDamage);
   const deleteDamage = useArgos((s) => s.deleteDamage);
@@ -52,8 +50,7 @@ export function AssessmentModal({ id, onClose }: { id: string; onClose: () => vo
     setMode("reassess");
   };
 
-  const enregistrer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const enregistrer = async () => {
     if (busy || !draftReady(draft)) return;
     setBusy(true);
     setErreur(null);
@@ -87,83 +84,83 @@ export function AssessmentModal({ id, onClose }: { id: string; onClose: () => vo
 
   const trendLabel = trend === "worse" ? c.trend_worse : trend === "better" ? c.trend_better : trend === "same" ? c.trend_same : null;
 
+  const back = () => {
+    setErreur(null);
+    setMode("view");
+  };
+  const place = { label: c.zone_label, value: <span dir="auto">{d.zone}</span> };
+
+  if (mode === "reassess")
+    return (
+      <ComposerModal
+        title={`${c.reassess} — ${d.building}`}
+        eyebrow={m.fenetres.eb.damage}
+        onClose={back}
+        onSubmit={() => void enregistrer()}
+        submitLabel={c.submit_reassess}
+        busy={busy}
+        error={erreur}
+        checks={[{ key: "grade", label: m.fenetres.ck.evaluated, ok: draftReady(draft) }]}
+        preview={<ComposerSummary code={d.id} title={d.building} facts={[place, ...facts(draft, d)]} />}
+      >
+        <ComposerStep index={1} title={m.fenetres.step.evaluation} hint={c.reassess_hint} done={draftReady(draft)}>
+          <EvaluationFields value={draft} onChange={setDraft} />
+        </ComposerStep>
+        <ComposerStep index={2} last title={m.fenetres.step.observation} optional={m.console.compose.optional} done={!!draft.note.trim()}>
+          <EvaluationNote value={draft} onChange={setDraft} />
+        </ComposerStep>
+      </ComposerModal>
+    );
+
+  if (mode === "remove")
+    return (
+      <ComposerModal
+        danger
+        size="lg"
+        title={`${c.remove} — ${d.id}`}
+        eyebrow={m.fenetres.eb.damage}
+        onClose={back}
+        onSubmit={() => void retirer()}
+        submitLabel={c.remove_yes}
+        submitIcon={UI_ICONS.trash}
+        busy={busy}
+        error={erreur}
+        preview={<ComposerSummary code={d.id} title={d.building} facts={[place, ...facts(d)]} />}
+      >
+        <ComposerStep index={1} last title={c.remove} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{tpl(c.remove_confirm, { id: d.id })}</p>
+        </ComposerStep>
+      </ComposerModal>
+    );
+
   return (
-    <Modal open title={`${d.id} · ${d.building}`} onClose={busy ? () => {} : onClose} size="md">
-      <div className="flex flex-col gap-5">
-        <p dir="auto" className="text-sm text-fg-2 [text-align:match-parent]">{d.zone}</p>
-
-        <section aria-labelledby={`${uid}-current`} className="flex flex-col gap-2">
-          <h3 id={`${uid}-current`} className="surtitre">{c.current}</h3>
-          <Evaluation e={d} />
-          {trendLabel && (
-            <p className={`text-xs font-medium ${trend === "worse" ? "text-red-700 dark:text-danger-400" : "text-fg-2"}`}>{trendLabel}</p>
-          )}
-        </section>
-
-        {mode === "reassess" && (
-          <form className="flex flex-col gap-3 border-t border-line pt-4" onSubmit={(e) => void enregistrer(e)} noValidate>
-            <EvaluationFields id={uid} value={draft} onChange={setDraft} />
-            <p className={`${HINT} mt-0`}>{c.reassess_hint}</p>
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setMode("view")} disabled={busy}>
-                {t.cancel}
-              </button>
-              <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy || !draftReady(draft)} aria-busy={busy}>
-                <Icon path={UI_ICONS.check} size={14} />
-                {c.submit_reassess}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {anciennes.length > 0 && (
-          <section aria-labelledby={`${uid}-history`} className="flex flex-col gap-2">
-            <h3 id={`${uid}-history`} className="surtitre">{c.history}</h3>
-            <ol className="flex flex-col">
-              {anciennes.map((e) => (
-                <li key={`${e.at}-${e.assessor}`} className="border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0">
-                  <Evaluation e={e} />
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {mode === "remove" && (
-          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-danger-500/40 p-3">
-            <p className="text-sm leading-relaxed text-fg">{tpl(c.remove_confirm, { id: d.id })}</p>
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setMode("view")} disabled={busy}>
-                {t.cancel}
-              </button>
-              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px]" onClick={() => void retirer()} disabled={busy} aria-busy={busy}>
-                <Icon path={UI_ICONS.trash} size={14} />
-                {c.remove_yes}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {mode === "view" && (board.canReassess || board.canDelete) && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-            {board.canDelete && (
-              <button type="button" className="btn-discret text-sm text-red-700 dark:text-danger-400 max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("remove"); }}>
-                <Icon path={UI_ICONS.trash} size={14} />
-                {c.remove}
-              </button>
-            )}
-            {board.canReassess && (
-              <button type="button" className="btn-primaire ms-auto text-sm max-lg:min-h-[44px]" onClick={reevaluer}>
-                <Icon path={UI_ICONS.edit} size={14} />
-                {c.reassess}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </Modal>
+    <RecordModal
+      title={`${d.id} · ${d.building}`}
+      eyebrow={m.fenetres.eb.damage}
+      onClose={onClose}
+      summary={<ComposerSummary code={d.id} title={d.building} facts={[place, ...facts(d), { label: c.col_when, value: fmt.dayTime(d.at) }]} />}
+      actions={
+        <>
+          {board.canReassess && <RecordAction tone="main" icon={UI_ICONS.edit} label={c.reassess} onClick={reevaluer} />}
+          {board.canDelete && <RecordAction tone="danger" icon={UI_ICONS.trash} label={c.remove} onClick={() => setMode("remove")} />}
+        </>
+      }
+    >
+      <RecordSection title={c.current} side={trendLabel && <span className={trend === "worse" ? "font-medium text-red-700 dark:text-danger-400" : ""}>{trendLabel}</span>}>
+        <Evaluation e={d} />
+      </RecordSection>
+      {anciennes.length > 0 && (
+        <RecordSection title={c.history}>
+          <ol className="flex flex-col">
+            {anciennes.map((e) => (
+              <li key={`${e.at}-${e.assessor}`} className="border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0">
+                <Evaluation e={e} />
+              </li>
+            ))}
+          </ol>
+        </RecordSection>
+      )}
+    </RecordModal>
   );
 }
 

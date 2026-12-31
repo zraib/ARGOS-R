@@ -86,9 +86,9 @@ apps/web/src/
 │   │                         mesure, panache, météo, fond) ; calculs purs
 │   │                         dans lib/map/canvas/
 │   ├── flux/                 FluxUI, QuakeAlert, WeatherPopup
-│   ├── incidents/            IncidentWizard (coquille) + wizard/ (une étape par
-│   │                         fichier, hooks de formulaire/IA/localisation),
-│   │                         IncidentDraftAssist (hook + boutons)
+│   ├── incidents/            IncidentWizard (la fenêtre de déclaration, sur une
+│   │                         page) + wizard/ (lieu, moyens, NRBC, brouillon IA,
+│   │                         hooks de formulaire et de localisation)
 │   ├── dashboard/            tableau de bord + situational/ (conscience situationnelle)
 │   ├── health/               Hospinet : HospinetIAPanel + parts/, affecteur IA
 │   ├── opsnet/               OPSnet (unités et abris), pendant d'Hospinet
@@ -139,7 +139,7 @@ apps/web/src/
     ├── realtime/tab.ts       identifiant de l'onglet (flux et salles vocales)
     ├── voice.ts · voice-call.ts   salles vocales : règles pures (testées) et
     │                         l'appel de l'onglet (micro, liaisons WebRTC)
-    ├── incidents/wizard.ts   ce que l'assistant de déclaration décide (testé)
+    ├── incidents/wizard.ts   ce que la déclaration décide (testé)
     ├── tracking/ · nrbc/ · hazard/   logique métier des lots N-2, N-3, N-5
     ├── data/                 types + référence : seed, dispatch, grades
     ├── derive.ts · helpers.ts · icons.ts · nav.ts · roles.ts · types.ts

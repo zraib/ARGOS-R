@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
+import { ComposerModal, ComposerStep, TextField } from "@/components/console";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
 import { Segmented } from "@/components/ui/Segmented";
@@ -20,9 +20,7 @@ import {
   DATA_STACK,
   FIELD,
   FIELD_CODE,
-  FieldError,
   ICON_BTN_BASE,
-  LABEL,
   Notice,
   SettingRow,
   Toggle,
@@ -677,7 +675,7 @@ function IncidentTypesPanel() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const uid = useId();
+  const ck = m.fenetres.ck;
 
   const needle = q.trim().toLowerCase();
   const filtered = incidentTypes.filter(
@@ -769,88 +767,63 @@ function IncidentTypesPanel() {
         </div>
       </div>
 
-      {/* Formulaire d'ajout : modale dédiée */}
-      <Modal open={open} title={m.settings.type_add} onClose={() => { reset(); setOpen(false); }} size="lg">
-        <div className="flex flex-col gap-4">
-          {/* Champs à 16 px sur mobile (`text-base`) : sous ce seuil, iOS zoome
-              au focus et la modale part hors de l'écran. */}
+      <ComposerModal
+        open={open}
+        title={m.settings.type_add}
+        eyebrow={m.fenetres.eb.incident_type}
+        onClose={() => { reset(); setOpen(false); }}
+        onSubmit={() => void submit()}
+        submitLabel={m.settings.type_add}
+        cancelLabel={m.users.cancel}
+        busy={busy}
+        error={err}
+        checks={[
+          { key: "id", label: ck.type_id, ok: !!slug && !exists },
+          { key: "fr", label: ck.label_fr, ok: !!fr.trim() },
+          { key: "en", label: ck.label_en, ok: !!en.trim() },
+        ]}
+        preview={
+          // La ligne du catalogue, telle que l'assistant de déclaration la proposera.
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-card">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-fg-2">
+              <Icon path={icon} size={20} strokeWidth={1.6} />
+            </span>
+            <span className="min-w-0">
+              <span dir="auto" className="block break-words text-[14px] font-semibold leading-snug text-fg [text-align:match-parent]">{{ fr, ar: ar.trim() || fr, en }[lang].trim() || m.settings[`label_${lang}`]}</span>
+              <span dir="ltr" className="block break-all font-mono text-[11px] text-fg-3">{slug || m.settings.type_id_ph}</span>
+            </span>
+          </div>
+        }
+      >
+        <ComposerStep index={1} title={m.fenetres.step.names} hint={m.fenetres.hint.incident_type_names} done={!!slug && !exists && !!fr.trim() && !!en.trim()}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className={LABEL} htmlFor={`${uid}-id`}>{m.settings.type_id}</label>
-              <input
-                id={`${uid}-id`}
-                className={FIELD_CODE}
-                dir="ltr"
-                value={id}
-                onChange={(e) => setId(e.target.value)}
-                placeholder={m.settings.type_id_ph}
-                spellCheck={false}
-                aria-invalid={exists}
-                aria-describedby={exists ? `${uid}-existe` : undefined}
-              />
-              {exists && <FieldError id={`${uid}-existe`}>{m.settings.type_exists}</FieldError>}
-            </div>
-            <div>
-              <label className={LABEL} htmlFor={`${uid}-fr`}>{m.settings.label_fr}</label>
-              <input id={`${uid}-fr`} className={FIELD} lang="fr" dir="ltr" value={fr} onChange={(e) => setFr(e.target.value)} />
-            </div>
-            <div>
-              <label className={LABEL} htmlFor={`${uid}-en`}>{m.settings.label_en}</label>
-              <input id={`${uid}-en`} className={FIELD} lang="en" dir="ltr" value={en} onChange={(e) => setEn(e.target.value)} />
-            </div>
-            <div>
-              <label className={LABEL} htmlFor={`${uid}-ar`}>{m.settings.label_ar}</label>
-              <input id={`${uid}-ar`} className={FIELD} lang="ar" dir="rtl" value={ar} onChange={(e) => setAr(e.target.value)} />
-            </div>
+            <TextField code label={m.settings.type_id} value={id} placeholder={m.settings.type_id_ph} spellCheck={false} onChange={setId} error={exists ? m.settings.type_exists : undefined} />
+            <TextField lang="fr" dir="ltr" label={m.settings.label_fr} value={fr} onChange={setFr} />
+            <TextField lang="en" dir="ltr" label={m.settings.label_en} value={en} onChange={setEn} />
+            <TextField lang="ar" dir="rtl" label={m.settings.label_ar} value={ar} onChange={setAr} />
           </div>
-
-          <fieldset className="min-w-0">
-            <legend className={LABEL}>{m.settings.type_icon}</legend>
-            {/* 6 colonnes sur téléphone : à 8, chaque case tomberait sous 40 px. */}
-            <div className="grid max-h-48 grid-cols-6 gap-1.5 overflow-y-auto rounded-lg border border-line p-2 sm:max-h-56 sm:grid-cols-8 md:grid-cols-10">
-              {INCIDENT_ICON_CHOICES.map((c) => (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => setIcon(c.path)}
-                  aria-label={nomIcone(c.key)}
-                  title={nomIcone(c.key)}
-                  aria-pressed={icon === c.path}
-                  className={`flex aspect-square items-center justify-center rounded-lg border transition-colors ${
-                    icon === c.path ? "border-accent bg-accent-fill/15 text-fg" : "border-transparent text-fg-2 hover:border-line-strong hover:bg-surface-3 hover:text-fg"
-                  }`}
-                >
-                  <Icon path={c.path} size={20} strokeWidth={1.6} />
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          {err && (
-            <Notice tone="danger" icon={UI_ICONS.alert} role="alert">
-              {err}
-            </Notice>
-          )}
-
-          {/* Pied de modale : aperçu au-dessus des actions sur mobile, les deux
-              sur une ligne dès `sm`. */}
-          <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-            {/* Aperçu de la tuile telle qu'elle apparaîtra dans l'assistant */}
-            <div className="flex min-w-0 items-center gap-2 self-start rounded-lg border border-line-strong bg-surface-2 px-3 py-1.5">
-              <Icon path={icon} size={20} strokeWidth={1.6} className="shrink-0 text-fg-2" />
-              <span className="min-w-0 truncate text-xs font-semibold text-fg">{fr.trim() || m.settings.label_fr}</span>
-            </div>
-            <div className="flex gap-2">
-              <button type="button" className="btn-discret flex-1 text-sm max-lg:min-h-[44px] sm:flex-none" onClick={() => { reset(); setOpen(false); }}>
-                {m.users.cancel}
+        </ComposerStep>
+        <ComposerStep index={2} last title={m.settings.type_icon} done>
+          {/* 6 colonnes sur téléphone : à 8, chaque case tomberait sous 40 px. */}
+          <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto rounded-xl border border-line p-2 sm:grid-cols-8">
+            {INCIDENT_ICON_CHOICES.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => setIcon(c.path)}
+                aria-label={nomIcone(c.key)}
+                title={nomIcone(c.key)}
+                aria-pressed={icon === c.path}
+                className={`flex aspect-square items-center justify-center rounded-lg border transition-colors ${
+                  icon === c.path ? "border-sec bg-sec/10 text-fg" : "border-transparent text-fg-2 hover:border-line-strong hover:bg-surface-3 hover:text-fg"
+                }`}
+              >
+                <Icon path={c.path} size={20} strokeWidth={1.6} />
               </button>
-              <button type="button" className="btn-primaire flex-1 text-sm sm:flex-none" onClick={submit} disabled={!canAdd} aria-busy={busy}>
-                {m.settings.type_add}
-              </button>
-            </div>
+            ))}
           </div>
-        </div>
-      </Modal>
+        </ComposerStep>
+      </ComposerModal>
     </Panel>
   );
 }

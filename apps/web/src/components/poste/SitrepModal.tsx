@@ -22,8 +22,9 @@ const STATES: readonly Sitrep["state"][] = ["nominal", "strained", "overwhelmed"
 const TEXT_MAX = 300;
 
 export function SitrepModal({ kind, entityId, name, onClose, onSent }: { kind: PosteKind; entityId: string; name: string; onClose: () => void; onSent: () => void }) {
-  const p = useModules().poste;
-  const goesTo = useModules().points.goes_to;
+  const m = useModules();
+  const p = m.poste;
+  const goesTo = m.points.goes_to;
   const side = useAccountSide();
   const uid = useId();
   const publish = useArgos((s) => s.publishSitrep);
@@ -89,7 +90,7 @@ export function SitrepModal({ kind, entityId, name, onClose, onSent }: { kind: P
           tiles={STATES.map((v) => ({ value: v, title: p.sr_states[v].t, sub: p.sr_states[v].s, signal: STATE_SIGNAL[v] }))}
         />
       </ComposerStep>
-      <ComposerStep index={2} last title={p.sr_step_words} hint={p.sr_step_words_hint} done={needs.trim() !== "" || next.trim() !== ""}>
+      <ComposerStep index={2} last title={p.sr_step_words} hint={p.sr_step_words_hint} optional={m.console.compose.optional} done={needs.trim() !== "" || next.trim() !== ""}>
         <div>
           <label htmlFor={`${uid}-needs`} className={COMPOSE_LABEL}>{p.sr_needs}</label>
           <textarea id={`${uid}-needs`} dir="auto" rows={2} maxLength={TEXT_MAX} className={`${COMPOSE_INPUT} resize-y`} value={needs} onChange={(e) => setNeeds(e.target.value)} />

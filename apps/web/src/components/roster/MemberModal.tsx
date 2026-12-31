@@ -11,13 +11,11 @@
 // la fiche en lecture seule. Le serveur vérifie tout de nouveau.
 // ============================================================================
 
-import { useId, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useState } from "react";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
 import {
   MEMBER_STATUSES,
   PERSON_CATEGORIES,
@@ -27,22 +25,21 @@ import {
   memberProblem,
   newMemberBody,
   type MemberDraft,
+  type MemberStatus,
   type MemberView,
   type MembersView,
 } from "@/lib/roster";
 import { EngagementNote, HistoryList, MemberStatusPill, failureText } from "@/components/roster/RosterParts";
 import { SkillsInput } from "@/components/roster/SkillsInput";
+import { AreaField, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, FactList, SelectField, TextField, type Signal } from "@/components/console";
 
-const TEXTS = [
-  ["grade", ROSTER_LIMITS.grade],
-  ["fonction", ROSTER_LIMITS.text],
-  ["spec", ROSTER_LIMITS.text],
-] as const;
+const STATUS_SIGNAL: Record<MemberStatus, Signal> = { available: "ok", deployed: "info", rest: "warn", unavailable: "idle" };
 
 export function MemberModal({ view, member, onClose }: { view: MembersView; member: MemberView | null; onClose: () => void }) {
-  const r = useModules().capacite.roster;
-  const t = useDict();
-  const uid = useId();
+  const m = useModules();
+  const r = m.capacite.roster;
+  const k = m.console.compose;
+  const f = m.fenetres;
   const add = useArgos((s) => s.addMember);
   const update = useArgos((s) => s.updateMember);
   const remove = useArgos((s) => s.removeMember);
@@ -55,25 +52,20 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
 
   const nouveau = member === null;
   const editable = nouveau ? view.canAdd : view.canEdit;
-  const autres = view.members.filter((m) => m.id !== member?.id).map((m) => m.matricule);
+  const autres = view.members.filter((x) => x.id !== member?.id).map((x) => x.matricule);
   const problem = memberProblem(draft, autres);
   const change = member ? memberChangeBody(member, draft) : null;
-  const pret = problem === null && (nouveau || change !== null);
   const nom = member ? [member.grade, member.nom].filter(Boolean).join(" ") : "";
   const engaged = member?.engagement ?? null;
-  const known = [...new Set(view.members.flatMap((m) => m.skills))].sort((a, b) => a.localeCompare(b));
+  const known = [...new Set(view.members.flatMap((x) => x.skills))].sort((a, b) => a.localeCompare(b));
+  const holderName = (id: string) => view.holders.find((h) => h.id === id)?.name ?? view.holderName;
 
   const edit = (patch: Partial<MemberDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setErreur(null);
   };
-  const fermer = () => {
-    if (!busy) onClose();
-  };
-
-  const enregistrer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
-    if (!pret || busy) return;
+  const enregistrer = async () => {
+    if (problem !== null || busy || (!nouveau && !change)) return;
     setBusy(true);
     setErreur(null);
     const res = nouveau ? await add(newMemberBody(draft)) : await update(member.id, change!);
@@ -83,11 +75,9 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
       return;
     }
     const qui = [draft.grade.trim(), draft.nom.trim()].filter(Boolean).join(" ");
-    const entite = view.holders.find((h) => h.id === draft.holderId)?.name ?? draft.holderId;
-    showToast(nouveau ? tpl(r.added_member, { nom: qui }) : change?.holderId ? tpl(r.moved_member, { nom: qui, unit: entite }) : tpl(r.saved_member, { nom: qui }));
+    showToast(nouveau ? tpl(r.added_member, { nom: qui }) : change?.holderId ? tpl(r.moved_member, { nom: qui, unit: holderName(draft.holderId) }) : tpl(r.saved_member, { nom: qui }));
     onClose();
   };
-
   const retirer = async () => {
     if (!member || busy) return;
     setBusy(true);
@@ -102,173 +92,140 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
     onClose();
   };
 
-  const indice =
-    problem === "required" ? r.required_member
-    : problem === "duplicate" ? r.duplicate_member
-    : problem === "phone" ? r.phone_problem
-    : !nouveau && editable && change === null ? r.unchanged
-    : null;
+  const eyebrow = tpl(f.eb.people, { name: view.holderName });
+  const history = member && <HistoryList card={member} register="members" headingId={`histoire-${member.id}`} />;
 
+  if (retrait && member) {
+    return (
+      <ComposerModal
+        danger
+        size="lg"
+        title={r.remove_member}
+        eyebrow={eyebrow}
+        onClose={() => { setErreur(null); setRetrait(false); }}
+        onSubmit={() => void retirer()}
+        submitLabel={r.remove_yes}
+        submitIcon={UI_ICONS.trash}
+        busy={busy}
+        error={erreur}
+        preview={<ComposerSummary code={member.matricule} title={nom || member.matricule} facts={[{ label: r.col_fonction, value: member.fonction || "—" }]} />}
+      >
+        <ComposerStep index={1} last title={nom || member.matricule} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{tpl(r.remove_member_confirm, { nom: nom || member.matricule })}</p>
+        </ComposerStep>
+      </ComposerModal>
+    );
+  }
+
+  // Sans le droit de modifier, la même fenêtre se lit.
+  if (!editable && member) {
+    return (
+      <ComposerModal
+        size="lg"
+        title={nom || member.matricule}
+        eyebrow={eyebrow}
+        onClose={onClose}
+        preview={<ComposerSummary code={member.matricule} title={nom || member.matricule} marks={<MemberStatusPill status={member.status} />} />}
+        footer={history}
+      >
+        <ComposerStep index={1} last title={k.s_identity} done>
+          {engaged && <EngagementNote engagement={engaged} />}
+          <FactList
+            facts={[
+              { label: r.f_holder[view.holderKind], value: holderName(member.holderId) },
+              { label: r.col_category, value: r.category[member.category] },
+              { label: r.col_fonction, value: member.fonction || "—" },
+              { label: r.col_spec, value: member.spec || "—" },
+              ...(member.phone ? [{ label: r.col_phone, value: <span dir="ltr">{member.phone}</span> }] : []),
+              ...(member.skills.length > 0 ? [{ label: r.col_skills, value: member.skills.join(" · ") }] : []),
+              ...(member.note ? [{ label: r.col_note, value: <span dir="auto">{member.note}</span> }] : []),
+            ]}
+          />
+        </ComposerStep>
+      </ComposerModal>
+    );
+  }
+
+  const last = nouveau ? 4 : 5;
   return (
-    <Modal open title={nouveau ? r.add_member : nom || member.matricule} onClose={fermer} size="md">
-      <div className="flex flex-col gap-5">
-        {engaged && <EngagementNote engagement={engaged} locked={editable} />}
-
-        {!editable && member && (
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
-            <Champ label={r.col_matricule} value={member.matricule} mono />
-            <div className="min-w-0">
-              <dt className="surtitre">{r.col_status}</dt>
-              <dd className="mt-1"><MemberStatusPill status={member.status} /></dd>
-            </div>
-            <Champ label={r.col_category} value={r.category[member.category]} />
-            <Champ label={r.f_holder[view.holderKind]} value={view.holders.find((h) => h.id === member.holderId)?.name ?? view.holderName} />
-            <Champ label={r.col_fonction} value={member.fonction || "—"} />
-            <Champ label={r.col_spec} value={member.spec || "—"} />
-            {member.phone && <Champ label={r.col_phone} value={member.phone} mono />}
-            {member.skills.length > 0 && <div className="col-span-2"><Champ label={r.col_skills} value={member.skills.join(" · ")} /></div>}
-            {member.note && <div className="col-span-2"><Champ label={r.col_note} value={member.note} /></div>}
-          </dl>
+    <ComposerModal
+      size="2xl"
+      title={nouveau ? r.add_member : nom || member!.matricule}
+      eyebrow={eyebrow}
+      onClose={onClose}
+      onSubmit={() => void enregistrer()}
+      submitLabel={nouveau ? r.add : r.save}
+      submitIcon={nouveau ? UI_ICONS.plus : UI_ICONS.check}
+      busy={busy}
+      error={erreur}
+      checks={[
+        { key: "required", label: f.ck.person, ok: problem !== "required" },
+        { key: "unique", label: f.ck.matricule_free, ok: problem !== "duplicate" },
+        { key: "phone", label: f.ck.phone, ok: problem !== "phone", optional: draft.phone.trim() === "" },
+        ...(nouveau ? [] : [{ key: "change", label: k.check_change, ok: change !== null }]),
+      ]}
+      preview={
+        <ComposerSummary
+          code={draft.matricule.trim().toUpperCase() || k.new_id}
+          title={[draft.grade.trim(), draft.nom.trim()].filter(Boolean).join(" ") || f.unnamed_person}
+          marks={<MemberStatusPill status={draft.status} />}
+          facts={[
+            { label: r.col_category, value: r.category[draft.category] },
+            { label: r.col_fonction, value: <span dir="auto">{draft.fonction.trim() || "—"}</span> },
+            { label: r.f_holder[view.holderKind], value: holderName(draft.holderId), signal: member && draft.holderId !== member.holderId ? "warn" : undefined },
+          ]}
+        />
+      }
+      extra={
+        !nouveau && view.canRemove && !engaged ? (
+          <button type="button" className="btn-discret cible-tactile w-full justify-center text-sm text-red-700 dark:text-danger-400" onClick={() => { setErreur(null); setRetrait(true); }} disabled={busy}>
+            <Icon path={UI_ICONS.trash} size={14} />
+            {r.remove_member}
+          </button>
+        ) : undefined
+      }
+      footer={history}
+    >
+      <ComposerStep index={1} title={k.s_identity} hint={f.hint.person_identity} done={problem !== "required" && problem !== "duplicate"}>
+        {engaged && <EngagementNote engagement={engaged} locked />}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField code required label={r.col_matricule} value={draft.matricule} maxLength={ROSTER_LIMITS.id} hint={r.hint_unique} error={problem === "duplicate" ? r.duplicate_member : null} onChange={(matricule) => edit({ matricule: matricule.toUpperCase() })} />
+          <TextField required label={r.col_nom} value={draft.nom} maxLength={ROSTER_LIMITS.text} onChange={(v) => edit({ nom: v })} />
+          <TextField label={r.col_grade} value={draft.grade} maxLength={ROSTER_LIMITS.grade} onChange={(grade) => edit({ grade })} />
+          <SelectField label={r.col_category} value={draft.category} onChange={(v) => edit({ category: v as MemberDraft["category"] })} options={PERSON_CATEGORIES.map((c) => ({ value: c, label: r.category[c] }))} />
+        </div>
+      </ComposerStep>
+      <ComposerStep index={2} title={f.step.job} hint={f.hint.job} optional={k.optional} done={!!draft.fonction.trim() || draft.skills.length > 0}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField label={r.col_fonction} value={draft.fonction} maxLength={ROSTER_LIMITS.text} onChange={(fonction) => edit({ fonction })} />
+          <TextField label={r.col_spec} value={draft.spec} maxLength={ROSTER_LIMITS.text} onChange={(spec) => edit({ spec })} />
+        </div>
+        <SkillsInput label={r.col_skills} value={draft.skills} known={known} onChange={(skills) => edit({ skills })} />
+      </ComposerStep>
+      <ComposerStep index={3} title={r.col_status} hint={engaged ? r.engaged_lock : undefined} done>
+        {engaged ? (
+          <MemberStatusPill status={draft.status} />
+        ) : (
+          <ChoiceTiles
+            label={r.col_status}
+            hideLabel
+            compact
+            columns="grid-cols-1 min-[420px]:grid-cols-2"
+            tiles={MEMBER_STATUSES.map((v) => ({ value: v, title: r.member_status[v], signal: STATUS_SIGNAL[v] }))}
+            value={draft.status}
+            onChange={(status) => edit({ status })}
+          />
         )}
-
-        {editable && (
-          <form className="flex flex-col gap-4" onSubmit={(e) => void enregistrer(e)} noValidate>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor={`${uid}-matricule`} className={LABEL}>{r.col_matricule}</label>
-                <input
-                  id={`${uid}-matricule`}
-                  dir="ltr"
-                  className={`${FIELD} font-mono uppercase placeholder:font-sans`}
-                  value={draft.matricule}
-                  maxLength={ROSTER_LIMITS.id}
-                  autoComplete="off"
-                  required
-                  onChange={(e) => edit({ matricule: e.target.value })}
-                />
-                <p className={HINT}>{r.hint_unique}</p>
-              </div>
-              <div>
-                <label htmlFor={`${uid}-nom`} className={LABEL}>{r.col_nom}</label>
-                <input id={`${uid}-nom`} dir="auto" className={FIELD} value={draft.nom} maxLength={ROSTER_LIMITS.text} autoComplete="off" required onChange={(e) => edit({ nom: e.target.value })} />
-              </div>
-              {TEXTS.map(([k, max]) => (
-                <div key={k}>
-                  <label htmlFor={`${uid}-${k}`} className={LABEL}>{k === "grade" ? r.col_grade : k === "fonction" ? r.col_fonction : r.col_spec}</label>
-                  <input id={`${uid}-${k}`} dir="auto" className={FIELD} value={draft[k]} maxLength={max} autoComplete="off" onChange={(e) => edit({ [k]: e.target.value })} />
-                </div>
-              ))}
-              <div>
-                <label htmlFor={`${uid}-category`} className={LABEL}>{r.col_category}</label>
-                <select id={`${uid}-category`} className={FIELD} value={draft.category} onChange={(e) => edit({ category: e.target.value as MemberDraft["category"] })}>
-                  {PERSON_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{r.category[c]}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor={`${uid}-status`} className={LABEL}>{r.col_status}</label>
-                <select
-                  id={`${uid}-status`}
-                  className={FIELD}
-                  value={draft.status}
-                  disabled={!!engaged}
-                  onChange={(e) => edit({ status: e.target.value as MemberDraft["status"] })}
-                >
-                  {MEMBER_STATUSES.map((s) => (
-                    <option key={s} value={s}>{r.member_status[s]}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor={`${uid}-phone`} className={LABEL}>{r.col_phone}</label>
-                <input
-                  id={`${uid}-phone`}
-                  dir="ltr"
-                  type="tel"
-                  inputMode="tel"
-                  className={`${FIELD} font-mono tabular-nums placeholder:font-sans`}
-                  value={draft.phone}
-                  maxLength={ROSTER_LIMITS.phone}
-                  autoComplete="off"
-                  aria-invalid={problem === "phone"}
-                  onChange={(e) => edit({ phone: e.target.value })}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <SkillsInput label={r.col_skills} value={draft.skills} known={known} onChange={(skills) => edit({ skills })} />
-              </div>
-              {!nouveau && (
-                <div className="sm:col-span-2">
-                  <label htmlFor={`${uid}-holder`} className={LABEL}>{r.f_holder[view.holderKind]}</label>
-                  <select id={`${uid}-holder`} className={FIELD} value={draft.holderId} disabled={!!engaged} onChange={(e) => edit({ holderId: e.target.value })}>
-                    {view.holders.map((h) => (
-                      <option key={h.id} value={h.id}>{h.city ? `${h.name} — ${h.city}` : h.name}</option>
-                    ))}
-                  </select>
-                  <p className={HINT}>{r.hint_transfer_member}</p>
-                </div>
-              )}
-              <div className="sm:col-span-2">
-                <label htmlFor={`${uid}-note`} className={LABEL}>{r.col_note}</label>
-                <textarea id={`${uid}-note`} dir="auto" rows={2} className={`${FIELD} resize-y`} value={draft.note} maxLength={ROSTER_LIMITS.note} onChange={(e) => edit({ note: e.target.value })} />
-              </div>
-            </div>
-
-            {indice && <p className={`${HINT} mt-0`}>{indice}</p>}
-            {erreur && !retrait && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {!nouveau && view.canRemove && !retrait && !engaged && (
-                <button
-                  type="button"
-                  className="btn-discret me-auto text-sm text-red-700 dark:text-danger-400 max-lg:min-h-[44px]"
-                  onClick={() => { setErreur(null); setRetrait(true); }}
-                  disabled={busy}
-                >
-                  <Icon path={UI_ICONS.trash} size={14} />
-                  {r.remove_member}
-                </button>
-              )}
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-                {t.cancel}
-              </button>
-              <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={!pret || busy} aria-busy={busy}>
-                <Icon path={nouveau ? UI_ICONS.plus : UI_ICONS.check} size={14} />
-                {nouveau ? r.add : r.save}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {retrait && member && (
-          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-danger-500/40 p-3">
-            <p className="text-sm leading-relaxed text-fg">{tpl(r.remove_member_confirm, { nom: nom || member.matricule })}</p>
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => { setErreur(null); setRetrait(false); }} disabled={busy}>
-                {t.cancel}
-              </button>
-              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px]" onClick={() => void retirer()} disabled={busy} aria-busy={busy}>
-                <Icon path={UI_ICONS.trash} size={14} />
-                {r.remove_yes}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {member && <HistoryList card={member} register="members" headingId={`${uid}-history`} />}
-      </div>
-    </Modal>
-  );
-}
-
-export function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <dt className="surtitre">{label}</dt>
-      <dd dir="auto" className={`mt-0.5 break-words text-sm text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>
-        <bdi>{value}</bdi>
-      </dd>
-    </div>
+      </ComposerStep>
+      {!nouveau && (
+        <ComposerStep index={4} title={r.f_holder[view.holderKind]} hint={r.hint_transfer_member} done>
+          <SelectField hideLabel label={r.f_holder[view.holderKind]} value={draft.holderId} disabled={!!engaged} onChange={(holderId) => edit({ holderId })} options={view.holders.map((h) => ({ value: h.id, label: h.city ? `${h.name} — ${h.city}` : h.name }))} />
+        </ComposerStep>
+      )}
+      <ComposerStep index={last} last title={f.step.contact} optional={k.optional} done={!!draft.phone.trim() || !!draft.note.trim()}>
+        <TextField code type="tel" inputMode="tel" label={r.col_phone} value={draft.phone} maxLength={ROSTER_LIMITS.phone} error={problem === "phone" ? r.phone_problem : null} onChange={(phone) => edit({ phone })} />
+        <AreaField label={r.col_note} value={draft.note} rows={2} maxLength={ROSTER_LIMITS.note} onChange={(note) => edit({ note })} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

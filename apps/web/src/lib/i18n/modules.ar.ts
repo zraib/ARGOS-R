@@ -30,6 +30,7 @@ import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
 import { STOCK_AR } from "@/lib/i18n/areas/stock.ar";
 import { COMMUNIQUES_AR } from "@/lib/i18n/areas/communiques.ar";
 import { TRACES_AR } from "@/lib/i18n/areas/traces.ar";
+import { FENETRES_AR } from "@/lib/i18n/areas/fenetres.ar";
 import { EVACUATION_AR } from "@/lib/i18n/areas/evacuation.ar";
 import { CHAINE_AR } from "@/lib/i18n/areas/chaine.ar";
 import { COMMS_AR } from "@/lib/i18n/areas/comms.ar";
@@ -155,13 +156,11 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     reveal: "إظهار", hide: "إخفاء", no_code: "—",
     code_active_note: "يبقى الرمز المؤقت قابلا للاطلاع ما لم يغيّره المستخدم.",
     activate: "تفعيل", deactivate: "تعطيل", delete: "حذف",
-    confirm_delete: "حذف هذا المستخدم نهائيا؟",
     activate_hint: "تفعيل الحساب رغم كلمة السر المؤقتة (المدير الأعلى).",
     admin_activated: "مُفعّل من المدير الأعلى",
     you: "أنت", builtin: "حساب النظام", created_by: "أنشأه", last_login: "آخر اتصال", never: "أبدا",
     created_toast: "تم إنشاء الحساب. الرمز المؤقت: ", deleted_toast: "تم حذف المستخدم", activated_toast: "تم تحديث الحالة",
-    need_role: "اختر دورا واحدا على الأقل.", need_fields: "أدخل رقم التسجيل والاسم.", dup_matricule: "اسم المستخدم موجود مسبقا.",
-    need_assignment: "خصص كيانا لكل مسؤولية.",
+    dup_matricule: "اسم المستخدم موجود مسبقا.",
     assignment: "الإسناد",
     assignment_hint: "لا يدير المسؤول إلا الكيان المختار هنا: وأي إجراء على كيان آخر يُرفض.",
     assignment_none: "— اختر —",
@@ -485,6 +484,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   points: POINTS_AR,
   communiques: COMMUNIQUES_AR,
   traces: TRACES_AR,
+  fenetres: FENETRES_AR,
   stock: STOCK_AR,
   evacuation: EVACUATION_AR,
   chaine: CHAINE_AR,

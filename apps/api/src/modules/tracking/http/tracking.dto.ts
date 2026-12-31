@@ -100,18 +100,18 @@ export class UpdateTrackerDto {
   @Length(1, 60)
   label?: string;
 
-  @ApiPropertyOptional({ type: TrackerTargetDto })
+  @ApiPropertyOptional({ type: TrackerTargetDto, nullable: true, description: "Moyen équipé ; null le détache." })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => TrackerTargetDto)
-  target?: TrackerTargetDto;
+  target?: TrackerTargetDto | null;
 
-  @ApiPropertyOptional({ description: "Opération d'engagement." })
+  @ApiPropertyOptional({ type: String, nullable: true, description: "Opération d'engagement ; null l'en retire." })
   @IsOptional()
   @IsString()
   @Length(1, 40)
-  incidentId?: string;
+  incidentId?: string | null;
 
   @ApiPropertyOptional({ description: "Retirer du service sans effacer l'historique." })
   @IsOptional()

@@ -17,7 +17,6 @@ export function RolePicker({
   onToggle,
   multiple,
   name,
-  firstId,
 }: {
   options: readonly Role[];
   value: readonly Role[];
@@ -25,12 +24,9 @@ export function RolePicker({
   multiple: boolean;
   /** Nom du groupe de champs. */
   name: string;
-  /** Identifiant du premier champ, visé par le renvoi d'erreur. */
-  firstId?: string;
 }) {
   const m = useModules();
   const o = m.organisation;
-  const first = options[0];
   return (
     <div className="flex flex-col gap-3">
       {groupRoles(options).map((g) => (
@@ -44,11 +40,10 @@ export function RolePicker({
                 <label
                   key={r}
                   className={`relative flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border bg-surface px-2.5 py-2 text-[13px] font-medium leading-snug transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[rgb(var(--focus))] ${
-                    on ? "border-accent text-fg" : "border-line text-fg-2 hover:border-line-strong hover:text-fg"
+                    on ? "border-sec text-fg" : "border-line text-fg-2 hover:border-line-strong hover:text-fg"
                   }`}
                 >
                   <input
-                    id={r === first ? firstId : undefined}
                     type={multiple ? "checkbox" : "radio"}
                     name={name}
                     className="sr-only"
@@ -56,7 +51,7 @@ export function RolePicker({
                     checked={on}
                     onChange={() => onToggle(r)}
                   />
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${on ? "bg-accent-fill text-accent-on" : "bg-surface-3 text-fg-3"}`}>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${on ? "bg-sec text-surface" : "bg-surface-3 text-fg-3"}`}>
                     <Icon path={on ? UI_ICONS.check : ROLE_ICONS[r]} size={14} strokeWidth={on ? 3 : undefined} />
                   </span>
                   {/* Sous le titre du poste de commandement, le nom court de la cellule

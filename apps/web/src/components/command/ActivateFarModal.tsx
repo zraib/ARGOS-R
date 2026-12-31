@@ -165,11 +165,11 @@ export function ActivateFarModal({ incident, onClose }: { incident: Incident; on
         )}
       </ComposerStep>
       {mayAssign && (
-        <ComposerStep index={3} title={a.units} hint={a.units_hint} done={picked.length > 0} optional={m.dispositif.about.optional}>
+        <ComposerStep index={3} title={a.units} hint={a.units_hint} done={picked.length > 0} optional={m.console.compose.optional}>
           <UnitTiles near={near} picked={picked} onChange={setPicked} />
         </ComposerStep>
       )}
-      <ComposerStep index={mayAssign ? 4 : 3} last title={a.note} done={note.trim() !== ""} optional={m.dispositif.about.optional}>
+      <ComposerStep index={mayAssign ? 4 : 3} last title={a.note} done={note.trim() !== ""} optional={m.console.compose.optional}>
         <textarea aria-label={a.note} dir="auto" rows={3} className={COMPOSE_INPUT} value={note} maxLength={NOTE_MAX} placeholder={a.note_ph} onChange={(e) => setNote(e.target.value)} />
       </ComposerStep>
     </ComposerModal>

@@ -15,10 +15,7 @@ import { api } from "@/lib/api";
 import { useResponsibility } from "@/lib/responsibility";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
-import { UI_ICONS } from "@/lib/icons";
-import { LeadPicker } from "@/components/console";
+import { ComposerModal, ComposerStep, ComposerSummary, LeadPicker } from "@/components/console";
 import { leadPatch, leadText, type EntityLead, type LeadChoice, type LeadKind } from "@/lib/leads";
 
 /**
@@ -63,6 +60,7 @@ export function useCurrentLead(kind: LeadKind, entityId: string): { lead: Entity
 export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { kind: LeadKind; entityId: string; entityName?: string; onClose: () => void }) {
   const m = useModules();
   const l = m.console.lead;
+  const f = m.fenetres;
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
   const reloadMorgues = useArgos((s) => s.reloadMorgues);
@@ -70,17 +68,17 @@ export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { ki
   const mine = useResponsibility();
   const [value, setValue] = useState<LeadChoice | null>(() => choiceOf(current));
   const [busy, setBusy] = useState(false);
-  const [erreur, setErreur] = useState(false);
+  const [refused, setRefused] = useState(false);
   const patch = leadPatch(current, value);
 
   const save = async () => {
     if (patch === undefined || busy) return;
     setBusy(true);
-    setErreur(false);
+    setRefused(false);
     try {
       const res = await sendLead(kind, entityId, patch, mine.kind === "hospital" ? (mine.entityId ?? undefined) : undefined);
       if (res.error || !res.response.ok) {
-        setErreur(true);
+        setRefused(true);
         return;
       }
       showToast(value ? tpl(l.set, { title: l.title[kind], name: leadText(value) }) : tpl(l.cleared, { title: l.title[kind] }));
@@ -88,33 +86,37 @@ export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { ki
       if (kind === "morgue") await reloadMorgues();
       onClose();
     } catch {
-      setErreur(true);
+      setRefused(true);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal open title={entityName ? `${l.title[kind]} — ${entityName}` : l.title[kind]} onClose={() => !busy && onClose()} size="md">
-      <div className="flex flex-col gap-4">
-        <p className="text-xs leading-snug text-fg-3">{l.modal_hint}</p>
+    <ComposerModal
+      title={entityName ? tpl(f.edit_title, { what: l.title[kind], name: entityName }) : l.title[kind]}
+      eyebrow={f.eb.lead}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      submitLabel={l.save}
+      busy={busy}
+      error={refused ? l.refused : null}
+      checks={[{ key: "change", label: m.console.compose.check_change, ok: patch !== undefined }]}
+      previewHint={l.no_rights}
+      preview={
+        <ComposerSummary
+          code={entityId}
+          title={entityName ?? entityId}
+          facts={[
+            { label: f.today, value: <span dir="auto">{current ? leadText(current) : l.none}</span> },
+            { label: f.after, value: <span dir="auto">{value ? leadText(value) : l.none}</span> },
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} last title={l.title[kind]} hint={l.modal_hint} done={!!value}>
         <LeadPicker kind={kind} value={value} onChange={setValue} except={{ kind, id: entityId }} showHint={false} />
-        {erreur && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl border border-danger-500/30 bg-danger-500/10 px-3 py-2.5 text-[13px] font-medium leading-snug text-red-700 dark:text-danger-400">
-            <Icon path={UI_ICONS.alert} size={15} className="mt-0.5 shrink-0" />
-            {l.refused}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={onClose} disabled={busy}>
-            {m.console.compose.point_cancel}
-          </button>
-          <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" onClick={() => void save()} disabled={patch === undefined || busy} aria-busy={busy}>
-            <Icon path={UI_ICONS.check} size={14} />
-            {l.save}
-          </button>
-        </div>
-      </div>
-    </Modal>
+      </ComposerStep>
+    </ComposerModal>
   );
 }

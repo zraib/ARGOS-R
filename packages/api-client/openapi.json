@@ -17592,11 +17592,18 @@
             "description": "Nom d'usage affiché sur la carte."
           },
           "target": {
-            "$ref": "#/components/schemas/TrackerTargetDto"
+            "nullable": true,
+            "description": "Moyen équipé ; null le détache.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TrackerTargetDto"
+              }
+            ]
           },
           "incidentId": {
             "type": "string",
-            "description": "Opération d'engagement."
+            "nullable": true,
+            "description": "Opération d'engagement ; null l'en retire."
           },
           "archived": {
             "type": "boolean",

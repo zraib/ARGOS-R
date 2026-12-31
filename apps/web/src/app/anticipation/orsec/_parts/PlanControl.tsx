@@ -13,14 +13,14 @@ import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
 import type { OrsecBoardView } from "@/lib/orsec";
-import { Notice } from "@/app/administration/_parts/AdminUI";
+import { ComposerModal, ComposerStep, ComposerSummary } from "@/components/console";
 import { failureText } from "./failure";
 
 export function PlanControl({ board }: { board: OrsecBoardView }) {
-  const a = useModules().anticipation.orsec;
+  const m = useModules();
+  const a = m.anticipation.orsec;
   const fmt = useFormat();
   const setOrsecActive = useArgos((s) => s.setOrsecActive);
   const loadOrsec = useArgos((s) => s.loadOrsec);
@@ -81,30 +81,32 @@ export function PlanControl({ board }: { board: OrsecBoardView }) {
         </button>
       )}
 
-      <Modal open={confirmer} size="sm" title={active ? a.stand_down : a.activate} onClose={fermer}>
-        <div className="flex flex-col gap-4">
-          <p className="text-sm leading-relaxed text-fg-2">{active ? a.stand_down_body : a.activate_body}</p>
-          {erreur && (
-            <Notice tone="danger" icon={UI_ICONS.alert} role="alert">
-              {erreur}
-            </Notice>
-          )}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer}>
-              {a.cancel}
-            </button>
-            <button
-              type="button"
-              className="btn-primaire text-sm max-lg:min-h-[44px]"
-              disabled={busy}
-              aria-busy={busy}
-              onClick={() => void basculer()}
-            >
-              {active ? a.stand_down : a.activate}
-            </button>
-          </div>
-        </div>
-      </Modal>
+      <ComposerModal
+        open={confirmer}
+        size="lg"
+        title={active ? a.stand_down : a.activate}
+        eyebrow={m.fenetres.eb.orsec}
+        onClose={fermer}
+        onSubmit={() => void basculer()}
+        submitLabel={active ? a.stand_down : a.activate}
+        submitIcon={active ? UI_ICONS.power : UI_ICONS.alert}
+        cancelLabel={a.cancel}
+        busy={busy}
+        error={erreur}
+        preview={
+          <ComposerSummary
+            title={a.plan_label}
+            facts={[
+              { label: m.fenetres.today, value: active ? a.plan_on : a.plan_off },
+              { label: m.fenetres.after, value: active ? a.plan_off : a.plan_on, signal: active ? "idle" : "crit" },
+            ]}
+          />
+        }
+      >
+        <ComposerStep index={1} last title={m.fenetres.step.effect} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{active ? a.stand_down_body : a.activate_body}</p>
+        </ComposerStep>
+      </ComposerModal>
     </>
   );
 }

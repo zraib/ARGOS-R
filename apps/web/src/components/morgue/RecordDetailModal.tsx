@@ -3,10 +3,10 @@
 import { useDict, useModules } from "@/lib/store";
 import { formatDayTime, labelValue } from "@/lib/i18n/format";
 import type { ModulesDict } from "@/lib/i18n/modules";
-import { Modal } from "@/components/ui/Modal";
+import { ComposerSummary, FactList, RecordAction, RecordModal, RecordSection } from "@/components/console";
 import { Pill } from "@/components/ui/Pill";
-import { GestureButtons, type BodyGestures } from "@/components/morgue/useBodyGestures";
-import { DT, DVI_TONES } from "@/components/responsibility/Shared";
+import type { BodyGestures } from "@/components/morgue/useBodyGestures";
+import { DVI_TONES } from "@/components/responsibility/Shared";
 import { namedAs, whenShort } from "@/lib/victims";
 import type { CustodyEvent, MorgueSite, MortuaryRecord, RecordChange } from "@/lib/types";
 
@@ -60,39 +60,67 @@ export function RecordDetailModal({ record, sites, gestures, onClose }: { record
   const site = sites.find((s) => s.id === record.mid);
   const etapes: CustodyEvent[] = record.custody ?? [];
   const changes: RecordChange[] = record.history ?? [];
-  const ligne = (label: string, value: string | undefined, mono = false) => (
-    <div className="min-w-0">
-      <dt className={DT}>{label}</dt>
-      <dd className={`mt-0.5 break-words text-[13px] ${value ? "text-fg" : "text-fg-3"} ${mono ? "font-mono" : ""}`}>{value || "—"}</dd>
-    </div>
-  );
+  const fact = (label: string, value: string | undefined, mono = false) => ({ label, value: value ? <span dir="auto" className={mono ? "font-mono" : ""}>{value}</span> : "—" });
+  const origin = record.origin
+    ? record.origin.kind === "hospital"
+      ? `${m.morgue.origin_hospital} · ${record.origin.label}`
+      : `${m.morgue.origin_field}${record.origin.label ? ` · ${record.origin.label}` : ""}`
+    : record.foundAt;
   return (
-    <Modal open onClose={onClose} title={`${m.morgue.detail} — ${record.reference}`}>
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Pill tone={DVI_TONES[record.status]} label={m.resp.dvi_status[record.status]} />
-          {record.pendingReceipt && <Pill tone="amber" label={m.morgue.pending_badge} />}
-          <span className="text-[13px] text-fg-2">{site?.nom ?? record.mid}</span>
+    <RecordModal
+      title={`${m.morgue.detail} — ${record.reference}`}
+      eyebrow={m.fenetres.eb.body}
+      onClose={onClose}
+      summary={
+        <ComposerSummary
+          code={record.reference}
+          title={namedAs(record, { ...m.victims, unidentified: m.morgue.unknown })}
+          marks={
+            <>
+              <Pill tone={DVI_TONES[record.status]} label={m.resp.dvi_status[record.status]} size="sm" />
+              {record.pendingReceipt && <Pill tone="amber" label={m.morgue.pending_badge} size="sm" />}
+            </>
+          }
+          facts={[fact(m.fenetres.held_at, site?.nom ?? record.mid), fact(m.morgue.col_origin, origin), fact(m.resp.g_incident, record.incidentId, true)]}
+        />
+      }
+      actions={gestures.of(record).map((g, i) => (
+        <RecordAction
+          key={g}
+          tone={i === 0 ? "main" : "other"}
+          label={gestures.label(g, record)}
+          onClick={() => {
+            onClose();
+            gestures.run(g, record);
+          }}
+        />
+      ))}
+    >
+      <RecordSection title={m.morgue.col_identity}>
+        <div className="grid gap-x-8 sm:grid-cols-2">
+          <FactList
+            facts={[
+              fact(m.resp.g_sex, record.sex ? m.resp.dvi_sex[record.sex] : undefined),
+              fact(m.victims.f_age, record.age !== undefined ? `${record.age} ${m.victims.years}` : record.ageRange),
+              ...(record.namesHidden ? [] : [fact(m.victims.f_cni, record.cni, true)]),
+              fact(m.morgue.id_death_at, whenShort(record.deathAt) ?? undefined),
+              fact(m.resp.g_samples, record.samples.length ? record.samples.map((s) => m.resp.dvi_sample[s]).join(" · ") : undefined),
+            ]}
+          />
+          <FactList
+            facts={[
+              fact(m.morgue.id_method, record.idMethod ? m.morgue.id_methods[record.idMethod] : undefined),
+              fact(m.morgue.id_at, whenShort(record.identifiedAt) ?? undefined),
+              fact(m.morgue.id_by, record.identifiedBy),
+              fact(m.pertes.body.authority, authorityLine(m, record)),
+            ]}
+          />
         </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-surface-2 p-3 sm:grid-cols-3 sm:p-4">
-          {ligne(m.morgue.col_identity, namedAs(record, { ...m.victims, unidentified: m.morgue.unknown }))}
-          {!record.namesHidden && ligne(m.victims.f_cni, record.cni, true)}
-          {ligne(m.resp.g_sex, record.sex ? m.resp.dvi_sex[record.sex] : undefined)}
-          {ligne(m.victims.f_age, record.age !== undefined ? `${record.age} ${m.victims.years}` : record.ageRange)}
-          {ligne(m.morgue.id_death_at, whenShort(record.deathAt) ?? undefined)}
-          {ligne(m.morgue.id_method, record.idMethod ? m.morgue.id_methods[record.idMethod] : undefined)}
-          {ligne(m.morgue.id_at, whenShort(record.identifiedAt) ?? undefined)}
-          {ligne(m.morgue.id_by, record.identifiedBy)}
-          {ligne(m.pertes.body.authority, authorityLine(m, record))}
-          {ligne(m.morgue.col_origin, record.origin ? (record.origin.kind === "hospital" ? `${m.morgue.origin_hospital} · ${record.origin.label}` : `${m.morgue.origin_field}${record.origin.label ? ` · ${record.origin.label}` : ""}`) : record.foundAt)}
-          {ligne(m.resp.g_incident, record.incidentId)}
-          {ligne(m.resp.g_samples, record.samples.length ? record.samples.map((s) => m.resp.dvi_sample[s]).join(" · ") : undefined)}
-          {!record.namesHidden && ligne(m.morgue.t_note, record.note)}
-        </dl>
-        {record.namesHidden && <p className="-mt-3 text-xs text-fg-3">{m.victims.reserved_hint}</p>}
+        {!record.namesHidden && record.note && <p dir="auto" className="whitespace-pre-line break-words text-[13px] leading-relaxed text-fg [text-align:match-parent]">{record.note}</p>}
+        {record.namesHidden && <p className="text-xs text-fg-3">{m.victims.reserved_hint}</p>}
+      </RecordSection>
 
-        <section>
-          <h3 className="surtitre mb-3">{m.morgue.detail}</h3>
+      <RecordSection title={m.fenetres.custody}>
           {etapes.length === 0 ? (
             <p className="text-[13px] text-fg-2">
               {m.morgue.custody_none} {quand(record.admittedAt)}.
@@ -120,11 +148,10 @@ export function RecordDetailModal({ record, sites, gestures, onClose }: { record
               ))}
             </ol>
           )}
-        </section>
+      </RecordSection>
 
-        {/* L'historique des modifications : qui, quand, quoi — avant → après. */}
-        <section>
-          <h3 className="surtitre mb-3">{m.morgue.history}</h3>
+      {/* L'historique des modifications : qui, quand, quoi — avant → après. */}
+      <RecordSection title={m.morgue.history}>
           {changes.length === 0 ? (
             <p className="text-[13px] text-fg-2">{m.morgue.history_none}</p>
           ) : (
@@ -156,15 +183,7 @@ export function RecordDetailModal({ record, sites, gestures, onClose }: { record
               ))}
             </ol>
           )}
-        </section>
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <GestureButtons gestures={gestures} record={record} onRun={onClose} />
-          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose}>
-            {m.sante.mg_close}
-          </button>
-        </div>
-      </div>
-    </Modal>
+      </RecordSection>
+    </RecordModal>
   );
 }

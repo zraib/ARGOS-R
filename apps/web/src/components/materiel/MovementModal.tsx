@@ -11,15 +11,11 @@
 // Le serveur vérifie tout de nouveau ; l'auteur et l'heure sont les siens.
 // ============================================================================
 
-import { useId, useMemo, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useMemo, useState } from "react";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
-import { Segmented } from "@/components/ui/Segmented";
-import { UI_ICONS } from "@/lib/icons";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
+import { AreaField, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, Delta, FieldNote, SelectField, Stepper, TextField } from "@/components/console";
 import {
   MOVEMENT_LIMITS,
   MOVEMENT_TYPES,
@@ -58,9 +54,9 @@ export function MovementModal({
 }) {
   const m = useModules();
   const c = m.capacite.equip;
-  const t = useDict();
-  const f = useFormat();
-  const uid = useId();
+  const w = m.fenetres;
+  const k = m.console.compose;
+  const { n } = useFormat();
   const equipment = useArgos((s) => s.catalog.equipment);
   const incidents = useArgos((s) => s.incidents);
   const recordMovement = useArgos((s) => s.recordMovement);
@@ -98,8 +94,7 @@ export function MovementModal({
     setParkId("");
   };
 
-  const inscrire = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const inscrire = async () => {
     if (problem || busy) return;
     setBusy(true);
     setErreur(null);
@@ -115,156 +110,111 @@ export function MovementModal({
   };
 
   const typeLabel = (k: MovementType) => (k === "in" ? m.equip.mv_in : k === "out" ? m.equip.mv_out : k === "transfer" ? m.equip.mv_transfer : c.mv_adjust);
-  const amountHint =
-    problem === "too_much" && item ? tpl(c.too_much, { n: f.n(item.stock) }) : problem === "same_count" && item ? tpl(c.same_count, { n: f.n(item.stock) }) : null;
+  const amountError =
+    problem === "too_much" && item ? tpl(c.too_much, { n: n(item.stock) }) : problem === "same_count" && item && draft.amount !== null ? tpl(c.same_count, { n: n(item.stock) }) : null;
+  const amount = draft.amount ?? 0;
+  /** Ce que le parc comptera une fois le mouvement inscrit. */
+  const after = !item || draft.amount === null ? null : draft.type === "in" ? item.stock + amount : draft.type === "adjust" ? amount : item.stock - amount;
+  const incident = enCours.find((i) => i.id === draft.incidentId);
+  const goes = draft.type === "transfer" ? parks.find((p) => p.unitId === draft.toUnitId)?.name : [draft.place.trim(), incident && `${incident.id} · ${incident.titre}`].filter(Boolean).join(" · ");
 
   return (
-    <Modal open={open} title={c.record_title} onClose={fermer} size="md">
-      <form className="flex flex-col gap-4" onSubmit={(e) => void inscrire(e)} noValidate>
-        <div>
-          <p aria-hidden className={LABEL}>{c.f_type}</p>
-          <Segmented<MovementType>
-            label={c.f_type}
-            value={draft.type}
-            onChange={(type) => edit({ type, amount: null })}
-            options={MOVEMENT_TYPES.map((k) => ({ value: k, label: typeLabel(k) }))}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            {park ? (
-              <>
-                <p className={LABEL}>{c.f_park}</p>
-                {/* Le parc dont le compte répond : il n'en choisit pas d'autre. */}
-                <p className="flex min-h-[38px] items-center text-sm font-medium text-fg">{sourcePark?.name ?? park}</p>
-              </>
-            ) : (
-              <label htmlFor={`${uid}-park`} className={LABEL}>{c.f_park}</label>
-            )}
-            {!park && (
-              <select
-                id={`${uid}-park`}
-                className={FIELD}
-                value={source}
-                onChange={(e) => {
-                  setParkId(e.target.value);
-                  edit({ itemId: "", toUnitId: "" });
-                }}
-              >
-                {source === "" && <option value="" disabled>—</option>}
-                {withItems.map((p) => (
-                  <option key={p.unitId} value={p.unitId}>{p.name}</option>
-                ))}
-              </select>
-            )}
-          </div>
-          <div>
-            <label htmlFor={`${uid}-item`} className={LABEL}>{c.f_item}</label>
-            {source !== "" && items.length === 0 ? (
-              <p className={`${HINT} mt-0`}>{c.no_items}</p>
-            ) : (
-              <select id={`${uid}-item`} className={FIELD} value={draft.itemId} disabled={source === ""} onChange={(e) => edit({ itemId: e.target.value })}>
-                {draft.itemId === "" && <option value="" disabled>—</option>}
-                {items.map((i) => (
-                  <option key={i.id} value={i.id}>{i.desig}</option>
-                ))}
-              </select>
-            )}
-            {item && <p className={HINT}>{tpl(c.in_stock, { n: f.n(item.stock) })}</p>}
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor={`${uid}-amount`} className={LABEL}>{draft.type === "adjust" ? c.f_counted : c.f_qty}</label>
-          <input
-            id={`${uid}-amount`}
-            className={`${FIELD} tabular-nums sm:w-40`}
-            type="number"
-            inputMode="numeric"
-            min={draft.type === "adjust" ? 0 : 1}
-            max={MOVEMENT_LIMITS.qty}
-            value={draft.amount ?? ""}
-            aria-describedby={amountHint ? `${uid}-amount-hint` : undefined}
-            onChange={(e) => {
-              const v = e.target.value === "" ? null : Number(e.target.value);
-              edit({ amount: v === null || Number.isNaN(v) ? null : v });
-            }}
-          />
-          {draft.type === "adjust" && !amountHint && <p className={HINT}>{c.hint_adjust}</p>}
-          {amountHint && (
-            <p id={`${uid}-amount-hint`} className={`${HINT} text-red-700 dark:text-danger-400`}>
-              {amountHint}
-            </p>
+    <ComposerModal
+      open={open}
+      title={c.record_title}
+      eyebrow={w.eb.stock}
+      size="2xl"
+      onClose={fermer}
+      onSubmit={() => void inscrire()}
+      submitLabel={c.submit}
+      busy={busy}
+      error={erreur}
+      checks={[
+        { key: "item", label: w.ck.item, ok: !!item },
+        { key: "amount", label: draft.type === "adjust" ? w.ck.counted : w.ck.amount, ok: !!item && !["amount", "too_much", "same_count"].includes(problem ?? "") },
+        ...(draft.type === "in" ? [{ key: "place", label: w.ck.source, ok: !!draft.place.trim() }] : []),
+        ...(draft.type === "out" ? [{ key: "place", label: w.ck.destination, ok: !!draft.place.trim() || !!draft.incidentId }] : []),
+        ...(draft.type === "transfer" ? [{ key: "place", label: w.ck.park, ok: !!draft.toUnitId && draft.toUnitId !== source }] : []),
+        ...(draft.type === "adjust" ? [{ key: "note", label: w.ck.reason, ok: !!draft.note.trim() }] : []),
+      ]}
+      preview={
+        <ComposerSummary
+          code={item?.id}
+          title={item?.desig ?? w.no_item}
+          facts={[
+            { label: c.f_type, value: typeLabel(draft.type) },
+            { label: c.f_park, value: sourcePark?.name ?? "—" },
+            ...(item ? [{ label: w.stock_after, value: after === null ? n(item.stock) : <Delta from={n(item.stock)} to={n(after)} />, signal: after !== null && after < item.threshold ? ("crit" as const) : undefined }] : []),
+            ...(draft.type === "adjust" ? [] : [{ label: draft.type === "in" ? c.f_source : draft.type === "transfer" ? c.f_to_park : c.f_dest, value: <span dir="auto">{goes || "—"}</span> }]),
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={c.f_type} done>
+        <ChoiceTiles<MovementType>
+          label={c.f_type}
+          hideLabel
+          compact
+          columns="grid-cols-2 sm:grid-cols-4"
+          tiles={MOVEMENT_TYPES.map((v) => ({ value: v, title: typeLabel(v), sub: w.movement_sub[v] }))}
+          value={draft.type}
+          onChange={(type) => edit({ type, amount: null })}
+        />
+      </ComposerStep>
+      <ComposerStep index={2} title={w.step.item} done={!!item}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {park ? (
+            // Le parc dont le compte répond : il n'en choisit pas d'autre.
+            <div className="min-w-0">
+              <p className="mb-1.5 text-xs font-medium text-fg-2">{c.f_park}</p>
+              <p className="flex min-h-10 items-center text-sm font-medium text-fg">{sourcePark?.name ?? park}</p>
+            </div>
+          ) : (
+            <SelectField
+              label={c.f_park}
+              value={source}
+              onChange={(v) => {
+                setParkId(v);
+                edit({ itemId: "", toUnitId: "" });
+              }}
+              options={withItems.map((p) => ({ value: p.unitId, label: p.name }))}
+            />
+          )}
+          {source !== "" && items.length === 0 ? (
+            <FieldNote>{c.no_items}</FieldNote>
+          ) : (
+            <SelectField
+              label={c.f_item}
+              value={draft.itemId}
+              disabled={source === ""}
+              onChange={(itemId) => edit({ itemId })}
+              hint={item && tpl(c.in_stock, { n: n(item.stock) })}
+              options={items.map((i) => ({ value: i.id, label: i.desig }))}
+            />
           )}
         </div>
-
-        {draft.type === "in" && (
-          <div>
-            <label htmlFor={`${uid}-place`} className={LABEL}>{c.f_source}</label>
-            <input id={`${uid}-place`} dir="auto" className={FIELD} value={draft.place} maxLength={MOVEMENT_LIMITS.place} placeholder={c.f_source_ph} onChange={(e) => edit({ place: e.target.value })} />
-          </div>
-        )}
-
-        {draft.type === "out" && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`${uid}-place`} className={LABEL}>{c.f_dest}</label>
-              <input id={`${uid}-place`} dir="auto" className={FIELD} value={draft.place} maxLength={MOVEMENT_LIMITS.place} placeholder={c.f_dest_ph} onChange={(e) => edit({ place: e.target.value })} />
-              <p className={HINT}>{c.hint_out}</p>
+      </ComposerStep>
+      <ComposerStep index={3} title={draft.type === "adjust" ? c.f_counted : c.f_qty} hint={draft.type === "adjust" ? c.hint_adjust : undefined} done={draft.amount !== null && !amountError && problem !== "amount"}>
+        <div className="sm:max-w-[280px]">
+          <Stepper hideLabel label={draft.type === "adjust" ? c.f_counted : c.f_qty} value={amount} max={MOVEMENT_LIMITS.qty} onChange={(v) => edit({ amount: v })} />
+          {amountError && <FieldNote error>{amountError}</FieldNote>}
+        </div>
+      </ComposerStep>
+      {draft.type !== "adjust" && (
+        <ComposerStep index={4} title={draft.type === "in" ? c.f_source : draft.type === "transfer" ? c.f_to_park : c.f_dest} hint={draft.type === "out" ? c.hint_out : draft.type === "transfer" ? c.hint_transfer : undefined} done={!!goes}>
+          {draft.type === "in" && <TextField label={c.f_source} value={draft.place} maxLength={MOVEMENT_LIMITS.place} placeholder={c.f_source_ph} onChange={(place) => edit({ place })} />}
+          {draft.type === "out" && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField label={c.f_dest} value={draft.place} maxLength={MOVEMENT_LIMITS.place} placeholder={c.f_dest_ph} onChange={(place) => edit({ place })} />
+              {enCours.length > 0 && <SelectField label={c.f_incident} value={draft.incidentId} none={c.f_incident_none} onChange={(incidentId) => edit({ incidentId })} options={enCours.map((i) => ({ value: i.id, label: `${i.id} · ${i.titre}` }))} />}
             </div>
-            {enCours.length > 0 && (
-              <div>
-                <label htmlFor={`${uid}-incident`} className={LABEL}>{c.f_incident}</label>
-                <select id={`${uid}-incident`} className={FIELD} value={draft.incidentId} onChange={(e) => edit({ incidentId: e.target.value })}>
-                  <option value="">{c.f_incident_none}</option>
-                  {enCours.map((i) => (
-                    <option key={i.id} value={i.id}>{`${i.id} · ${i.titre}`}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-        )}
-
-        {draft.type === "transfer" && (
-          <div>
-            <label htmlFor={`${uid}-to`} className={LABEL}>{c.f_to_park}</label>
-            <select id={`${uid}-to`} className={FIELD} value={draft.toUnitId} onChange={(e) => edit({ toUnitId: e.target.value })}>
-              {draft.toUnitId === "" && <option value="" disabled>—</option>}
-              {targets.map((p) => (
-                <option key={p.unitId} value={p.unitId}>{p.name}</option>
-              ))}
-            </select>
-            <p className={HINT}>{c.hint_transfer}</p>
-          </div>
-        )}
-
-        <div>
-          <label htmlFor={`${uid}-note`} className={LABEL}>{draft.type === "adjust" ? c.f_reason : c.f_note}</label>
-          <textarea
-            id={`${uid}-note`}
-            dir="auto"
-            rows={2}
-            className={`${FIELD} resize-y`}
-            value={draft.note}
-            maxLength={MOVEMENT_LIMITS.note}
-            placeholder={c.f_note_ph}
-            onChange={(e) => edit({ note: e.target.value })}
-          />
-        </div>
-
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-            {t.cancel}
-          </button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={problem !== null || busy} aria-busy={busy}>
-            <Icon path={UI_ICONS.check} size={14} />
-            {c.submit}
-          </button>
-        </div>
-      </form>
-    </Modal>
+          )}
+          {draft.type === "transfer" && <SelectField label={c.f_to_park} value={draft.toUnitId} onChange={(toUnitId) => edit({ toUnitId })} options={targets.map((p) => ({ value: p.unitId, label: p.name }))} />}
+        </ComposerStep>
+      )}
+      <ComposerStep index={draft.type === "adjust" ? 4 : 5} last title={draft.type === "adjust" ? c.f_reason : c.f_note} optional={draft.type === "adjust" ? undefined : k.optional} done={!!draft.note.trim()}>
+        <AreaField hideLabel label={draft.type === "adjust" ? c.f_reason : c.f_note} value={draft.note} rows={2} maxLength={MOVEMENT_LIMITS.note} placeholder={c.f_note_ph} onChange={(note) => edit({ note })} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

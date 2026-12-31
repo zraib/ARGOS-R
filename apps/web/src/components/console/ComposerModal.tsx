@@ -36,6 +36,8 @@ export function ComposerModal({
   preview,
   previewHint,
   size = "xl",
+  extra,
+  footer,
   children,
 }: {
   open?: boolean;
@@ -60,6 +62,10 @@ export function ComposerModal({
   preview?: ReactNode;
   previewHint?: string;
   size?: "lg" | "xl" | "2xl";
+  /** Sous « Annuler » : un geste à part (retirer la fiche, supprimer). */
+  extra?: ReactNode;
+  /** Sous les étapes, sur toute la largeur : ce qui s'est passé avant (l'historique d'une fiche). */
+  footer?: ReactNode;
   /** Des `ComposerStep`. */
   children: ReactNode;
 }) {
@@ -104,12 +110,14 @@ export function ComposerModal({
                 <button type="button" className={`${onSubmit ? "btn-discret" : "btn-secondaire"} cible-tactile w-full justify-center text-sm`} onClick={fermer} disabled={busy}>
                   {cancelLabel ?? (onSubmit ? t.cancel : t.cp_close)}
                 </button>
+                {extra}
               </div>
             </>
           }
         >
           {children}
         </Composer>
+        {footer && <div className="mt-6 border-t border-line pt-5">{footer}</div>}
       </form>
     </Modal>
   );

@@ -104,12 +104,13 @@ export function pickDesc(input: DescriptionProposalInput, salt: number): string 
     const labelC = label.charAt(0).toUpperCase() + label.slice(1);
     const poolBilan = <T extends string>(arr: T[]) => arr[((salt % arr.length) + arr.length) % arr.length] as string;
 
-    // Phrase 1 : nature incident + localisation
+    // Phrase 1 : nature et lieu. Le libellé peut être féminin ou s'élider (« inondation ») :
+    // aucune tournure ne l'accorde ni ne le fait suivre un « de ».
     const p1Variants: string[] = [
-      `Un ${labelMin} a été signalé${lieuDet}.`,
-      `${labelC} rapporté${lieuDet ?? ""}.`,
+      `Événement signalé${lieuDet} : ${labelMin}.`,
+      `${labelC} : signalement reçu${lieuDet}.`,
       `Un événement de type ${labelMin} est mentionné${lieuDet}.`,
-      `Cas de ${labelMin} signalé${lieuDet}.`,
+      `Alerte reçue${lieuDet} : ${labelMin}.`,
     ];
     const p1 = poolBilan(p1Variants);
 
