@@ -5,7 +5,7 @@
 ## Contexte
 
 Une unité que la fiche d'un incident nomme a reçu un ordre (ADR 0071). Le jeu de
-démonstration y faisait exception : ses fiches nommaient treize unités, et le
+démonstration y faisait exception : ses fiches nommaient douze unités, et le
 registre des missions restait vide par principe, « une mission naît d'un geste
 réel ». La station montrée se contredisait donc à l'écran :
 
