@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
-import { titresOf } from "@/lib/organisation";
+import type { Role } from "@/lib/roles";
 import { useCan } from "@/lib/usePermissions";
 import type { DeployableAccount, DeployedPost } from "@/lib/types";
 
@@ -74,6 +74,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
 
   const deployed = new Set(posts.map((p) => p.matricule));
   const selectable = candidates.filter((c) => !deployed.has(c.matricule));
+  const roleLabel = (r: string) => m.roles[r as Role] ?? r;
   const count = posts.length > 0 ? <Pill tone="gray" label={String(posts.length)} /> : null;
 
   const body = (
@@ -89,7 +90,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${p.online ? "bg-emerald-500" : "bg-line-strong"}`} />
                 {!p.online && <span className="sr-only">{t.dep_offline}</span>}
                 <span dir="auto" className="truncate text-sm font-medium text-fg">{p.nom}</span>
-                <span className="truncate text-xs text-fg-2">{titresOf(m, p.roles, p.fonction).join(", ")}</span>
+                <span className="truncate text-xs text-fg-2">{p.roles.map(roleLabel).join(", ")}</span>
               </div>
               {canDeploy && (
                 <button
@@ -119,7 +120,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
               <option value="">{t.dep_pick}</option>
               {selectable.map((c) => (
                 <option key={c.matricule} value={c.matricule}>
-                  {c.nom} — {titresOf(m, c.roles, c.fonction).join(", ")}
+                  {c.nom} — {c.roles.map(roleLabel).join(", ")}
                   {/* L'affectation courante figure DANS l'option : c'est le seul
                       moment où l'on peut encore renoncer sans dégarnir ailleurs. */}
                   {c.currentIncidentId ? ` (${t.dep_on} ${c.currentIncidentId})` : ` — ${t.dep_free}`}

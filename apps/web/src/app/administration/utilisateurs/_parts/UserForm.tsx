@@ -21,7 +21,7 @@ import {
   type ScopedAssignments,
 } from "@/lib/roles";
 import { GRADES } from "@/lib/data/grades";
-import { fonctionsOf, isFonction, celluleOf } from "@/lib/organisation";
+import { celluleOf } from "@/lib/organisation";
 import { RolePicker } from "@/components/roles/RolePicker";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { AddHospitalModal, AddShelterModal, AddUnitModal } from "@/components/org/AddEntityModals";
@@ -123,8 +123,6 @@ export function UserForm({
     return multiple ? kept : kept.slice(0, 1);
   });
   const [assignments, setAssignments] = useState<Assignments>(() => user?.assignments ?? {});
-  /** Sous-cellule tenue (ADR 0040) : un titre, pas un droit. */
-  const [fonction, setFonction] = useState<string>(() => user?.fonction ?? "");
   const [region, setRegion] = useState<string>(() => (user?.assignments as ScopedAssignments | undefined)?.region ?? "");
   /** Nature d'entité dont la modale de création est ouverte. */
   const [creating, setCreating] = useState<ResponsibilityKind | null>(null);
@@ -145,7 +143,6 @@ export function UserForm({
   const civil = isCivil(roles);
   // Un compte qui tient une morgue mobile la déploie ; les autres ajoutent un site fixe.
   const morgueMobile = roles.includes("resp_mobile_morgue") && !roles.includes("resp_morgue");
-  const fonctions = fonctionsOf(roles);
   // Un poste qu'on déploie sur une opération n'a pas de portée à saisir ici :
   // on dit où elle se donne, sinon le compte paraît vide à sa première connexion.
   const deployable = roles.some((r) => ROLE_SCOPE_KEY[r] === "incident" && celluleOf(r));
@@ -237,8 +234,6 @@ export function UserForm({
     if (neededKinds.some((k) => !assignments[k]?.trim())) manque.assignments = m.users.need_assignment;
     if (regionNeeded && !region) manque.region = a.uf_need_region;
     const premier = (["matricule", "nom", "roles", "region", "assignments"] as const).find((c) => manque[c]);
-    // La fonction suit les rôles : un rôle décoché emporte la sienne.
-    const fonctionOut = isFonction(fonction) && fonctions.includes(fonction) ? fonction : undefined;
     if (premier) {
       setErrors(manque);
       setError(null);
@@ -268,7 +263,6 @@ export function UserForm({
           grade: gradeOut,
           roles,
           assignments: payload,
-          fonction: fonctionOut ?? "",
         });
         const status = res.response?.status;
         if (res.error || (status !== undefined && status >= 400)) {
@@ -288,7 +282,6 @@ export function UserForm({
         grade: gradeOut || undefined,
         roles,
         assignments: payload,
-        ...(fonctionOut ? { fonction: fonctionOut } : {}),
       });
       // Lus avant tout test : la réponse typée n'a pas de branche d'erreur décrite.
       const { data, error, response } = res;
@@ -430,25 +423,6 @@ export function UserForm({
             </p>
           )}
         </fieldset>
-
-        {/* Fonction : la sous-cellule tenue, dans l'ordre de l'organigramme. */}
-        {fonctions.length > 0 && (
-          <fieldset className={PORTEE}>
-            <legend className="sr-only">{m.organisation.fonction}</legend>
-            <label htmlFor={fid("fonction")} className="flex items-center gap-2 text-sm font-medium text-fg">
-              <Icon path={UI_ICONS.flag} size={14} className="shrink-0 text-fg-3" />
-              {m.organisation.fonction}
-              <span className="text-[11px] font-normal text-fg-3">{m.console.compose.optional}</span>
-            </label>
-            <p id={fid("fonction-aide")} className="mb-3 mt-1 text-[13px] leading-snug text-fg-2">{m.organisation.fonction_hint}</p>
-            <select id={fid("fonction")} className={FIELD} value={isFonction(fonction) && fonctions.includes(fonction) ? fonction : ""} onChange={(e) => setFonction(e.target.value)} aria-describedby={fid("fonction-aide")}>
-              <option value="">{m.organisation.fonction_none}</option>
-              {fonctions.map((x) => (
-                <option key={x} value={x}>{m.organisation.fonctions[x]}</option>
-              ))}
-            </select>
-          </fieldset>
-        )}
 
         {deployable && <Notice icon={UI_ICONS.flag}>{m.organisation.deployed_hint}</Notice>}
 

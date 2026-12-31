@@ -140,14 +140,15 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
   pco_logistique: "region",
   pco_technique: "region",
   pco_communication: "region",
+  // Le PC FAR couvre la région, comme la Place d'Armes (réponse du commandement).
+  far_chef: "region",
+  far_planification: "region",
+  far_operations: "region",
+  far_logistique: "region",
   pct_chef: "incident",
   pct_securite: "incident",
   pct_operations: "incident",
   pct_logistique: "incident",
-  far_chef: "incident",
-  far_planification: "incident",
-  far_operations: "incident",
-  far_logistique: "incident",
   resp_shelter: "incident",
   resp_equipment: "incident",
 };
@@ -155,8 +156,8 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
 /**
  * Périmètres EXIGÉS dès la création du compte.
  *
- * La région en fait partie : un wali, une place d'armes ou une cellule du PC
- * opérationnel sans région ne voit
+ * La région en fait partie : un wali, une place d'armes, une cellule du PC
+ * opérationnel ou du PC FAR sans région ne voit
  * RIEN (règle du default-deny), ce qui se lit comme une panne plutôt que comme
  * un oubli d'administration. Mieux vaut refuser le compte que livrer un écran
  * vide.
@@ -249,6 +250,4 @@ export interface Responsible {
   matricule: string;
   nom: string;
   grade?: string;
-  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-  fonction?: string;
 }

@@ -10827,42 +10827,6 @@
               ]
             }
           },
-          "fonction": {
-            "type": "string",
-            "enum": [
-              "",
-              "pco_secretariat_general",
-              "pco_coordination",
-              "pco_secours",
-              "pco_actions_medicales",
-              "pco_ordre_public",
-              "pco_ravitaillement",
-              "pco_soutien_logistique",
-              "pco_soutien_medical",
-              "pco_risques_naturels",
-              "pco_risques_technologiques",
-              "pco_feux_forets",
-              "pco_medias",
-              "pct_securisation",
-              "pct_secours",
-              "pct_medical",
-              "pct_actions_sociales",
-              "pct_maintien_condition",
-              "pct_intendance",
-              "pct_soutien_medical",
-              "far_plans",
-              "far_renseignement",
-              "far_secours",
-              "far_3d",
-              "far_2d",
-              "far_medical",
-              "far_synthese",
-              "far_maintien_condition",
-              "far_subsistance",
-              "far_soutien_medical"
-            ],
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune."
-          },
           "assignments": {
             "description": "Entité affectée par nature de responsabilité (portée ABAC). Obligatoire pour tout rôle « resp_* ».",
             "allOf": [
@@ -10934,42 +10898,6 @@
                 "resp_equipment"
               ]
             }
-          },
-          "fonction": {
-            "type": "string",
-            "enum": [
-              "",
-              "pco_secretariat_general",
-              "pco_coordination",
-              "pco_secours",
-              "pco_actions_medicales",
-              "pco_ordre_public",
-              "pco_ravitaillement",
-              "pco_soutien_logistique",
-              "pco_soutien_medical",
-              "pco_risques_naturels",
-              "pco_risques_technologiques",
-              "pco_feux_forets",
-              "pco_medias",
-              "pct_securisation",
-              "pct_secours",
-              "pct_medical",
-              "pct_actions_sociales",
-              "pct_maintien_condition",
-              "pct_intendance",
-              "pct_soutien_medical",
-              "far_plans",
-              "far_renseignement",
-              "far_secours",
-              "far_3d",
-              "far_2d",
-              "far_medical",
-              "far_synthese",
-              "far_maintien_condition",
-              "far_subsistance",
-              "far_soutien_medical"
-            ],
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune."
           },
           "assignments": {
             "description": "Entité affectée par nature de responsabilité (portée ABAC).",
@@ -17854,10 +17782,6 @@
               "type": "string"
             }
           },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
-          },
           "online": {
             "type": "boolean"
           }
@@ -17888,10 +17812,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           },
           "online": {
             "type": "boolean"
@@ -17977,10 +17897,6 @@
                 "wali"
               ]
             }
-          },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           }
         },
         "required": [
@@ -20453,10 +20369,6 @@
                 "wali"
               ]
             }
-          },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           }
         },
         "required": [
@@ -20521,10 +20433,6 @@
           },
           "assignments": {
             "$ref": "#/components/schemas/Assignments"
-          },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           },
           "nom": {
             "type": "string",
@@ -20658,10 +20566,6 @@
           },
           "assignments": {
             "$ref": "#/components/schemas/Assignments"
-          },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040)."
           },
           "status": {
             "type": "string",
@@ -22426,10 +22330,6 @@
               ]
             }
           },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040)."
-          },
           "photo": {
             "type": "string"
           }
@@ -23718,10 +23618,6 @@
           },
           "grade": {
             "type": "string"
-          },
-          "fonction": {
-            "type": "string",
-            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           }
         },
         "required": [

@@ -27,7 +27,7 @@ export class IamService {
   private readonly users: UserRecord[] = [
     { id: "u-001", username: "k.benjelloun", name: "Col. K. Benjelloun", role: "superadmin" },
     { id: "u-002", username: "admin", name: "Administrateur", role: "admin" },
-    { id: "u-003", username: "strategique", name: "Utilisateur Stratégique", role: "strategic" },
+    { id: "u-003", username: "strategique", name: "État-major général et COIA", role: "strategic" },
     { id: "u-004", username: "pct.chef", name: "Chef du PC tactique", role: "pct_chef" },
     { id: "u-005", username: "pct.operations", name: "Équipe opérations", role: "pct_operations" },
     { id: "u-006", username: "pct.logistique", name: "Équipe logistique", role: "pct_logistique" },

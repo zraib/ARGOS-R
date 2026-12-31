@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import { Type } from "class-transformer";
 import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
-import { FONCTIONS } from "@/shared/orsec-organisation";
 import { MODULE_FEATURES, ROLES, type Role } from "@/shared/permissions";
 
 /**
@@ -161,11 +160,6 @@ export class CreateUserDto {
   @IsIn(ROLES as unknown as string[], { each: true })
   roles!: Role[];
 
-  @ApiPropertyOptional({ enum: ["", ...FONCTIONS], description: "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune." })
-  @IsOptional()
-  @IsIn(["", ...FONCTIONS])
-  fonction?: string;
-
   @ApiPropertyOptional({
     type: AssignmentsDto,
     description: "Entité affectée par nature de responsabilité (portée ABAC). Obligatoire pour tout rôle « resp_* ».",
@@ -211,11 +205,6 @@ export class UpdateUserDto {
   @ArrayMinSize(1)
   @IsIn(ROLES as unknown as string[], { each: true })
   roles?: Role[];
-
-  @ApiPropertyOptional({ enum: ["", ...FONCTIONS], description: "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune." })
-  @IsOptional()
-  @IsIn(["", ...FONCTIONS])
-  fonction?: string;
 
   @ApiPropertyOptional({ type: AssignmentsDto, description: "Entité affectée par nature de responsabilité (portée ABAC)." })
   @IsOptional()

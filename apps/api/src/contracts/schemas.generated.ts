@@ -2812,10 +2812,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string"
         }
       },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
-      },
       "online": {
         "type": "boolean"
       }
@@ -2846,10 +2842,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "type": "string"
         }
-      },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       },
       "online": {
         "type": "boolean"
@@ -2935,10 +2927,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "wali"
           ]
         }
-      },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       }
     },
     "required": [
@@ -5411,10 +5399,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "wali"
           ]
         }
-      },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       }
     },
     "required": [
@@ -5479,10 +5463,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "assignments": {
         "$ref": "#/components/schemas/Assignments"
-      },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       },
       "nom": {
         "type": "string",
@@ -5616,10 +5596,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "assignments": {
         "$ref": "#/components/schemas/Assignments"
-      },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040)."
       },
       "status": {
         "type": "string",
@@ -7384,10 +7360,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           ]
         }
       },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040)."
-      },
       "photo": {
         "type": "string"
       }
@@ -8676,10 +8648,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "grade": {
         "type": "string"
-      },
-      "fonction": {
-        "type": "string",
-        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       }
     },
     "required": [

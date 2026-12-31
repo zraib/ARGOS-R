@@ -40,7 +40,7 @@ export const ORGANISATION_AR: OrganisationDict = {
     far_operations: "خلية العمليات والتوليف",
     far_logistique: "خلية اللوجستيك",
   },
-  fonctions: {
+  attributions: {
     pco_secretariat_general: "الكتابة العامة",
     pco_coordination: "التنسيق",
     pco_secours: "الإغاثة والتدخلات",
@@ -71,8 +71,5 @@ export const ORGANISATION_AR: OrganisationDict = {
     far_subsistance: "الإعاشة والإيواء والتموين",
     far_soutien_medical: "الدعم الطبي",
   },
-  fonction: "المهمة داخل الخلية",
-  fonction_hint: "الخلية الفرعية التي يشغلها هذا الحساب: تمنحه صفته ولا تغيّر صلاحياته.",
-  fonction_none: "بدون مهمة محددة",
   deployed_hint: "يقود هذا الدور عملية واحدة في كل مرة. لا يرى أي عملية ما لم يُنشر عليها من بطاقة الحادث.",
 };

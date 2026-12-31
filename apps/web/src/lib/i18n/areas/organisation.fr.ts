@@ -1,8 +1,8 @@
 // ============================================================================
 // IRIS — organisation du commandement selon le dispositif ORSEC (ADR 0040)
 //
-// Les groupes de rôles, le nom court de chaque cellule, et le titre de chaque
-// sous-cellule. Le nom complet d'un rôle (« PC tactique · Équipe sécurité »)
+// Les groupes de rôles, le nom court de chaque cellule, et les
+// attributions de chaque cellule (ses sous-cellules). Le nom complet d'un rôle (« PC tactique · Équipe sécurité »)
 // est dans `modules.*.roles`.
 // ============================================================================
 
@@ -38,7 +38,8 @@ export const ORGANISATION_FR = {
     far_operations: "Cellule opérations et synthèse",
     far_logistique: "Cellule logistique",
   },
-  fonctions: {
+  /** Les sous-cellules : ce dont chaque cellule a la charge. */
+  attributions: {
     pco_secretariat_general: "Secrétariat Général",
     pco_coordination: "Coordination",
     pco_secours: "Secours et Interventions",
@@ -69,9 +70,6 @@ export const ORGANISATION_FR = {
     far_subsistance: "Subsistance, Hébergement et Ravitaillement",
     far_soutien_medical: "Soutien médical",
   },
-  fonction: "Fonction dans la cellule",
-  fonction_hint: "La sous-cellule que tient ce compte : elle donne son titre, elle ne change pas ses droits.",
-  fonction_none: "Sans fonction précise",
   deployed_hint: "Ce rôle conduit une opération à la fois. Il n'en voit aucune tant qu'il n'est pas déployé, depuis la fiche de l'incident.",
 };
 

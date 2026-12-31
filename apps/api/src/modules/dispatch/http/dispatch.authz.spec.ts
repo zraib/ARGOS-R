@@ -69,11 +69,11 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
   });
 
   it("lecture : ceux qui conduisent et ceux qui soutiennent ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
+    for (const role of ["admin", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
       const res = await base().get("/api/dispatch/needs").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.needs)).toBe(true);
     }
-    for (const role of ["strategic", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital", "wali"]) {
+    for (const role of ["strategic", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital", "place_arme"]) {
       await base().get("/api/dispatch/needs").set(await auth(role)).expect(403);
     }
   });

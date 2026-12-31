@@ -175,8 +175,8 @@ modifier les tables `MATRIX` et `LEGACY` de `shared/permissions.ts`, jamais des
 listes à la main.
 
 Un rôle absent d'une ligne n'a **aucun droit** sur la fonctionnalité
-(default-deny). La **fonction** d'un compte (la sous-cellule tenue) donne un
-titre et n'entre dans aucun contrôle.
+(default-deny). Les sous-cellules de l'organigramme sont les attributions des
+cellules : elles se lisent, aucun contrôle ne les emploie.
 
 ### Visibilité du registre des comptes
 
@@ -229,9 +229,9 @@ l'administrateur à la création du compte :
 | `resp_mobile_morgue` | morgue mobile | sites mobiles + registre DVI |
 | `resp_equipment` | parc d'équipement | parc de l'unité détentrice (`unitId`) |
 
-Le Wali, la place d'armes et le PC opérationnel portent une **région** ; le PC
-tactique et le PC FAR, l'**opération** où ils sont déployés. Le Super
-Administrateur, l'Administrateur et l'Utilisateur Stratégique ne sont rattachés
+Le Wali, la place d'armes, le PC opérationnel et le PC FAR portent une
+**région** ; le PC tactique, l'**opération** où il est déployé. Le Super
+Administrateur, l'Administrateur et l'état-major général ne sont rattachés
 à rien : leur accès est gouverné par le seul RBAC.
 
 ### Chaîne complète
@@ -455,7 +455,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `domain/catalog-reader.spec.ts` | une section du catalogue servie à un rôle qui n'a pas la lecture de son module |
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |
-| `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali, place d'armes et PC opérationnel → leur région, PC tactique et PC FAR → leur opération, responsable → les opérations où son entité sert |
+| `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali, place d'armes, PC opérationnel et PC FAR → leur région, PC tactique → son opération, responsable → les opérations où son entité sert |
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `orders/http/orders.authz.spec.ts` · `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des bons de travail et des missions, cycle de vie via HTTP |
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |

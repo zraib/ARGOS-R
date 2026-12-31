@@ -52,11 +52,11 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
   });
 
   it("lecture : administration et cellules de conduite ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "pco_secretariat", "pco_operations", "pct_chef", "pct_operations", "pct_securite", "far_planification"]) {
+    for (const role of ["admin", "wali", "pco_secretariat", "pco_operations", "pct_chef", "pct_operations", "pct_securite", "far_planification"]) {
       const res = await base().get("/api/ics").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.forms)).toBe(true);
     }
-    for (const role of ["pco_communication", "strategic", "pco_logistique", "resp_unit", "resp_hospital", "wali"]) {
+    for (const role of ["pco_communication", "strategic", "pco_logistique", "resp_unit", "resp_hospital", "place_arme"]) {
       await base().get("/api/ics").set(await auth(role)).expect(403);
     }
   });

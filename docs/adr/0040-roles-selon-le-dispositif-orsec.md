@@ -15,15 +15,28 @@ ajoute deux responsables : l'hôpital de campagne et la morgue mobile.
 
 ## Décision
 
-**Le rôle est la cellule ; la fonction est la sous-cellule.** Les droits se
-donnent à la cellule (treize rôles). La sous-cellule est portée par le compte
-(`fonction`) : elle donne le titre affiché (« Soutien médical · PCO »), jamais un
-droit. Quarante-deux rôles auraient fait autant de colonnes à arbitrer pour des
-droits identiques au sein d'une même cellule.
+**Un compte tient une cellule ; la sous-cellule est une attribution de cette
+cellule.** Réponse du commandement au questionnaire du 31 décembre 2026 : « à une
+cellule. la sous cellule est fonction ou attribution d'une cellule ». Treize rôles
+portent donc les droits. Les vingt-neuf sous-cellules se lisent sur la cellule,
+à la création du compte et sur le profil : elles disent ce dont elle a la charge.
+Aucune ne se saisit sur un compte.
 
-**La portée suit l'échelon.** Le PC opérationnel couvre une région (obligatoire
-à la création du compte). Le PC tactique et le PC FAR sont déployés sur une
-opération et ne voient rien avant. Un responsable tient son entité.
+**La portée suit l'échelon.** Le PC opérationnel et le PC FAR couvrent une région
+(obligatoire à la création du compte). Pour le PC FAR, c'est la réponse du
+commandement : « toute la région, comme la Place d'Armes ». Le PC tactique est
+déployé sur une opération et ne voit rien avant. Un responsable tient son entité.
+
+**Le Wali dirige le PC opérationnel lui-même, sans intermédiaire** (réponse du
+commandement). Il ne se contente donc plus de lire : dans sa région il modifie et
+clôt un incident, met un plan en vigueur, déclenche l'ORSEC, donne un ordre et
+valide un rapport. Déclarer et engager restent le travail des cellules.
+
+**Le rôle « stratégique » est l'état-major général et le COIA** (réponse du
+commandement) : tout le pays en lecture, rien en écriture. Il en prend le nom.
+
+**Une relève ne demande rien de particulier** (réponse du commandement) : pas de
+passation à signer ; un compte prend la suite, le fil et les listes restent.
 
 **Les droits, en bref** (le détail est dans
 [Rôles et droits](../roles-et-droits.md)) :
@@ -31,10 +44,10 @@ opération et ne voient rien avant. Un responsable tient son entité.
 | Geste | Qui |
 | --- | --- |
 | Déclarer un incident | Cellule opérations du PCO, chef du PC tactique |
-| Archiver un incident | Secrétariat et Cellule opérations du PCO |
+| Clore et archiver un incident | Wali, Secrétariat et Cellule opérations du PCO |
 | Déclencher et lever le plan ORSEC | Wali, Secrétariat du PCO (`orsec:update`) |
 | Rédiger un plan | Cellule technique, Secrétariat, planification du PC FAR |
-| Mettre un plan en vigueur | Secrétariat (droit sur les plans et sur ORSEC) |
+| Mettre un plan en vigueur | Wali, Secrétariat (droit sur les plans et sur ORSEC) |
 | Déployer un hôpital de campagne ou une morgue mobile | les trois cellules logistiques (Soutien médical) |
 | Tenir un hôpital de campagne, une morgue mobile | son responsable, et lui seul |
 
@@ -71,7 +84,9 @@ restantes ne servent qu'à ranger et à nommer.
 
 ## Écarté
 
-- **Un rôle par sous-cellule** : quarante-deux rôles pour treize jeux de droits.
+- **Un rôle par sous-cellule** : vingt-neuf rôles pour treize jeux de droits.
+- **Une sous-cellule choisie sur le compte, comme titre** : écartée par la réponse
+  du commandement ; c'est la cellule qui a une attribution, pas la personne.
 - **Garder les anciens rôles et ne changer que les libellés** : le PC
   opérationnel n'a qu'un rôle là où l'organigramme en montre cinq, et le PC FAR
   n'existait pas.

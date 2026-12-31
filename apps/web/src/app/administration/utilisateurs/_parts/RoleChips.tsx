@@ -1,6 +1,5 @@
 "use client";
 
-import { titreOf } from "@/lib/organisation";
 import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
@@ -11,7 +10,7 @@ import { ROLE_ICONS, type Role } from "@/lib/roles";
 // ---------------------------------------------------------------------------
 
 /** Étiquettes des rôles d'un compte. Neutres : un rôle n'est pas un état. */
-export function RoleChips({ roles, fonction }: { roles: Role[]; fonction?: string }) {
+export function RoleChips({ roles }: { roles: Role[] }) {
   const m = useModules();
   return (
     <ul className="flex flex-wrap gap-1">
@@ -20,10 +19,6 @@ export function RoleChips({ roles, fonction }: { roles: Role[]; fonction?: strin
           <Icon path={ROLE_ICONS[r]} size={11} className="shrink-0 text-fg-3" />
           <span className="min-w-0 truncate">{m.roles[r]}</span>
         </li>
-      ))}
-      {/* La fonction tenue, quand elle précise l'un des rôles. */}
-      {roles.filter((r) => titreOf(m, r, fonction) !== m.roles[r]).map((r) => (
-        <li key={`f-${r}`} className="w-full text-[11px] text-fg-3">{titreOf(m, r, fonction)}</li>
       ))}
     </ul>
   );

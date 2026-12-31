@@ -3859,11 +3859,6 @@ export interface components {
              *     ]
              */
             roles: ("superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
-            /**
-             * @description Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune.
-             * @enum {string}
-             */
-            fonction?: "" | "pco_secretariat_general" | "pco_coordination" | "pco_secours" | "pco_actions_medicales" | "pco_ordre_public" | "pco_ravitaillement" | "pco_soutien_logistique" | "pco_soutien_medical" | "pco_risques_naturels" | "pco_risques_technologiques" | "pco_feux_forets" | "pco_medias" | "pct_securisation" | "pct_secours" | "pct_medical" | "pct_actions_sociales" | "pct_maintien_condition" | "pct_intendance" | "pct_soutien_medical" | "far_plans" | "far_renseignement" | "far_secours" | "far_3d" | "far_2d" | "far_medical" | "far_synthese" | "far_maintien_condition" | "far_subsistance" | "far_soutien_medical";
             /** @description Entité affectée par nature de responsabilité (portée ABAC). Obligatoire pour tout rôle « resp_* ». */
             assignments?: components["schemas"]["AssignmentsDto"];
         };
@@ -3882,11 +3877,6 @@ export interface components {
             /** @example Capitaine */
             grade?: string;
             roles?: ("superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment")[];
-            /**
-             * @description Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune.
-             * @enum {string}
-             */
-            fonction?: "" | "pco_secretariat_general" | "pco_coordination" | "pco_secours" | "pco_actions_medicales" | "pco_ordre_public" | "pco_ravitaillement" | "pco_soutien_logistique" | "pco_soutien_medical" | "pco_risques_naturels" | "pco_risques_technologiques" | "pco_feux_forets" | "pco_medias" | "pct_securisation" | "pct_secours" | "pct_medical" | "pct_actions_sociales" | "pct_maintien_condition" | "pct_intendance" | "pct_soutien_medical" | "far_plans" | "far_renseignement" | "far_secours" | "far_3d" | "far_2d" | "far_medical" | "far_synthese" | "far_maintien_condition" | "far_subsistance" | "far_soutien_medical";
             /** @description Entité affectée par nature de responsabilité (portée ABAC). */
             assignments?: components["schemas"]["AssignmentsDto"];
         };
@@ -6378,8 +6368,6 @@ export interface components {
             nom: string;
             grade?: string;
             roles: string[];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-            fonction?: string;
             online: boolean;
         };
         /** @description Un poste occupé sur une opération. */
@@ -6388,8 +6376,6 @@ export interface components {
             nom: string;
             grade?: string;
             roles: string[];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-            fonction?: string;
             online: boolean;
         };
         /** @description Ce qu'un déploiement a effectivement changé. */
@@ -6408,8 +6394,6 @@ export interface components {
             nom: string;
             grade?: string;
             roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-            fonction?: string;
         };
         /** @description Ce que l'écran reçoit. */
         DispatchBoardView: {
@@ -7241,8 +7225,6 @@ export interface components {
             nom: string;
             grade?: string;
             roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-            fonction?: string;
         };
         /** @description Une capacité et ce qui en est pris. */
         Load: {
@@ -7254,8 +7236,6 @@ export interface components {
             /** @description Tous les rôles du compte ; le rôle actif est le premier. */
             roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             assignments?: components["schemas"]["Assignments"];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-            fonction?: string;
             /** @description Nom affiché (« Prénom Nom »). */
             nom: string;
             matricule: string;
@@ -7285,8 +7265,6 @@ export interface components {
             grade?: string;
             roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
             assignments?: components["schemas"]["Assignments"];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040). */
-            fonction?: string;
             /** @enum {string} */
             status: "active" | "inactive";
             activatedByAdmin: boolean;
@@ -7884,8 +7862,6 @@ export interface components {
             nom: string;
             grade?: string;
             roles: ("admin" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
-            /** @description Sous-cellule ORSEC occupée (ADR 0040). */
-            fonction?: string;
             photo?: string;
         };
         /** @description Un parc : l'unité qui le tient et son nom. */
@@ -8238,8 +8214,6 @@ export interface components {
             matricule: string;
             nom: string;
             grade?: string;
-            /** @description Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-            fonction?: string;
         };
         /**
          * @description Source de données utilisée (auditabilité / non-invention).

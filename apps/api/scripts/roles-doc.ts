@@ -37,9 +37,9 @@ const portee = (r: Role): string => {
   return ROLE_SCOPE_KEY[r] === "region" ? "sa région" : ROLE_SCOPE_KEY[r] === "incident" ? "l'opération où il est déployé" : "tout le pays";
 };
 
-const lignes: string[] = ["", "### Qui tient quoi", "", "| Rôle | Identifiant | Voit | Fonctions possibles |", "| --- | --- | --- | --- |"];
+const lignes: string[] = ["", "### Qui tient quoi", "", "| Rôle | Identifiant | Voit | Attributions |", "| --- | --- | --- | --- |"];
 for (const r of ROLES) {
-  const f = CELLULES.find((c) => c.role === r)?.fonctions.map((x) => x.label).join(", ");
+  const f = CELLULES.find((c) => c.role === r)?.attributions.map((x) => x.label).join(", ");
   lignes.push(`| ${ROLE_LABELS[r]} | \`${r}\` | ${portee(r)} | ${f || "—"} |`);
 }
 for (const [titre, roles] of GROUPES) {

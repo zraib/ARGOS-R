@@ -59,7 +59,7 @@ describe("Plans — droits et gestes via HTTP", () => {
     expect((await base().get("/api/plans").set(await auth("pct_chef"))).body).toMatchObject({ canCreate: false, canEdit: false, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("pco_technique"))).body).toMatchObject({ canCreate: true, canEdit: true, canCommand: false, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("pco_secretariat"))).body).toMatchObject({ canCreate: true, canEdit: true, canCommand: true, canDelete: false });
-    expect((await base().get("/api/plans").set(await auth("wali"))).body).toMatchObject({ canCreate: false, canEdit: false, canCommand: true, canDelete: false });
+    expect((await base().get("/api/plans").set(await auth("wali"))).body).toMatchObject({ canCreate: false, canEdit: true, canCommand: true, canDelete: false });
     expect((await base().get("/api/plans").set(await auth("superadmin"))).body).toMatchObject({ canCreate: true, canEdit: true, canDelete: true });
   });
 

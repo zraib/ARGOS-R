@@ -5,13 +5,13 @@
 //
 //   PC opérationnel (PCO)  tient la région : il coordonne avec le PC tactique ;
 //   PC tactique (PCT)      conduit UNE opération, sur le terrain ;
-//   PC FAR                 commande les moyens militaires de cette opération,
+//   PC FAR                 commande les moyens militaires de la région,
 //                          subordonné au PC tactique.
 //
 // Une CELLULE (ou équipe) est un rôle de la plateforme : c'est elle qui porte
-// les droits. Une SOUS-CELLULE est la fonction qu'un titulaire y occupe : elle
-// donne son titre et range son poste de travail, mais ne change pas ses droits,
-// pour que deux titulaires d'une même cellule se relèvent sans rien perdre.
+// les droits, et c'est à elle qu'un compte est rattaché. Une SOUS-CELLULE est
+// une ATTRIBUTION de la cellule, ce dont elle a la charge : elle se lit sur la
+// cellule, elle ne se saisit pas sur un compte.
 // ============================================================================
 
 import type { Role } from "@/shared/permissions";
@@ -26,8 +26,8 @@ export const ECHELON_LABELS: Record<Echelon, string> = {
   far: "PC FAR",
 };
 
-/** Une fonction occupée dans une cellule. */
-export interface SousCellule {
+/** Une attribution d'une cellule : une sous-cellule de l'organigramme. */
+export interface Attribution {
   id: string;
   label: string;
 }
@@ -38,67 +38,64 @@ export interface Cellule {
   echelon: Echelon;
   /** Nom court, sans l'échelon (« Cellule opérations »). */
   label: string;
-  fonctions: readonly SousCellule[];
+  attributions: readonly Attribution[];
 }
 
 export const CELLULES: readonly Cellule[] = [
-  { role: "pco_secretariat", echelon: "pco", label: "Secrétariat et synthèse", fonctions: [
+  { role: "pco_secretariat", echelon: "pco", label: "Secrétariat et synthèse", attributions: [
     { id: "pco_secretariat_general", label: "Secrétariat Général" },
   ] },
-  { role: "pco_operations", echelon: "pco", label: "Cellule opérations", fonctions: [
+  { role: "pco_operations", echelon: "pco", label: "Cellule opérations", attributions: [
     { id: "pco_coordination", label: "Coordination" },
     { id: "pco_secours", label: "Secours et Interventions" },
     { id: "pco_actions_medicales", label: "Actions médicales" },
     { id: "pco_ordre_public", label: "Ordre Public et Appui Opérationnel" },
   ] },
-  { role: "pco_logistique", echelon: "pco", label: "Cellule logistique", fonctions: [
+  { role: "pco_logistique", echelon: "pco", label: "Cellule logistique", attributions: [
     { id: "pco_ravitaillement", label: "Ravitaillement et Infrastructures" },
     { id: "pco_soutien_logistique", label: "Soutien logistique" },
     { id: "pco_soutien_medical", label: "Soutien médical" },
   ] },
-  { role: "pco_technique", echelon: "pco", label: "Cellule technique", fonctions: [
+  { role: "pco_technique", echelon: "pco", label: "Cellule technique", attributions: [
     { id: "pco_risques_naturels", label: "Risques naturels" },
     { id: "pco_risques_technologiques", label: "Risques technologiques" },
     { id: "pco_feux_forets", label: "Risques de feux de forêts" },
   ] },
-  { role: "pco_communication", echelon: "pco", label: "Cellule communication et information", fonctions: [
+  { role: "pco_communication", echelon: "pco", label: "Cellule communication et information", attributions: [
     { id: "pco_medias", label: "Communication et Relations Médias" },
   ] },
-  { role: "pct_chef", echelon: "pct", label: "Chef PC", fonctions: [] },
-  { role: "pct_securite", echelon: "pct", label: "Équipe sécurité", fonctions: [
+  { role: "pct_chef", echelon: "pct", label: "Chef PC", attributions: [] },
+  { role: "pct_securite", echelon: "pct", label: "Équipe sécurité", attributions: [
     { id: "pct_securisation", label: "Sécurisation" },
   ] },
-  { role: "pct_operations", echelon: "pct", label: "Équipe opérations", fonctions: [
+  { role: "pct_operations", echelon: "pct", label: "Équipe opérations", attributions: [
     { id: "pct_secours", label: "Secours et sauvetage" },
     { id: "pct_medical", label: "Médical" },
     { id: "pct_actions_sociales", label: "Actions sociales" },
   ] },
-  { role: "pct_logistique", echelon: "pct", label: "Équipe logistique", fonctions: [
+  { role: "pct_logistique", echelon: "pct", label: "Équipe logistique", attributions: [
     { id: "pct_maintien_condition", label: "Maintien en condition" },
     { id: "pct_intendance", label: "Soutien intendance" },
     { id: "pct_soutien_medical", label: "Soutien médical" },
   ] },
-  { role: "far_chef", echelon: "far", label: "Chef PC", fonctions: [] },
-  { role: "far_planification", echelon: "far", label: "Cellule planification et renseignement", fonctions: [
+  { role: "far_chef", echelon: "far", label: "Chef PC", attributions: [] },
+  { role: "far_planification", echelon: "far", label: "Cellule planification et renseignement", attributions: [
     { id: "far_plans", label: "Planification" },
     { id: "far_renseignement", label: "Sécurité et renseignement" },
   ] },
-  { role: "far_operations", echelon: "far", label: "Cellule opérations et synthèse", fonctions: [
+  { role: "far_operations", echelon: "far", label: "Cellule opérations et synthèse", attributions: [
     { id: "far_secours", label: "Secours et sauvetage" },
     { id: "far_3d", label: "3D" },
     { id: "far_2d", label: "2D" },
     { id: "far_medical", label: "Médical" },
     { id: "far_synthese", label: "Synthèse" },
   ] },
-  { role: "far_logistique", echelon: "far", label: "Cellule logistique", fonctions: [
+  { role: "far_logistique", echelon: "far", label: "Cellule logistique", attributions: [
     { id: "far_maintien_condition", label: "Maintien en condition" },
     { id: "far_subsistance", label: "Subsistance, Hébergement et Ravitaillement" },
     { id: "far_soutien_medical", label: "Soutien médical" },
   ] },
 ];
-
-/** Tous les identifiants de sous-cellule (validation des saisies). */
-export const FONCTIONS: readonly string[] = CELLULES.flatMap((c) => c.fonctions.map((f) => f.id));
 
 /** La cellule que porte ce rôle, `undefined` pour un rôle hors dispositif. */
 export function celluleOf(role: Role): Cellule | undefined {
@@ -108,15 +105,4 @@ export function celluleOf(role: Role): Cellule | undefined {
 /** L'échelon de ce rôle — la Direction stratégique pour le Wali. */
 export function echelonOf(role: Role): Echelon | undefined {
   return role === "wali" ? "strategique" : celluleOf(role)?.echelon;
-}
-
-/** La cellule où cette fonction s'exerce. */
-export function celluleOfFonction(fonction: string): Cellule | undefined {
-  return CELLULES.find((c) => c.fonctions.some((f) => f.id === fonction));
-}
-
-/** Le libellé d'une fonction, vide si elle est inconnue. */
-export function fonctionLabel(fonction: string | undefined): string {
-  if (!fonction) return "";
-  return celluleOfFonction(fonction)?.fonctions.find((f) => f.id === fonction)?.label ?? "";
 }

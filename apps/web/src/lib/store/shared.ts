@@ -117,8 +117,6 @@ export interface SessionUser {
    * cantonnement réel est appliqué par l'API (ScopeGuard).
    */
   assignments?: Assignments;
-  /** Sous-cellule ORSEC tenue (ADR 0040) : le titre du compte. */
-  fonction?: string;
   /** Photo de profil (data URL) ; initiales en repli */
   photo?: string;
 }

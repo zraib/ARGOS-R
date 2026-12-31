@@ -181,8 +181,8 @@ export const SCOPE_KEYS = ["region", "incident"] as const;
 export type ScopeKey = (typeof SCOPE_KEYS)[number];
 
 /**
- * Rôle → périmètre qu'il porte : la région pour les autorités régionales et le
- * PC opérationnel, une opération pour le PC tactique, le PC FAR et les
+ * Rôle → périmètre qu'il porte : la région pour les autorités régionales, le
+ * PC opérationnel et le PC FAR, une opération pour le PC tactique et les
  * responsables qu'on déploie. Absent = aucun périmètre à saisir.
  */
 export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
@@ -193,14 +193,15 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
   pco_logistique: "region",
   pco_technique: "region",
   pco_communication: "region",
+  // Le PC FAR couvre la région, comme la Place d'Armes (réponse du commandement).
+  far_chef: "region",
+  far_planification: "region",
+  far_operations: "region",
+  far_logistique: "region",
   pct_chef: "incident",
   pct_securite: "incident",
   pct_operations: "incident",
   pct_logistique: "incident",
-  far_chef: "incident",
-  far_planification: "incident",
-  far_operations: "incident",
-  far_logistique: "incident",
   resp_shelter: "incident",
   resp_equipment: "incident",
 };

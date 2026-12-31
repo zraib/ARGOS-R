@@ -94,8 +94,8 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
   });
 
   it("liste nominative : lue par qui tient ou engage le personnel, le Responsable Unité seulement pour la sienne", async () => {
-    for (const role of ["admin", "pct_logistique", "pco_operations", "pct_chef", "pct_operations"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
-    for (const role of ["strategic", "wali", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
+    for (const role of ["admin", "wali", "pct_logistique", "pco_operations", "pct_chef", "pct_operations"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
+    for (const role of ["strategic", "place_arme", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
     const mine = await members(await unite(), "U2");
     // Le chef d'unité tient la liste de SON unité (ADR 0034) : il inscrit et modifie, il ne retire pas.
     expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: true, canEdit: true, canRemove: false });

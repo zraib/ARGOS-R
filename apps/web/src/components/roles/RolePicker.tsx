@@ -4,7 +4,7 @@ import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, groupRoles, type Role } from "@/lib/roles";
-import { celluleOf } from "@/lib/organisation";
+import { attributionsOf, celluleOf } from "@/lib/organisation";
 
 /**
  * Le choix d'un rôle (ou de plusieurs) sur l'organigramme : un groupe par
@@ -59,8 +59,12 @@ export function RolePicker({
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${on ? "bg-accent-fill text-accent-on" : "bg-surface-3 text-fg-3"}`}>
                     <Icon path={on ? UI_ICONS.check : ROLE_ICONS[r]} size={14} strokeWidth={on ? 3 : undefined} />
                   </span>
-                  {/* Sous le titre du poste de commandement, le nom court de la cellule suffit. */}
-                  <span className="min-w-0 break-words">{cellule ? o.cells[cellule.role] : m.roles[r]}</span>
+                  {/* Sous le titre du poste de commandement, le nom court de la cellule
+                      suffit ; ses attributions disent ce qu'elle a en charge. */}
+                  <span className="min-w-0 break-words">
+                    {cellule ? o.cells[cellule.role] : m.roles[r]}
+                    {attributionsOf(m, r) && <span className="mt-0.5 block text-[11px] font-normal leading-snug text-fg-3">{attributionsOf(m, r)}</span>}
+                  </span>
                 </label>
               );
             })}

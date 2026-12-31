@@ -451,7 +451,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
                   </td>
                   <td className={TD}>
                     <div className="max-w-[260px]">
-                      <RoleChips roles={u.roles} fonction={u.fonction} />
+                      <RoleChips roles={u.roles} />
                     </div>
                   </td>
                   <td className={TD}>
@@ -519,7 +519,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
                   <div className="col-span-2 min-w-0">
                     <dt className="surtitre mb-1">{m.users.col_roles}</dt>
                     <dd>
-                      <RoleChips roles={u.roles} fonction={u.fonction} />
+                      <RoleChips roles={u.roles} />
                     </dd>
                   </div>
                 </dl>
@@ -571,7 +571,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
                 </span>
               </div>
               <div className="w-full sm:ms-auto sm:w-auto">
-                <RoleChips roles={recap.user.roles} fonction={recap.user.fonction} />
+                <RoleChips roles={recap.user.roles} />
               </div>
             </div>
 

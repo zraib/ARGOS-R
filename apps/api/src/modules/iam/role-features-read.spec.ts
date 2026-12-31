@@ -119,7 +119,7 @@ describe("Matrice rôle → fonctionnalités — réglage par défaut des module
     admin: MODULES_DU_POSTE,
     strategic: ["dashboard", "incidents", "map", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     place_arme: ["incidents", "map", "equipment", "units", "hospinet", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-    wali: ["incidents", "map", "equipment", "units", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+    wali: ["incidents", "map", "dispatch", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     pco_secretariat: ["incidents", "map", "dispatch", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     pco_operations: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "hospinet", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
     pco_logistique: ["incidents", "map", "dispatch", "triage", "equipment", "units", "personnel", "workorders", "hospinet", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],

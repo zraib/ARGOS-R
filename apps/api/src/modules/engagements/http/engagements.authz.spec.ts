@@ -91,8 +91,8 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
   it("sans session : 401 ; chaque route demande son droit", async () => {
     for (const path of ["/api/directory/people", "/api/directory/means", "/api/engagements"]) await base().get(path).expect(401);
     await base().post("/api/engagements").send({}).expect(401);
-    for (const role of ["admin", "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "resp_unit"]) await people(await auth(role));
-    for (const role of ["strategic", "wali", "pct_securite", "resp_hospital", "resp_equipment", "pco_communication"]) await people(await auth(role), 403);
+    for (const role of ["admin", "wali", "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "resp_unit"]) await people(await auth(role));
+    for (const role of ["strategic", "place_arme", "pct_securite", "resp_hospital", "resp_equipment", "pco_communication"]) await people(await auth(role), 403);
     for (const role of ["admin", "pco_operations", "pct_logistique", "resp_unit", "resp_equipment", "place_arme"]) await base().get("/api/directory/means").set(await auth(role)).expect(200);
     for (const role of ["strategic", "resp_hospital", "resp_shelter"]) await base().get("/api/directory/means").set(await auth(role)).expect(403);
     for (const role of ["strategic", "pco_communication", "resp_unit"]) await base().get("/api/engagements").set(await auth(role)).expect(403);

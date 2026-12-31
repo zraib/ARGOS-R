@@ -118,7 +118,7 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = {
   admin: ALL_ON(),
   strategic: featuresFrom(["dashboard", "incidents", "map", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
   place_arme: featuresFrom(["incidents", "map", "equip", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
-  wali: featuresFrom(["incidents", "map", "equip", "units", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
+  wali: featuresFrom(["incidents", "map", "dispatch", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
   pco_secretariat: featuresFrom(["incidents", "map", "dispatch", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
   pco_operations: featuresFrom(["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
   pco_logistique: featuresFrom(["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),

@@ -216,20 +216,6 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
     }
   });
 
-  it("ADR 0040 : la fonction (sous-cellule) relève d'un rôle du compte, et s'en va avec lui", async () => {
-    const t = await token("m.zraib", "superadmin");
-    const compte = { matricule: `fonction.${Date.now()}`, nom: "Fonction", roles: ["pct_operations"] };
-    await base().post("/api/iam/users").set(auth(t)).send({ ...compte, fonction: "pco_medias" }).expect(400);
-    const cree = await base().post("/api/iam/users").set(auth(t)).send({ ...compte, fonction: "pct_medical" }).expect(201);
-    expect(cree.body.user.fonction).toBe("pct_medical");
-    const id = cree.body.user.id as string;
-    const change = await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ roles: ["pct_securite"] }).expect(200);
-    expect(change.body.fonction).toBeUndefined();
-    await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ fonction: "pct_medical" }).expect(400);
-    expect((await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ fonction: "pct_securisation" }).expect(200)).body.fonction).toBe("pct_securisation");
-    expect((await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ fonction: "" }).expect(200)).body.fonction).toBeUndefined();
-  });
-
   it("ADR 0040 : l'entité affectée doit exister, et une morgue revient au responsable de son type", async () => {
     const t = await token("m.zraib", "superadmin");
     const cree = (roles: string[], assignments: Record<string, string>) =>
@@ -278,5 +264,4 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
       .expect(201);
     expect(res.body.user.assignments).toMatchObject({ shelter: "AB-04", incident: "INC-2607" });
   });
-
 });

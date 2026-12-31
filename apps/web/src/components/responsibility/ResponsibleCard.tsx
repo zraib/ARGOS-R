@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
 import type { Role } from "@/lib/roles";
-import { titreOf } from "@/lib/organisation";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { hasPermission } from "@/lib/permissions";
@@ -138,7 +137,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className={`text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${strong}`}>{r.grade ? `${r.grade} ${r.nom}` : r.nom}</div>
-              <div className={`truncate text-xs ${muted}`}>{titreOf(m, r.role, r.fonction)}</div>
+              <div className={`truncate text-xs ${muted}`}>{m.roles[r.role]}</div>
             </div>
             {/* L'état se lit au point ET au mot : jamais à la couleur seule. */}
             <span className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold ${en ? enLigne : muted}`}>

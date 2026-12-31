@@ -40,7 +40,7 @@ export const ORGANISATION_EN: OrganisationDict = {
     far_operations: "Operations and synthesis cell",
     far_logistique: "Logistics cell",
   },
-  fonctions: {
+  attributions: {
     pco_secretariat_general: "General Secretariat",
     pco_coordination: "Coordination",
     pco_secours: "Rescue and Interventions",
@@ -71,8 +71,5 @@ export const ORGANISATION_EN: OrganisationDict = {
     far_subsistance: "Subsistence, Accommodation and Supply",
     far_soutien_medical: "Medical support",
   },
-  fonction: "Position in the cell",
-  fonction_hint: "The sub-cell this account holds: it gives the title, it does not change the rights.",
-  fonction_none: "No specific position",
   deployed_hint: "This role runs one operation at a time. It sees none until it is deployed, from the incident record.",
 };

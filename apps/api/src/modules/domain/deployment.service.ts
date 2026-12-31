@@ -37,8 +37,6 @@ export interface DeployedPost {
   nom: string;
   grade?: string;
   roles: string[];
-  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
-  fonction?: string;
   online: boolean;
 }
 
@@ -63,7 +61,6 @@ function toPost(u: ManagedUserPublic): DeployedPost {
     nom: [u.grade, u.nom].filter(Boolean).join(" ") || u.matricule,
     grade: u.grade,
     roles: [...u.roles],
-    ...(u.fonction ? { fonction: u.fonction } : {}),
     online: u.online,
   };
 }

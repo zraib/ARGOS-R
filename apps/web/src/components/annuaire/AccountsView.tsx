@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
-import { titresOf } from "@/lib/organisation";
+import type { Role } from "@/lib/roles";
 import {
   filterPersonnel,
   personnelFromDirectory,
@@ -92,6 +92,7 @@ export function AccountsView() {
   const available = all.filter((p) => !p.deployedOn && p.active !== false).length;
   const chiffre = (v: number) => (source ? n(v) : "—");
 
+  const roleLabel = (r: string) => m.roles[r as Role] ?? r;
   const incidentLabel = (id: string) => {
     const inc = incidents.find((i) => i.id === id);
     return inc ? `${id} — ${inc.titre}` : id;
@@ -162,7 +163,7 @@ export function AccountsView() {
                     {p.nom}
                   </span>
                 </td>
-                <td className={TD_MUTED}>{titresOf(m, p.roles, p.fonction).join(", ") || "—"}</td>
+                <td className={TD_MUTED}>{p.roles.map(roleLabel).join(", ") || "—"}</td>
                 <td className={TD_MUTED}>{p.deployedOn ? incidentLabel(p.deployedOn) : "—"}</td>
                 <td className={TD_MUTED}>{affectation(p)}</td>
                 <td className={TD}>{status(p)}</td>
@@ -191,7 +192,7 @@ export function AccountsView() {
                 <Champ label={m.personnel.col_matricule} mono>
                   {p.matricule}
                 </Champ>
-                <Champ label={m.personnel.col_roles}>{titresOf(m, p.roles, p.fonction).join(", ") || "—"}</Champ>
+                <Champ label={m.personnel.col_roles}>{p.roles.map(roleLabel).join(", ") || "—"}</Champ>
                 <Champ label={m.personnel.col_deployment}>{p.deployedOn ? incidentLabel(p.deployedOn) : "—"}</Champ>
                 <Champ label={t.h_assign}>{affectation(p)}</Champ>
               </dl>

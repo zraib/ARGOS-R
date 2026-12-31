@@ -62,6 +62,16 @@ describe("Portée — wali : sa région, et rien d'autre", () => {
   });
 });
 
+describe("Portée — PC FAR : toute la région, comme la Place d'Armes", () => {
+  const v = new VisibilityService();
+
+  it.each(["far_chef", "far_planification", "far_operations", "far_logistique"] as const)("%s voit les incidents de sa région, et rien sans région", (role) => {
+    const all = [inc({ id: "A" }), inc({ id: "B" }), inc({ id: "C", region: "Souss-Massa" })];
+    expect(v.filterIncidents(all, v.scopeOf(role, { region: "Souss-Massa" }), noServing).map((i) => i.id)).toEqual(["C"]);
+    expect(v.filterIncidents(all, v.scopeOf(role, {}), noServing)).toEqual([]);
+  });
+});
+
 describe("Portée — place d'armes : sa région, comme le wali", () => {
   const v = new VisibilityService();
   const scope = () => v.scopeOf("place_arme", { region: "Casablanca-Settat" });
@@ -106,7 +116,7 @@ describe("Portée — conduite déployée : son incident, un seul", () => {
   const v = new VisibilityService();
   const all = [inc({ id: "A" }), inc({ id: "B" }), inc({ id: "C" })];
 
-  it.each(["pct_chef", "pct_operations", "pct_logistique", "pct_securite", "far_chef", "far_planification", "far_operations", "far_logistique", "resp_shelter", "resp_equipment"] as const)(
+  it.each(["pct_chef", "pct_operations", "pct_logistique", "pct_securite", "resp_shelter", "resp_equipment"] as const)(
     "%s ne voit que l'incident de son déploiement",
     (role) => {
       const scope = v.scopeOf(role, { incident: "B" });

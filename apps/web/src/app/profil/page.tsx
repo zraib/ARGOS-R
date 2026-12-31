@@ -9,7 +9,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS } from "@/lib/roles";
-import { titreOf } from "@/lib/organisation";
+import { attributionsOf } from "@/lib/organisation";
 import { playMessageTone, playNotificationTone } from "@/lib/sound";
 import type { SoundPrefs } from "@/lib/store/shared";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
@@ -276,7 +276,7 @@ export default function ProfilPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-fg">{m.roles[r]}</span>
-                  {titreOf(m, r, sessionUser?.fonction) !== m.roles[r] && <span className="block text-xs text-fg-2">{titreOf(m, r, sessionUser?.fonction)}</span>}
+                  {attributionsOf(m, r) && <span className="block text-xs leading-snug text-fg-2">{attributionsOf(m, r)}</span>}
                 </span>
                 {r === role && (
                   <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">

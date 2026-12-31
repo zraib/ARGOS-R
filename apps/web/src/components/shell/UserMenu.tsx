@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
-import { titreOf } from "@/lib/organisation";
 import { AREA_ICONS, PROFILE_HREF, areaDef, areaLabel, areaVisible } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { usePopover } from "@/components/shell/usePopover";
@@ -74,7 +73,7 @@ export function UserMenu() {
         {/* Sous `xl`, le nom n'est plus à l'écran mais reste lu : c'est lui qui nomme le bouton. */}
         <span className="sr-only text-start xl:not-sr-only xl:min-w-0">
           <span className="block max-w-[150px] truncate text-xs font-semibold leading-tight text-fg">{nom}</span>
-          <span className="block max-w-[150px] truncate text-[11px] leading-tight text-fg-3">{titreOf(m, role, sessionUser?.fonction)}</span>
+          <span className="block max-w-[150px] truncate text-[11px] leading-tight text-fg-3">{m.roles[role]}</span>
           <span className="sr-only"> — {sh.top_account}</span>
         </span>
         <Icon
@@ -96,7 +95,7 @@ export function UserMenu() {
             <div className="flex items-center gap-2 text-[11px] text-fg-3">
               <span className="truncate font-mono">{sessionUser?.matricule}</span>
               <span aria-hidden>·</span>
-              <span className="truncate" title={m.roles[role]}>{titreOf(m, role, sessionUser?.fonction)}</span>
+              <span className="truncate">{m.roles[role]}</span>
             </div>
           </div>
           {/* Bascule de rôle (uniquement pour les comptes multi-rôles) */}

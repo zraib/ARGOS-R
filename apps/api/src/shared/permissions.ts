@@ -193,7 +193,7 @@ export const LEGACY_ROLE_MAP: Record<string, Role> = {
 export const ROLE_LABELS: Record<Role, string> = {
   superadmin: "Super Administrateur",
   admin: "Administrateur",
-  strategic: "Utilisateur Stratégique",
+  strategic: "État-major général et COIA",
   place_arme: "Place d'Armes",
   wali: "Wali / Gouverneur",
   pco_secretariat: "PC opérationnel · Secrétariat et synthèse",
@@ -228,7 +228,7 @@ type Row = Partial<Record<Role, Cell>>;
 
 const V = "V", AV = "AV", VM = "VM", AMV = "AMV", ALL = "AMRV";
 
-/** Ceux qui observent sans conduire : l'état-major national, l'autorité militaire et le Wali. */
+/** Les autorités : l'état-major général et la Place d'Armes observent, le Wali dirige (ses cases propres l'emportent). */
 const AUTORITES = ["strategic", "place_arme", "wali"] as const satisfies readonly Role[];
 const PCO = ["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"] as const satisfies readonly Role[];
 const PCT = ["pct_chef", "pct_securite", "pct_operations", "pct_logistique"] as const satisfies readonly Role[];
@@ -248,8 +248,12 @@ const a = (cell: Cell, ...groupes: (readonly Role[])[]): Row => Object.fromEntri
  * Une ligne par fonctionnalité (ADR 0040). Un rôle absent d'une ligne n'y a
  * AUCUN droit. Le Super Administrateur n'y figure pas : il détient tout (`*`).
  * La matrice dit CE QU'un rôle peut faire ; SUR QUOI est l'affaire de la
- * portée : région pour le PC opérationnel, opération pour le PC tactique et le
- * PC FAR, entité pour un responsable.
+ * portée : région pour le Wali, le PC opérationnel et le PC FAR, opération pour
+ * le PC tactique, entité pour un responsable.
+ *
+ * Le Wali dirige le PC opérationnel lui-même, sans intermédiaire (réponse du
+ * commandement, 31 décembre 2026) : il modifie et clôt un incident, met un plan
+ * en vigueur, ordonne et valide les rapports de sa région.
  */
 const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   dashboard: { admin: ALL, strategic: V },
@@ -264,7 +268,7 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   // chacun voit est l'affaire du `VisibilityService`.
   incidents: {
     admin: ALL, ...a(V, AUTORITES, CELLULES, RESPONSABLES),
-    pco_operations: ALL, pco_secretariat: "VMR", pct_chef: AMV,
+    pco_operations: ALL, pco_secretariat: "VMR", wali: "VMR", pct_chef: AMV,
   },
   subincidents: {
     admin: ALL, ...a(V, AUTORITES, CELLULES),
@@ -301,7 +305,7 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   comms: { admin: ALL, ...a(VM, AUTORITES, CELLULES, RESPONSABLES) },
   reports: {
     admin: ALL, ...a(V, AUTORITES, CELLULES),
-    pco_secretariat: ALL, pco_operations: ALL, pct_chef: AMV, far_chef: AMV, far_operations: AMV,
+    wali: AMV, pco_secretariat: ALL, pco_operations: ALL, pct_chef: AMV, far_chef: AMV, far_operations: AMV,
   },
   analytics: { admin: ALL, ...a(V, AUTORITES, CELLULES, ["resp_unit"]) },
   assistant: { admin: ALL, ...a(VM, AUTORITES, CELLULES, RESPONSABLES) },
@@ -314,7 +318,7 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // Engager des personnes, des véhicules ou du matériel sur un incident (ADR
   // 0032) : les cellules qui conduisent et celles qui soutiennent.
   dispatch: {
-    admin: V, pco_secretariat: V, pct_securite: V,
+    admin: V, wali: V, pco_secretariat: V, pct_securite: V,
     ...a(AMV, ["pco_operations", "pct_chef", "pct_operations", "far_chef", "far_operations"], LOGISTIQUES),
   },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
@@ -324,7 +328,7 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     ...a(AMV, ["pct_operations", "far_operations", "resp_field_hospital"]),
   },
   ics: {
-    admin: V, ...a(V, ["pco_operations", "pct_securite", "pct_logistique", "far_chef", "far_operations"]),
+    admin: V, wali: V, ...a(V, ["pco_operations", "pct_securite", "pct_logistique", "far_chef", "far_operations"]),
     ...a(AMV, ["pco_secretariat", "pct_chef", "pct_operations", "far_planification"]),
   },
   // Relevé des dommages : les agents sur le terrain évaluent les bâtiments
@@ -344,12 +348,12 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // plus `orsec:update`.
   plans: {
     admin: V, ...a(V, AUTORITES, CELLULES),
-    ...a(AMV, ["pco_technique", "pco_secretariat", "far_planification"]),
+    ...a(AMV, ["pco_technique", "pco_secretariat", "far_planification"]), wali: VM,
   },
   // Tenir les listes revient aux cellules logistiques, à l'Administration et
   // au chef d'unité pour SON unité (ADR 0034) ; ceux qui engagent les lisent.
   personnel: {
-    admin: ALL, ...a(V, ["pco_secretariat", "pco_operations", "pct_chef", "pct_operations", "far_chef", "far_operations"]),
+    admin: ALL, wali: V, ...a(V, ["pco_secretariat", "pco_operations", "pct_chef", "pct_operations", "far_chef", "far_operations"]),
     ...a(AMV, LOGISTIQUES), resp_unit: AMV,
   },
   workorders: { admin: V, ...a(AMV, LOGISTIQUES), resp_equipment: AMV },
@@ -378,7 +382,7 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // le domaine, pas par cette table.
   missions: {
     admin: ALL, ...a(V, AUTORITES, CELLULES),
-    ...a(AMV, ["pco_operations"], PCT, ["far_chef", "far_operations"], LOGISTIQUES, RESPONSABLES),
+    ...a(AMV, ["wali", "pco_operations"], PCT, ["far_chef", "far_operations"], LOGISTIQUES, RESPONSABLES),
   },
 };
 
@@ -499,6 +503,9 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-wali-damage", role: "wali", feature: "damage" },
   { id: "2026-12-31-wali-orsec", role: "wali", feature: "orsec" },
   { id: "2026-12-31-wali-plans", role: "wali", feature: "plans" },
+  { id: "2026-12-31-wali-dispatch", role: "wali", feature: "dispatch" },
+  { id: "2026-12-31-wali-ics", role: "wali", feature: "ics" },
+  { id: "2026-12-31-wali-personnel", role: "wali", feature: "personnel" },
   { id: "2026-12-31-resp_hospital-triage", role: "resp_hospital", feature: "triage" },
   { id: "2026-12-31-resp_shelter-incidents", role: "resp_shelter", feature: "incidents" },
   { id: "2026-12-31-resp_morgue-map", role: "resp_morgue", feature: "map" },

@@ -570,9 +570,9 @@ les contrôleurs finit toujours par diverger d'une route à l'autre.
 
 | Portée | Rôles | Ce qu'ils voient |
 |---|---|---|
-| `global` | superadmin, admin, stratégique | Le pays entier. La vue d'ensemble EST la fonction du rôle stratégique. |
-| `region` | wali, place d'armes, PC opérationnel (cinq cellules) | Les incidents de **leur** région administrative. Unités et réseau hospitalier restent nationaux (voir 14.3). |
-| `incident` | PC tactique, PC FAR, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
+| `global` | superadmin, admin, état-major général et COIA | Le pays entier. La vue d'ensemble EST la fonction du rôle stratégique. |
+| `region` | wali, place d'armes, PC opérationnel (cinq cellules), PC FAR (quatre cellules) | Les incidents de **leur** région administrative. Unités et réseau hospitalier restent nationaux (voir 14.3). |
+| `incident` | PC tactique, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
 | `entity` | resp. hôpital, hôpital de campagne, unité, morgue, morgue mobile | Tous les incidents où **leur** entité est engagée — ils servent plusieurs opérations à la fois. |
 
 Le filtrage est **serveur**. `GET /incidents` passe par le service de
@@ -591,7 +591,7 @@ ne vaut pas permission.
 Deux garde-fous complètent la règle à la saisie, pour que l'oubli soit visible
 plutôt que dangereux :
 
-- **La région est exigée à la création** du compte (wali, place d'armes, PC opérationnel). Un wali sans région
+- **La région est exigée à la création** du compte (wali, place d'armes, PC opérationnel, PC FAR). Un wali sans région
   serait aveugle, ce qui se lit comme une panne et non comme un oubli
   d'administration — mieux vaut refuser le compte.
 - **L'incident ne l'est pas.** On crée un poste du PC tactique bien avant de le déployer ; le
@@ -630,8 +630,10 @@ conséquences :
 
 ### 14.5 Observer, conduire
 
-`strategic`, `wali` et `place_arme` lisent la situation et n'écrivent presque
-rien : ils observent. Seule exception, le Wali déclenche et lève le plan ORSEC.
+`strategic` (état-major général et COIA) et `place_arme` lisent la situation et
+n'écrivent rien : ils observent. Le Wali, lui, dirige le PC opérationnel
+lui-même : il clôt un incident, met un plan en vigueur, déclenche l'ORSEC, donne
+un ordre et valide un rapport dans sa région.
 Le détail par rôle est dans [Rôles et droits](roles-et-droits.md).
 
 ### 14.6 Ce que cette doctrine ne fait pas
@@ -677,7 +679,7 @@ l'officier de celle qu'il servait.
 | `POST /incidents/:id/deployments` | `incidents:update` | Déploie ; remplace l'affectation précédente |
 | `DELETE /incidents/:id/deployments/:matricule` | `incidents:update` | Retire |
 
-Le contrôle est **double** : le RBAC (`incidents:update` : administration, Secrétariat et Cellule opérations du PCO, chef du PC tactique)
+Le contrôle est **double** : le RBAC (`incidents:update` : administration, Wali, Secrétariat et Cellule opérations du PCO, chef du PC tactique)
 **puis** la visibilité de l'incident. Sans le second, un chef de PC tactique déployé sur une
 opération pourrait armer celle d'un autre en devinant son identifiant. Avec lui,
 la propriété suivante tombe d'elle-même : **un poste non déployé ne voit aucune
@@ -693,8 +695,8 @@ existence à quelqu'un qui n'a pas à la connaître.
   implicite est *rendu* dans la réponse (`previousIncidentId`) et écrit au fil —
   un retrait subi sans trace est le genre de chose qu'on découvre trop tard.
 - **On n'arme pas une opération close ou archivée** (409).
-- **Seuls les postes déployables** : PC tactique, PC FAR, responsables abri et
-  équipement. Le PC opérationnel n'est pas déployé, il tient sa région. Un responsable d'hôpital, d'unité ou de morgue
+- **Seuls les postes déployables** : PC tactique, responsables abri et
+  équipement. Le PC opérationnel et le PC FAR ne sont pas déployés, ils tiennent leur région. Un responsable d'hôpital, d'unité ou de morgue
   est refusé (400) — il sert **plusieurs** opérations à la fois, l'y cantonner
   l'aveuglerait sur les autres.
 - **Idempotent** : redéployer sur la même opération renvoie `changed: false` et
@@ -859,9 +861,9 @@ cassé se ressemblent beaucoup.
 
 | Portée | Démonstration |
 |---|---|
-| **région** (wali, place d'armes, PCO) | Casablanca-Settat porte plusieurs opérations, les autres régions le reste |
+| **région** (wali, place d'armes, PCO, PC FAR) | Casablanca-Settat porte plusieurs opérations, les autres régions le reste |
 | **entité** (responsables) | un hôpital sert plusieurs opérations à la fois |
-| **incident** (PC tactique, PC FAR) | un poste non déployé ne voit rien ; déployé, une seule opération |
+| **incident** (PC tactique) | un poste non déployé ne voit rien ; déployé, une seule opération |
 
 ### 17.2 Ce que le jeu contient
 
@@ -885,7 +887,7 @@ obligatoire, comme pour tout compte.
 | `w.marrakech` · `w.casa` · `p.casa` | Wali · Wali · Place d'Armes | Marrakech-Safi · Casablanca-Settat · Casablanca-Settat | `WALI-2026` · `WALI-2026` · `ZONE-2026` |
 | `a.naciri` · `o.chraibi` · `k.filali` · `l.berrada` · `i.ouazzani` | PC opérationnel : Secrétariat, opérations, logistique, technique, communication | Marrakech-Safi | `SG-2026` · `PCO-2026` · `LOG-2026` · `TECH-2026` · `COM-2026` |
 | `m.kettani` · `h.amrani` · `z.lahlou` · `y.sabri` | PC tactique : chef, sécurité, opérations, logistique | INC-2616, séisme d'Al Haouz | `PCT-2026` · `SEC-2026` · `OPS-2026` · `SOUTIEN-2026` |
-| `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | INC-2616, séisme d'Al Haouz | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
+| `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | Marrakech-Safi | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
 | `s.moutaouakil` · `n.zerouali` · `r.tahiri` · `j.bouzid` · `e.saidi` | Responsables : hôpital, hôpital de campagne, abri, morgue, parc | leur entité | `HOSP-2026` · `HMC-2026` · `ABRI-2026` · `MORGUE-2026` · `PARC-2026` |
 
 ### 17.3 Reprise des installations existantes

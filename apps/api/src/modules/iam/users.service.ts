@@ -41,7 +41,6 @@ import {
   requiredAssignments,
   scopeKeysOf,
 } from "@/shared/responsibilities";
-import { celluleOfFonction } from "@/shared/orsec-organisation";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
 import type { LeadCandidate } from "@/shared/leads";
 import { loadDevState, saveDevState } from "@/common/dev-store";
@@ -71,8 +70,6 @@ export interface ManagedUser {
    * rôle `resp_*` — un responsable sans entité ne peut rien piloter.
    */
   assignments?: Assignments;
-  /** Sous-cellule ORSEC occupée (ADR 0040) : un titre, pas un droit. */
-  fonction?: string;
   passwordChanged: boolean;
   /**
    * Empreinte scrypt du mot de passe posé par l'utilisateur (`scrypt$…`,
@@ -116,8 +113,6 @@ export interface ManagedUserPublic {
   roles: Role[];
   /** Entités affectées (portée ABAC) — visible dans l'écran d'administration. */
   assignments?: Assignments;
-  /** Sous-cellule ORSEC occupée (ADR 0040). */
-  fonction?: string;
   status: "active" | "inactive";
   activatedByAdmin: boolean;
   hasTempCode: boolean;
@@ -161,8 +156,6 @@ export interface OwnProfile {
   nom: string;
   grade?: string;
   roles: Role[];
-  /** Sous-cellule ORSEC occupée (ADR 0040). */
-  fonction?: string;
   photo?: string;
 }
 
@@ -213,7 +206,6 @@ function toPublic(u: ManagedUser, online: boolean): ManagedUserPublic {
     grade: u.grade,
     roles: u.roles,
     assignments: u.assignments,
-    fonction: u.fonction,
     status: userActive(u) ? "active" : "inactive",
     activatedByAdmin: u.activatedByAdmin,
     hasTempCode: !u.passwordChanged && !!u.tempPassword,
@@ -286,22 +278,22 @@ function founderInitialCode(): string {
 const DEMO_INCIDENT = "INC-2616";
 const DEMO_REGION = "Marrakech-Safi";
 
-/** Le dispositif ORSEC de démonstration : identifiant, matricule, prénom, nom, grade, rôle, sous-cellule, code. */
-const DEMO_CELLULES: readonly (readonly [string, string, string, string, string, Role, string, string])[] = [
-  ["u-sg-demo", "a.naciri", "Amina", "Naciri", "Administratrice générale", "pco_secretariat", "pco_secretariat_general", "SG"],
+/** Le dispositif ORSEC de démonstration : identifiant, matricule, prénom, nom, grade, rôle, code. */
+const DEMO_CELLULES: readonly (readonly [string, string, string, string, string, Role, string])[] = [
+  ["u-sg-demo", "a.naciri", "Amina", "Naciri", "Administratrice générale", "pco_secretariat", "SG"],
   // Identifiant d'avant l'organisation ORSEC, gardé : une station existante le connaît.
-  ["u-opcom-demo", "o.chraibi", "Nabil", "Chraibi", "Colonel", "pco_operations", "pco_coordination", "PCO"],
-  ["u-pco-log-demo", "k.filali", "Karim", "Filali", "Lt-Colonel", "pco_logistique", "pco_soutien_medical", "LOG"],
-  ["u-pco-tech-demo", "l.berrada", "Leila", "Berrada", "Ingénieure en chef", "pco_technique", "pco_risques_technologiques", "TECH"],
-  ["u-pco-com-demo", "i.ouazzani", "Imane", "Ouazzani", "Attachée de presse", "pco_communication", "pco_medias", "COM"],
-  ["u-pct-chef-demo", "m.kettani", "Mehdi", "Kettani", "Colonel", "pct_chef", "", "PCT"],
-  ["u-pct-sec-demo", "h.amrani", "Hassan", "Amrani", "Commandant", "pct_securite", "pct_securisation", "SEC"],
-  ["u-pct-ops-demo", "z.lahlou", "Zineb", "Lahlou", "Capitaine", "pct_operations", "pct_secours", "OPS"],
-  ["u-pct-log-demo", "y.sabri", "Youssef", "Sabri", "Capitaine", "pct_logistique", "pct_intendance", "SOUTIEN"],
-  ["u-far-chef-demo", "t.mansouri", "Tarik", "Mansouri", "Colonel", "far_chef", "", "FAR"],
-  ["u-far-plan-demo", "d.rami", "Driss", "Rami", "Commandant", "far_planification", "far_plans", "PLAN"],
-  ["u-far-ops-demo", "b.haddad", "Bilal", "Haddad", "Commandant", "far_operations", "far_synthese", "SYNTH"],
-  ["u-far-log-demo", "f.alaoui", "Fouad", "Alaoui", "Commandant", "far_logistique", "far_subsistance", "FARLOG"],
+  ["u-opcom-demo", "o.chraibi", "Nabil", "Chraibi", "Colonel", "pco_operations", "PCO"],
+  ["u-pco-log-demo", "k.filali", "Karim", "Filali", "Lt-Colonel", "pco_logistique", "LOG"],
+  ["u-pco-tech-demo", "l.berrada", "Leila", "Berrada", "Ingénieure en chef", "pco_technique", "TECH"],
+  ["u-pco-com-demo", "i.ouazzani", "Imane", "Ouazzani", "Attachée de presse", "pco_communication", "COM"],
+  ["u-pct-chef-demo", "m.kettani", "Mehdi", "Kettani", "Colonel", "pct_chef", "PCT"],
+  ["u-pct-sec-demo", "h.amrani", "Hassan", "Amrani", "Commandant", "pct_securite", "SEC"],
+  ["u-pct-ops-demo", "z.lahlou", "Zineb", "Lahlou", "Capitaine", "pct_operations", "OPS"],
+  ["u-pct-log-demo", "y.sabri", "Youssef", "Sabri", "Capitaine", "pct_logistique", "SOUTIEN"],
+  ["u-far-chef-demo", "t.mansouri", "Tarik", "Mansouri", "Colonel", "far_chef", "FAR"],
+  ["u-far-plan-demo", "d.rami", "Driss", "Rami", "Commandant", "far_planification", "PLAN"],
+  ["u-far-ops-demo", "b.haddad", "Bilal", "Haddad", "Commandant", "far_operations", "SYNTH"],
+  ["u-far-log-demo", "f.alaoui", "Fouad", "Alaoui", "Commandant", "far_logistique", "FARLOG"],
 ];
 
 /** Un responsable de démonstration par nature d'entité que le jeu ne tenait pas encore. */
@@ -333,12 +325,12 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     { id: "u-pa-casa", matricule: "p.casa", nom: "Sekkat", prenom: "Rachid", grade: "Colonel", roles: ["place_arme"], assignments: { region: "Casablanca-Settat" }, passwordChanged: false, tempPassword: "ZONE-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
     { id: "u-wali-marrakech", matricule: "w.marrakech", nom: "Chafik", prenom: "Farid", roles: ["wali"], assignments: { region: DEMO_REGION }, passwordChanged: false, tempPassword: "WALI-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null },
     // Le dispositif ORSEC (ADR 0040), un compte par cellule, armé autour du
-    // séisme d'Al Haouz : le PC opérationnel tient la région, le PC tactique et
-    // le PC FAR sont déployés sur l'opération. La chaîne se joue ainsi d'un bout
+    // séisme d'Al Haouz : le PC opérationnel et le PC FAR tiennent la région, le
+    // PC tactique est déployé sur l'opération. La chaîne se joue ainsi d'un bout
     // à l'autre. `y.tazi` et `s.bennani` restent NON déployés : ils montrent ce
     // que voit un poste tant qu'on ne lui a rien confié.
-    ...DEMO_CELLULES.map(([id, matricule, prenom, nom, grade, role, fonction, code]): ManagedUser => ({
-      id, matricule, nom, prenom, grade, roles: [role], ...(fonction ? { fonction } : {}),
+    ...DEMO_CELLULES.map(([id, matricule, prenom, nom, grade, role, code]): ManagedUser => ({
+      id, matricule, nom, prenom, grade, roles: [role],
       assignments: REGIONAL_ROLES.includes(role) ? { region: DEMO_REGION } : { incident: DEMO_INCIDENT },
       passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
@@ -754,19 +746,6 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     }
   }
 
-  /** La sous-cellule doit relever d'un des rôles du compte ; vide, elle se retire. */
-  private readFonction(roles: readonly Role[], input: string | undefined, explicit: boolean): string | undefined {
-    const f = input?.trim();
-    if (!f) return undefined;
-    const cellule = celluleOfFonction(f);
-    if (cellule && roles.includes(cellule.role)) return f;
-    // Le rôle a changé : une sous-cellule devenue orpheline s'en va avec lui.
-    if (!explicit) return undefined;
-    throw new BadRequestException(
-      cellule ? `Cette fonction relève de « ${ROLE_LABELS[cellule.role]} », que le compte ne tient pas.` : `Fonction inconnue : ${f}`,
-    );
-  }
-
   /** Vérifie qu'une entité affectée existe — inscrit par le domaine, que ce registre ne connaît pas. */
   private entityCheck?: (kind: ResponsibilityKind, id: string, morgueKind?: "fixed" | "mobile") => string | undefined;
 
@@ -808,12 +787,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   create(
     creator: Role,
     actorUsername: string,
-    input: { matricule: string; nom: string; prenom?: string; phone?: string; grade?: string; roles: Role[]; assignments?: Assignments; fonction?: string },
+    input: { matricule: string; nom: string; prenom?: string; phone?: string; grade?: string; roles: Role[]; assignments?: Assignments },
   ): CreatedAccount {
     this.validateRoles(creator, input.roles);
     const assignments = this.normalizeAssignments(input.roles, input.assignments, input.assignments !== undefined);
     this.assertEntitiesExist(input.roles, assignments);
-    const fonction = this.readFonction(input.roles, input.fonction, true);
     this.assertCivilHasNoGrade(input.roles, input.grade);
     this.assertUniqueOnRegion(input.roles, assignments);
     const matricule = input.matricule.trim();
@@ -830,7 +808,6 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       grade: input.grade?.trim() || undefined,
       roles: input.roles,
       assignments,
-      ...(fonction ? { fonction } : {}),
       passwordChanged: false,
       tempPassword: sealCode(tempPassword),
       activatedByAdmin: false,
@@ -848,7 +825,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   update(
     actorRole: Role,
     id: string,
-    patch: { matricule?: string; nom?: string; prenom?: string; phone?: string; grade?: string; roles?: Role[]; assignments?: Assignments; fonction?: string },
+    patch: { matricule?: string; nom?: string; prenom?: string; phone?: string; grade?: string; roles?: Role[]; assignments?: Assignments },
   ): ManagedUserPublic {
     const u = this.findVisible(actorRole, id);
     this.assertManageable(actorRole, u);
@@ -867,9 +844,6 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       );
       if (patch.assignments !== undefined) this.assertEntitiesExist(u.roles, u.assignments);
       this.assertUniqueOnRegion(u.roles, u.assignments, u.id);
-    }
-    if (patch.roles !== undefined || patch.fonction !== undefined) {
-      u.fonction = this.readFonction(u.roles, patch.fonction ?? u.fonction, patch.fonction !== undefined);
     }
     this.assertCivilHasNoGrade(u.roles, patch.grade !== undefined ? patch.grade : u.grade);
     // Le nom d'utilisateur (identifiant de connexion) n'est modifiable que par
@@ -1072,10 +1046,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         if (role) out.push({ kind, entityId, role, ...base });
       }
       if (a.incident) {
-        for (const role of u.roles.filter(isDeployableRole)) {
-          const fonction = u.fonction && celluleOfFonction(u.fonction)?.role === role ? { fonction: u.fonction } : {};
-          out.push({ kind: "incident", entityId: a.incident, role, ...fonction, ...base });
-        }
+        for (const role of u.roles.filter(isDeployableRole)) out.push({ kind: "incident", entityId: a.incident, role, ...base });
       }
     }
     return out;
@@ -1096,7 +1067,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   leadCandidates(viewer: Role = "superadmin"): LeadCandidate[] {
     return this.users
       .filter((u) => !u.disabled && this.isVisibleTo(viewer, u))
-      .map((u) => ({ matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles], ...(u.fonction ? { fonction: u.fonction } : {}) }))
+      .map((u) => ({ matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles] }))
       .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   }
 
@@ -1104,7 +1075,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   leadIdentity(matricule: string): LeadCandidate | undefined {
     const u = this.byMatricule(matricule);
     if (!u || u.disabled) return undefined;
-    return { matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles], ...(u.fonction ? { fonction: u.fonction } : {}) };
+    return { matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles] };
   }
 
   /** Comptes occupant un poste déployable — les candidats au déploiement. */
@@ -1175,7 +1146,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   ownProfile(matricule: string): OwnProfile {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
-    return { matricule: u.matricule, nom: displayName(u), grade: u.grade, roles: u.roles, ...(u.fonction ? { fonction: u.fonction } : {}), photo: u.photo };
+    return { matricule: u.matricule, nom: displayName(u), grade: u.grade, roles: u.roles, photo: u.photo };
   }
 
   /** Mise à jour par l'utilisateur de son propre profil (nom affiché, photo). */

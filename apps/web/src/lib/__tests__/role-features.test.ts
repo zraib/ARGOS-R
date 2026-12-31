@@ -52,7 +52,7 @@ const OUVERTS_PAR_DEFAUT: Record<Role, WebFeature[]> = {
   admin: ["dashboard", "incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   strategic: ["dashboard", "incidents", "map", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   place_arme: ["incidents", "map", "equip", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-  wali: ["incidents", "map", "equip", "units", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  wali: ["incidents", "map", "dispatch", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   pco_secretariat: ["incidents", "map", "dispatch", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   pco_operations: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   pco_logistique: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
