@@ -4,7 +4,6 @@ import {
   act,
   activateFar,
   attachFar,
-  awaitingFar,
   endFar,
   farActive,
   installTactical,
@@ -35,11 +34,9 @@ const onGround = (over: Partial<Inc> = {}) => {
 describe("Dispositif militaire — qui commande, depuis quand", () => {
   it("le Ministère demande, le COIA active : la demande reste inscrite", () => {
     const asked = inc({ command: requestCommand(inc(), by("mi", "Trois communes touchées")) });
-    expect(awaitingFar(asked)).toBe(true);
     const command = activateFar(asked, by("coia"), [CHEF]);
     expect(command.requested?.note).toBe("Trois communes touchées");
     expect(farActive({ command })).toBe(true);
-    expect(awaitingFar({ ...asked, command })).toBe(false);
     expect(() => requestCommand(asked, by("mi"))).toThrow(CommandStateError);
     expect(() => requestCommand({ ...asked, command }, by("mi"))).toThrow(/conduit déjà/);
   });
@@ -78,7 +75,6 @@ describe("Dispositif militaire — qui commande, depuis quand", () => {
     expect(farActive(ended)).toBe(false);
     // Un nouveau tour repart de zéro : la demande d'avant ne reste pas en attente.
     expect(activateFar(ended, by("coia"), [CHEF])).toEqual({ far: { activated: by("coia"), seats: [CHEF] } });
-    expect(awaitingFar(ended)).toBe(false);
   });
 
   it("la composition suit les officiers envoyés ou retirés par un autre chemin", () => {

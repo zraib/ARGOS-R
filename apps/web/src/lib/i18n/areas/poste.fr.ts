@@ -113,7 +113,6 @@ export const POSTE_FR = {
   rq_served_by: "Moyen désigné : {unit}",
   rq_served_hidden: "un moyen militaire",
   rq_reason: "Motif : {reason}",
-  rq_ref: "Référence",
   rq_waiting: "En attente",
   rq_answered: "Réponses",
 

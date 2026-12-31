@@ -8,7 +8,7 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
-import type { FieldHospitalChangeBody, NewFieldHospitalBody } from "@/lib/api-client";
+import type { FieldHospitalChangeBody } from "@/lib/api-client";
 import { leadPatch, type LeadChoice } from "@/lib/leads";
 import { incidentPatch } from "@/lib/shelter-incident";
 
@@ -114,24 +114,6 @@ export function fieldProblem(d: FieldDraft, taken: readonly string[]): FieldProb
   if (taken.some((t) => fold(t) === nom)) return "duplicate";
   if (d.statut === "closed" && occ > 0) return "occupied";
   return null;
-}
-
-/** Le corps d'un déploiement (saisie déjà vérifiée). */
-export function newFieldBody(d: FieldDraft): NewFieldHospitalBody {
-  const body: NewFieldHospitalBody = {
-    nom: clean(d.nom),
-    kind: d.kind,
-    cap: readCount(d.cap) ?? 0,
-    occ: readCount(d.occ || "0") ?? 0,
-    statut: d.statut === "closed" ? "op" : d.statut,
-    ll: [readCoord(d.lon) ?? 0, readCoord(d.lat) ?? 0],
-  };
-  const note = clean(d.note);
-  if (note) body.note = note;
-  if (d.specialties.length) body.specialties = CARE_SPECIALTIES.filter((x) => d.specialties.includes(x));
-  if (d.lead) body.lead = d.lead.matricule;
-  if (d.incidentId) body.incidentId = d.incidentId;
-  return body;
 }
 
 /** Ce qui a changé par rapport à la fiche, ou `null` s'il n'y a rien à envoyer. */

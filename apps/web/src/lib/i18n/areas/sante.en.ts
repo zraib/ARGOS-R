@@ -24,13 +24,7 @@ export const SANTE_EN: SanteDict = {
   },
 
   // --- Hospinet: screen ---
-  hn_view_label: "Network view",
-  hn_filters_label: "Filter by category",
-  hn_shown: "{n} of {total} facilities",
-  hn_none_match: "No facility matches this search.",
   hn_reset_filters: "Clear filters",
-  hn_state_unknown: "Not reported",
-  hn_free_beds: "Free beds",
   hn_icu_free: "Free ICU beds",
   hn_free_of: "of {t}",
   hn_detail_tabs: "Record sections",
@@ -111,21 +105,11 @@ export const SANTE_EN: SanteDict = {
   wd_beds_unit: "beds",
 
   // --- Mortuary service ---
-  mg_view_label: "Service view",
-  mg_sites_open: "Open: {n}",
-  mg_level_filter: "Filter by level",
   mg_status_filter: "Filter by status",
   mg_shown: "{n} of {total}",
-  mg_staff_n: "Staff: {n}",
-  mg_see_bodies: "Site records ({n})",
-  mg_close: "Close",
   mg_filters: "Register filters",
-  mg_site_identity: "Site identity",
-  mg_identity_block: "Identity",
   mg_loading: "Loading the register…",
   mg_failed: "The register did not respond. Check the link to the IRIS server, then try again.",
-  mg_pending_n: "To receive: {n}",
-  mg_actions: "Service actions",
 
   // --- My responsibility ---
   rs_of_total: "of {t}",

@@ -32,9 +32,6 @@ export const ICS_SECTIONS = {
   "214": ["unit", "activities"],
 } as const satisfies Record<IcsKind, readonly string[]>;
 
-/** Une rubrique d'une nature donnée. */
-export type IcsSection<K extends IcsKind = IcsKind> = (typeof ICS_SECTIONS)[K][number];
-
 /** L'ordre dans lequel l'écran présente les états : ce qui attend une approbation d'abord. */
 export const STATUS_ORDER: readonly IcsStatus[] = ["review", "draft", "approved"];
 

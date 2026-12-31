@@ -113,7 +113,7 @@ qui échoue sur import interdit.
 ```
 apps/web              Poste de commandement (Next.js, port 3004)
 apps/api              API modulaire (NestJS, port 3005)
-packages/api-client   Client typé généré depuis l'OpenAPI — source canonique
+packages/api-client   Le contrat de l'API et ses types générés
 infra                 Docker Compose, realm Keycloak, schéma de base
 docs                  Documentation technique
 references           Matériaux de référence, hors application : maquette de design

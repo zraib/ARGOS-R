@@ -12,7 +12,7 @@ import { planBuilding } from "./building";
 import { planCamp } from "./camp";
 import { planHybrid } from "./hybrid";
 import { layoutForm, planLayout } from "./layout";
-import { boundsOf, extent, seeded } from "./geometry";
+import { extent, seeded } from "./geometry";
 import { fillPlaces, placeFigures } from "./people";
 import { markToiletsNow, missingServices, siteSizing } from "./services";
 import type { Rect, ShelterConfig, SiteForm, SitePlan } from "./types";
@@ -128,5 +128,3 @@ function within(r: Rect, p: { x: number; z: number }, slack: number): boolean {
   return Math.abs(dx * c - dz * s) < r.w / 2 + slack && Math.abs(dx * s + dz * c) < r.d / 2 + slack;
 }
 
-/** L'enveloppe de tout ce qui est bâti ou monté : ce que la caméra doit cadrer. */
-export const planBounds = (plan: SitePlan) => boundsOf([...plan.places, ...plan.services, ...plan.wings, ...plan.halls]);

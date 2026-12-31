@@ -13,8 +13,6 @@ export const CONSOLE_FR = {
   layout: "Présentation",
   layout_grid: "Grille",
   layout_list: "Liste",
-  group_by: "Ranger par",
-  filter_group: "Filtrer par famille",
   all: "Tout",
   no_match: "Aucune fiche ne correspond à ce filtre.",
   reset: "Tout afficher",
@@ -23,7 +21,6 @@ export const CONSOLE_FR = {
   record_actions: "Gestes sur la fiche",
   identity: "Identité",
   open_record: "Ouvrir la fiche de {name}",
-  no_data: "Sans donnée",
   of: "sur {t}",
   opsnet: {
     eyebrow: "Réseau d'action · {units} unités · {corps} corps",
@@ -145,7 +142,6 @@ export const CONSOLE_FR = {
     attach_none_sub: "Déployé seul, sans établissement de rattachement.",
     attach_pick: "Établissement",
     attach_choose: "Choisir un établissement…",
-    attach_any: "Aucun établissement",
     s_field_place_hint: "Là où il est monté, près du sinistre. Rattaché, il part de la position de son établissement.",
     s_morgue_place_hint: "Région, province et commune du site ; le point sur la carte le place exactement.",
     s_mobile_place: "Mission et emplacement",
@@ -174,7 +170,6 @@ export const CONSOLE_FR = {
     mobile_proposed_bare: "Proposé à {km} km de l'incident. Déplacez le point si besoin.",
     mobile_rings: "Les cercles marquent 2 et 3 km autour de l'incident.",
     mobile_site_near: "Près de {city}",
-    check_lead: "Un responsable désigné",
   },
   morgues: {
     eyebrow: "Service morgue",
@@ -357,7 +352,6 @@ export const CONSOLE_FR = {
   },
   corps_label: "Corps",
   corps_hint: "Le corps range l'unité dans OPSnet et dit qui l'affecte : le COIA et le PC FAR pour les militaires, le PC opérationnel pour les civils.",
-  corps_choose: "Choisir un corps…",
 };
 
 export type ConsoleDict = typeof CONSOLE_FR;

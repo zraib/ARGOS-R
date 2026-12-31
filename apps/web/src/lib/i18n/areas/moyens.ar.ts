@@ -9,7 +9,6 @@ export const MOYENS_AR: MoyensDict = {
   side_held_military_sub: "مخفي عن الحسابات المدنية ما لم يشاركه مركز قيادة القوات المسلحة الملكية",
   side_held_civil: "مدنيون",
   side_held_civil_sub: "يراه كل من يتعاون على الحادث",
-  side_fact: "الجهة المشرفة",
   account_civil: "متعاون مدني",
   account_civil_hint: "لا يرى هذا الحساب من الوسائل العسكرية إلا ما يشاركه معه مركز قيادة القوات المسلحة الملكية.",
   hidden_unit: "وسيلة عسكرية",

@@ -73,8 +73,6 @@ export const LABEL = "mb-1 block text-xs font-medium text-fg-2";
 export const FIELD = "input-champ text-base md:text-sm";
 /** Aide sous un champ. */
 export const HINT = "mt-1 text-xs leading-snug text-fg-3";
-/** Petit libellé de donnée dans une fiche. */
-export const DT = "text-[11px] font-medium uppercase tracking-wide text-fg-3";
 
 /**
  * Puce de choix ou de filtre. La sélection se lit sans la couleur : bordure

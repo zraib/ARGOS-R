@@ -618,7 +618,6 @@ export function canAssignMultipleRoles(creator: Role): boolean {
 // ---------------------------------------------------------------------------
 
 export const MODULE_FEATURES = FEATURES;
-export type ModuleFeature = Feature;
 
 /** Fonctionnalités visibles par défaut pour chaque rôle (droit `view`). */
 export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = Object.fromEntries(

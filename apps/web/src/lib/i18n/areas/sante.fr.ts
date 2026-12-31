@@ -34,13 +34,7 @@ export const SANTE_FR = {
   },
 
   // --- Hospinet : écran ---
-  hn_view_label: "Vue du réseau",
-  hn_filters_label: "Filtrer par catégorie",
-  hn_shown: "{n} sur {total} établissements",
-  hn_none_match: "Aucun établissement ne correspond à cette recherche.",
   hn_reset_filters: "Effacer les filtres",
-  hn_state_unknown: "Non renseigné",
-  hn_free_beds: "Lits libres",
   hn_icu_free: "Réanimation libre",
   hn_free_of: "sur {t}",
   hn_detail_tabs: "Rubriques de la fiche",
@@ -130,21 +124,11 @@ export const SANTE_FR = {
   wd_beds_unit: "lits",
 
   // --- Service morgue ---
-  mg_view_label: "Vue du service",
-  mg_sites_open: "Ouverts : {n}",
-  mg_level_filter: "Filtrer par échelon",
   mg_status_filter: "Filtrer par statut",
   mg_shown: "{n} sur {total}",
-  mg_staff_n: "Effectif : {n}",
-  mg_see_bodies: "Dossiers du site ({n})",
-  mg_close: "Fermer",
   mg_filters: "Filtres du registre",
-  mg_site_identity: "Identité du site",
-  mg_identity_block: "Identité",
   mg_loading: "Chargement du registre…",
   mg_failed: "Le registre n'a pas répondu. Vérifiez la liaison au serveur IRIS, puis réessayez.",
-  mg_pending_n: "À réceptionner : {n}",
-  mg_actions: "Actions du service",
 
   // --- Ma responsabilité ---
   rs_of_total: "sur {t}",

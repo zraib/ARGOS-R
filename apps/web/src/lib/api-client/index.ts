@@ -1,9 +1,9 @@
 // ============================================================================
-// ARGOS — client API généré (contract-first, MASTER_PLAN §4.2)
+// ARGOS — client API typé par le contrat (contract-first, MASTER_PLAN §4.2)
 // Types issus de l'OpenAPI de l'API (`openapi.d.ts`, généré par
 // openapi-typescript). Le client typé s'appuie sur openapi-fetch : aucun `fetch`
 // écrit à la main côté écrans, impossible de dériver du contrat.
-//   npm run generate  (régénère openapi.d.ts depuis openapi.json)
+//   npm run contract:sync  (à la racine : régénère openapi.d.ts)
 // ============================================================================
 
 import createClient, { type Middleware } from "openapi-fetch";
@@ -903,5 +903,4 @@ export function createArgosClient(opts: ArgosClientOptions) {
   };
 }
 
-export type ArgosClient = ReturnType<typeof createArgosClient>;
 export type { paths } from "./openapi";

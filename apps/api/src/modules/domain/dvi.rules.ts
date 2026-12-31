@@ -70,7 +70,3 @@ export function checkRecordUpdate(
   return null;
 }
 
-/** États atteignables depuis l'état courant (utile à l'IHM). */
-export function nextStatuses(current: DviStatus): readonly DviStatus[] {
-  return ALLOWED[current];
-}

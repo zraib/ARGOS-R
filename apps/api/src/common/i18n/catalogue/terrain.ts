@@ -236,8 +236,8 @@ export const TERRAIN: Catalogue = {
     "الحساب الذي يشارك موقعه إلزامي.",
   ],
   "Aucun compte ne porte ce matricule : {0}.": [
-    "No account has this service number: {0}.",
-    "لا حساب يحمل هذا الرقم: {0}.",
+    "No account has this username: {0}.",
+    "لا حساب يحمل اسم المستخدم هذا: {0}.",
   ],
   "Ce compte partage déjà sa position : {0}": [
     "This account already shares its position: {0}",

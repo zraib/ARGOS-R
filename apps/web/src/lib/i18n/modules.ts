@@ -93,11 +93,7 @@ export interface ModulesDict {
   personnel: {
     search: string;
     col_matricule: string;
-    col_availability: string;
-    av_available: string;
     av_deployed: string;
-    av_rest: string;
-    av_unavailable: string;
     kpi_total: string;
     kpi_deployed: string;
     kpi_available: string;
@@ -176,7 +172,6 @@ export interface ModulesDict {
     hospitals: string;
     shelters: string;
     org: string;
-    col_decision: string;
     roster: string;
     engaged: string;
     available: string;
@@ -293,11 +288,6 @@ export interface ModulesDict {
     b_readiness: string;
     b_avail: string;
     caps_required: string;
-    queue_title: string;
-    treat: string;
-    urg_urgent: string;
-    urg_high: string;
-    urg_medium: string;
     confirm_engage: string;
     reason: string;
     reason_ph: string;
@@ -309,27 +299,14 @@ export interface ModulesDict {
     sim_reset: string;
     sim_active: string;
     weights_title: string;
-    weights_eta_unit: string;
   };
   ai: {
-    guardrail: string;
-    provider_local: string;
-    provider_online: string;
-    mode_llm: string;
-    mode_det: string;
     layer1: string;
     placeholder: string;
     send: string;
     clear: string;
-    examples: string;
-    ex_reach: string;
-    ex_reach2: string;
-    ex_sitrep: string;
-    ex_anomaly: string;
-    thinking: string;
     empty: string;
     model: string;
-    no_models: string;
     configure: string;
   };
   settings: {
@@ -476,7 +453,6 @@ export interface ModulesDict {
     phone: string;
     phone_ph: string;
     grade: string;
-    grade_ph: string;
     grade_none: string;
     arme: string;
     arme_none: string;
@@ -484,7 +460,6 @@ export interface ModulesDict {
     armes: Record<Arme, string>;
     created_title: string;
     created_hint: string;
-    created_close: string;
     col_phone: string;
     identity: string;
     roles_multi: string;
@@ -510,14 +485,11 @@ export interface ModulesDict {
     activate: string;
     deactivate: string;
     delete: string;
-    activate_hint: string;
     admin_activated: string;
     you: string;
     builtin: string;
-    created_by: string;
     last_login: string;
     never: string;
-    created_toast: string;
     deleted_toast: string;
     activated_toast: string;
     assignment: string;
@@ -543,7 +515,6 @@ export interface ModulesDict {
     cp_new: string;
     cp_confirm: string;
     cp_submit: string;
-    cp_skip: string;
     cp_mismatch: string;
     cp_weak: string;
     cp_same: string;
@@ -706,29 +677,20 @@ export interface ModulesDict {
     slider_casualties: string;
     slider_affected: string;
     unit_pts: string;
-    unit_times: string;
-    unit_mw: string;
     title: string;
     choose_incident: string;
     whatif: string;
-    submetrics: string;
     horizons: string;
     impact_zones: string;
     recommended_actions: string;
-    config_title: string;
     baseline: string;
     reset: string;
     presets: string;
-    apply_view: string;
     select_hint: string;
     risk_evolution: string;
-    horizon_h6: string;
-    horizon_h12: string;
-    horizon_h24: string;
     h6_long: string;
     h12_long: string;
     h24_long: string;
-    close_config: string;
     close: string;
     m_risk: string;
     m_duration: string;

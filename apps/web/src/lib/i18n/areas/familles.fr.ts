@@ -216,7 +216,6 @@ export const FAMILLES_FR = {
     submit: "Noter l'appel",
     done: "Appel noté.",
     done_closed: "Famille informée. La demande est fermée.",
-    to_call: "À rappeler",
   },
   close: {
     title: "Fermer la demande",

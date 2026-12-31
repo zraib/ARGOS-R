@@ -5,7 +5,7 @@
 // fonctions exigent l'entité chargée — un formulaire ne se monte qu'avec elle.
 
 import type { Unit } from "@/lib/types";
-import { leadPatch, type LeadChoice } from "@/lib/leads";
+import type { LeadChoice } from "@/lib/leads";
 
 /** Ce que le responsable d'une unité tient à jour (PATCH /units/:id). */
 export interface UnitFormState {
@@ -23,18 +23,6 @@ export interface UnitFormState {
 export function unitFormInitial(unit: Pick<Unit, "cmdt" | "eff" | "dispo" | "readiness" | "capabilities"> & { lead?: Unit["lead"] }): UnitFormState {
   const lead = unit.lead ? { matricule: unit.lead.matricule, nom: unit.lead.nom, ...(unit.lead.grade ? { grade: unit.lead.grade } : {}) } : null;
   return { cmdt: unit.cmdt, lead, eff: unit.eff, dispo: unit.dispo, readiness: unit.readiness, capabilities: unit.capabilities ?? [] };
-}
-
-/** Ce qui part au serveur : les chiffres, les capacités, et le commandant désigné s'il a changé. */
-export function unitFormBody(before: UnitFormState, after: UnitFormState) {
-  const lead = leadPatch(before.lead, after.lead);
-  return {
-    eff: after.eff,
-    dispo: after.dispo,
-    readiness: after.readiness,
-    capabilities: after.capabilities,
-    ...(lead !== undefined ? { lead } : {}),
-  };
 }
 
 /**

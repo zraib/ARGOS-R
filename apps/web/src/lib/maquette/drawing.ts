@@ -11,7 +11,7 @@
 // ============================================================================
 
 import { HALL_LOBBY } from "./building";
-import { extent, placeBeds, toSite } from "./geometry";
+import { placeBeds, toSite } from "./geometry";
 import type { Hall, Place, PlaceGroup, Rect, ServiceUnit, SitePlan, TentModel, Wing } from "./types";
 
 /** Ce qui se dessine : un site entier ou un composant dans son repère. */
@@ -275,5 +275,3 @@ export function outline(r: Rect, grow = 0): string {
   return pen.on(r).full("wall", -grow).inks().wall as string;
 }
 
-/** Où écrire le nom d'un ensemble sans tomber dans un mur : au milieu de son emprise. */
-export const labelAt = (r: Rect) => ({ x: r.x, z: r.z, ...extent(r) });

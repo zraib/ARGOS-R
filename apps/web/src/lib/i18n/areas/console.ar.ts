@@ -13,8 +13,6 @@ export const CONSOLE_AR: ConsoleDict = {
   layout: "طريقة العرض",
   layout_grid: "شبكة",
   layout_list: "قائمة",
-  group_by: "التجميع حسب",
-  filter_group: "التصفية حسب الفئة",
   all: "الكل",
   no_match: "لا شيء يطابق هذا المرشح.",
   reset: "عرض الكل",
@@ -23,7 +21,6 @@ export const CONSOLE_AR: ConsoleDict = {
   record_actions: "إجراءات البطاقة",
   identity: "الهوية",
   open_record: "فتح بطاقة {name}",
-  no_data: "لا توجد بيانات",
   of: "من {t}",
   opsnet: {
     eyebrow: "شبكة التدخل · {units} وحدة · {corps} أجهزة",
@@ -145,7 +142,6 @@ export const CONSOLE_AR: ConsoleDict = {
     attach_none_sub: "منتشر وحده، دون مؤسسة إلحاق.",
     attach_pick: "المؤسسة",
     attach_choose: "اختر مؤسسة…",
-    attach_any: "بدون مؤسسة",
     s_field_place_hint: "حيث نُصب، قرب الكارثة. إن كان ملحقا ينطلق من موقع مؤسسته.",
     s_morgue_place_hint: "جهة الموقع وإقليمه وجماعته؛ والنقطة على الخريطة تحدده بدقة.",
     s_mobile_place: "المهمة والموقع",
@@ -174,7 +170,6 @@ export const CONSOLE_AR: ConsoleDict = {
     mobile_proposed_bare: "مقترح على بعد {km} كم من الحادث. حرّك النقطة عند الحاجة.",
     mobile_rings: "تحدد الدوائر مسافة 2 و3 كم حول الحادث.",
     mobile_site_near: "قرب {city}",
-    check_lead: "مسؤول معيّن",
   },
   morgues: {
     eyebrow: "مصلحة المستودعات",
@@ -351,5 +346,4 @@ export const CONSOLE_AR: ConsoleDict = {
   },
   corps_label: "الجهاز",
   corps_hint: "يرتّب السلك الوحدة في OPSnet ويحدد من يعيّنها: COIA ومركز قيادة القوات المسلحة الملكية للوحدات العسكرية، ومركز القيادة العملياتي للوحدات المدنية.",
-  corps_choose: "اختر جهازا…",
 };

@@ -62,7 +62,7 @@ apps/web/src/lib/api-client/openapi.d.ts    ← consommé par le store
 ```
 
 Conséquence pratique : **toute modification d'un endpoint impose de rejouer
-cette chaîne**, sinon le typecheck du web échoue. La procédure est détaillée
+cette chaîne** (`npm run contract:sync` la fait d'un coup), sinon le typecheck du web échoue. La procédure est détaillée
 dans [06-developpement.md](06-developpement.md).
 
 ## 3. Couches de l'API

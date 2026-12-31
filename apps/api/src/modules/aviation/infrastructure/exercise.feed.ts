@@ -69,5 +69,3 @@ export class ExerciseFeed implements FlightFeed {
   }
 }
 
-/** Codes disponibles en exercice, affichés à l'opérateur comme aide de saisie. */
-export const EXERCISE_CODES: readonly string[] = EXERCISE_FLEET.map((a) => a.callsign);

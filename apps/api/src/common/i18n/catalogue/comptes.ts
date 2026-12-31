@@ -16,8 +16,8 @@ export const COMPTES: Catalogue = {
     "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
   ],
   "Matricule ou mot de passe incorrect.": [
-    "Wrong service number or password.",
-    "الرقم أو كلمة المرور خاطئة.",
+    "Wrong username or password.",
+    "اسم المستخدم أو كلمة السر غير صحيحة.",
   ],
   "Rôle non attribué à ce compte.": [
     "Role not given to this account.",
@@ -104,8 +104,8 @@ export const COMPTES: Catalogue = {
     "{0}: السلطة المدنية لا تحمل رتبة عسكرية.",
   ],
   "Ce matricule existe déjà.": [
-    "This service number already exists.",
-    "هذا الرقم موجود من قبل.",
+    "This username already exists.",
+    "اسم المستخدم هذا موجود بالفعل.",
   ],
   "Seul le Super Administrateur peut modifier le nom d'utilisateur.": [
     "Only the Super Administrator can change the user name.",
@@ -145,14 +145,14 @@ export const COMPTES: Catalogue = {
   ],
   "Mot de passe actuel incorrect.": [
     "Current password is wrong.",
-    "كلمة المرور الحالية خاطئة.",
+    "كلمة السر الحالية خاطئة.",
   ],
   "Le nouveau mot de passe doit être différent du mot de passe actuel.": [
     "The new password must be different from the current one.",
-    "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
+    "يجب أن تختلف كلمة السر الجديدة عن الحالية.",
   ],
   "Le nouveau mot de passe doit être différent du code provisoire.": [
     "The new password must be different from the temporary code.",
-    "يجب أن تختلف كلمة المرور الجديدة عن الرمز المؤقت.",
+    "يجب أن تختلف كلمة السر الجديدة عن الرمز المؤقت.",
   ],
 };

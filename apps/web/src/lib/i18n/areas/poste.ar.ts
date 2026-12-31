@@ -110,7 +110,6 @@ export const POSTE_AR: PosteDict = {
   rq_served_by: "الوسيلة المعينة: {unit}",
   rq_served_hidden: "وسيلة عسكرية",
   rq_reason: "السبب: {reason}",
-  rq_ref: "المرجع",
   rq_waiting: "في الانتظار",
   rq_answered: "الردود",
 

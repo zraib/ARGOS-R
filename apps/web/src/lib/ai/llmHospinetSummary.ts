@@ -418,15 +418,3 @@ export async function summarizeHospinetFacts(facts: HospinetFacts, wording: Summ
   }
 }
 
-/**
- * Génère le paragraphe de synthèse du réseau Hospinet (agrège puis rédige).
- */
-export async function generateHospinetSummary(
-  hospitals: Hospital[],
-  fieldHosps: FieldHospital[],
-  wardsByHosp: WardsByHospital,
-  wording: SummaryWording,
-  opts: SummaryOptions = {},
-): Promise<HospinetSummaryResult> {
-  return summarizeHospinetFacts(aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp), wording, opts);
-}

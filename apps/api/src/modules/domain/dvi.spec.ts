@@ -5,7 +5,7 @@
 // (`dvi.rules.ts`), donc leur vérification n'a besoin d'aucune infrastructure.
 // ============================================================================
 
-import { checkRecordUpdate, nextStatuses } from "@/modules/domain/dvi.rules";
+import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
 import type { MortuaryRecord } from "@/modules/domain/domain.service";
 
 const base = (over: Partial<MortuaryRecord> = {}): MortuaryRecord => ({
@@ -80,8 +80,4 @@ describe("Parcours DVI — invariants du registre mortuaire", () => {
     expect(checkRecordUpdate(base(), { samples: ["dna", "dental"] })).toBeNull();
   });
 
-  it("expose les étapes atteignables (pilotage de l'IHM)", () => {
-    expect(nextStatuses("unidentified")).toEqual(["in_progress", "identified"]);
-    expect(nextStatuses("released")).toEqual([]);
-  });
 });

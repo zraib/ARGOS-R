@@ -11,7 +11,6 @@ export const MOYENS_FR = {
   side_held_military_sub: "Caché aux comptes civils tant que le PC FAR ne le partage pas",
   side_held_civil: "Des civils",
   side_held_civil_sub: "Vu de tous ceux qui collaborent sur l'incident",
-  side_fact: "Côté",
   /** Le badge du compte, à côté de son rôle. */
   account_civil: "Collaborateur civil",
   account_civil_hint: "Des moyens militaires, ce compte voit seulement ceux que le PC FAR partage avec lui.",

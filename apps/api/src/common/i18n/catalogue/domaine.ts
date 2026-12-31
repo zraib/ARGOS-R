@@ -433,7 +433,7 @@ export const DOMAINE: Catalogue = {
   ],
   "Mot de passe incorrect : la modification du dossier n'est pas signée.": [
     "Wrong password: the change to the file is not signed.",
-    "كلمة المرور خاطئة: تعديل الملف غير موقع.",
+    "كلمة السر خاطئة: تعديل الملف غير موقع.",
   ],
   "Dossier introuvable dans {0} : {1}": [
     "File not found in {0}: {1}",
@@ -452,8 +452,8 @@ export const DOMAINE: Catalogue = {
     "النوع مسجل من قبل: {0}",
   ],
   "Responsable : aucun compte actif ne porte le matricule {0}.": [
-    "Person in charge: no active account has the service number {0}.",
-    "المسؤول: لا حساب نشطا يحمل الرقم {0}.",
+    "Person in charge: no active account has the username {0}.",
+    "المسؤول: لا حساب نشطا يحمل اسم المستخدم {0}.",
   ],
   "Introuvable : {0}": [
     "Not found: {0}",

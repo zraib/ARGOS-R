@@ -11,7 +11,7 @@ Les chiffres (routes, tests) datent de la passe de refonte du 2 septembre 2026.
 ARGOS-RDIA/
 ├── apps/api/          API NestJS — monolithe modulaire, hexagonal par module
 ├── apps/web/          application web Next.js 15 (App Router, React 19)
-├── packages/api-client/  client TypeScript généré depuis l'OpenAPI
+├── packages/api-client/  contrat de l'API et ses types générés
 ├── infra/             compose (Postgres+PostGIS+Timescale, Redis, Keycloak,
 │                      MinIO, EMQX, martin, Traefik), realm Keycloak, schéma Drizzle
 ├── docs/              cette documentation + docs/adr/ (décisions)

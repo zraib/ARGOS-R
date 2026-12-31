@@ -9,7 +9,6 @@ export const MOYENS_EN: MoyensDict = {
   side_held_military_sub: "Hidden from civilian accounts until the FAR CP shares it",
   side_held_civil: "Civilians",
   side_held_civil_sub: "Seen by everyone who works on the incident",
-  side_fact: "Side",
   account_civil: "Civilian partner",
   account_civil_hint: "Of the military assets, this account only sees those the FAR CP shares with it.",
   hidden_unit: "Military asset",

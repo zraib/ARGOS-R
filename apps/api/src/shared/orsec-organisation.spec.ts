@@ -1,4 +1,4 @@
-import { CELLULES, celluleOf, echelonOf, visAVisDe } from "@/shared/orsec-organisation";
+import { CELLULES, LIAISONS, celluleOf, echelonOf } from "@/shared/orsec-organisation";
 import { LEGACY_ROLE_MAP, ROLES, ROLE_LABELS, permissionsForRole, roleHasPermission, type Role } from "@/shared/permissions";
 import {
   COLLABORATEURS_CIVILS, FAR_ROLES, MORGUE_TYPE_OF_ROLE, PCT_ROLES, REGIONAL_ROLES, ROLE_RESPONSIBILITY, ROLE_SCOPE_KEY, isCollaborateurCivil, mayDeploy,
@@ -39,12 +39,8 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
   });
 
   it("les cellules se font face, niveau par niveau ; celle de la communication n'a personne en face", () => {
-    expect(visAVisDe("pco_operations")).toEqual(["pct_operations", "far_operations", "pct_securite", "far_planification"]);
-    expect(visAVisDe("pct_chef")).toEqual(["pco_secretariat", "far_chef", "far_operations"]);
-    expect(visAVisDe("far_logistique")).toEqual(["pco_logistique", "pct_logistique"]);
-    expect(visAVisDe("pct_securite")).toEqual(["pco_technique", "far_planification", "pco_operations"]);
-    expect(visAVisDe("pco_communication")).toEqual([]);
-    expect(visAVisDe("resp_unit")).toEqual([]);
+    for (const l of LIAISONS) expect(new Set(l.roles.map(echelonOf))).toEqual(new Set(["pco", "pct", "far"]));
+    expect(LIAISONS.flatMap((l) => l.roles as readonly Role[])).not.toContain("pco_communication");
   });
 
   it("aucun rôle ne garde un nom d'avant, et chaque ancien nom a sa reprise", () => {

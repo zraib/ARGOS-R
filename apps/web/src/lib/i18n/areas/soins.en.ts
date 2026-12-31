@@ -50,7 +50,6 @@ export const SOINS_EN: SoinsDict = {
   eng_empty: "No person or vehicle of this entity is assigned to an incident.",
   eng_denied: "The assignment register cannot be read from this account. Each staff record shows its own assignment.",
   eng_error: "Cannot read it: the server is not responding.",
-  eng_loading: "Reading the assignment register…",
   col_resource: "Resource",
   col_incident: "Incident",
   col_mission: "Mission",
@@ -65,12 +64,10 @@ export const SOINS_EN: SoinsDict = {
   g_beds: "Inpatient beds",
   g_icu: "Intensive care",
   g_means: "Staff and fleet",
-  err_beds: "The facility has at least one staffed bed.",
   saved_hospital: "Figures saved: {name}.",
   edit_morgue: "Edit the mortuary site",
   f_site_name: "Site name",
   full_note: "“Full” is observed when every space is taken: it is not declared.",
-  err_name: "The name has at least two characters.",
   saved_morgue: "Site saved: {name}.",
   // --- network console: list, engagements view, record ---
   net: {

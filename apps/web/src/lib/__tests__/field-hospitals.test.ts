@@ -5,7 +5,6 @@ import {
   fieldOccupancy,
   fieldProblem,
   historyOf,
-  newFieldBody,
   readCoord,
   readCount,
   splitBoard,
@@ -83,10 +82,6 @@ describe("fieldProblem", () => {
 });
 
 describe("corps envoyés au serveur", () => {
-  it("un déploiement nettoie le texte, place la position en [lon, lat] et omet la note vide", () => {
-    const body = newFieldBody({ ...fieldDraftOf(board), nom: "  HCC   Asni 2 ", cap: "40", occ: "5", lat: "31,25", lon: "-7,98" });
-    expect(body).toEqual({ nom: "HCC Asni 2", kind: "civ_field", cap: 40, occ: 5, statut: "op", ll: [-7.98, 31.25] });
-  });
   it("une modification n'envoie que ce qui change", () => {
     const h = camp();
     expect(fieldChangeBody(h, fieldDraftOf(board, h))).toBeNull();
@@ -116,16 +111,6 @@ describe("lectures", () => {
 
 describe("hôpital de campagne : spécialités et directeur désigné (ADR 0035)", () => {
   const board = { defaultKind: "mil_field" as const, defaultLl: [-8.25, 31.22] as [number, number] };
-  it("un déploiement envoie les spécialités dans l'ordre de la liste et le matricule du directeur", () => {
-    const d = { ...fieldDraftOf(board), nom: "HMC Test", cap: "40", specialties: ["orthopedie" as const, "urgences" as const], lead: { matricule: "s.moutaouakil", nom: "Saïd Moutaouakil" } };
-    const body = newFieldBody(d);
-    expect(body.specialties).toEqual(["urgences", "orthopedie"]);
-    expect(body.lead).toBe("s.moutaouakil");
-    const nu = newFieldBody({ ...fieldDraftOf(board), nom: "HMC Nu", cap: "10" });
-    expect(nu).not.toHaveProperty("specialties");
-    expect(nu).not.toHaveProperty("lead");
-  });
-
   it("une modification n'envoie spécialités et directeur que s'ils changent", () => {
     const h = camp({ specialties: ["urgences", "rea"], lead: { matricule: "s.moutaouakil", nom: "Saïd Moutaouakil", at }, history: [] });
     const d = fieldDraftOf(board, h);

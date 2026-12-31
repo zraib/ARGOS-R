@@ -25,7 +25,6 @@ import { createDamageSlice, type DamageSlice } from "@/lib/store/slices/damage";
 import {
   countByGrade,
   filterAssessments,
-  habitabilityAllowed,
   summarise,
   trendOf,
   type DamageAssessment,
@@ -67,12 +66,6 @@ describe("relevé des dommages — lectures de l'écran", () => {
     expect(filterAssessments(liste, "all", "bouazza").map((d) => d.id)).toEqual(["EV-3"]);
     expect(filterAssessments(liste, "all", "DÉCHAUSSÉE").map((d) => d.id)).toEqual(["EV-2"]);
     expect(filterAssessments(liste, "ok", "pont")).toEqual([]);
-  });
-
-  it("un grade 5 n'admet que « inhabitable »", () => {
-    expect(habitabilityAllowed(5, "no")).toBe(true);
-    expect(habitabilityAllowed(5, "restricted")).toBe(false);
-    expect(habitabilityAllowed(4, "ok")).toBe(true);
   });
 
   it("dit si le dernier constat a aggravé, amélioré ou confirmé la fiche", () => {

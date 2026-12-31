@@ -9,14 +9,10 @@ export const ENTITES_FR = {
 
   // --- listes ---
   views: "Vues",
-  tab_overview: "Vue d'ensemble",
-  tab_units: "Unités",
-  tab_shelters: "Abris",
   layout: "Présentation de la liste",
   layout_cards: "Cartes",
   layout_table: "Tableau",
   units_caption: "Unités de la station",
-  shelters_caption: "Abris de la station",
   col_unit: "Unité",
   col_shelter: "Abri",
   col_city: "Ville",
@@ -72,8 +68,6 @@ export const ENTITES_FR = {
   eng_col_mission: "Mission",
   eng_col_since: "Depuis",
   eng_qty: "{n} unités",
-  eng_release_one: "Libérer {label}",
-  eng_release: "Libérer",
   eng_closed: "Incident clos",
 
   // --- modifier une unité ---
@@ -92,30 +86,21 @@ export const ENTITES_FR = {
   // --- lecture opérationnelle d'un abri ---
   reading: "Lecture opérationnelle",
   reading_hint: "Repères de planification, recalculés à chaque mise à jour de la fiche.",
-  places_of: "sur {c}",
   staffing: "Encadrement",
   staffing_ratio: "1 pour {n}",
   staffing_none: "Personne en poste",
   staffing_empty: "Aucun hébergé",
-  staffing_need: "{n} encadrants pour tenir 1 pour {r}",
   staff_named: "{n} en poste d'après la liste nominative",
   staff_declared: "{n} déclarés sur la fiche",
   staff_partial: "Liste nominative partielle : {k} inscrits",
   water: "Eau par jour",
-  water_value: "{v} m³",
   water_rule: "Sphère : 15 L par personne et par jour au minimum",
   toilets: "Latrines",
-  toilets_value: "{n} au minimum",
   toilets_rule: "Sphère : une pour 20 personnes",
-  staffing_rule: "Repère de la station : 1 encadrant en poste pour 50 hébergés ; tendu jusqu'à 100",
   level: { ok: "Tenable", tendu: "Tendu", critique: "Critique" },
 
   // --- vue d'ensemble d'Opsnet ---
-  overview_named: "Personnel nominatif des unités",
   overview_engaged: "Ressources des unités engagées",
-  overview_relief: "Relèves à prévoir",
-  overview_staffing: "Abris sous-encadrés",
-  overview_water: "Eau à fournir chaque jour",
 
   // --- Abris : console du réseau d'hébergement ---
   ab: {
@@ -209,8 +194,6 @@ export const ENTITES_FR = {
     declared_none: "Aucun besoin déclaré sur la fiche.",
     position: "Position",
   },
-
-  // --- ma responsabilité ---
 };
 
 export type EntitesDict = typeof ENTITES_FR;

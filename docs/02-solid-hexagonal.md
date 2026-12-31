@@ -355,7 +355,7 @@ Checklist condensée, dans l'ordre.
 - [ ] **Déclarer les permissions** dans `shared/permissions.ts` et poser `@RequirePermission` sur chaque route (default-deny).
 - [ ] **Écrire les trois niveaux de tests** : unitaires avec doublures, contrat par adaptateur, architecture.
 - [ ] **Vérifier la non-régression** : suite complète, typechecks, endpoints existants, permissions des rôles non concernés.
-- [ ] **Régénérer le contrat** : `npm run openapi` → copier dans `packages/api-client` → `npm run generate` → copier `openapi.d.ts` dans `apps/web`.
+- [ ] **Régénérer le contrat** : `npm run contract:sync` à la racine.
 - [ ] **Écrire l'ADR** si la décision dévie du `MASTER_PLAN.md`.
 
 ### Erreurs à éviter (rencontrées ou évitées de justesse)

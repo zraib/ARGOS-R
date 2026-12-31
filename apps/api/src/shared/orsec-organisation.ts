@@ -24,13 +24,6 @@ import type { Role } from "@/shared/permissions";
 export const ECHELONS = ["strategique", "pco", "pct", "far"] as const;
 export type Echelon = (typeof ECHELONS)[number];
 
-export const ECHELON_LABELS: Record<Echelon, string> = {
-  strategique: "Direction stratégique",
-  pco: "PC opérationnel",
-  pct: "PC tactique",
-  far: "PC FAR",
-};
-
 /** Une attribution d'une cellule : une sous-cellule de l'organigramme. */
 export interface Attribution {
   id: string;
@@ -115,13 +108,6 @@ export const LIAISONS = [
   { id: "securite", roles: ["pco_operations", "pct_securite", "far_planification"] },
 ] as const satisfies readonly { id: string; roles: readonly Role[] }[];
 export type LiaisonId = (typeof LIAISONS)[number]["id"];
-
-/** Les cellules d'en face, dans les autres PC. */
-export function visAVisDe(role: Role): Role[] {
-  const mine = echelonOf(role);
-  const facing = LIAISONS.filter((l) => (l.roles as readonly Role[]).includes(role)).flatMap((l) => l.roles as readonly Role[]);
-  return [...new Set(facing)].filter((r) => echelonOf(r) !== mine);
-}
 
 /** La cellule que porte ce rôle, `undefined` pour un rôle hors dispositif. */
 export function celluleOf(role: Role): Cellule | undefined {
