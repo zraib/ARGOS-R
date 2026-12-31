@@ -3,19 +3,17 @@
 // ============================================================================
 // Supervision des responsabilités — vue du Super Administrateur
 //
-// Le superadmin n'a AUCUNE entité affectée : il n'a donc pas de « Ma
-// responsabilité », mais doit pouvoir consulter le tableau de bord de chaque
-// responsable. Cet écran liste les entités par nature et ouvre EXACTEMENT le
-// même tableau de bord que celui du responsable concerné — aucune vue
-// parallèle à maintenir.
+// Le superadmin n'a AUCUNE entité affectée : il n'a donc pas de poste de
+// responsable, mais doit pouvoir consulter chaque entité. Cet écran les liste
+// par nature et ouvre la même fiche que les registres de Capacité et que le
+// responsable concerné (ADR 0043) : aucune vue parallèle à maintenir.
 //
 // L'accès reste gouverné par l'API : le superadmin détient toutes les
 // permissions, et le ScopeGuard ne cantonne que les rôles rattachés.
 // ============================================================================
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
 import { freeBeds } from "@/lib/hospitals";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -28,13 +26,7 @@ import type { ResponsibilityKind } from "@/lib/roles";
 import { isOnlineAs, responsibleOf } from "@/lib/responsibles";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { SupervisionProvider } from "@/components/responsibility/Shared";
-import { HospitalDashboard } from "@/components/responsibility/HospitalViews";
-import { FieldHospitalDashboard } from "@/components/responsibility/FieldHospitalViews";
-import { UnitDashboard } from "@/components/responsibility/UnitViews";
-import { ShelterDashboard, type Shelter } from "@/components/responsibility/ShelterViews";
-import { MorgueDashboard, type MorgueSite } from "@/components/responsibility/MorgueViews";
-import { EquipmentPark } from "@/components/responsibility/EquipmentViews";
+import { EntityRecord } from "@/components/poste/EntityRecord";
 import { StatTile } from "@/components/ui/StatTile";
 import { nomAvecGrade } from "@/lib/data/users";
 
@@ -68,6 +60,8 @@ export default function SupervisionPage() {
   const hospitals = useArgos((st) => st.hospitals);
   const fieldHosps = useArgos((st) => st.fieldHosps);
   const units = useArgos((st) => st.units);
+  const shelters = useArgos((st) => st.shelters);
+  const morgues = useArgos((st) => st.morgues);
   // Ce qui manque à l'état-major : les entités muettes, et qui les tient.
   const missing = useArgos((st) => st.sitrepMissing);
   const responsables = useArgos((st) => st.responsables);
@@ -77,19 +71,6 @@ export default function SupervisionPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [allLate, setAllLate] = useState(false);
-  const [shelters, setShelters] = useState<Shelter[]>([]);
-  const [morgues, setMorgues] = useState<MorgueSite[]>([]);
-
-  // Abris et sites mortuaires ne sont pas dans le store : chargés à la demande.
-  const loadExtra = useCallback(async () => {
-    const [sh, mo] = await Promise.all([api.getShelters(), api.getMorgues()]);
-    setShelters((sh.data ?? []) as unknown as Shelter[]);
-    setMorgues((mo.data ?? []) as unknown as MorgueSite[]);
-  }, []);
-
-  useEffect(() => {
-    void loadExtra();
-  }, [loadExtra]);
 
   const byKind = useMemo<Record<ResponsibilityKind, Entity[]>>(
     () => ({
@@ -152,7 +133,7 @@ export default function SupervisionPage() {
     );
   }
 
-  // --- entité ouverte : on rend le tableau de bord DU responsable ----------
+  // --- entité ouverte : la fiche même de l'entité ----------
   if (selected) {
     return (
       <section className="flex flex-col gap-4">
@@ -166,9 +147,9 @@ export default function SupervisionPage() {
             <Pill tone="gray" label={m.users.responsibility[kind]} />
           </span>
         </div>
-        <SupervisionProvider value={true}>
-          <Selected kind={kind} id={selected} />
-        </SupervisionProvider>
+        <Suspense fallback={null}>
+          <EntityRecord kind={kind} id={selected} />
+        </Suspense>
       </section>
     );
   }
@@ -314,16 +295,4 @@ export default function SupervisionPage() {
       )}
     </section>
   );
-}
-
-/** Rend le tableau de bord de la nature choisie — le MÊME que le responsable. */
-function Selected({ kind, id }: { kind: ResponsibilityKind; id: string }) {
-  switch (kind) {
-    case "hospital": return <HospitalDashboard hid={id} />;
-    case "field_hospital": return <FieldHospitalDashboard fid={id} />;
-    case "unit": return <UnitDashboard uid={id} />;
-    case "shelter": return <ShelterDashboard sid={id} />;
-    case "morgue": return <MorgueDashboard mid={id} />;
-    case "equipment": return <EquipmentPark unitId={id} />;
-  }
 }

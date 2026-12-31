@@ -76,7 +76,7 @@ export const CONDUITE_EN: ConduiteDict = {
     submit_need: "Add",
     keep_queue: "Keep in the queue",
     need_created: "Need {id} added",
-    src_request: "Field request",
+    asked_by: "Asked by {entity}",
     need_meta: "Added by {by} at {time}",
     reopened_declined: "Back in the queue: order declined by {unit}",
     reopened_cancelled: "Back in the queue: {unit} relieved",

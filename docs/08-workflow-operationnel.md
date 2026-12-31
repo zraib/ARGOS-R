@@ -62,7 +62,7 @@ Une seule machine d'états, quatre contextes portés par `kind` et `payload` :
 | --- | --- | --- | --- |
 | `order` | Affectation d'une unité à un incident | COIA, PC FAR | responsable d'unité |
 | `task` | Mise en œuvre d'une unité déjà affectée : zone, consigne | PC tactique | responsable d'unité |
-| `resource_request` | Demande de moyen *(lot P2-a)* | responsable d'entité | répartiteur |
+| `resource_request` | Ancienne demande de moyen : ne s'ouvre plus, reste lisible. Une demande passe par la file de répartition (ADR 0043) | — | — |
 | `transfer` | Transfert de personne *(lot P2-b)* | triage, hôpital | hôpital, morgue, abri |
 
 Les modéliser séparément aurait multiplié la machine d'états, les tests et les

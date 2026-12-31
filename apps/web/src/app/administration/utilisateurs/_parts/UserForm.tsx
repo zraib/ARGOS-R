@@ -202,13 +202,12 @@ export function UserForm({
   const designer = async (who: string) => {
     const same = (a: LeadTarget | null, b: LeadTarget | null) => !!a && !!b && a.kind === b.kind && a.id === b.id;
     const nameOf = (t: LeadTarget) => leadEntities.find((e) => e.kind === t.kind && e.id === t.id)?.nom ?? t.id;
-    const hidOf = (t: LeadTarget) => leadEntities.find((e) => e.kind === t.kind && e.id === t.id)?.hid;
     if (!same(leadInitial, leadOf) || (leadOf && !editing)) {
       if (leadInitial && editing && !same(leadInitial, leadOf)) {
-        await sendLead(leadInitial.kind, leadInitial.id, "", hidOf(leadInitial)).catch(() => undefined);
+        await sendLead(leadInitial.kind, leadInitial.id, "").catch(() => undefined);
       }
       if (leadOf) {
-        const res = await sendLead(leadOf.kind, leadOf.id, who, hidOf(leadOf)).catch(() => null);
+        const res = await sendLead(leadOf.kind, leadOf.id, who).catch(() => null);
         if (!res || res.error || !res.response.ok) showToast(tpl(lead.of_failed, { name: nameOf(leadOf) }));
         else showToast(tpl(lead.of_done, { title: lead.title[leadOf.kind], name: nameOf(leadOf) }));
       }

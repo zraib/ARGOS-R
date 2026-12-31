@@ -184,6 +184,10 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     const apres = (await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ occ: 1 }).expect(200)).body as { field: Field };
     expect(apres.field).toMatchObject({ occ: 1 });
     await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ occ: 99_999 }).expect(400);
+    // Il désigne son directeur, comme tout responsable le sien (ADR 0035) ; son réseau et le retrait de la fiche se décident au-dessus de lui.
+    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ kind: "civ_field" }).expect(403);
+    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ lead: "resp.campagne" }).expect(200);
+    expect(fiche).toMatchObject({ canRemove: false });
 
     // Un autre : il le lit, comme tout le réseau, il n'y écrit pas.
     expect((await base().get(`/api/field-hospitals/${autre.id}/record`).set(lui).expect(200)).body).toMatchObject({ canEdit: false });
@@ -196,7 +200,11 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
 
     // Les cellules logistiques tiennent les deux ; un Responsable Hôpital, par sa route seulement.
     await base().patch(`/api/field-hospitals/${autre.id}/record`).set(await auth("far_logistique", "far.log")).send({ occ: 2 }).expect(200);
-    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(await directeur()).send({ occ: 2 }).expect(403);
+    const dir = await directeur();
+    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(dir).send({ occ: 2 }).expect(403);
+    const droits = async (qui: Record<string, string>, fid: string) => (await base().get(`/api/field-hospitals/${fid}/record`).set(qui).expect(200)).body as { canEdit: boolean; canRemove: boolean };
+    for (const f of reseau.filter((x) => x.hid)) expect((await droits(dir, f.id)).canEdit).toBe(f.hid === "H4");
+    expect(await droits(await auth("admin"), sien.id)).toMatchObject({ canEdit: true, canRemove: true });
     await base().get("/api/field-hospitals/FH-999/record").set(lui).expect(404);
   });
 });

@@ -82,11 +82,9 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     await base().delete("/api/missions/M-0001").set("Authorization", `Bearer ${tok}`).expect(404);
   });
 
-  it("un responsable PEUT émettre une demande de moyen (lot P2-a)", async () => {
-    // À S1, les responsables n'avaient pas `create` : le sens montant de la
-    // file n'existait pas encore. P2-a le leur accorde délibérément — un
-    // hôpital saturé doit pouvoir réclamer. Ce test enregistre ce changement
-    // de règle plutôt que de perpétuer l'ancienne.
+  it("une demande de moyen n'est plus une mission : le serveur renvoie vers la file de répartition", async () => {
+    // Un responsable garde le droit de demander (`missions:create`) ; sa
+    // demande entre dans la file où le PC compétent répond (ADR 0043).
     const tok = await devToken("s.bennani", "resp_unit");
     const res = await base()
       .post("/api/missions")
@@ -97,12 +95,11 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
         to: { role: "pct_chef" },
         payload: { kind: "resource_request", capability: "eau", urgency: "high" },
       })
-      .expect(201);
-    expect(res.body.kind).toBe("resource_request");
-    expect(res.body.state).toBe("issued");
+      .expect(400);
+    expect(String(res.body.message)).toMatch(/file de répartition/);
   });
 
-  it("mais la RÈGLE D'ACTEUR tient toujours : il n'agit pas sur la boucle d'autrui", async () => {
+  it("la RÈGLE D'ACTEUR tient : un responsable n'agit pas sur la boucle d'autrui", async () => {
     // Le droit d'émettre n'ouvre aucun droit sur les missions des autres :
     // c'est le domaine qui tranche, pas la table de permissions.
     const coia = await devToken("a.berrami", "coia");

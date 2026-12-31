@@ -2312,7 +2312,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // Nom et prénom saisis à la morgue composent l'identité confirmée que la règle DVI attend.
     const nom = displayName({ lastName: patch.lastName ?? rec.lastName, firstName: patch.firstName ?? rec.firstName });
     if (nom && patch.identifiedAs === undefined && (patch.lastName !== undefined || patch.firstName !== undefined)) patch = { ...patch, identifiedAs: nom };
-    const error = checkRecordUpdate(rec, patch);
+    const error = checkRecordUpdate(rec, patch, { mobile: this.findMorgue(mid)?.kind === "mobile" });
     if (error) return { error };
     // Traçabilité : ce qui change vraiment, avant → après, signé. Une clé
     // fournie à l'identique ne fait pas une modification ; un patch qui ne

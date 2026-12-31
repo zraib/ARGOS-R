@@ -29,7 +29,8 @@ export function Dossier({
   identity,
   children,
 }: {
-  back: { label: string; onClick: () => void };
+  /** Le retour à la liste ; absent sur le poste d'un responsable, qui n'a pas de liste. */
+  back?: { label: string; onClick: () => void };
   /** Le chemin de la fiche, en petit (« FAR · U2 »). */
   trail?: ReactNode;
   actions?: ReactNode;
@@ -40,10 +41,12 @@ export function Dossier({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button type="button" onClick={back.onClick} className="btn-discret -ms-2 px-2 text-[13px] max-lg:min-h-[44px]">
-          <Icon path={UI_ICONS.arrowLeft} size={15} className="rtl:rotate-180" />
-          {back.label}
-        </button>
+        {back && (
+          <button type="button" onClick={back.onClick} className="btn-discret -ms-2 px-2 text-[13px] max-lg:min-h-[44px]">
+            <Icon path={UI_ICONS.arrowLeft} size={15} className="rtl:rotate-180" />
+            {back.label}
+          </button>
+        )}
         {trail && <span className="truncate font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3">{trail}</span>}
         {actions && (
           <div role="group" aria-label={c.record_actions} className="ms-auto flex flex-wrap items-center gap-2">

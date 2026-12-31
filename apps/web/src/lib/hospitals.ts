@@ -85,6 +85,9 @@ export function hospKind(h: Pick<Hospital, "kind" | "nom">): HospitalKind {
   return /militaire/i.test(h.nom) ? "mil" : "civ";
 }
 
+/** La fiche d'un établissement ou d'un hôpital de campagne (`FH-1`), dans Hospinet. */
+export const hospitalHref = (id: string): string => `/capacite/hospinet?hopital=${encodeURIComponent(id)}`;
+
 /**
  * Identifiant d'une structure, quel que soit son réseau.
  *

@@ -157,11 +157,22 @@ export class FieldHospitalsController {
     return this.visible(this.fields.standaloneBoard(this.standaloneReader(user)), user);
   }
 
-  /** Le droit de la matrice, et, pour un responsable, seulement sur l'hôpital de campagne qui lui est affecté. */
+  /**
+   * Le droit de la matrice ; pour un responsable, seulement sur l'hôpital de
+   * campagne qui lui est affecté, ou sur ceux que son établissement a déployés
+   * (qu'il modifie par la route de cet établissement).
+   */
   private recordReader(user: AuthUser, fid: string): FieldReader {
     const kind = responsibilityOfRole(user.role);
-    const mine = !kind || (kind === "field_hospital" && user.scope?.field_hospital === fid);
-    return { username: user.username, canDeploy: false, canEdit: mine && holds(user, "hospinet:update"), canRemove: false };
+    const parent = this.fields.parentIdOf(fid);
+    const deployed = kind === "hospital" && parent !== "" && user.scope?.hospital === parent;
+    const mine = !kind || deployed || (kind === "field_hospital" && user.scope?.field_hospital === fid);
+    return {
+      username: user.username,
+      canDeploy: false,
+      canEdit: mine && holds(user, "hospinet:update"),
+      canRemove: (!kind || deployed) && holds(user, "hospinet:archive"),
+    };
   }
 
   @Get("field-hospitals/:fid/record")
@@ -186,6 +197,9 @@ export class FieldHospitalsController {
   })
   @ApiResponse({ status: 403, description: "Responsable d'une autre entité : ce n'est pas son hôpital de campagne." })
   updateRecord(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldRecordView {
+    if (responsibilityOfRole(user.role) && dto.kind !== undefined) {
+      throw new ForbiddenException("Le réseau d'un hôpital de campagne se décide au-dessus de lui : PC FAR, cellules logistiques ou Administration.");
+    }
     return run(() => this.fields.updateRecord(fid, this.input(dto), this.recordReader(user, fid)));
   }
 

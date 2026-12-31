@@ -7,7 +7,6 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
-import type { Mission } from "@/lib/types";
 import type { Side } from "@/lib/sides";
 
 type Schemas = components["schemas"];
@@ -15,6 +14,8 @@ type Schemas = components["schemas"];
 /** La file telle que `/dispatch/needs` la sert. */
 export type DispatchBoardView = Schemas["DispatchBoardView"];
 export type DispatchNeed = Schemas["NeedView"];
+/** Les demandes d'une entité, et le côté qui y répond, telles que `/dispatch/requests` les sert. */
+export type EntityRequests = Schemas["EntityRequestsView"];
 export type NeedEvent = DispatchNeed["history"][number];
 export type QueueKind = DispatchNeed["kind"];
 export type Urgency = DispatchNeed["urgency"];
@@ -26,15 +27,9 @@ export const URGENCIES: readonly Urgency[] = ["urgent", "high", "medium"];
 /** Bornes du serveur (`NEED_LIMITS`). */
 export const NEED_LIMITS = { label: 160, note: 200 } as const;
 
-/**
- * Une ligne de la file du bureau : un besoin tenu par le serveur, ou une
- * demande de moyens émise depuis le terrain (une mission). Les deux arrivent
- * au MÊME endroit : un répartiteur n'a pas deux files à surveiller.
- */
+/** Une ligne de la file du bureau : un besoin qui attend, inscrit par la conduite ou demandé par une entité. */
 export interface QueueItem {
   id: string;
-  /** `need` : besoin de la file ; `request` : demande de moyens du terrain. */
-  source: "need" | "request";
   kind: QueueKind;
   label: string;
   incidentId: string;
@@ -43,47 +38,25 @@ export interface QueueItem {
   /** Nature de l'incident, d'où la recommandation tire les capacités attendues. */
   type: string;
   urgency: Urgency;
-  /** Qui demande, et à qui : absents d'une demande du terrain (une mission entre militaires ou entre civils). */
-  from?: Side;
-  to?: Side;
+  /** Le côté qui demande, et celui qui répond. */
+  from: Side;
+  to: Side;
+  /** L'entité qui demande, par la voix de son responsable (ADR 0043) ; absente d'un besoin inscrit par la conduite. */
+  entity?: string;
 }
 
-/** Un incident tel que la file en a besoin : son point et sa nature. */
+/** Un incident tel que la file en a besoin : sa nature. */
 interface IncidentRef {
   id: string;
-  ll: [number, number];
   type: string;
 }
 
-/** Point de repli d'une demande dont l'incident n'est pas lu (centre du Royaume). */
-const CENTRE: [number, number] = [-7.6, 31.9];
-
-/**
- * La file du bureau : les demandes du terrain d'abord, puis les besoins qui
- * attendent (déjà rangés par le serveur : le plus urgent, puis le plus ancien).
- */
-export function queueOf(needs: readonly DispatchNeed[], requests: readonly Mission[], incidents: readonly IncidentRef[]): QueueItem[] {
-  const fromField: QueueItem[] = requests.map((m) => {
-    const urg = m.payload.kind === "resource_request" ? m.payload.urgency : "medium";
-    const inc = incidents.find((i) => i.id === m.incidentId);
-    return {
-      id: m.id,
-      source: "request",
-      kind: "logistics",
-      label: m.label,
-      incidentId: m.incidentId,
-      target: inc?.ll ?? CENTRE,
-      type: inc?.type ?? "industrial",
-      // La recommandation ne connaît que trois niveaux : « high » d'une
-      // demande devient « urgent » pour ne pas la faire passer sous les besoins.
-      urgency: urg === "high" ? "urgent" : urg === "low" ? "medium" : "high",
-    };
-  });
-  const open: QueueItem[] = needs
+/** La file du bureau, telle que le serveur la range : le plus urgent d'abord, puis le plus ancien. */
+export function queueOf(needs: readonly DispatchNeed[], incidents: readonly IncidentRef[]): QueueItem[] {
+  return needs
     .filter((n) => n.status === "open")
     .map((n) => ({
       id: n.id,
-      source: "need",
       kind: n.kind,
       label: n.label,
       incidentId: n.incidentId,
@@ -92,8 +65,8 @@ export function queueOf(needs: readonly DispatchNeed[], requests: readonly Missi
       urgency: n.urgency,
       from: n.from,
       to: n.to,
+      ...(n.entity ? { entity: n.entity.name } : {}),
     }));
-  return [...fromField, ...open];
 }
 
 /** Les besoins sortis de la file (servis, annulés), le plus récent d'abord : l'ordre du serveur. */

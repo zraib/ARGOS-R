@@ -32,6 +32,7 @@ export interface HolderKey {
 export const ROSTER_READ: Record<HolderKind, { members: string; vehicles: string }> = {
   unit: { members: "personnel:view", vehicles: "equipment:view" },
   hospital: { members: "hospinet:view", vehicles: "hospinet:view" },
+  field_hospital: { members: "hospinet:view", vehicles: "hospinet:view" },
   shelter: { members: "shelters:view", vehicles: "shelters:view" },
   morgue: { members: "morgue:view", vehicles: "morgue:view" },
 };

@@ -76,7 +76,6 @@ export const SHELL_FR = {
     equip: "Équipements, stocks, mouvements",
     shelters: "Abris, occupation, ravitaillement",
     myresp: "Tableau de bord de votre entité",
-    myrespManage: "Chiffres de votre entité",
     supervision: "Tableaux de bord des responsables",
     mosaic: "Incidents actifs",
     incidents: "Registre, filtres, archives, sous-incidents",

@@ -37,6 +37,8 @@ export const LEGACY_ROUTES = {
   "/inventaire": "/capacite/moyens",
   "/abris": "/capacite/abris",
   "/ma-responsabilite": "/capacite/ma-responsabilite",
+  // La gestion est dans la fiche même de l'entité depuis l'ADR 0043.
+  "/capacite/ma-responsabilite/gestion": "/capacite/ma-responsabilite",
   "/responsabilites": "/capacite/supervision",
   "/substances": "/simulation/substances",
   "/utilisateurs": "/administration/utilisateurs",

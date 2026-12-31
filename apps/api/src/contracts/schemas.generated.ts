@@ -3941,12 +3941,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canEdit": {
         "type": "boolean"
+      },
+      "canRemove": {
+        "type": "boolean",
+        "description": "Retirer une fiche saisie par erreur."
       }
     },
     "required": [
       "field",
       "hospitalName",
-      "canEdit"
+      "canEdit",
+      "canRemove"
     ]
   },
   "FleetHolderKind": {

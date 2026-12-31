@@ -156,7 +156,6 @@ export const MATERIEL_EN: MaterielDict = {
   col_qty_short: "Qty",
   by: "by {name}",
   open_engagement: "Open {label}",
-  park_out_title: "Depot equipment out on incidents",
   park_out_empty: "No equipment from this depot is assigned to an incident.",
   park_out_row: "{qty} × {item} — {incident}",
   park_open: "See assignments",

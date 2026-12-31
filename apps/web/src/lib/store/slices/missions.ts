@@ -46,18 +46,11 @@ export interface MissionsSlice {
   loadPosture: () => Promise<void>;
   /** Publie un compte rendu pour son entité. */
   publishSitrep: (input: {
-    entityKind: "hospital" | "unit" | "shelter" | "morgue";
+    entityKind: "hospital" | "field_hospital" | "unit" | "shelter" | "morgue";
     entityId: string;
     state: "nominal" | "strained" | "overwhelmed";
     needs?: string;
     nextPoint?: string;
-  }) => Promise<boolean>;
-  /** Demander un moyen depuis son entité — entre dans la file du répartiteur. */
-  requestResource: (input: {
-    incidentId: string;
-    label: string;
-    capability: string;
-    urgency: "low" | "medium" | "high";
   }) => Promise<boolean>;
   /** Accepter / refuser / jalonner / clore / annuler — recharge ensuite. */
   actOnMission: (
@@ -83,8 +76,7 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
     const [inbox, outbox, open] = await Promise.allSettled([
       api.getMissionInbox(),
       api.getMissionOutbox(),
-      // Toutes les boucles ouvertes : on y puise les demandes de moyens, qui
-      // s'adressent à la conduite en général et non à un destinataire nommé.
+      // Toutes les boucles ouvertes : on y lit quelle unité est engagée où.
       api.getMissions(undefined, true),
     ]);
     const pick = (r: PromiseSettledResult<{ data?: { missions: Mission[] } }>): Mission[] => {
@@ -95,7 +87,6 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
     set({
       missionInbox: pick(inbox),
       missionOutbox: pick(outbox),
-      resourceRequests: ouvertes.filter((m) => m.kind === "resource_request"),
       engagements: engagementsFromMissions(ouvertes),
     });
   },
@@ -121,24 +112,6 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
     if (res.error) return false;
     await get().loadPosture();
     return true;
-  },
-  requestResource: async (input) => {
-    set({ missionBusy: true });
-    try {
-      const res = await api.issueMission({
-        incidentId: input.incidentId,
-        label: input.label,
-        // La demande s'adresse à la CONDUITE, pas à quelqu'un en particulier :
-        // c'est une file partagée, pas un message privé.
-        to: { role: "pct_chef" },
-        payload: { kind: "resource_request", capability: input.capability, urgency: input.urgency },
-      });
-      if (res.error) return false;
-      await get().loadMissions();
-      return true;
-    } finally {
-      set({ missionBusy: false });
-    }
   },
   actOnMission: async (id, action, arg) => {
     set({ missionBusy: true });

@@ -2,7 +2,7 @@ import type { RegistresDict } from "@/lib/i18n/areas/registres.fr";
 
 export const REGISTRES_EN: RegistresDict = {
   kind: { person: "Person", vehicle: "Vehicle", stock: "Equipment" },
-  holder_kind: { unit: "Unit", hospital: "Health facility", shelter: "Shelter", morgue: "Mortuary site" },
+  holder_kind: { unit: "Unit", hospital: "Health facility", field_hospital: "Field hospital", shelter: "Shelter", morgue: "Mortuary site" },
   hours: { h: "h", d: "d" },
   relief: "Relief due",
   incident_closed: "Incident closed: release",

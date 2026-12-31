@@ -11,7 +11,8 @@
 // hébergé ; « Maquette 3D » montre le site bâti d'après la fiche (ADR 0038,
 // `&volet=3d` l'ouvre directement) ; viennent ensuite le personnel nommé, les
 // véhicules et ce qui est parti sur un incident (mêmes panneaux et mêmes droits
-// que partout).
+// que partout). Sur le poste du responsable (ADR 0043), « Aujourd'hui » passe
+// devant et « Demandes » et « Comptes rendus » suivent.
 //
 // L'encadrement vient de la liste nominative quand elle est tenue : qui est
 // EN POSTE, pas qui est inscrit.
@@ -23,14 +24,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { hasPermission, mayRead } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 import { Icon } from "@/components/ui/Icon";
-import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { UI_ICONS } from "@/lib/icons";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { EraseEntityButton } from "@/components/registres/EraseEntity";
@@ -42,6 +41,8 @@ import { EditShelterModal } from "@/components/entites/EditShelterModal";
 import { ShelterReading } from "@/components/entites/ShelterReading";
 import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
 import { EngagementsPanel, useHolderEngagements } from "@/components/entites/EngagementsPanel";
+import { RecordTabs } from "@/components/poste/RecordTabs";
+import { shelterTodos } from "@/lib/poste";
 import { ROSTER_READ } from "@/lib/store/slices/roster";
 import { shelterFamily, shelterReading } from "@/lib/entites";
 import type { HolderKind } from "@/lib/roster";
@@ -56,10 +57,7 @@ export function useCanEditShelter(shelterId: string): boolean {
   return !kind || (kind === "shelter" && entityId === shelterId);
 }
 
-type Volet = "sit" | "3d" | "pers" | "veh" | "eng";
-const PANEL = "fiche-abri-volet";
-
-export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: () => void }) {
+export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: () => void }) {
   const mo = useModules();
   const t = useDict();
   const e = mo.entites;
@@ -72,8 +70,6 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
   const canEdit = useCanEditShelter(shelter.id);
   const typologie = useTypologie()(shelter);
   const [edition, setEdition] = useState(false);
-  const demande = useSearchParams().get("volet");
-  const [volet, setVolet] = useState<Volet>(demande === "3d" ? "3d" : "sit");
 
   // La fiche tient la liste nominative et le parc de l'abri ouverts tant qu'elle est affichée :
   // le volet Situation en a besoin (encadrement en poste), pas seulement le volet Personnel.
@@ -111,20 +107,10 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
       <span dir="auto" className="block truncate" title={operationText}>{operationText}</span>
     );
 
-  const tous: (SegmentedOption<Volet> & { show: boolean })[] = [
-    { value: "sit", label: a.tab_situation, show: true },
-    { value: "3d", label: mo.maquette.tab, show: true },
-    { value: "pers", label: e.tab_staff, count: liste?.length, show: lit(ROSTER_READ.shelter.members) },
-    { value: "veh", label: e.tab_vehicles, count: parc?.length, show: lit(ROSTER_READ.shelter.vehicles) },
-    { value: "eng", label: e.tab_engagements, count: engagements.loading ? undefined : engagements.rows.length, show: true },
-  ];
-  const volets = tous.filter((o) => o.show).map(({ show: _show, ...o }) => o);
-  const courant: Volet = volets.some((o) => o.value === volet) ? volet : "sit";
-
   return (
     <>
       <Dossier
-        back={{ label: tpl(mo.console.back_to, { name: t.nav_shelters }), onClick: onBack }}
+        back={onBack && { label: tpl(mo.console.back_to, { name: t.nav_shelters }), onClick: onBack }}
         trail={famille === "unknown" ? shelter.id : `${fam.code} · ${shelter.id}`}
         actions={
           <>
@@ -134,7 +120,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
                 {e.edit}
               </button>
             )}
-            <EraseEntityButton kind="shelter" id={shelter.id} name={shelter.nom} onErased={onBack} />
+            {onBack && <EraseEntityButton kind="shelter" id={shelter.id} name={shelter.nom} onErased={onBack} />}
           </>
         }
         identity={
@@ -179,16 +165,21 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
           </DossierIdentity>
         }
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={volets} value={courant} onChange={setVolet} label={e.record_tabs} controls={PANEL} className="max-w-full" />
-        </div>
-        <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${courant}`} className="flex min-w-0 flex-col gap-4">
-          {courant === "sit" && <ShelterReading shelter={shelter} named={liste} />}
-          {courant === "3d" && <ShelterModel shelter={shelter} staff={r.staff} vehicles={parc?.length} />}
-          {courant === "pers" && <MembersPanel />}
-          {courant === "veh" && <VehiclesPanel />}
-          {courant === "eng" && <EngagementsPanel kind="shelter" id={shelter.id} />}
-        </div>
+        <RecordTabs
+          name={shelter.nom}
+          label={e.record_tabs}
+          first="sit"
+          onEdit={() => setEdition(true)}
+          served={shelter.incidentId ? [shelter.incidentId] : []}
+          todos={shelterTodos(shelter)}
+          tabs={[
+            { value: "sit", label: a.tab_situation, content: () => <ShelterReading shelter={shelter} named={liste} /> },
+            { value: "3d", label: mo.maquette.tab, content: () => <ShelterModel shelter={shelter} staff={r.staff} vehicles={parc?.length} /> },
+            { value: "pers", label: e.tab_staff, count: liste?.length, show: lit(ROSTER_READ.shelter.members), content: () => <MembersPanel /> },
+            { value: "veh", label: e.tab_vehicles, count: parc?.length, show: lit(ROSTER_READ.shelter.vehicles), content: () => <VehiclesPanel /> },
+            { value: "eng", label: e.tab_engagements, count: engagements.loading ? undefined : engagements.rows.length, content: () => <EngagementsPanel kind="shelter" id={shelter.id} /> },
+          ]}
+        />
       </Dossier>
 
       {edition && <EditShelterModal shelter={shelter} onClose={() => setEdition(false)} />}

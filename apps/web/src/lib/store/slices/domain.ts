@@ -23,7 +23,6 @@ import type {
   Incident,
   IncidentPost,
   IncidentTypeDef,
-  Mission,
   PostKind,
   Province,
   Responsible,
@@ -71,12 +70,6 @@ export interface DomainSlice {
   /** Statistiques de commandement (API /dashboard/stats) */
   dashStats: DashStats | null;
   tick: number;
-  /**
-   * Demandes de moyens OUVERTES, toutes entités confondues — la file
-   * montante du répartiteur (lot P2-a). Distinctes de l'inbox : une demande
-   * concerne la conduite dans son ensemble, pas une personne nommée.
-   */
-  resourceRequests: Mission[];
   // --- communications (depuis l'API) ---
   comCats: CommCategory[];
   comMsgs: Record<string, CommMessage[]>;
@@ -150,12 +143,6 @@ export interface DomainSlice {
   engageUnit: (unitId: string, incidentId: string, reason: string, etaMin?: number) => Promise<boolean>;
   /** Relève une unité : annule son ordre ouvert (seul l'émetteur le peut). */
   relieveUnit: (unitId: string) => Promise<boolean>;
-  /**
-   * Solde une demande de moyens du terrain : la prend en compte puis la clôt
-   * (seul son destinataire le peut). Les besoins de la file du répartiteur se
-   * servent autrement : `serveNeed` (ADR 0024).
-   */
-  resolveQueueItem: (id: string) => Promise<boolean>;
   simTick: () => void;
 }
 
@@ -252,7 +239,6 @@ function emptyDomainData(): Pick<
   | "domainLoaded"
   | "dashStats"
   | "analytics"
-  | "resourceRequests"
   | "comCats"
   | "comMsgs"
   | "comMembers"
@@ -272,7 +258,6 @@ function emptyDomainData(): Pick<
     domainLoaded: false,
     dashStats: null,
     analytics: null,
-    resourceRequests: [],
     comCats: [],
     comMsgs: {},
     comMembers: EMPTY_MEMBERS,
@@ -612,19 +597,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     get().showToast(m.relieved);
     await get().loadMissions();
     void get().loadDomain();
-    return true;
-  },
-  resolveQueueItem: async (id) => {
-    // Une demande de moyens du terrain est une mission : on la clôt par sa boucle.
-    const req = get().resourceRequests.find((r) => r.id === id);
-    if (!req) return false;
-    const accepted = req.state === "issued" ? await api.acceptMission(id).catch(() => null) : { error: undefined };
-    const done = accepted && !accepted.error ? await api.completeMission(id).catch(() => null) : null;
-    await get().loadMissions();
-    if (!done || done.error) {
-      get().showToast(get().modulesDict.dispatch.queue_failed);
-      return false;
-    }
     return true;
   },
   simTick: () =>

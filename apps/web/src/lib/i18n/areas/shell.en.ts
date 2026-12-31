@@ -65,7 +65,6 @@ export const SHELL_EN: ShellDict = {
     equip: "Equipment, stock, movements",
     shelters: "Shelters, occupancy, supplies",
     myresp: "Your entity's dashboard",
-    myrespManage: "Your entity's figures",
     supervision: "Each holder's dashboard",
     mosaic: "Active incidents",
     incidents: "Register, filters, archive, sub-incidents",

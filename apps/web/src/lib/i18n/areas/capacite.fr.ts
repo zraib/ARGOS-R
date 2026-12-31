@@ -155,7 +155,7 @@ export const CAPACITE_FR = {
     err_network: "Le serveur ne répond pas. Réessayez.",
     // --- toutes les entités (ADR 0032) ---
     category: { medical: "Médecin", paramedical: "Paramédical", rescue: "Secours", command: "Commandement", technical: "Technique", logistics: "Logistique", forensic: "Médecine légale", social: "Action sociale", support: "Soutien" },
-    f_holder: { unit: "Unité d'affectation", hospital: "Établissement d'affectation", shelter: "Abri d'affectation", morgue: "Site d'affectation" },
+    f_holder: { unit: "Unité d'affectation", hospital: "Établissement d'affectation", field_hospital: "Hôpital de campagne d'affectation", shelter: "Abri d'affectation", morgue: "Site d'affectation" },
     col_category: "Catégorie",
     col_skills: "Compétences",
     col_phone: "Téléphone",
@@ -199,7 +199,6 @@ export const CAPACITE_FR = {
     f_lon: "Longitude",
     f_note: "Observation",
     hint_name: "Unique dans la station.",
-    hint_position: "La position de l'établissement est proposée : corrigez-la au site de déploiement.",
     hint_status: "Replier un hôpital de campagne demande qu'il soit vide.",
     beds: "{n} lits",
     occupancy: "Occupation",

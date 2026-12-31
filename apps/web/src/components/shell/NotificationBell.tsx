@@ -8,6 +8,8 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
+import { isResponsibleRole } from "@/lib/responsibility";
+import { POSTE_TABS } from "@/lib/poste";
 import { HREF, SIGNALS_HREF, incidentHref, needHref } from "@/lib/nav";
 
 // ============================================================================
@@ -58,6 +60,7 @@ export function NotificationBell() {
   const seen = useArgos((s) => s.rtNoticesSeen);
   const markSeen = useArgos((s) => s.rtMarkNoticeSeen);
   const incidents = useArgos((s) => s.incidents);
+  const role = useArgos((s) => s.role);
   const focusIncident = useArgos((s) => s.focusIncident);
   const setMapCenter = useArgos((s) => s.setMapCenter);
   const openCommand = useArgos((s) => s.openCommand);
@@ -101,6 +104,11 @@ export function NotificationBell() {
     setOuvert(false);
     if (n.kind === "password_reset_requested") {
       router.push(HREF.users);
+      return;
+    }
+    if (n.kind === "means_answered" && isResponsibleRole(role)) {
+      // La réponse à SA demande : elle se lit sur son poste, pas dans la file des PC.
+      router.push(`${HREF.myresp}?volet=${POSTE_TABS.requests}`);
       return;
     }
     if (n.kind === "means_requested" || n.kind === "means_answered") {

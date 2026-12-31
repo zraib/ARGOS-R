@@ -33,6 +33,9 @@ export const CARE_SPECIALTIES: readonly CareSpecialty[] = [
 export const FIELD_STATUSES: readonly FieldStatus[] = ["op", "partial", "closed"];
 export const FIELD_KINDS: readonly FieldKind[] = ["mil_field", "civ_field"];
 
+/** Le numéro d'un hôpital de campagne (`FH-1`) ne se confond pas avec celui d'un établissement (`H4`). */
+export const isFieldId = (id: string): boolean => /^FH-\d+$/.test(id);
+
 /** Bornes du serveur (`FIELD_LIMITS`). */
 export const FIELD_LIMITS = { name: 80, note: 300, beds: 2000 } as const;
 

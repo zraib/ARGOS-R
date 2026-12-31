@@ -2,7 +2,7 @@ import type { RegistresDict } from "@/lib/i18n/areas/registres.fr";
 
 export const REGISTRES_AR: RegistresDict = {
   kind: { person: "فرد", vehicle: "مركبة", stock: "عتاد" },
-  holder_kind: { unit: "وحدة", hospital: "مؤسسة صحية", shelter: "مأوى", morgue: "موقع جنائزي" },
+  holder_kind: { unit: "وحدة", hospital: "مؤسسة صحية", field_hospital: "مستشفى ميداني", shelter: "مأوى", morgue: "موقع جنائزي" },
   hours: { h: "س", d: "ي" },
   relief: "تبديل مرتقب",
   incident_closed: "حادث مغلق: يجب إنهاء التكليف",

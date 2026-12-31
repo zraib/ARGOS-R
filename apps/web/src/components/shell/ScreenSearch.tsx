@@ -6,8 +6,9 @@ import { createPortal } from "react-dom";
 import { useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { AREAS, areaLabel, areaVisible, itemVisible, navLabel, type AreaKey, type NavItem } from "@/lib/nav";
+import { AREAS, areaLabel, areaVisible, itemVisible, type AreaKey, type NavItem } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { useNavLabel } from "@/lib/responsibility";
 
 interface Row {
   item: NavItem;
@@ -37,6 +38,7 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function ScreenSearch() {
   const t = useDict();
+  const nameOf = useNavLabel();
   const sh = useModules().shell;
   const ctx = useNavContext();
   const router = useRouter();
@@ -54,13 +56,13 @@ export function ScreenSearch() {
       const areaName = areaLabel(area.key, t);
       const items = [area.home, ...area.groups.flatMap((g) => g.items)].filter((it) => itemVisible(it, ctx));
       for (const item of items) {
-        const label = navLabel(item.key, t);
+        const label = nameOf(item.key);
         // Les mots-clés de l'écran servent à le trouver ; ils ne s'affichent pas.
         out.push({ item, area: area.key, label, areaName, hay: fold(`${label} ${areaName} ${sh.desc[item.key]}`) });
       }
     }
     return out;
-  }, [ctx, t, sh]);
+  }, [ctx, t, sh, nameOf]);
 
   const results = useMemo(() => {
     const q = fold(query.trim());

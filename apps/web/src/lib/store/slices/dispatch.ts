@@ -12,9 +12,10 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
-import type { NewNeedBody, ServeNeedBody } from "@/lib/api-client";
+import type { EntityRequestBody, NewNeedBody, ServeNeedBody } from "@/lib/api-client";
 import { mayRead } from "@/lib/permissions";
-import { createdNeedId, type DispatchBoardView } from "@/lib/data/dispatch";
+import { RESPONSIBILITY_OF_ROLE } from "@/lib/roles";
+import { createdNeedId, type DispatchBoardView, type EntityRequests } from "@/lib/data/dispatch";
 
 /** Pourquoi un geste n'a pas abouti. */
 export type DispatchFailure = "denied" | "missing" | "invalid" | "conflict" | "network";
@@ -33,6 +34,14 @@ export interface DispatchSlice {
   serveNeed: (id: string, body: ServeNeedBody) => Promise<DispatchResult>;
   /** Annule un besoin qui attend, motif à l'appui. */
   cancelNeed: (id: string, reason: string) => Promise<DispatchResult>;
+  /** Les demandes de l'entité dont le compte est responsable (ADR 0043) ; `null` tant qu'elles n'ont pas été lues. */
+  myRequests: EntityRequests | null;
+  /** Relit ces demandes — sans requête pour un compte qui n'est responsable de rien. */
+  loadMyRequests: () => Promise<void>;
+  /** Demande un moyen au nom de l'entité. */
+  askRequest: (body: EntityRequestBody) => Promise<DispatchResult>;
+  /** Retire une demande qui attend, motif à l'appui. */
+  withdrawRequest: (id: string, reason: string) => Promise<DispatchResult>;
 }
 
 function failure(status: number | undefined): DispatchFailure {
@@ -79,7 +88,34 @@ export const createDispatchSlice: StateCreator<ArgosState, [], [], DispatchSlice
     }
   };
 
+  /** Le même sort pour une demande d'entité : la réponse remplace ses demandes. */
+  const applyMine = async (call: () => Promise<{ data?: EntityRequests; error?: unknown; response: Response }>): Promise<DispatchResult> => {
+    try {
+      const res = await call();
+      if (!res.data) {
+        if (res.response.status === 404 || res.response.status === 409) void get().loadMyRequests();
+        return { ok: false, reason: failure(res.response.status), message: messageOf(res.error) };
+      }
+      set({ myRequests: res.data });
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  };
+
   return {
+    myRequests: null,
+    loadMyRequests: async () => {
+      if (!RESPONSIBILITY_OF_ROLE[get().role] || !mayRead(get().permissions, "missions:view")) {
+        set({ myRequests: null });
+        return;
+      }
+      // Serveur muet : les dernières demandes lues restent affichées.
+      const res = await api.getMyRequests().catch(() => null);
+      if (res?.data) set({ myRequests: res.data });
+    },
+    askRequest: (body) => applyMine(() => api.askRequest(body)),
+    withdrawRequest: (id, reason) => applyMine(() => api.withdrawRequest(id, reason)),
     dispatchBoard: null,
     dispatchStatus: "idle",
     loadDispatch: () => {

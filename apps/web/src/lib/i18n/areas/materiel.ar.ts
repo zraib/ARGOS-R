@@ -156,7 +156,6 @@ export const MATERIEL_AR: MaterielDict = {
   col_qty_short: "الكمية",
   by: "من طرف {name}",
   open_engagement: "فتح {label}",
-  park_out_title: "عتاد المخزن الخارج على حوادث",
   park_out_empty: "لا يوجد أي عتاد من هذا المخزن مكلف على حادث.",
   park_out_row: "{qty} × {item} — {incident}",
   park_open: "عرض التكليفات",

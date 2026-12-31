@@ -153,8 +153,6 @@ export const SOINS_FR = {
     beds_hint: "Occupation déclarée de chaque service : saturé à partir de {s}, tendu à partir de {t}.",
   },
   // --- Ma responsabilité ---
-  my_staff: "Personnel nominatif",
-  my_vehicles: "Véhicules",
 };
 
 export type SoinsDict = typeof SOINS_FR;

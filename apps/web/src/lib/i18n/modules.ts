@@ -16,6 +16,7 @@ import type { MaquetteDict } from "@/lib/i18n/areas/maquette.fr";
 import type { AnnuaireDict } from "@/lib/i18n/areas/annuaire.fr";
 import type { MaterielDict } from "@/lib/i18n/areas/materiel.fr";
 import type { EntitesDict } from "@/lib/i18n/areas/entites.fr";
+import type { PosteDict } from "@/lib/i18n/areas/poste.fr";
 import type { OrganisationDict } from "@/lib/i18n/areas/organisation.fr";
 import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
 import type { TableauxDict } from "@/lib/i18n/areas/tableaux.fr";
@@ -245,6 +246,7 @@ export interface ModulesDict {
     kind_hospital: string;
     kind_unit: string;
     kind_shelter: string;
+    kind_field_hospital: string;
     kind_morgue: string;
   };
   analytics: {
@@ -328,7 +330,6 @@ export interface ModulesDict {
     weights_eta_unit: string;
     relieved: string;
     relieve_failed: string;
-    queue_failed: string;
   };
   ai: {
     guardrail: string;
@@ -409,41 +410,32 @@ export interface ModulesDict {
     seis_log_empty: string;
     
   };
-  sup: { title: string; subtitle: string; viewing: string; back: string; empty: string };
+  sup: { title: string; subtitle: string; back: string; empty: string };
   resp: {
-    manage: string; manage_title: string; loading: string;
+    manage: string; loading: string;
     beds_free: string; icu_free: string; icu: string; staff: string;
-    load: string; beds_overall: string; wards: string; field_hosp: string; incidents: string;
-    no_field: string; no_ward: string; no_incident: string;
-    capacities: string; add_ward: string; edit_ward: string; edit: string; delete: string; cancel: string;
+    load: string; wards: string; incidents: string;
+    no_ward: string; no_incident: string;
+    edit: string; delete: string; cancel: string;
     save: string; saving: string; saved: string;
     ward_created: string; ward_saved: string; ward_deleted: string;
-    delete_ward_title: string; delete_ward_text: string;
-    f_beds: string; f_occ: string; f_icu: string; f_icu_occ: string; f_staff: string; f_amb: string; f_heli: string;
+        f_beds: string; f_occ: string; f_icu: string; f_icu_occ: string; f_staff: string; f_amb: string; f_heli: string;
     f_ward_name: string; f_ward_name_ph: string; f_status: string; f_chief: string; f_chief_ph: string;
     err_occ: string; err_rea: string; err_name: string; err_denied: string;
     none_title: string; none_text: string; unassigned_title: string; unassigned_text: string;
-    manage_unit: string; manage_shelter: string;
-    u_effectif: string; u_readiness: string; u_posture: string; u_posture_block: string; u_missions: string; u_engaged: string; u_cmdt: string;
-    s_places_free: string; s_occupants: string; s_staff: string; s_supplies: string; s_occupancy: string; s_demography: string;
+        u_effectif: string; u_readiness: string; u_posture: string; u_cmdt: string;
+    s_occupants: string; s_staff: string; s_supplies: string; s_demography: string;
     s_adults: string; s_children: string; s_elderly: string; s_needs: string; s_needs_field: string; s_needs_ph: string;
     s_capacity: string; s_capacity_block: string; err_occupants: string;
-    manage_morgue: string;
-    g_places_free: string; g_unidentified: string; g_in_progress: string; g_released: string;
-    g_occupancy: string; g_bodies_present: string; g_progress: string; g_register: string; g_no_record: string;
-    g_reference: string; g_reference_ph: string; g_status: string; g_identity: string; g_identity_ph: string;
+            g_reference: string; g_reference_ph: string; g_status: string; g_identity: string; g_identity_ph: string;
     g_samples: string; g_found_at: string; g_found_at_ph: string; g_sex: string; g_age: string;
-    g_incident: string; g_incident_none: string; g_admit: string; g_admit_btn: string; g_admit_hint: string; g_admitted: string;
-    g_record: string; g_record_saved: string; g_unknown: string; g_closed: string;
-    g_released_to: string; g_released_field: string; g_released_ph: string; g_released_hint: string;
-    g_site_block: string; g_capacity: string; g_staff: string;
-    g_err_reference: string; g_err_identity: string; g_err_released: string; g_err_transition: string;
-    e_park: string; e_articles: string; e_below: string; e_oos: string; e_inventory: string; e_empty: string;
+    g_incident: string; g_incident_none: string; g_admit: string; g_admit_btn: string; g_admitted: string;
+    g_record: string; g_record_saved: string;     g_released_field: string; g_released_ph: string; g_released_hint: string;
+    g_capacity: string; g_staff: string;
+    g_err_reference: string;     e_park: string; e_empty: string;
     e_add: string; e_edit: string; e_added: string; e_saved: string; e_removed: string; e_low: string;
     e_desig: string; e_desig_ph: string; e_category: string; e_category_ph: string; e_condition: string;
-    e_stock: string; e_threshold: string; e_threshold_field: string; e_err_fields: string;
-    e_remove_title: string; e_remove_text: string;
-    equip_cond: Record<"ok" | "repair" | "oos", string>;
+    e_stock: string; e_threshold: string; e_threshold_field: string;         equip_cond: Record<"ok" | "repair" | "oos", string>;
     morgue_statut: Record<"op" | "partial" | "closed" | "full", string>;
     dvi_status: Record<"unidentified" | "in_progress" | "identified" | "released", string>;
     dvi_sample: Record<"dna" | "dental" | "fingerprint", string>;
@@ -462,8 +454,7 @@ export interface ModulesDict {
     col_ref: string; col_site: string; col_status: string; col_identity: string; col_origin: string; col_last: string; col_actions: string;
     origin_field: string; origin_hospital: string; unknown: string;
     receive: string; received: string; transfer: string; transferred: string; transfer_title: string; t_to: string; t_note: string; t_note_ph: string; t_free: string;
-    detail: string; custody_none: string; by: string; pending_badge: string; map: string; open_site: string;
-    h_death: string; h_death_title: string; h_hint: string; h_to: string; h_identity: string; h_incident: string; h_note: string; h_declared: string; h_pending: string; h_none: string;
+    detail: string; custody_none: string; by: string; pending_badge: string; map: string;     h_death: string; h_death_title: string; h_hint: string; h_to: string; h_identity: string; h_incident: string; h_note: string; h_declared: string; h_pending: string; h_none: string;
     err_denied: string; err_conflict: string;
     level_regional: string; level_city: string; level_mobile: string; filter_level_all: string; filter_region_all: string; region_none: string; no_site: string;
     attached: string; attached_short: string; not_attached: string; hosp_block: string; hosp_none: string; hosp_nearest: string; open_service: string;
@@ -898,6 +889,7 @@ export interface ModulesDict {
   annuaire: AnnuaireDict;
   materiel: MaterielDict;
   entites: EntitesDict;
+  poste: PosteDict;
   soins: SoinsDict;
   organisation: OrganisationDict;
   /** Tableaux de bord de Capacité (ADR 0037) : l'accueil et les six registres. */

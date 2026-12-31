@@ -3542,6 +3542,7 @@
         ]
       },
       "delete": {
+        "description": "Réservé au responsable du parc, dans le sien, et à l'Administration (403 sinon).",
         "operationId": "ResourcesController_removeParkItem",
         "parameters": [
           {
@@ -3578,7 +3579,7 @@
             "bearer": []
           }
         ],
-        "summary": "Sortir un article du parc — dans SON parc uniquement",
+        "summary": "Sortir un article du parc",
         "tags": [
           "domain"
         ]
@@ -4410,6 +4411,7 @@
         ]
       },
       "delete": {
+        "description": "Réservé au responsable de l'établissement, dans le sien, et à l'Administration (403 sinon).",
         "operationId": "HospitalsController_deleteWard",
         "parameters": [
           {
@@ -4446,7 +4448,7 @@
             "bearer": []
           }
         ],
-        "summary": "Fermer un service de soins — dans SON établissement uniquement",
+        "summary": "Fermer un service de soins",
         "tags": [
           "domain"
         ]
@@ -6282,7 +6284,7 @@
         ]
       },
       "post": {
-        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.",
+        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. L'émetteur est toujours le compte de la session.",
         "operationId": "MissionsController_issue",
         "parameters": [],
         "requestBody": {
@@ -6324,7 +6326,7 @@
             "bearer": []
           }
         ],
-        "summary": "Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).",
+        "summary": "Émettre une mission (affectation, mise en œuvre, transfert).",
         "tags": [
           "missions"
         ]
@@ -20532,12 +20534,17 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "canRemove": {
+            "type": "boolean",
+            "description": "Retirer une fiche saisie par erreur."
           }
         },
         "required": [
           "field",
           "hospitalName",
-          "canEdit"
+          "canEdit",
+          "canRemove"
         ]
       },
       "FleetHolderKind": {

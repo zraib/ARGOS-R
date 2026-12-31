@@ -5,12 +5,13 @@
 //
 // Sur la fiche d'un établissement (Hospinet) et dans la gestion du
 // Responsable Hôpital : les hôpitaux de campagne ouverts, avec leur
-// occupation et sa dernière déclaration ; les repliés à part. Le bouton de
-// déploiement, la déclaration rapide d'occupation et la fiche modifiable
-// n'apparaissent que si le serveur dit que le compte peut les faire.
+// occupation et sa dernière déclaration ; les repliés à part. Chacun ouvre sa
+// fiche en pleine page. Le bouton de déploiement et la déclaration rapide
+// d'occupation n'apparaissent que si le serveur dit que le compte peut les faire.
 // ============================================================================
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -22,9 +23,9 @@ import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { occLevel } from "@/components/health/parts/shared";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
 import { FIELD } from "@/app/administration/_parts/AdminUI";
+import { hospitalHref } from "@/lib/hospitals";
 import { fieldOccupancy, readCount, splitBoard, type FieldBoardView, type FieldHospitalView } from "@/lib/field-hospitals";
 import { FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
-import { FieldHospitalModal } from "@/components/field-hospitals/FieldHospitalModal";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { STANDALONE_BOARD, boardKeyOf } from "@/lib/store/slices/field-hospitals";
 
@@ -45,9 +46,6 @@ export function useFieldBoard(hospitalId: string): void {
   }, [hospitalId, permissions, loadFieldBoard]);
 }
 
-/** La fiche ouverte : `null` fermée, `{ id: null }` un déploiement. */
-type Ouvert = { id: string | null } | null;
-
 /**
  * `hospitalId` : l'établissement, ou `STANDALONE_BOARD` pour les hôpitaux de
  * campagne autonomes (ADR 0034), que le serveur range sous un rattachement vide.
@@ -57,8 +55,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
   const fmt = useFormat();
   const board = useArgos((s) => s.fieldBoard);
   const status = useArgos((s) => s.fieldBoardStatus);
-  const network = useArgos((s) => s.fieldHosps);
-  const [ouvert, setOuvert] = useState<Ouvert>(null);
+  const [deploiement, setDeploiement] = useState(false);
   useFieldBoard(hospitalId);
 
   const view = board && boardKeyOf(board.hospitalId) === hospitalId ? board : null;
@@ -70,10 +67,6 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
 
   const cap = open.reduce((a, h) => a + h.cap, 0);
   const free = open.reduce((a, h) => a + Math.max(0, h.cap - h.occ), 0);
-  const selected = ouvert?.id ? view.fieldHospitals.find((h) => h.id === ouvert.id) ?? null : null;
-  // Noms déjà portés dans la station : le réseau ouvert et les fiches de cet établissement.
-  const taken = (except?: string) =>
-    [...new Set([...network.map((h) => h.nom), ...view.fieldHospitals.map((h) => h.nom)])].filter((n) => n !== except);
 
   return (
     <div className="flex flex-col gap-3">
@@ -82,7 +75,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
           {open.length > 0 ? tpl(f.summary, { n: fmt.n(open.length), free: fmt.n(free), cap: fmt.n(cap) }) : hospitalId === STANDALONE_BOARD ? f.empty_standalone : f.empty}
         </p>
         {view.canDeploy && (
-          <button type="button" className="btn-primaire text-sm max-sm:w-full" onClick={() => setOuvert({ id: null })}>
+          <button type="button" className="btn-primaire text-sm max-sm:w-full" onClick={() => setDeploiement(true)}>
             <Icon path={UI_ICONS.plus} size={15} />
             {f.deploy}
           </button>
@@ -92,7 +85,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
       {open.length > 0 && (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {open.map((h) => (
-            <FieldCard key={h.id} hospital={h} view={view} onOpen={() => setOuvert({ id: h.id })} />
+            <FieldCard key={h.id} hospital={h} view={view} />
           ))}
         </ul>
       )}
@@ -104,14 +97,13 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
             {closed.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="min-w-0">
-                  <button
-                    type="button"
+                  <Link
+                    href={hospitalHref(h.id)}
                     className="text-start text-sm font-semibold text-fg underline-offset-2 hover:underline focus-visible:underline"
                     aria-label={tpl(f.open, { nom: h.nom })}
-                    onClick={() => setOuvert({ id: h.id })}
                   >
                     <bdi>{h.nom}</bdi>
-                  </button>
+                  </Link>
                   {h.closedAt && <p className="text-xs text-fg-3">{tpl(f.closed_on, { when: fmt.dayTime(h.closedAt) })}</p>}
                 </div>
                 <FieldStatusPill status={h.statut} />
@@ -122,16 +114,13 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
       )}
 
       {/* Le déploiement : le compositeur de la console, rattachement fixé à cette fiche. */}
-      <DeployFieldHospitalModal open={ouvert?.id === null} onClose={() => setOuvert(null)} hospitalId={hospitalId === STANDALONE_BOARD ? null : hospitalId} />
-      {ouvert?.id && selected && (
-        <FieldHospitalModal key={ouvert.id} board={view} hospital={selected} taken={taken(selected.nom)} onClose={() => setOuvert(null)} />
-      )}
+      <DeployFieldHospitalModal open={deploiement} onClose={() => setDeploiement(false)} hospitalId={hospitalId === STANDALONE_BOARD ? null : hospitalId} />
     </div>
   );
 }
 
 /** Un hôpital de campagne ouvert : son état, son occupation, sa dernière déclaration. */
-function FieldCard({ hospital: h, view, onOpen }: { hospital: FieldHospitalView; view: FieldBoardView; onOpen: () => void }) {
+function FieldCard({ hospital: h, view }: { hospital: FieldHospitalView; view: FieldBoardView }) {
   const f = useModules().capacite.fieldHosp;
   const fmt = useFormat();
   const pct = fieldOccupancy(h);
@@ -142,14 +131,13 @@ function FieldCard({ hospital: h, view, onOpen }: { hospital: FieldHospitalView;
         <div className="flex min-w-0 items-start gap-2">
           <HealthGlyph kind={h.kind} size={20} />
           <div className="min-w-0">
-            <button
-              type="button"
+            <Link
+              href={hospitalHref(h.id)}
               className="text-start text-sm font-semibold leading-snug text-fg underline-offset-2 hover:underline focus-visible:underline"
               aria-label={tpl(f.open, { nom: h.nom })}
-              onClick={onOpen}
             >
               <bdi>{h.nom}</bdi>
-            </button>
+            </Link>
             <p className="text-xs text-fg-3">
               {f.kind[h.kind]} · {tpl(f.beds, { n: fmt.n(h.cap) })}
             </p>

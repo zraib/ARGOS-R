@@ -197,6 +197,4 @@ export const ENTITES_EN: EntitesDict = {
     position: "Position",
   },
 
-  resp_roster: "Staff and vehicles",
-  resp_roster_hint: "Your entity's named roster and fleet. Assignment to an incident is decided at the command centre.",
 };

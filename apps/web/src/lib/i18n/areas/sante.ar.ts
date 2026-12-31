@@ -128,18 +128,7 @@ export const SANTE_AR: SanteDict = {
   mg_actions: "إجراءات المصلحة",
 
   // --- مسؤوليتي ---
-  rs_update: "تحديث",
-  rs_back: "العودة إلى لوحة القيادة",
-  rs_declared_at: "أرقام مصرَّح بها في {d}",
-  rs_not_declared: "لم يُصرَّح بالأرقام قط",
-  rs_sitrep_due: "تقرير الوضعية مطلوب كل {h} س",
-  rs_sitrep_daily: "تقرير الوضعية مطلوب يوميًا",
-  rs_sitrep_late: "تقرير الوضعية متأخر بـ {h} س",
-  rs_sitrep_never: "لم يُنشر أي تقرير وضعية",
   rs_of_total: "من {t}",
-  rs_heli_n: "المروحيات: {n}",
-  rs_figures: "أرقام يجب تحيينها",
-  rs_figures_hint: "هذه القيم تغذّي هوسبينت و OPSnet والخريطة. حافظ على تحيينها.",
 
   // --- الإشراف ---
   sv_kind_label: "نوع الكيان",

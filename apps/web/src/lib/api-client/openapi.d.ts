@@ -1329,7 +1329,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Sortir un article du parc — dans SON parc uniquement */
+        /**
+         * Sortir un article du parc
+         * @description Réservé au responsable du parc, dans le sien, et à l'Administration (403 sinon).
+         */
         delete: operations["ResourcesController_removeParkItem"];
         options?: never;
         head?: never;
@@ -1583,7 +1586,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Fermer un service de soins — dans SON établissement uniquement */
+        /**
+         * Fermer un service de soins
+         * @description Réservé au responsable de l'établissement, dans le sien, et à l'Administration (403 sinon).
+         */
         delete: operations["HospitalsController_deleteWard"];
         options?: never;
         head?: never;
@@ -2315,8 +2321,8 @@ export interface paths {
         get: operations["MissionsController_list"];
         put?: never;
         /**
-         * Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).
-         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. L'émetteur est toujours le compte de la session.
+         * Émettre une mission (affectation, mise en œuvre, transfert).
+         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. L'émetteur est toujours le compte de la session.
          */
         post: operations["MissionsController_issue"];
         delete?: never;
@@ -7287,6 +7293,8 @@ export interface components {
             /** @description Nom de l'établissement de rattachement ; vide pour un autonome. */
             hospitalName: string;
             canEdit: boolean;
+            /** @description Retirer une fiche saisie par erreur. */
+            canRemove: boolean;
         };
         /**
          * @description Les entités qui tiennent un parc.

@@ -16,10 +16,11 @@ import { useArgos } from "@/lib/store";
 import { hasPermission, mayRead } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 
-const UPDATE: Record<"hospital" | "morgue", string> = { hospital: "hospinet:update", morgue: "morgue:update" };
-const VIEW: Record<"hospital" | "morgue", string> = { hospital: "hospinet:view", morgue: "morgue:view" };
+type SoinsKind = "hospital" | "field_hospital" | "morgue";
+const UPDATE: Record<SoinsKind, string> = { hospital: "hospinet:update", field_hospital: "hospinet:update", morgue: "morgue:update" };
+const VIEW: Record<SoinsKind, string> = { hospital: "hospinet:view", field_hospital: "hospinet:view", morgue: "morgue:view" };
 
-export function useCanEditEntity(kind: "hospital" | "morgue", id: string | null | undefined): boolean {
+export function useCanEditEntity(kind: SoinsKind, id: string | null | undefined): boolean {
   const permissions = useArgos((s) => s.permissions);
   const mine = useResponsibility();
   if (!id || !hasPermission(permissions, UPDATE[kind])) return false;
@@ -33,7 +34,7 @@ export function useCanEditEntity(kind: "hospital" | "morgue", id: string | null 
  * Faux pour un responsable devant l'entité d'un autre : on n'ouvre alors ni
  * les onglets ni la requête (qui finirait en 403).
  */
-export function useCanReadRoster(kind: "hospital" | "morgue", id: string | null | undefined): boolean {
+export function useCanReadRoster(kind: SoinsKind, id: string | null | undefined): boolean {
   const permissions = useArgos((s) => s.permissions);
   const mine = useResponsibility();
   if (!id || !mayRead(permissions, VIEW[kind])) return false;

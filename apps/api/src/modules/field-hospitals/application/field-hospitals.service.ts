@@ -99,6 +99,8 @@ export interface FieldRecordView {
   /** Nom de l'établissement de rattachement ; vide pour un autonome. */
   hospitalName: string;
   canEdit: boolean;
+  /** Retirer une fiche saisie par erreur. */
+  canRemove: boolean;
 }
 
 /** Le compte qui lit ou agit, et ce qu'il peut faire sur CET établissement. */
@@ -245,7 +247,13 @@ export class FieldHospitalsService {
       field: strip(h),
       hospitalName: h.hid === STANDALONE ? "" : (this.parents.find(h.hid)?.name ?? ""),
       canEdit: reader.canEdit,
+      canRemove: reader.canRemove,
     };
+  }
+
+  /** L'établissement de rattachement ; vide pour un autonome ou une fiche inconnue. */
+  parentIdOf(fieldId: string): string {
+    return this.state.hospitals.find((x) => x.id === fieldId)?.hid ?? STANDALONE;
   }
 
   updateRecord(fieldId: string, input: FieldInput, reader: FieldReader): FieldRecordView {

@@ -30,14 +30,15 @@ const STATE: Record<Sitrep["state"], { tone: Tone; key: StateKey }> = {
 };
 // Du plus grave au moins grave : l'ordre dans lequel un commandement lit.
 const STATE_ORDER: Sitrep["state"][] = ["overwhelmed", "strained", "nominal"];
-type KindKey = "kind_hospital" | "kind_unit" | "kind_shelter" | "kind_morgue";
+type KindKey = "kind_hospital" | "kind_field_hospital" | "kind_unit" | "kind_shelter" | "kind_morgue";
 const KIND: Record<EntityKind, KindKey> = {
   hospital: "kind_hospital",
+  field_hospital: "kind_field_hospital",
   unit: "kind_unit",
   shelter: "kind_shelter",
   morgue: "kind_morgue",
 };
-const KINDS: EntityKind[] = ["hospital", "unit", "shelter", "morgue"];
+const KINDS: EntityKind[] = ["hospital", "field_hospital", "unit", "shelter", "morgue"];
 
 /**
  * Rapports — les comptes rendus de situation réellement publiés (`GET /sitreps`),

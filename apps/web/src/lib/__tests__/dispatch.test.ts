@@ -23,7 +23,6 @@ vi.mock("@/lib/api", () => ({ api: serveur }));
 import { closedNeeds, createdNeedId, crossesSides, lastReopen, mayAnswer, queueOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
 import type { Permissions } from "@/lib/permissions";
-import type { Mission } from "@/lib/types";
 
 function besoin(over: Partial<DispatchNeed> = {}): DispatchNeed {
   return {
@@ -48,40 +47,20 @@ function besoin(over: Partial<DispatchNeed> = {}): DispatchNeed {
   };
 }
 
-function demande(over: Partial<Mission> = {}): Mission {
-  return {
-    id: "M-0007",
-    kind: "resource_request",
-    incidentId: "INC-2",
-    label: "Citerne d'eau — abri Talat",
-    from: { role: "resp_shelter", entity: "S1" },
-    to: { role: "pct_chef" },
-    state: "issued",
-    milestones: [],
-    payload: { kind: "resource_request", capability: "eau", urgency: "high" },
-    issuedAt: "2026-12-15T07:00:00.000Z",
-    updatedAt: "2026-12-15T07:00:00.000Z",
-    ...over,
-  } as Mission;
-}
-
 const INCIDENTS = [
   { id: "INC-1", ll: [-8.25, 31.22] as [number, number], type: "earthquake" },
   { id: "INC-2", ll: [-7.79, 31.32] as [number, number], type: "flood" },
 ];
 
 describe("file du bureau — lectures pures", () => {
-  it("les demandes du terrain d'abord, puis les besoins qui attendent ; ceux qui sont sortis n'y sont pas", () => {
-    const needs = [besoin(), besoin({ id: "REQ-2", status: "served" }), besoin({ id: "REQ-3", urgency: "medium", kind: "shelter" })];
-    const queue = queueOf(needs, [demande()], INCIDENTS);
-    expect(queue.map((q) => [q.id, q.source])).toEqual([
-      ["M-0007", "request"],
-      ["REQ-1", "need"],
-      ["REQ-3", "need"],
-    ]);
-    // Une demande prend le point et la nature de son incident ; « high » devient « urgent ».
-    expect(queue[0]).toMatchObject({ kind: "logistics", target: [-7.79, 31.32], type: "flood", urgency: "urgent" });
-    expect(queue[2]).toMatchObject({ kind: "shelter", urgency: "medium", type: "earthquake", target: [-8.25, 31.22] });
+  it("les besoins qui attendent, dans l'ordre du serveur ; ceux qui sont sortis n'y sont pas", () => {
+    const entity = { kind: "shelter" as const, id: "AB-01", name: "Abri Talat" };
+    const needs = [besoin(), besoin({ id: "REQ-2", status: "served" }), besoin({ id: "REQ-3", urgency: "medium", kind: "shelter", entity })];
+    const queue = queueOf(needs, INCIDENTS);
+    expect(queue.map((q) => q.id)).toEqual(["REQ-1", "REQ-3"]);
+    // Une demande faite pour une entité dit laquelle ; un besoin inscrit par la conduite n'en a pas.
+    expect(queue.map((q) => q.entity)).toEqual([undefined, "Abri Talat"]);
+    expect(queue[1]).toMatchObject({ kind: "shelter", urgency: "medium", type: "earthquake", target: [-8.25, 31.22] });
   });
 
   it("les besoins sortis de la file, et le besoin que le serveur vient d'ajouter", () => {
@@ -175,10 +154,9 @@ describe("file du répartiteur — tranche du magasin", () => {
 });
 
 describe("d'un côté à l'autre", () => {
-  it("la file garde qui demande et à qui ; une demande du terrain ne le dit pas", () => {
-    const [field, need] = queueOf([besoin({ from: "civil", to: "military" })], [demande()], []);
+  it("la file garde qui demande et à qui", () => {
+    const [need] = queueOf([besoin({ from: "civil", to: "military" })], []);
     expect(crossesSides(need)).toBe(true);
-    expect(crossesSides(field)).toBe(false);
     expect(crossesSides({ from: "civil", to: "civil" })).toBe(false);
   });
 

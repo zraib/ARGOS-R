@@ -11,7 +11,9 @@
 // contournerait l'écran se heurterait à un 403.
 // ============================================================================
 
-import { useArgos } from "@/lib/store";
+import { useCallback } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { navLabel, type NavKey } from "@/lib/nav";
 import { RESPONSIBILITY_OF_ROLE, type ResponsibilityKind, type Role } from "@/lib/roles";
 import type { Hospital } from "@/lib/types";
 
@@ -29,6 +31,24 @@ export function useResponsibility(): SessionResponsibility {
   const sessionUser = useArgos((s) => s.sessionUser);
   const kind = RESPONSIBILITY_OF_ROLE[role] ?? null;
   return { kind, entityId: kind ? (sessionUser?.assignments?.[kind] ?? null) : null };
+}
+
+/**
+ * Le nom des écrans dans le menu. Le poste d'un responsable s'appelle comme ce
+ * qu'il tient : « Mon hôpital », « Ma morgue mobile »…
+ */
+export function useNavLabel(): (key: NavKey) => string {
+  const t = useDict();
+  const nav = useModules().poste.nav;
+  const role = useArgos((s) => s.role);
+  return useCallback(
+    (key: NavKey) => {
+      const kind = RESPONSIBILITY_OF_ROLE[role];
+      if (key !== "myresp" || !kind) return navLabel(key, t);
+      return role === "resp_mobile_morgue" ? nav.mobile_morgue : nav[kind];
+    },
+    [t, nav, role],
+  );
 }
 
 /** L'hôpital dont la session a la responsabilité, ou `null`. */
