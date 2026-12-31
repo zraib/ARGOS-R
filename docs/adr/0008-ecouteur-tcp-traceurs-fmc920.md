@@ -5,6 +5,7 @@
 - **Révisé le 2026-09-15 :** deux sources de positions — le boîtier (inchangé)
   et le **partage de position par l'application** ; l'incident d'engagement se
   choisit par son nom ; le registre survit aux redémarrages.
+- **Révisé par** : [ADR 0067](0067-un-moyen-suivi-se-voit-sur-la-carte.md) (la carte, le choix du moyen, qui lit et qui règle, le partage en un geste)
 - **Portée :** nouveau module `apps/api/src/modules/tracking` ; second port en
   écoute à côté du serveur HTTP ; ligne `tracking` de la matrice de permissions
 

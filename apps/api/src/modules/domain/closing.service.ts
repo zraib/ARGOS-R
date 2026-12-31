@@ -39,6 +39,7 @@ export const STANDING_KINDS = [
   "triage_point",
   "planned_tracing",
   "tracing",
+  "tracker",
   "shelter",
   "field_hospital",
   "morgue",

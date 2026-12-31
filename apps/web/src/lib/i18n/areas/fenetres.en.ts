@@ -114,7 +114,7 @@ export const FENETRES_EN: FenetresDict = {
     subject: "A subject",
     unit: "A unit",
     imei: "The 15 digits of the IMEI",
-    target: "The identifier of the equipped asset",
+    target: "The equipped asset, chosen from its register",
     any_incident: "An incident",
     form: "A form",
     plan_type: "A plan type",

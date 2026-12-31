@@ -26,6 +26,8 @@ export interface TrackerRegistry {
    * temporelles plutôt que dans la ligne du traceur.
    */
   appendFix(id: string, fix: TrackerFix): Promise<void>;
+  /** Efface la dernière position et la trace : celui qui partageait s'est arrêté. */
+  forget(id: string): Promise<void>;
   /** Note un contact sans fix — le boîtier parle, mais ne se localise pas. */
   touch(id: string, at: string): Promise<void>;
 }

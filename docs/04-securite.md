@@ -33,7 +33,8 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   n'agissent que sur la **session appelante** (`GET iam/me`,
   `GET/PATCH auth/profile`, `POST auth/select-role`,
   `POST auth/change-password`, `POST auth/logout`,
-  `GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`) ; les
+  `GET` et `POST tracking/trackers/mine`, `DELETE tracking/trackers/mine/position`,
+  `POST tracking/trackers/:id/position`) ; les
   autres servent ce dont chaque poste a besoin pour s'afficher juste
   (`GET reference`, `GET flags`, `GET iam/role-features`, `GET catalog`) — un
   module coupé, ou fermé à un rôle, ne l'est vraiment que si la session
@@ -486,10 +487,11 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   **tracée** dans `history[]` (qui, quand, avant → après) — ADR 0012 (ter).
   Valider une identité ou remettre un corps revient au responsable de la
   morgue fixe, avec l'autorité qui a signé (`validatesBodies`, ADR 0050).
-- Partage de position par l'application (ADR 0008, révision) : deux routes
-  `@SelfService` (`GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`)
-  dont le service vérifie que le partage est celui du compte appelant — un
-  compte ne dit que sa propre position, jamais celle d'un moyen.
+- Moyens suivis (ADR 0008, 0067) : le partage de position passe par quatre routes
+  `@SelfService` (ouvrir le sien, le lire, verser une position, l'arrêter) ; un
+  compte ne dit que sa propre position. À la lecture, un civil ne reçoit
+  **aucune position militaire**, même celle d'un moyen partagé, et un
+  responsable ne reçoit que celles de son entité ; le reste répond 404.
 - **Assistant IA** (ADR 0017) : le moteur de langage n'est joint que par le
   module `assistant` de l'API ; le navigateur n'en connaît ni l'adresse ni la
   clé, et Traefik ne publie plus de relais `/llm`. Chaque tâche est gardée par
@@ -563,6 +565,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `damage/http/damage.authz.spec.ts` · `damage/application/damage.service.spec.ts` · `iam/feature-grants.spec.ts` | 401 sans jeton, lecture refusée sans `damage:view`, fiche ouverte sans `damage:create`, réévaluation sans `damage:update`, retrait par un autre que le Super Administrateur ; évaluateur et heure pris de la session et du serveur, champ en trop refusé, grade 5 déclaré habitable ; une case de menu rouverte après que le Super Administrateur l'a refermée |
 | `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu, état ou déclenchement sans `plans:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan déclenché changé d'état ou retiré (409) ; déclenchement et levée inscrits dans la main courante ORSEC |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
+| `tracking/tracking.authz.spec.ts` | la position d'un moyen militaire lue par un civil, celle d'une autre entité par un responsable (404) ; un traceur posé sur un moyen de l'autre côté (403), inconnu (400) ou déjà suivi (409) ; la position d'un autre versée (403) ; un partage arrêté quitte la carte (ADR 0067) |
 | `triage/http/triage.authz.spec.ts` · `triage/application/triage.service.spec.ts` | 401 sans jeton, lecture refusée sans `triage:view`, point ou fiche sans `triage:create`, nouveau tri, déplacement ou point changé sans `triage:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; étiquette déjà prise, point fermé, départ sans lit réservé, nouveau tri d'une victime partie, point retiré avec des fiches (409) ; réponse d'un autre établissement que celui sollicité, point d'une opération ou d'un hôpital de campagne qui n'est pas le sien (403) ; un compte civil ne lit ni le nom de l'hôpital militaire ni la qualité de militaire (ADR 0048) |
 | `orders/http/orders.authz.spec.ts` | un bon donné par qui n'en a pas le droit, à une unité de l'autre côté ou à la Gendarmerie (403) ; le bon d'une autre unité lu par un responsable (404) ; un travail approuvé ou vérifié par l'unité qui l'exécute ; une opération hors de portée nommée (ADR 0066) |
 | `shared/permissions-used.spec.ts` | un droit d'écriture accordé à un rôle et qu'aucune route ni règle ne demande (ADR 0065) |
@@ -582,6 +585,5 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**
 
-Deux lignes de la matrice sont **provisoires, à arbitrer** avec l'état-major
-(commentées comme telles dans `shared/permissions.ts`) : `aviation` et
-`tracking`.
+Une ligne de la matrice est **provisoire, à arbitrer** avec l'état-major
+(commentée comme telle dans `shared/permissions.ts`) : `aviation`.

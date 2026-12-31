@@ -127,7 +127,7 @@ describe("N-2 — traceurs FMC920", () => {
     });
 
     it("DEFAULT-DENY : un rôle sans `tracking:view` est refusé", async () => {
-      const t = await jeton("resp.h4", "resp_hospital");
+      const t = await jeton("r.tahiri", "resp_shelter");
       await base().get("/api/tracking/trackers").set({ Authorization: `Bearer ${t}` }).expect(403);
     });
 
@@ -144,7 +144,7 @@ describe("N-2 — traceurs FMC920", () => {
       const res = await base()
         .post("/api/tracking/trackers")
         .set(auth())
-        .send({ source: "app", account: "n.fassi", label: "Lt Fassi — téléphone", target: { kind: "personnel", id: "n.fassi" }, incidentId: "INC-2612" })
+        .send({ source: "app", account: "n.fassi", label: "Lt Fassi — téléphone", target: { kind: "unit", id: "U3" }, incidentId: "INC-2612" })
         .expect(201);
       expect(res.body).toMatchObject({ id: "trk-app-n.fassi", source: "app", account: "n.fassi", imei: "app:n.fassi", incidentId: "INC-2612" });
       await base().post("/api/tracking/trackers").set(auth()).send({ source: "app", account: "n.fassi", label: "Doublon" }).expect(400);

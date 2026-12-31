@@ -226,7 +226,7 @@ export type SeismicNotification = Schemas["SeismicNotification"];
 
 // --- Sélection sur la carte opérationnelle -------------------------------
 
-export type MarkerKind = "unit" | "hosp" | "inc" | "veh" | "field" | "acft" | "post" | "morgue" | "shelter" | "trace";
+export type MarkerKind = "unit" | "hosp" | "inc" | "veh" | "field" | "acft" | "post" | "morgue" | "shelter" | "trace" | "track";
 
 // --- suivi aérien (feux de forêt) ---
 // Types du module `aviation` de l'API (contrat OpenAPI). Le poste de

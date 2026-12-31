@@ -151,6 +151,8 @@ export interface LayerState {
   morgues: boolean;
   /** Périmètres, barrages et itinéraires tracés par la conduite (ADR 0057). */
   tracings: boolean;
+  /** Ce qu'un traceur ou un téléphone suit au sol, à sa dernière position (ADR 0067). */
+  trackers: boolean;
 }
 
 /**

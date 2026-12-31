@@ -7,8 +7,10 @@ import { dispoBadge, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { occupancyLevel } from "@/lib/entites";
-import { HREF, incidentHref } from "@/lib/nav";
+import { UNIT_PARAM, occupancyLevel } from "@/lib/entites";
+import { HREF, incidentHref, trackerHref } from "@/lib/nav";
+import { hasPermission } from "@/lib/permissions";
+import { motionOf, trackedName } from "@/lib/tracking/tracker";
 import { postCaption } from "@/lib/posts";
 import { canEditMap } from "@/lib/roles";
 import { postKindLabel } from "@/components/map/PostToolbox";
@@ -32,6 +34,7 @@ export function useSelection(): SelInfo | null {
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const selMarker = useArgos((s) => s.selMarker);
+  const permissions = useArgos((s) => s.permissions);
   const clearSelection = useArgos((s) => s.clearSelection);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
@@ -48,6 +51,7 @@ export function useSelection(): SelInfo | null {
   const showToast = useArgos((s) => s.showToast);
   const setSelHosp = useArgos((s) => s.setSelHosp);
   const tracings = useArgos((s) => s.tracingsBoard?.tracings);
+  const trackers = useArgos((s) => s.trackers);
   const words = useTracingWords();
 
   if (!selMarker) return null;
@@ -137,6 +141,28 @@ export function useSelection(): SelInfo | null {
     return {
       titre: i.titre, sub: i.region, badgeType: sb.type, badgeLabel: sb.label,
       lines: [{ k: t.col_id, v: i.id, href: incidentHref(i.id) }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: formatIncidentTime(i) }],
+    };
+  }
+
+  if (kind === "track") {
+    const x = trackers.find((y) => y.id === id);
+    if (!x?.last) return null;
+    const card = m.suivi.card;
+    const motion = motionOf({ ...x, last: x.last });
+    const inc = incidents.find((i) => i.id === x.incidentId);
+    // La fiche de l'unité s'ouvre dans OPSnet ; le reste se règle au registre des traceurs.
+    const toUnit = x.means?.holderKind === "unit" && hasPermission(permissions, "units:view");
+    return {
+      titre: trackedName(x), sub: x.target?.kind === "unit" ? t.trk_kind_unit : (x.means?.holderName ?? x.label), side: x.side,
+      badgeType: motion === "old" ? "on_hold" : "active", badgeLabel: m.suivi.state[motion],
+      lines: [
+        ...(x.target && x.target.kind !== "unit" ? [{ k: card.kind, v: [t[`trk_kind_${x.target.kind}` as const], x.means?.detail].filter(Boolean).join(" · ") }] : []),
+        ...(inc ? [{ k: card.operation, v: `${inc.id} · ${inc.titre}`, href: incidentHref(inc.id) }] : x.incidentId || x.incidentElsewhere ? [{ k: card.operation, v: x.incidentId ?? card.elsewhere }] : []),
+        { k: card.position, v: f.dayTime(new Date(x.last.at).toISOString()) },
+        ...(motion === "moving" ? [{ k: card.speed, v: tpl(m.capacite.trackers.speed, { v: f.n(Math.round(x.last.speedKmh)) }) }] : []),
+        { k: card.tracker, v: x.source === "app" ? tpl(card.phone, { compte: x.account ?? "" }) : x.label },
+      ],
+      action: () => { clearSelection(); router.push(toUnit ? `${HREF.opsnet}?${UNIT_PARAM}=${encodeURIComponent(x.means!.holderId)}` : trackerHref(x.id)); },
     };
   }
 

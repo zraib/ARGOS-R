@@ -81,7 +81,7 @@ export const LEGACY_FEATURES = [
   "alert_level", // Niveau d'alerte national
   "flash",      // Message Flash, à accuser
   "missions",   // Boucles opérationnelles (ordres, demandes, transferts) — à arbitrer
-  "tracking",   // Traceurs GPS FMC920 (lot N-2) — absent de la matrice, à arbitrer
+  "tracking",   // Moyens suivis au sol : traceurs FMC920 et téléphones (ADR 0008, 0067)
   // Mode édition de la carte (lot #12) : poser, déplacer et retirer les postes
   // d'une opération. AUCUNE ligne dans la matrice, à dessein : seul le joker du
   // Super Administrateur l'accorde — l'Administrateur ne l'hérite pas.
@@ -479,10 +479,14 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // technique pour les feux de forêts.
   aviation: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
   // Traceurs GPS : DÉCLARER un boîtier est l'acte qui l'AUTORISE à parler à la
-  // station (le registre est la liste blanche de l'écouteur TCP). La position
-  // d'un moyen militaire ne se partage pas avec les civils. La suppression
-  // définitive n'est accordée à personne : l'archivage garde la trace passée.
-  tracking: { admin: AMV, ...a(V, MILITAIRES), ...a(AMV, ["coia", "far_operations", "far_logistique", "pct_chef"]) },
+  // station (le registre est la liste blanche de l'écouteur TCP). Chaque PC
+  // équipe les siens : un civil ne lit que les moyens civils, jamais la position
+  // d'un moyen militaire, et un responsable ceux de son entité (ADR 0067). La
+  // suppression définitive n'est accordée à personne : l'archivage garde la trace.
+  tracking: {
+    admin: AMV, ...a(V, MILITAIRES, ["interieur", "wali", "pco_secretariat", "resp_unit", "resp_hospital", "resp_field_hospital"]),
+    ...a(AMV, ["coia", "far_operations", "far_logistique", "pct_chef", "pco_operations", "pco_logistique"]),
+  },
   // Édition de la carte (lot #12) : ligne VIDE à dessein — personne, hormis le
   // joker du Super Administrateur. L'Administrateur ne l'hérite pas.
   map_edit: {},
@@ -766,6 +770,15 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-pco_logistique-workorders", role: "pco_logistique", feature: "workorders" },
   { id: "2026-12-31-far_chef-workorders", role: "far_chef", feature: "workorders" },
   { id: "2026-12-31-pct_chef-workorders", role: "pct_chef", feature: "workorders" },
+  // Moyens suivis : chaque PC civil suit les siens, le responsable ceux de son entité (ADR 0067).
+  { id: "2026-12-31-interieur-tracking", role: "interieur", feature: "tracking" },
+  { id: "2026-12-31-wali-tracking", role: "wali", feature: "tracking" },
+  { id: "2026-12-31-pco_secretariat-tracking", role: "pco_secretariat", feature: "tracking" },
+  { id: "2026-12-31-pco_operations-tracking", role: "pco_operations", feature: "tracking" },
+  { id: "2026-12-31-pco_logistique-tracking", role: "pco_logistique", feature: "tracking" },
+  { id: "2026-12-31-resp_unit-tracking", role: "resp_unit", feature: "tracking" },
+  { id: "2026-12-31-resp_hospital-tracking", role: "resp_hospital", feature: "tracking" },
+  { id: "2026-12-31-resp_field_hospital-tracking", role: "resp_field_hospital", feature: "tracking" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

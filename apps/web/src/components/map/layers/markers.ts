@@ -5,7 +5,8 @@
 // Les marqueurs sont reconstruits en bloc à chaque changement de données ou de
 // couche. Un convoi est posé à la position que le serveur lui donne (boîtier,
 // point de situation, ou estimation à l'heure) ; il bouge quand les mouvements
-// sont relus, pas entre deux lectures (ADR 0028).
+// sont relus, toutes les 20 s tant que la couche est affichée, pas entre deux
+// lectures (ADR 0028, 0067).
 // ============================================================================
 
 import maplibregl from "maplibre-gl";

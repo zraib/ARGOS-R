@@ -71,7 +71,7 @@ import type { MissionSnapshot } from "@/modules/missions/domain/mission";
 import type { MissionList } from "@/modules/missions/application/mission.service";
 import type { OrderView } from "@/modules/orders/http/orders.controller";
 import type { OrderSummary } from "@/modules/orders/application/order.service";
-import type { MyTracker, Tracker } from "@/modules/tracking/tracking.types";
+import type { MyTracker, TrackerView } from "@/modules/tracking/tracking.types";
 import type { TrackedAircraft } from "@/modules/aviation/aircraft.types";
 import type { AircraftStates } from "@/modules/aviation/aviation.service";
 import type { PlumeView, Substance, SubstanceList } from "@/modules/nrbc/nrbc.types";
@@ -235,7 +235,7 @@ export interface ContractTypes {
   SubstanceList: SubstanceList;
   TempCode: TempCode;
   TrackedAircraft: TrackedAircraft;
-  Tracker: Tracker;
+  TrackerView: TrackerView;
   TransportBoardView: TransportBoardView;
   TransportMovement: TransportMovement;
   VoiceBoardView: VoiceBoardView;

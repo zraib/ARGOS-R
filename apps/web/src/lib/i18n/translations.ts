@@ -28,7 +28,7 @@ export interface Dict {
   dash_undated: string;
   /** Tuile « moyens » sans aucune unité enregistrée. */
   dash_moyens_empty: string;
-  sa_loading: string; sa_init: string; sa_hotspots: string; 
+  sa_loading: string; sa_init: string; sa_hotspots: string;
   sa_anticip: string; sa_horizons: string; sa_factors: string; sa_risks: string;
   // --- Copilot : chrome de l'assistant ---
   cp_title: string; cp_subtitle: string; cp_open: string; cp_ready: string; cp_det_only: string;
@@ -492,26 +492,26 @@ export interface Dict {
   hz_drum: string;
   // --- bibliothèque de substances dangereuses (lot N-3) ---
   // Traceurs GPS FMC920 (lot N-2)
-  nav_trackers: string; trk_title: string;
-  trk_declare: string; trk_declare_title: string; trk_edit_title: string; trk_show_archived: string;
-  trk_whitelist_note: string; trk_count: string; trk_located: string; trk_silent: string;
+  nav_trackers: string;
+  trk_declare: string; trk_declare_title: string; trk_edit_title: string;
+  trk_whitelist_note: string;
   trk_none: string; trk_none_hint: string;
-  trk_imei: string; trk_imei_help: string; trk_imei_locked: string; trk_imei_taken: string;
+  trk_imei: string; trk_imei_help: string; trk_imei_locked: string;
   trk_label: string; trk_label_ph: string;
-  trk_target: string; trk_target_kind: string; trk_target_id: string; trk_target_none: string;
+  trk_target: string; trk_target_kind: string; trk_target_none: string;
   trk_kind_unit: string; trk_kind_vehicle: string; trk_kind_personnel: string; trk_kind_equipment: string;
   trk_incident: string; trk_archive: string; trk_archive_help: string;
   // partage de position par l'application (ADR 0008, révision)
   trk_source: string; trk_source_device: string; trk_source_device_help: string; trk_source_app: string; trk_source_app_help: string;
-  trk_account: string; trk_account_help: string; trk_incident_none: string; trk_app_badge: string; trk_account_taken: string;
-  trk_share_title: string; trk_share_hint: string; trk_share_start: string; trk_share_stop: string; trk_share_on: string; trk_share_off: string;
-  trk_share_none: string; trk_share_declare: string; trk_share_last: string; trk_share_err_geo: string; trk_share_err_send: string; trk_share_unsupported: string; trk_share_archived: string;
-  trk_saving: string; trk_save_failed: string; trk_load_failed: string;
+  trk_account: string; trk_account_help: string; trk_incident_none: string; trk_app_badge: string;
+  trk_share_title: string; trk_share_off: string;
+  trk_share_err_geo: string; trk_share_err_send: string; trk_share_unsupported: string; trk_share_archived: string;
+  trk_saving: string; trk_load_failed: string;
   trk_no_fix: string; trk_last_seen: string; trk_never_seen: string; trk_sats: string;
   // OPSnet — réseau opérationnel (lot OPSnet)
   nav_opsnet: string; nav_morgue: string; nav_relatives: string; nav_releases: string; lg_morgues: string; ops_tab_overview: string;
   ops_tab_shelters: string; ops_kpi_units: string; ops_kpi_available: string;
-  ops_kpi_shelters: string; 
+  ops_kpi_shelters: string;
   ops_composition: string; ops_no_census: string;
   ops_ready: string; ops_deployed: string; ops_unit: string;
   ops_shelter: string; ops_commander: string; ops_strength: string;
@@ -525,13 +525,13 @@ export interface Dict {
   ops_affect_title: string; ops_mode_engage: string;
   ops_mode_shelter: string; ops_affect_engage_help: string; ops_affect_shelter_help: string; ops_need_strength: string;
   ops_need_people: string; ops_radius: string; ops_from_incident: string; ops_include_deployed: string;
-  ops_need_point: string; ops_no_candidate: string; 
+  ops_need_point: string; ops_no_candidate: string;
   /** « Libellé : valeur » avec la ponctuation de la langue ({l}, {v}). */
   label_value: string;
-  nav_admin_home: string; ops_rank: string; ops_ranks: string; ops_rank_shelter: string; ops_ranks_shelter: string; 
+  nav_admin_home: string; ops_rank: string; ops_ranks: string; ops_rank_shelter: string; ops_ranks_shelter: string;
   ops_eta: string; ops_distance: string; ops_free: string; ops_cumulative: string;
   ops_score: string; ops_part_travel: string; ops_part_strength: string; ops_part_readiness: string;
-  ops_part_capacity: string; ops_part_supplies: string; 
+  ops_part_capacity: string; ops_part_supplies: string;
   // Formes du singulier — « 1 écarté », pas « 1 écartés »
   // Centre de communication temps réel (lot COMMS)
   notif_title: string; notif_none: string;
@@ -539,7 +539,7 @@ export interface Dict {
   notif_alert_one: string;
   notif_alert_many: string;
   notif_open_map: string; notif_unread_one: string; notif_unread_many: string;
-  notif_live: string; notif_connecting: string; notif_offline: string; 
+  notif_live: string; notif_connecting: string; notif_offline: string;
   cm_attach: string; cm_attach_too_big: string;
   cm_attach_refused: string; cm_attach_failed: string; cm_attach_sending: string; cm_download: string;
   cm_stream_down: string;
@@ -566,7 +566,7 @@ export interface Dict {
   flood_derived_volume: string; flood_derived_q: string; flood_derived_dam: string; sim_extent: string; sim_extent_25: string; sim_extent_50: string;
   sim_run: string; sim_running: string; sim_clear: string;
   flood_area: string; flood_depth: string; flood_seed_elev: string; sim_cells: string; sim_partial: string;
-  sim_clock: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string; 
+  sim_clock: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string;
   sim_impacts: string; sim_none_hit: string; sim_hospitals: string; sim_units: string; sim_shelters: string; sim_cities: string;
   sim_err_seed: string; sim_err_dem: string; sim_err_elevation: string;
   sim_play: string; sim_pause: string; sim_replay: string; flood_legend: string; flood_shallow: string; flood_deep: string;
@@ -584,7 +584,7 @@ export interface Dict {
   cl_erg_table: string; cl_spill: string; cl_spill_small: string; cl_spill_large: string;
   cl_isolation: string; cl_protect_day: string; cl_protect_night: string;
   cl_erg_missing_long: string; cl_sheet_none: string; cl_sheet_failed: string;
-  cl_none_hint: string; 
+  cl_none_hint: string;
   cl_search: string;
   cl_none: string;
   cl_sheet_unverified: string;

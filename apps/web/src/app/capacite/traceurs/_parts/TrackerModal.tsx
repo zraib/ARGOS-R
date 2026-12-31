@@ -13,10 +13,15 @@ import { useState } from "react";
 import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, SelectField, TextField } from "@/components/console";
 import { SwitchRow } from "@/components/map/parts/Switch";
 import { Pill } from "@/components/ui/Pill";
+import { useSave } from "@/components/console/useSave";
 import { api } from "@/lib/api";
 import { UI_ICONS } from "@/lib/icons";
+import { mayRead } from "@/lib/permissions";
+import { sideOfUnit } from "@/lib/sides";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { TRACKER_TARGET_KINDS, type Tracker, type TrackerSource, type TrackerTargetKind } from "@/lib/tracking/tracker";
+import { useHeldSides } from "@/lib/useHeldSides";
+import { MeansPick } from "./MeansPick";
 
 export function TrackerModal({
   tracker,
@@ -45,36 +50,43 @@ export function TrackerModal({
   const [label, setLabel] = useState(tracker?.label ?? "");
   const [kind, setKind] = useState<TrackerTargetKind | "">(tracker?.target?.kind ?? "");
   const [targetId, setTargetId] = useState(tracker?.target?.id ?? "");
-  const [incidentId, setIncidentId] = useState(tracker?.incidentId ?? "");
+  // Une opération que le moyen apporte ne se fige pas ici : modifier le nom du traceur ne doit pas l'y clouer.
+  const said = tracker?.incidentFollowed ? "" : (tracker?.incidentId ?? "");
+  const [incidentId, setIncidentId] = useState(said);
   const [archived, setArchived] = useState(tracker?.archived ?? false);
-  const [busy, setBusy] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  /** Le nom du moyen choisi, pour l'aperçu : la liste le connaît, l'identifiant ne se lit pas. */
+  const [picked, setPicked] = useState("");
+  const { busy, error, clear, save } = useSave();
+  const sides = useHeldSides();
+  const permissions = useArgos((s) => s.permissions);
 
   const imeiOk = /^\d{15}$/.test(imei);
   const imeiLibre = modif || !trackers.some((x) => x.imei === imei);
   // Partage par l'application : sans compte saisi, le serveur prend celui qui déclare.
   const identiteOk = source === "app" ? true : imeiOk && imeiLibre;
-  const targetOk = kind === "" || targetId.trim().length > 0;
-  const changed = !tracker || label.trim() !== tracker.label || kind !== (tracker.target?.kind ?? "") || targetId.trim() !== (tracker.target?.id ?? "") || incidentId !== (tracker.incidentId ?? "") || archived !== tracker.archived;
+  const targetOk = kind === "" || targetId.length > 0;
+  const changed = !tracker || label.trim() !== tracker.label || kind !== (tracker.target?.kind ?? "") || targetId !== (tracker.target?.id ?? "") || incidentId !== said || archived !== tracker.archived;
   // Les incidents à proposer : les actifs, plus celui déjà rattaché (même archivé), pour ne pas le perdre.
   const choixIncidents = incidents.filter((i) => !i.archived || i.id === incidentId);
 
+  const known = tracker?.target?.kind === kind && tracker.target.id === targetId ? (tracker.means?.label ?? targetId) : "";
   // Une unité se choisit par son nom ; celle déjà rattachée reste proposée même si la liste ne la montre pas.
-  const choixUnites = units.map((u) => ({ value: u.id, label: u.nom }));
-  if (kind === "unit" && targetId && !choixUnites.some((u) => u.value === targetId)) choixUnites.push({ value: targetId, label: targetId });
-  const nomMoyen = kind === "unit" ? choixUnites.find((u) => u.value === targetId)?.label : targetId.trim();
+  const choixUnites = units.filter((u) => sides.includes(sideOfUnit(u))).map((u) => ({ value: u.id, label: u.nom }));
+  if (kind === "unit" && known && !choixUnites.some((u) => u.value === targetId)) choixUnites.push({ value: targetId, label: known });
+  const nomMoyen = kind === "unit" ? choixUnites.find((u) => u.value === targetId)?.label : picked || known;
+  // Une nature n'est proposée que si le compte lit le registre où choisir ; celle en place reste.
+  const REGISTER: Record<TrackerTargetKind, string> = { unit: "units:view", vehicle: "equipment:view", personnel: "personnel:view", equipment: "equipment:view" };
+  const kinds = TRACKER_TARGET_KINDS.filter((k) => k === tracker?.target?.kind || mayRead(permissions, REGISTER[k]));
 
-  const enregistrer = async () => {
-    if (busy) return;
-    setBusy(true);
-    setErreur(null);
-    const target = kind === "" ? undefined : { kind, id: targetId.trim() };
-    const sent = modif
+  const enregistrer = () => {
+    const target = kind === "" ? undefined : { kind, id: targetId };
+    const send = () => modif
       ? api.updateTracker(tracker.id, {
           label: label.trim(),
           // Vidés à l'écran, le moyen et l'opération doivent se détacher : une clé absente les garderait.
           target: target ?? null,
-          incidentId: incidentId || null,
+          // Inchangée, elle n'est pas renvoyée : l'écran peut ne pas la voir (« une autre opération »).
+          ...(incidentId !== said ? { incidentId: incidentId || null } : {}),
           archived,
         })
       : api.declareTracker({
@@ -84,19 +96,8 @@ export function TrackerModal({
           ...(target ? { target } : {}),
           ...(incidentId ? { incidentId } : {}),
         });
-    const res = await sent.catch(() => null);
-    if (!res) {
-      setErreur(t.trk_save_failed);
-      setBusy(false);
-      return;
-    }
-    if (res.error) {
-      // 400 = IMEI déclaré entre-temps, ou compte partageant déjà ; les deux se corrigent au clavier.
-      setErreur(res.response.status === 400 ? (source === "app" ? t.trk_account_taken : t.trk_imei_taken) : t.trk_save_failed);
-      setBusy(false);
-      return;
-    }
-    await onDone();
+    // Le serveur dit pourquoi il refuse : IMEI déjà déclaré, véhicule déjà suivi, compte inconnu.
+    void save(send, () => void onDone());
   };
 
   const app = source === "app";
@@ -106,10 +107,10 @@ export function TrackerModal({
       title={modif ? t.trk_edit_title : t.trk_declare_title}
       eyebrow={f.eb.tracker}
       onClose={onClose}
-      onSubmit={() => void enregistrer()}
+      onSubmit={enregistrer}
       submitLabel={busy ? t.trk_saving : modif ? t.save : t.trk_declare}
       busy={busy}
-      error={erreur}
+      error={error}
       checks={[
         ...(app ? [] : [
           { key: "imei", label: f.ck.imei, ok: imeiOk },
@@ -145,7 +146,7 @@ export function TrackerModal({
             value={source}
             onChange={(v) => {
               setSource(v);
-              setErreur(null);
+              clear();
             }}
           />
         )}
@@ -163,15 +164,21 @@ export function TrackerModal({
           <SelectField label={t.trk_target_kind} value={kind} none={t.trk_target_none} onChange={(v) => {
             setKind(v as TrackerTargetKind | "");
             setTargetId("");
-          }} options={TRACKER_TARGET_KINDS.map((k) => ({ value: k, label: t[`trk_kind_${k}` as const] }))} />
+            setPicked("");
+            clear();
+          }} options={kinds.map((k) => ({ value: k, label: t[`trk_kind_${k}` as const] }))} />
           {kind === "unit" ? (
             <SelectField label={t.trk_kind_unit} value={targetId} choose={f.ck.unit_choose} onChange={setTargetId} options={choixUnites} />
           ) : (
-            kind !== "" && <TextField label={t.trk_target_id} value={targetId} maxLength={40} onChange={setTargetId} />
+            kind !== "" && <MeansPick key={kind} kind={kind} value={targetId} tracker={tracker} onChange={(id, label) => {
+              setTargetId(id);
+              setPicked(label);
+              clear();
+            }} />
           )}
         </div>
         {/* L'incident se choisit par son nom : le moyen est déployé SUR une opération, pas sur un identifiant. */}
-        <SelectField label={t.trk_incident} value={incidentId} none={t.trk_incident_none} onChange={setIncidentId} options={choixIncidents.map((i) => ({ value: i.id, label: `${i.titre} — ${i.id}` }))} />
+        <SelectField label={t.trk_incident} value={incidentId} none={tracker?.incidentElsewhere && !tracker.incidentFollowed ? m.suivi.card.elsewhere : kind === "" ? t.trk_incident_none : m.suivi.incident_auto} onChange={setIncidentId} options={choixIncidents.map((i) => ({ value: i.id, label: `${i.titre} — ${i.id}` }))} />
       </ComposerStep>
       {modif && (
         <ComposerStep index={4} last title={t.trk_archive} hint={t.trk_archive_help} done={archived}>

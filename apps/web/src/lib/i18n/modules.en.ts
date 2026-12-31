@@ -32,6 +32,7 @@ import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
 import { BONS_EN } from "@/lib/i18n/areas/bons.en";
 import { TRACES_EN } from "@/lib/i18n/areas/traces.en";
+import { SUIVI_EN } from "@/lib/i18n/areas/suivi.en";
 import { EXERCICE_EN } from "@/lib/i18n/areas/exercice.en";
 import { FENETRES_EN } from "@/lib/i18n/areas/fenetres.en";
 import { EVACUATION_EN } from "@/lib/i18n/areas/evacuation.en";
@@ -488,6 +489,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   communiques: COMMUNIQUES_EN,
   bons: BONS_EN,
   traces: TRACES_EN,
+  suivi: SUIVI_EN,
   exercice: EXERCICE_EN,
   fenetres: FENETRES_EN,
   stock: STOCK_EN,

@@ -1,9 +1,8 @@
 // ============================================================================
-// Traceurs GPS FMC920, côté écran (lot N-2)
+// Traceurs GPS et téléphones suivis, côté écran (lot N-2, ADR 0067)
 //
 // Types servis par `GET /api/tracking/trackers`, tirés du contrat OpenAPI : la
-// carte, l'écran de gestion et une future fiche lisent la même forme, et c'est
-// l'API qui la décrit.
+// carte et l'écran de gestion lisent la même forme, et c'est l'API qui la décrit.
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
@@ -19,7 +18,7 @@ export type TrackerFix = Schemas["TrackerFix"];
 /** D'où viennent les positions : un boîtier FMC920 (`device`) ou le téléphone d'un compte via l'application (`app`). */
 export type TrackerSource = Schemas["TrackerSource"];
 
-export type Tracker = Schemas["Tracker"];
+export type Tracker = Schemas["TrackerView"];
 
 /**
  * Délai au-delà duquel un traceur est tenu pour MUET.
@@ -30,8 +29,13 @@ export type Tracker = Schemas["Tracker"];
  */
 export const STALE_MS = 15 * 60 * 1000;
 
+/** Rythme de relecture de la liste ; un boîtier en mouvement émet toutes les 30 s. */
+export const TRACKERS_POLL_MS = 20_000;
+
 export function isStale(t: Tracker): boolean {
   if (t.archived) return false;
+  // Un téléphone dont le partage est arrêté n'est pas muet : personne n'attend de lui.
+  if (t.source === "app" && !t.last) return false;
   if (!t.lastSeenAt) return true;
   return Date.now() - new Date(t.lastSeenAt).getTime() > STALE_MS;
 }
@@ -45,3 +49,23 @@ export function contactAge(t: Tracker): string {
   if (s < 86400) return `${Math.floor(s / 3600)} h`;
   return `${Math.floor(s / 86400)} j`;
 }
+
+/** Le nom de ce qui est suivi : celui que son registre lui donne, sinon le nom d'usage du traceur. */
+export const trackedName = (t: Tracker): string => t.means?.label || t.label;
+
+/** Où en est ce qui est suivi : il roule, il est arrêté, ou sa position est trop vieille pour le dire. */
+export type Motion = "moving" | "stopped" | "old";
+/** En deçà, le récepteur dérive sur place : ce n'est pas un déplacement. */
+const MOVING_KMH = 3;
+/** Au-delà d'un jour, la position n'aide plus personne : elle quitte la carte, le registre la garde. */
+export const ON_MAP_MS = 24 * 3_600_000;
+
+export type Located = Tracker & { last: TrackerFix };
+
+export function motionOf(t: Located, now = Date.now()): Motion {
+  if (now - t.last.at > STALE_MS) return "old";
+  return t.last.speedKmh >= MOVING_KMH ? "moving" : "stopped";
+}
+
+/** Ce que la carte montre : en service, et localisé depuis moins d'un jour. */
+export const onMap = (t: Tracker, now = Date.now()): t is Located => !t.archived && !!t.last && now - t.last.at <= ON_MAP_MS;

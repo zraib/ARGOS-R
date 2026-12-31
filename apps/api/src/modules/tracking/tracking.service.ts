@@ -1,7 +1,9 @@
 import { BadRequestException, Inject, Injectable, NotFoundException, ForbiddenException, ConflictException } from "@nestjs/common";
+import { SHARING_PEOPLE, TRACKED_MEANS, type SharingPeople, type TrackedMeans } from "@/modules/tracking/ports/tracked-means.port";
 import { TRACKER_REGISTRY, type TrackerRegistry } from "@/modules/tracking/ports/tracker-registry.port";
 import { IMEI_LENGTH, type AvlRecord } from "@/modules/tracking/codec8";
-import { Tracker, TrackerFix, TrackerPatch, TrackerTarget, appKey, SharedPosition, TrackerSource } from "@/modules/tracking/tracking.types";
+import { TrackedThing, Tracker, TrackerFix, TrackerPatch, TrackerTarget, appKey, SharedPosition, TrackerSource } from "@/modules/tracking/tracking.types";
+import { maintainRefusal, type Side } from "@/shared/sides";
 
 // ============================================================================
 // ARGOS — cas d'usage du suivi de traceurs FMC920 (lot N-2)
@@ -23,9 +25,19 @@ export type HandshakeVerdict =
   | { ok: true; tracker: Tracker }
   | { ok: false; reason: "inconnu" | "archivé" };
 
+/** Celui qui tient le registre : son matricule, et les côtés dont il équipe les moyens. */
+export interface TrackingActor {
+  username: string;
+  sides: readonly Side[];
+}
+
 @Injectable()
 export class TrackingService {
-  constructor(@Inject(TRACKER_REGISTRY) private readonly registry: TrackerRegistry) {}
+  constructor(
+    @Inject(TRACKER_REGISTRY) private readonly registry: TrackerRegistry,
+    @Inject(TRACKED_MEANS) private readonly means: TrackedMeans,
+    @Inject(SHARING_PEOPLE) private readonly people: SharingPeople,
+  ) {}
 
   // --- registre -------------------------------------------------------------
 
@@ -47,7 +59,7 @@ export class TrackingService {
     label: string;
     target?: TrackerTarget | null;
     incidentId?: string | null;
-    actor: string;
+    actor: TrackingActor;
   }): Promise<Tracker> {
     const source: TrackerSource = input.source ?? "device";
     let imei: string;
@@ -57,8 +69,9 @@ export class TrackingService {
       // Partage par l'application : la clé tient la place de l'IMEI, un compte
       // n'a qu'un partage — deux partages du même compte diraient deux positions
       // pour une seule personne.
-      account = (input.account ?? input.actor).trim().toLowerCase();
+      account = (input.account ?? input.actor.username).trim().toLowerCase();
       if (!account) throw new BadRequestException("Le compte qui partage sa position est requis.");
+      if (!this.people.find(account)) throw new BadRequestException(`Aucun compte ne porte ce matricule : ${account}.`);
       imei = appKey(account);
       id = `trk-app-${account}`;
       if (await this.registry.findByImei(imei)) throw new BadRequestException(`Ce compte partage déjà sa position : ${account}`);
@@ -76,16 +89,21 @@ export class TrackingService {
       }
       id = `trk-${imei}`;
     }
+    const target = input.target ?? null;
+    const thing = target ? await this.equip(target, input.actor, id) : undefined;
+    const side = thing?.side ?? (account ? this.people.find(account)?.side : undefined) ?? input.actor.sides[0];
+    if (!input.actor.sides.includes(side)) throw new ForbiddenException(maintainRefusal(side));
     return this.registry.add({
       id,
       imei,
       source,
       ...(account ? { account } : {}),
       label: input.label.trim(),
-      target: input.target ?? null,
+      target,
+      side,
       incidentId: input.incidentId ?? null,
       archived: false,
-      createdBy: input.actor,
+      createdBy: input.actor.username,
       createdAt: new Date().toISOString(),
       last: null,
       lastSeenAt: null,
@@ -93,9 +111,83 @@ export class TrackingService {
     });
   }
 
-  async update(id: string, patch: TrackerPatch): Promise<Tracker> {
-    await this.get(id);
-    return this.registry.update(id, patch);
+  async update(id: string, patch: Omit<TrackerPatch, "side">, actor: TrackingActor): Promise<Tracker> {
+    const tracker = await this.get(id);
+    const side = this.sideOf(tracker);
+    if (!actor.sides.includes(side)) throw new ForbiddenException(maintainRefusal(side));
+    // Remis en service, il ne doit pas doubler le traceur qui l'a remplacé.
+    const target = patch.target !== undefined ? patch.target : tracker.archived && patch.archived === false ? tracker.target : null;
+    const thing = target ? await this.equip(target, actor, id) : undefined;
+    return this.registry.update(id, { ...patch, ...(thing ? { side: thing.side } : {}) });
+  }
+
+  /** Le moyen qu'on équipe : il existe, il est du côté de celui qui l'équipe, et rien ne le suit déjà. */
+  private async equip(target: TrackerTarget, actor: TrackingActor, trackerId: string): Promise<TrackedThing> {
+    const thing = this.means.find(target);
+    if (!thing) throw new BadRequestException(`Ce moyen n'est dans aucun registre : ${target.id}.`);
+    if (!actor.sides.includes(thing.side)) throw new ForbiddenException(maintainRefusal(thing.side));
+    // Un véhicule ou une personne n'est qu'à un endroit ; une unité peut avoir plusieurs traceurs.
+    if (target.kind === "vehicle" || target.kind === "personnel") {
+      const other = (await this.registry.list()).find((t) => t.id !== trackerId && !t.archived && t.target?.kind === target.kind && t.target.id === target.id);
+      if (other) throw new ConflictException(`${thing.label} est déjà suivi par « ${other.label} » : retirez-le d'abord.`);
+    }
+    return thing;
+  }
+
+  /** Le moyen équipé, tel que son registre le dit aujourd'hui. */
+  thingOf(tracker: Tracker): TrackedThing | undefined {
+    return tracker.target ? this.means.find(tracker.target) : undefined;
+  }
+
+  /** Le côté suit le moyen : un véhicule cédé à une unité civile devient civil, sa position aussi. */
+  sideOf(tracker: Tracker): Side {
+    return this.thingOf(tracker)?.side ?? tracker.side ?? "military";
+  }
+
+  // --- opérations -------------------------------------------------------------
+
+  /** Les traceurs qu'on a rattachés à cette opération. */
+  async attachedTo(incidentId: string, side?: Side): Promise<(Tracker & { side: Side })[]> {
+    return (await this.registry.list())
+      .filter((t) => t.incidentId === incidentId && !t.archived)
+      .map((t) => ({ ...t, side: this.sideOf(t) }))
+      .filter((t) => !side || t.side === side);
+  }
+
+  /** L'opération est finie : ses traceurs s'en détachent et restent en service. */
+  async detachIncident(incidentId: string, side?: Side): Promise<number> {
+    const all = (await this.registry.list()).filter((t) => t.incidentId === incidentId && (!side || this.sideOf(t) === side));
+    for (const t of all) await this.registry.update(t.id, { incidentId: null });
+    return all.length;
+  }
+
+  // --- ma position --------------------------------------------------------------
+
+  /**
+   * Le compte ouvre SON partage : dire où l'on est ne demande la permission de
+   * personne. Le chef d'une unité dit où elle est. Un partage retiré du service
+   * ne se rouvre pas d'ici : c'est une décision de ceux qui tiennent le registre.
+   */
+  async share(account: string): Promise<Tracker> {
+    const mine = await this.mine(account);
+    if (mine?.archived) throw new ConflictException("Votre partage a été retiré du service : demandez sa réactivation.");
+    if (mine) return mine;
+    const who = this.people.find(account);
+    if (!who) throw new NotFoundException(`Compte inconnu : ${account}`);
+    return this.declare({
+      source: "app",
+      account,
+      label: who.name.slice(0, 60),
+      target: who.target,
+      incidentId: who.incidentId,
+      actor: { username: account, sides: [who.side] },
+    });
+  }
+
+  /** Le compte arrête de partager : sa dernière position quitte la carte avec lui. */
+  async stopSharing(account: string): Promise<void> {
+    const mine = await this.mine(account);
+    if (mine) await this.registry.forget(mine.id);
   }
 
   async remove(id: string): Promise<void> {

@@ -1661,7 +1661,7 @@ L'un propose, l'autre valide. Avant l'un et l'autre, la fenêtre montre ce que l
 tient encore, en trois parts : ce qui **empêche de clore** (un blessé qui attend, un blessé en
 route), ce qui **prend fin avec la clôture** (unités relevées, personnes et véhicules rendus,
 demandes retirées, convois et tracés prévus annulés, points de tri fermés, bons de travail
-inachevés annulés) et ce qui **reste après elle** (abris, hôpitaux de campagne, morgues
+inachevés annulés, traceurs détachés) et ce qui **reste après elle** (abris, hôpitaux de campagne, morgues
 mobiles, convois en route, matériel à rendre, tracés en place, travaux rendus à contrôler).
 
 | Après la clôture | Qui |
@@ -1714,13 +1714,22 @@ demandé ──▶ approuvé ──▶ assigné ──▶ en cours ──▶ ter
 Les chefs du PC FAR et du PC tactique lisent les bons des unités militaires. La Gendarmerie
 Royale ne reçoit pas de bon : elle demande les siens.
 
-## 24. Ce qui reste à construire
+## 24. Suivre un moyen au sol
 
-Le workflow est posé ; ces maillons le compléteront (voir le plan d'exécution) :
+Un boîtier posé sur un véhicule, ou un téléphone, et le moyen paraît sur la carte à sa dernière
+position ([ADR 0067](adr/0067-un-moyen-suivi-se-voit-sur-la-carte.md)).
 
-| Lot | Ce qu'il ferme |
-| --- | --- |
+| Pour suivre | Il faut | Qui le fait |
+| --- | --- | --- |
+| Un véhicule, une unité, un matériel | relever l'IMEI du boîtier, le déclarer, choisir le moyen dans la liste | COIA, PC FAR (opérations, logistique), chef du PC tactique ; PC opérationnel (opérations, logistique) pour les moyens civils |
+| Une équipe à pied | ouvrir IRIS sur son téléphone et choisir « Partager ma position » dans le menu du compte | la personne elle-même |
 
-**Limite connue.** Le dépôt en mémoire ne connaît pas les transactions : la
+Une flèche dorée est un moyen militaire, une flèche claire un moyen civil, une flèche grise une
+position de plus de 15 minutes. Les civils ne voient que les moyens civils. Un partage arrêté
+quitte la carte aussitôt.
+
+## 25. Limite connue
+
+Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas
 atomique tant que PostgreSQL n'est pas branché.

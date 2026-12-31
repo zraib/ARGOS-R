@@ -69,6 +69,7 @@ export class InMemoryTrackerRepository implements TrackerRegistry {
     if (patch.target !== undefined) t.target = patch.target;
     if (patch.incidentId !== undefined) t.incidentId = patch.incidentId;
     if (patch.archived !== undefined) t.archived = patch.archived;
+    if (patch.side !== undefined) t.side = patch.side;
     this.persist();
     return this.clone(t);
   }
@@ -96,6 +97,15 @@ export class InMemoryTrackerRepository implements TrackerRegistry {
     // La dernière position est la PLUS RÉCENTE dans le temps, pas la dernière
     // reçue : un déversement de tampon ne doit pas faire reculer le moyen.
     if (!t.last || fix.at >= t.last.at) t.last = { ...fix };
+    this.persist();
+  }
+
+  async forget(id: string): Promise<void> {
+    const t = this.trackers.find((x) => x.id === id);
+    if (!t) return;
+    t.last = null;
+    t.lastSeenAt = null;
+    t.trail = [];
     this.persist();
   }
 

@@ -221,6 +221,11 @@ export function orderHref(id: string): string {
   return `${HREF.workorders}?bon=${encodeURIComponent(id)}`;
 }
 
+/** Un traceur, montré dans son registre. */
+export function trackerHref(id: string): string {
+  return `${HREF.trackers}?traceur=${encodeURIComponent(id)}`;
+}
+
 /** Un canal, ouvert au centre de communication. */
 export function channelHref(id: string): string {
   return `${HREF.comms}?canal=${encodeURIComponent(id)}`;

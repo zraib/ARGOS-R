@@ -274,6 +274,14 @@ export function onTheRoad(list: readonly TransportMovement[]): (TransportMovemen
   return list.filter((m): m is TransportMovement & { position: NonNullable<TransportMovement["position"]> } => m.status === "en_route" && m.position !== null);
 }
 
+/**
+ * Les véhicules que leur convoi montre déjà, au même point : le convoi prend la
+ * position de son véhicule suivi le plus récent, qu'on ne dessine pas deux fois.
+ */
+export function shownByConvoy(movements: readonly TransportMovement[]): Map<string, readonly [number, number]> {
+  return new Map(onTheRoad(movements).filter((m) => m.position.source === "tracker").flatMap((m) => m.vehicles.map((v) => [v.id, m.position.ll] as const)));
+}
+
 /** Le dernier geste d'un mouvement, sans la création, pour dire ce qui a changé. */
 export function lastEvent(m: TransportMovement): TransportEvent | null {
   return m.history.length > 1 ? m.history[m.history.length - 1] : null;

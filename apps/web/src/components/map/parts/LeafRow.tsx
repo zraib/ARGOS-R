@@ -10,7 +10,7 @@ export function LeafRow({ leaf, sel, select }: { leaf: TreeLeaf; sel: boolean; s
     // impossible à viser sans toucher sa voisine.
     <button
       type="button"
-      onClick={() => select(leaf.kind, leaf.id)}
+      onClick={() => select(leaf.kind, leaf.opens ?? leaf.id)}
       aria-pressed={sel}
       className={`flex min-h-11 w-full items-center gap-2 rounded-md px-1.5 py-1 text-start text-[13px] transition-colors focus-visible:-outline-offset-2 lg:min-h-7 lg:text-[12.5px] ${
         sel ? "bg-accent-fill/20 font-semibold text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg"

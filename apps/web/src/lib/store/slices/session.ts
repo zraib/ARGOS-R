@@ -12,6 +12,7 @@ import type {
   } from "@/lib/types";
 import { api, getStoredToken, loadMyAccess, loadSessionContext } from "@/lib/api";
 import { clearSeat, exerciseSeat } from "@/lib/exercise-seat";
+import { closeShare, sharing } from "@/lib/tracking/share";
 import type { Permissions } from "@/lib/permissions";
 import { DEFAULT_FLAGS } from "@/lib/nav";
 import { RESPONSIBILITY_OF_ROLE, isRole, type Role } from "@/lib/roles";
@@ -227,6 +228,8 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     // Le serveur est prévenu tant que le jeton existe : l'appel le lit en
     // partant, avant l'effacement qui suit. Il n'est pas attendu — un serveur
     // muet ou un jeton expiré ne retiennent pas la fermeture de l'onglet.
+    // La position partagée quitte la carte avec le compte.
+    if (getStoredToken() && sharing()) void closeShare();
     if (getStoredToken()) void api.logout().catch(() => {});
     // Depuis un exercice, on quitte les deux mondes ; la page repart de zéro dans le réel.
     if (get().exercise) {
@@ -269,7 +272,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       icsBoard: null,
       icsStatus: "idle",
       signalsBoard: null, pointsBoard: null, releasesBoard: null, releasesFailed: false,
-      tracingsBoard: null, tracingsFailed: false, tracingDraft: null, tracingArmed: false, tracingFor: null,
+      tracingsBoard: null, tracingsFailed: false, tracingDraft: null, tracingArmed: false, tracingFor: null, trackers: [],
       exercisesBoard: null, exercisesFailed: false,
       commandWindow: null,
       alertChange: null,
@@ -300,7 +303,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       orsecBoard: null, orsecStatus: "idle", damageBoard: null, damageStatus: "idle",
       plansRegister: null, plansStatus: "idle", triageBoard: null, triageStatus: "idle",
       icsBoard: null, icsStatus: "idle", signalsBoard: null, pointsBoard: null, releasesBoard: null, releasesFailed: false,
-      tracingsBoard: null, tracingsFailed: false, tracingDraft: null, tracingArmed: false, tracingFor: null, commandWindow: null,
+      tracingsBoard: null, tracingsFailed: false, tracingDraft: null, tracingArmed: false, tracingFor: null, trackers: [], commandWindow: null,
     });
     // Les canaux et les fils sont ceux de la fonction quittée.
     get().resetComms();

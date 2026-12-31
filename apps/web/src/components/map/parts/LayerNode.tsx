@@ -20,6 +20,11 @@ export function LayerNode({
   const c = useModules().carte;
   const [open, setOpen] = useState(false);
   const has = layer.leaves.length > 0;
+  /** Choisir un élément d'une couche masquée la rallume : sinon la carte y irait sans rien montrer. */
+  const show = (k: MarkerKind, id: string) => {
+    if (!on) toggle();
+    select(k, id);
+  };
   return (
     <div>
       <div className="flex items-center gap-0.5">
@@ -51,7 +56,7 @@ export function LayerNode({
       {open && has && (
         <div className="mb-1 ms-3 flex max-h-44 flex-col overflow-y-auto overflow-x-hidden overscroll-contain border-s border-line ps-1.5">
           {layer.leaves.map((l) => (
-            <LeafRow key={`${l.kind}-${l.id}`} leaf={l} select={select} sel={selMarker?.kind === l.kind && selMarker.id === l.id} />
+            <LeafRow key={`${l.kind}-${l.id}`} leaf={l} select={show} sel={selMarker?.kind === l.kind && selMarker.id === (l.opens ?? l.id)} />
           ))}
         </div>
       )}

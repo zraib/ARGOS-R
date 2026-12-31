@@ -305,6 +305,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Niveau d'alerte national | L M | L | L | L | L | L | L |
 | Message Flash, à accuser | L A | L A | L A | · | · | · | · |
 | Missions (boucles opérationnelles) | L | L A M | L A M | L A M | L A M | L | L |
+| Traceurs GPS (FMC920) | L | L | L | L A M | L A M | · | · |
 
 ### Responsables d'entité
 
@@ -340,6 +341,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Niveau d'alerte national | L | L | L | L | L | L | L |
 | Message Flash, à accuser | L A | L A | L A | L A | L A | L A | L A |
 | Missions (boucles opérationnelles) | L A M | L A M | L A M | L A M | L A M | L A M | L A M |
+| Traceurs GPS (FMC920) | L | L | · | · | · | L | · |
 
 <!-- fin des tableaux -->
 
