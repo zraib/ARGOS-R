@@ -17,6 +17,7 @@ import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
+import { MeansNotices } from "@/modules/domain/means-notices";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { UsersService } from "@/modules/iam/users.service";
@@ -38,6 +39,7 @@ export class ResourcesController {
     private readonly users: UsersService,
     private readonly leads: LeadsService,
     private readonly means: MeansViewService,
+    private readonly meansNotices: MeansNotices,
   ) {}
 
   /** Le responsable saisi, lu dans le registre des comptes (ADR 0035) ; `undefined` s'il n'est pas saisi. */
@@ -133,7 +135,9 @@ export class ResourcesController {
     this.checkShelterIncident(dto.incidentId, user);
     this.means.assertOpensSites(user);
     const side = this.means.sideToCreate(user, dto.side, "civil");
-    return this.domain.createShelter({ ...dto, side, lead: this.leadOf(dto.lead), by: accountName(this.users, user.username) });
+    const sh = this.domain.createShelter({ ...dto, side, lead: this.leadOf(dto.lead), by: accountName(this.users, user.username) });
+    this.meansNotices.served({ kind: "shelter", id: sh.id, name: sh.nom }, undefined, sh.incidentId, user.username);
+    return sh;
   }
 
   @Patch("shelters/:id")
@@ -148,8 +152,10 @@ export class ResourcesController {
     const designe = this.leads.read(lead);
     // Détacher (chaîne vide) reste permis : c'est rendre l'abri à lui-même.
     if (patch.incidentId !== undefined && patch.incidentId.trim() !== this.domain.findShelter(id)?.incidentId) this.checkShelterIncident(patch.incidentId, user);
+    const served = this.domain.findShelter(id)?.incidentId;
     const sh = this.domain.updateShelter(id, patch);
     if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
+    this.meansNotices.served({ kind: "shelter", id, name: sh.nom }, served, sh.incidentId, user.username);
     const out = designe === undefined ? sh : (this.domain.setLead("shelter", id, designe) as Shelter);
     return servingForReader(out, incidentReach(user, this.domain, this.visibility));
   }
@@ -392,9 +398,14 @@ export class ResourcesController {
       const hospitalId = user.scope?.hospital;
       const side = hospitalId ? this.domain.sideOf("hospital", hospitalId) : undefined;
       if (!hospitalId || !side) throw new ForbiddenException("Aucun établissement n'est affecté à ce compte : contactez l'administrateur.");
-      return this.domain.deployMobileMorgue({ ...dto, lead, hospitalId, side }, user.username);
+      return this.deployed(this.domain.deployMobileMorgue({ ...dto, lead, hospitalId, side }, user.username), user);
     }
-    return this.domain.deployMobileMorgue({ ...dto, lead, side: this.means.sideToCreate(user, dto.side, "military") }, user.username);
+    return this.deployed(this.domain.deployMobileMorgue({ ...dto, lead, side: this.means.sideToCreate(user, dto.side, "military") }, user.username), user);
+  }
+
+  private deployed(site: MorgueSite, user: AuthUser): MorgueSite {
+    this.meansNotices.served({ kind: "morgue", id: site.id, name: site.nom }, undefined, site.deployment?.incidentId, user.username);
+    return site;
   }
 
   @Post("morgues/:id/recall")
@@ -407,10 +418,12 @@ export class ResourcesController {
   @ApiResponse({ status: 403, description: "Ce compte ne déploie pas de morgue mobile, ou celle-ci n'est pas la sienne." })
   recallMorgue(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     this.assertMayRecall(id, user);
+    const served = this.domain.findMorgue(id)?.deployment?.incidentId;
     const res = this.domain.recallMorgue(id);
     if (res.missing) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
     if (res.error) throw new ConflictException(res.error);
     if (!res.site) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
+    this.meansNotices.served({ kind: "morgue", id, name: res.site.nom }, served, undefined, user.username);
     return res.site;
   }
 

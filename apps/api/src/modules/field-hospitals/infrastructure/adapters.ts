@@ -2,6 +2,7 @@
 // IRIS — adaptateurs des hôpitaux de campagne vers le reste de l'API
 // ============================================================================
 import type { DomainService } from "@/modules/domain/domain.service";
+import type { MeansNotices } from "@/modules/domain/means-notices";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { FieldClock, FieldDirectory, FieldEvents, FieldParent, FieldParents } from "@/modules/field-hospitals/ports/field-hospitals.ports";
@@ -39,10 +40,17 @@ export class DomainParents implements FieldParents {
 
 /** Un événement temps réel : les postes relisent le réseau, et la fiche de l'établissement s'ils l'ont ouverte. */
 export class RealtimeFieldEvents implements FieldEvents {
-  constructor(private readonly realtime?: Pick<RealtimeService, "emit">) {}
+  constructor(
+    private readonly notices: Pick<MeansNotices, "served">,
+    private readonly realtime?: Pick<RealtimeService, "emit">,
+  ) {}
 
   changed(hospitalIds: string[]): void {
     this.realtime?.emit({ kind: "fieldHospitals", hospitalIds });
+  }
+
+  served(field: { id: string; name: string }, before: string | undefined, after: string | undefined, by: string): void {
+    this.notices.served({ kind: "field_hospital", ...field }, before, after, by);
   }
 }
 

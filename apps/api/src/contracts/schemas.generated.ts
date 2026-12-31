@@ -7996,6 +7996,72 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holders"
     ]
   },
+  "MeansNotice": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "means"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "folded",
+          "opened",
+          "shared"
+        ]
+      },
+      "means": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "meansId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "means",
+      "meansId",
+      "name",
+      "incidentId",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
   "MeansOverdueNotice": {
     "description": "Une demande est restée sans réponse passé son délai : le niveau au-dessus est alerté.",
     "type": "object",
@@ -9961,6 +10027,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/TracingNotice"
       },
       {
+        "$ref": "#/components/schemas/MeansNotice"
+      },
+      {
         "$ref": "#/components/schemas/ExerciseNotice"
       },
       {
@@ -10028,12 +10097,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "step": {
         "type": "string",
         "enum": [
+          "assigned",
+          "declined",
+          "done",
           "impeded",
           "maintained",
           "on_site",
           "received",
           "released",
-          "taken"
+          "taken",
+          "withdrawn"
         ]
       },
       "missionId": {

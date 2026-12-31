@@ -19,7 +19,7 @@ function setup(initial: FieldState = emptyFieldState()) {
     store,
     { nameOf: (u) => (u === "cv.alaoui" ? "Cdt. H. Alaoui" : "") },
     { find: (id) => PARENTS.find((p) => p.id === id) },
-    { changed: (ids) => events.push(ids) },
+    { changed: (ids) => events.push(ids), served: () => {} },
     { now: () => new Date("2026-12-15T08:00:00.000Z") },
   );
   return { service, saved, events };

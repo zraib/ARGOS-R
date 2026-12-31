@@ -70,5 +70,10 @@ export const MOYENS_EN: MoyensDict = {
     served: "Request served: {detail}",
     refused: "Request refused: {detail}",
     open: "Open the request",
+    opened: "Now serves the operation · {name}",
+    folded: "No longer serves the operation · {name}",
+    shared: "Military asset shared with you by {name}",
+    kinds: { unit: "Unit", hospital: "Hospital", field_hospital: "Field hospital", shelter: "Shelter", morgue: "Morgue" },
+    open_site: "Open the operation",
   },
 };

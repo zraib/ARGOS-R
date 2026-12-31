@@ -36,6 +36,8 @@ export const FIELD_PARENTS = Symbol("FIELD_PARENTS");
 /** Prévient les postes ouverts que les hôpitaux de campagne ont changé. */
 export interface FieldEvents {
   changed(hospitalIds: string[]): void;
+  /** L'hôpital de campagne sert une autre opération qu'avant, ou plus aucune (ADR 0062). */
+  served(field: { id: string; name: string }, before: string | undefined, after: string | undefined, by: string): void;
 }
 export const FIELD_EVENTS = Symbol("FIELD_EVENTS");
 

@@ -1,5 +1,6 @@
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { Subject, type Observable } from "rxjs";
+import type { MeansKind } from "@/shared/sides";
 
 // ============================================================================
 // ARGOS — temps réel : diffusion d'événements et présence (lot COMMS)
@@ -166,7 +167,7 @@ export interface MeansOverdueNotice extends NoticeBase {
 }
 
 /** Un pas d'un ordre donné à une unité, pour celui qui doit agir ou savoir (ADR 0046). */
-export const ORDER_STEPS = ["received", "impeded", "maintained", "released", "taken", "on_site"] as const;
+export const ORDER_STEPS = ["received", "impeded", "maintained", "released", "taken", "on_site", "assigned", "declined", "done", "withdrawn"] as const;
 export type OrderStep = (typeof ORDER_STEPS)[number];
 
 export interface OrderNotice extends NoticeBase {
@@ -306,6 +307,20 @@ export interface TracingNotice extends NoticeBase {
   note?: string;
 }
 
+/** Un site s'ouvre pour l'opération ou la quitte ; un moyen militaire est partagé avec les civils (ADR 0062). */
+export const MEANS_STEPS = ["opened", "folded", "shared"] as const;
+export type MeansStep = (typeof MEANS_STEPS)[number];
+
+export interface MeansNotice extends NoticeBase {
+  kind: "means";
+  step: MeansStep;
+  means: MeansKind;
+  meansId: string;
+  name: string;
+  incidentId: string;
+  byName: string;
+}
+
 /** Un exercice s'ouvre, et chacun peut y entrer ; ou il se ferme, avec ce qu'on en retient (ADR 0060). */
 export interface ExerciseNotice extends NoticeBase {
   kind: "exercise";
@@ -326,7 +341,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | MeansNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

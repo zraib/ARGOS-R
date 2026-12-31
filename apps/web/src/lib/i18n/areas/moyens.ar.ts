@@ -70,5 +70,10 @@ export const MOYENS_AR: MoyensDict = {
     served: "لُبّي الطلب: {detail}",
     refused: "رُفض الطلب: {detail}",
     open: "فتح الطلب",
+    opened: "يخدم العملية الآن · {name}",
+    folded: "لم يعد يخدم العملية · {name}",
+    shared: "وسيلة عسكرية شاركها معكم {name}",
+    kinds: { unit: "وحدة", hospital: "مستشفى", field_hospital: "مستشفى ميداني", shelter: "مأوى", morgue: "مشرحة" },
+    open_site: "فتح العملية",
   },
 };

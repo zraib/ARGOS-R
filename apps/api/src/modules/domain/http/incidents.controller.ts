@@ -30,6 +30,7 @@ import type { Permission } from "@/shared/permissions";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
 import { MEANS_KINDS, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { MeansNotices } from "@/modules/domain/means-notices";
 import { ReportNotices } from "@/modules/domain/report-notices";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { ClosingService } from "@/modules/domain/closing.service";
@@ -54,6 +55,7 @@ export class IncidentsController {
     private readonly declaration: DeclarationService,
     private readonly means: MeansViewService,
     private readonly reportNotices: ReportNotices,
+    private readonly meansNotices: MeansNotices,
     private readonly closing: ClosingService,
   ) {}
 
@@ -400,8 +402,11 @@ export class IncidentsController {
     const side = this.domain.sideOf(dto.kind, dto.id);
     if (!side) throw new NotFoundException(`Moyen inconnu : ${dto.id}`);
     if (side === "civil") throw new BadRequestException("Ce moyen est civil : les comptes civils le voient déjà.");
+    const already = this.domain.findIncident(id)?.shares?.some((s) => s.kind === dto.kind && s.id === dto.id);
     const inc = this.domain.shareMeans(id, dto.kind, dto.id, user.username);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    const name = this.domain.listMeansNames().find((m) => m.kind === dto.kind && m.id === dto.id)?.nom ?? dto.id;
+    if (!already) this.meansNotices.tell("shared", { kind: dto.kind, id: dto.id, name }, id, user.username);
     return inc;
   }
 

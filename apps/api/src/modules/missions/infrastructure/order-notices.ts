@@ -1,13 +1,15 @@
 // ============================================================================
-// IRIS — qui est prévenu d'un ordre, et quand (ADR 0046)
+// IRIS — qui est prévenu d'un ordre, et quand (ADR 0046, 0062)
 //
 // Un ordre appelle un geste à chaque pas, et chaque pas a son destinataire :
 //
 //   ordre ou tâche donnés            le responsable de l'unité, qui accuse réception ;
-//   empêchement signalé              celui qui a affecté l'unité, et son poste ;
-//   ordre maintenu, unité relevée    le responsable de l'unité ;
-//   unité reprise pour un autre incident   celui qui l'avait affectée : « le PC FAR est prévenu » ;
-//   unité qui se dit sur zone        le PC tactique, qui confirme son arrivée.
+//   unité affectée                   le PC tactique, qui la mettra en œuvre, et la Place d'Armes dont elle part ;
+//   empêchement ou refus             celui qui a donné l'ordre, et son poste ;
+//   ordre maintenu, unité relevée    le responsable de l'unité, et le PC tactique qui la perd ;
+//   unité reprise pour un autre incident   celui qui l'avait affectée, et le PC tactique ;
+//   unité qui se dit sur zone        le PC tactique, qui confirme son arrivée ;
+//   ordre ou tâche accomplis         celui qui l'a donné.
 //
 // Le module s'inscrit aux transitions, comme la file du répartiteur : une alerte
 // qui échoue ne fait jamais échouer un ordre.
@@ -23,7 +25,7 @@ import type { MissionEvent } from "@/modules/missions/ports/mission-events.port"
 import { NoticesService } from "@/modules/realtime/notices.service";
 import type { OrderStep } from "@/modules/realtime/realtime.service";
 import { leadLabel } from "@/shared/leads";
-import { FAR_ROLES, PCT_ROLES } from "@/shared/responsibilities";
+import { FAR_ROLES, PCT_ROLES, REGIONAL_ROLES } from "@/shared/responsibilities";
 import type { Role } from "@/shared/permissions";
 
 @Injectable()
@@ -46,21 +48,33 @@ export class OrderNotices implements OnModuleInit {
     const { unitId } = mission.payload;
     const unit = this.users.holdersOf("unit", unitId);
     const block = mission.impediments?.at(-1);
+    const order = mission.payload.kind === "order";
+    /** La mise en œuvre revient au PC tactique : il sait ce qu'il gagne et ce qu'il perd. */
+    const employers = this.seated(mission.incidentId, ["pct_chef", "pct_operations"]);
     switch (event.type) {
       case "mission.issued":
-        return this.push(unit, "received", event, this.said(mission, unitId));
+        this.push(unit, "received", event, this.said(mission, unitId));
+        if (order) this.push([...employers, ...this.garrison(mission, unitId)].filter((m) => !unit.includes(m)), "assigned", event);
+        return;
       case "mission.impeded":
         return this.push(this.issuers(mission), "impeded", event, block?.reason);
+      case "mission.declined":
+        return this.push(this.issuers(mission), "declined", event, mission.reason);
+      case "mission.completed":
+        return this.push(this.issuers(mission), "done", event, this.said(mission, unitId));
       case "mission.maintained":
         return this.push(unit, "maintained", event, block?.decision?.note);
       case "mission.cancelled":
-        if (event.reassignedTo) this.push(this.issuers(mission), "taken", event, event.reassignedTo);
+        if (event.reassignedTo) this.push([...this.issuers(mission), ...(order ? employers : [])], "taken", event, event.reassignedTo);
         // Une tâche emportée par la fin de l'affectation n'est pas une nouvelle de plus.
-        else if (mission.payload.kind === "order") this.push(unit, "released", event, mission.reason);
+        else if (order) {
+          this.push(unit, "released", event, mission.reason);
+          this.push(employers.filter((m) => !unit.includes(m)), "withdrawn", event, mission.reason);
+        }
         return;
       case "mission.milestone":
         if (mission.kind === "order" && mission.milestones.at(-1)?.key === "on_site") {
-          this.push(this.seated(mission.incidentId, ["pct_chef", "pct_operations"]), "on_site", event);
+          this.push(employers, "on_site", event);
         }
         return;
       default:
@@ -79,8 +93,17 @@ export class OrderNotices implements OnModuleInit {
           ? this.seated(farBase(incident), ["far_chef", "far_operations"])
           : PCT_ROLES.includes(role)
             ? this.seated(mission.incidentId, ["pct_chef", role])
-            : [];
+            : REGIONAL_ROLES.includes(role) && incident
+              ? this.users.listByRegion(incident.region, [role]).map((u) => u.matricule)
+              : [];
     return [...(mission.from.userId ? [mission.from.userId] : []), ...peers];
+  }
+
+  /** La Place d'Armes dont part une unité militaire, si l'opération est dans sa région : ailleurs, elle ne la verrait pas. */
+  private garrison(mission: MissionSnapshot, unitId: string): string[] {
+    const region = this.domain.regionOfEntity("unit", unitId);
+    if (!region || this.domain.sideOf("unit", unitId) !== "military" || this.domain.findIncident(mission.incidentId)?.region !== region) return [];
+    return this.users.listByRegion(region, ["place_arme"]).map((u) => u.matricule);
   }
 
   /** Les comptes désignés sur cet incident pour l'une de ces fonctions. */

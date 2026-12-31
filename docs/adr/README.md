@@ -67,6 +67,7 @@ dépendance runtime.
 | [0059](0059-une-seule-fenetre-d-ajout-et-de-modification.md) | Une seule fenêtre pour ajouter et modifier (`ComposerModal`), une seule pour lire une fiche (`RecordModal`) ; la déclaration d'un incident tient sur une page |
 | [0060](0060-l-exercice-est-un-monde-a-part.md) | L'exercice est un monde à part : une seconde API lancée par la station, ses fichiers, son secret et ses jetons ; mêmes écrans sous un bandeau « Exercice » qui annonce les vraies alertes |
 | [0061](0061-une-operation-se-referme-sans-rien-oublier.md) | Une opération se referme sans rien oublier : on voit ce qu'elle tient encore, ce qui finit avec elle et ce qui lui survit ; pas de clôture tant qu'un blessé attend |
+| [0062](0062-chaque-pas-previent-le-suivant.md) | Chaque pas prévient celui qui fait le suivant : déclaration au niveau national, unité affectée ou retirée au PC tactique, ordre refusé ou accompli, site qui s'ouvre, moyen partagé |
 
 ## Écrire un ADR
 
