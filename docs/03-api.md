@@ -335,6 +335,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
 | `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
 | `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
+| `POST` | `/api/field-hospitals/{fid}/deceased` | `hospinet:update` | Décès dans un hôpital de campagne : annoncer le transfert du corps vers un site mortuaire |
 | `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
 | `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
 | `GET` | `/api/field-hospitals/{fid}/stock` | `hospinet:view` | Stock d'un hôpital de campagne : ses articles, ce qui manque d'abord, et ses derniers bons |
@@ -362,6 +363,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/triage/victims/{id}/bed` | `triage:update` | Demander un lit pour une victime ; remplace une demande restée sans réponse |
 | `POST` | `/api/triage/victims/{id}/bed/answer` | `triage:view` | Réserver le lit demandé, ou refuser en disant pourquoi — le responsable de l'établissement sollicité |
 | `GET` | `/api/triage/victims/{id}/beds` | `triage:update` | Où envoyer cette victime : les établissements qui ont un lit libre, le plus indiqué d'abord |
+| `POST` | `/api/triage/victims/{id}/morgue` | `triage:view` | Confier un mort à une morgue : décès constaté à un point de tri, ou survenu dans l'établissement qui soigne la victime |
 | `POST` | `/api/triage/victims/{id}/move` | `triage:view` | Faire avancer une victime : départ, arrivée, retour, admission sur place, sortie |
 | `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime qui n'est pas encore à l'hôpital — 409 une fois admise ou laissée libre |
 
@@ -576,7 +578,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-279 chemins · 365 opérations · 35 groupes.
+281 chemins · 367 opérations · 35 groupes.
 
 ## Modifier le contrat
 

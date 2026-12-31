@@ -2,7 +2,8 @@
 // IRIS — la part du tri dans une opération qui se ferme (ADR 0061)
 //
 // On ne clôt pas une opération tant qu'un blessé attend sur place ou fait
-// route : c'est la seule chose qui empêche une clôture. Ensuite, ses points de
+// route, ni tant qu'un corps attend une morgue (ADR 0070) : c'est la seule chose
+// qui empêche une clôture. Ensuite, ses points de
 // tri ferment d'eux-mêmes.
 // ============================================================================
 
@@ -29,11 +30,11 @@ export class TriageRegistrar implements OnModuleInit {
   private standing(incidentId: string): StandingEntry[] {
     const { points, evacuating } = this.triage.pending(incidentId);
     return [
-      ...points.map(({ point, waiting }): StandingEntry =>
-        waiting > 0
-          ? { kind: "wounded", fate: "blocks", id: point.id, label: point.name, count: waiting }
-          : { kind: "triage_point", fate: "ends", id: point.id, label: point.name },
-      ),
+      ...points.flatMap(({ point, waiting, bodies }): StandingEntry[] => [
+        ...(waiting > 0 ? [{ kind: "wounded", fate: "blocks", id: point.id, label: point.name, count: waiting } as const] : []),
+        ...(bodies > 0 ? [{ kind: "body", fate: "blocks", id: point.id, label: point.name, count: bodies } as const] : []),
+        ...(waiting + bodies === 0 ? [{ kind: "triage_point", fate: "ends", id: point.id, label: point.name } as const] : []),
+      ]),
       ...(evacuating > 0 ? [{ kind: "evacuating", fate: "blocks", id: incidentId, label: "", count: evacuating } as const] : []),
     ];
   }

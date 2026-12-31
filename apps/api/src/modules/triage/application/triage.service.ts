@@ -25,8 +25,10 @@ import {
   askBed,
   cancelBed,
   changePoint,
+  entrustVictim,
   inFieldHospital,
   mayAskBed,
+  mayEntrust,
   moveVictim,
   movesOf,
   occupiedBeds,
@@ -54,13 +56,16 @@ import {
 } from "@/modules/triage/domain/triage";
 import {
   TRIAGE_BEDS,
+  TRIAGE_BODIES,
   TRIAGE_CLOCK,
   TRIAGE_DIRECTORY,
   TRIAGE_EVENTS,
   TRIAGE_INCIDENTS,
   TRIAGE_STORE,
+  type BodyInput,
   type FieldSite,
   type TriageBeds,
+  type TriageBodies,
   type TriageClock,
   type TriageDirectory,
   type TriageEvents,
@@ -77,7 +82,7 @@ export interface TriagePointView extends Omit<TriagePoint, "seeded"> {
 }
 
 /** Ce qu'un compte peut faire d'une fiche. */
-export type TriageGesture = "retriage" | "ask_bed" | "cancel_bed" | "answer_bed" | TriageMove;
+export type TriageGesture = "retriage" | "ask_bed" | "cancel_bed" | "answer_bed" | "entrust" | TriageMove;
 
 /** Une fiche telle que l'écran la reçoit. */
 export interface TriageVictimView extends Omit<TriageVictim, "seeded"> {
@@ -93,7 +98,7 @@ export interface TriageBoardView {
   points: TriagePointView[];
   /**
    * Les fiches, dans l'ordre où elles demandent l'attention : sur site, en
-   * évacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;
+   * évacuation, admises, laissées libres, confiées à une morgue ; puis rouge, jaune, vert, noir ;
    * puis la plus anciennement triée d'abord.
    */
   victims: TriageVictimView[];
@@ -121,16 +126,17 @@ export interface TriageReader {
   /** L'hôpital ou l'hôpital de campagne dont le compte répond. */
   site?: { kind: BedSiteKind; id: string };
   reaches(incidentId: string): boolean;
-  sees(kind: BedSiteKind, id: string): boolean;
+  sees(kind: BedSiteKind | "morgue", id: string): boolean;
   /** Son côté conduit cette opération : un civil trie tant qu'aucun PC FAR ne le fait (ADR 0063). */
   leads(incidentId: string): boolean;
 }
 
 /** Ce qu'un civil lit à la place d'un établissement militaire qui ne lui est pas partagé. */
 const HIDDEN_SITE = "Hôpital militaire";
+const HIDDEN_MORGUE = "Morgue militaire";
 const HIDDEN_ENTRY = "Entrée d'un hôpital militaire";
 
-const STAGE_ORDER: Record<TriageStage, number> = { site: 0, evacuating: 1, hospital: 2, released: 3 };
+const STAGE_ORDER: Record<TriageStage, number> = { site: 0, evacuating: 1, hospital: 2, released: 3, morgue: 4 };
 const COLOR_ORDER: Record<TriageColor, number> = { red: 0, yellow: 1, green: 2, black: 3 };
 
 /** Au-delà, une liste d'établissements n'aide plus à choisir. */
@@ -151,6 +157,7 @@ export class TriageService implements OnApplicationBootstrap {
     @Inject(TRIAGE_DIRECTORY) private readonly directory: TriageDirectory,
     @Inject(TRIAGE_INCIDENTS) private readonly incidents: TriageIncidents,
     @Inject(TRIAGE_BEDS) private readonly beds: TriageBeds,
+    @Inject(TRIAGE_BODIES) private readonly bodies: TriageBodies,
     @Inject(TRIAGE_EVENTS) private readonly events: TriageEvents,
     @Inject(TRIAGE_CLOCK) private readonly clock: TriageClock,
   ) {
@@ -216,14 +223,15 @@ export class TriageService implements OnApplicationBootstrap {
 
   /**
    * Ce que le tri d'une opération attend encore : les blessés sur place, point
-   * par point, et ceux qui font route. L'entrée d'un hôpital de campagne n'en
+   * par point, les corps qu'aucune morgue n'a reçus, et ceux qui font route. L'entrée d'un hôpital de campagne n'en
    * est pas : ses blessés sont à sa porte, et il reste ouvert.
    */
-  pending(incidentId: string): { points: { point: TriagePoint; waiting: number }[]; evacuating: number } {
+  pending(incidentId: string): { points: { point: TriagePoint; waiting: number; bodies: number }[]; evacuating: number } {
     const points = this.state.points.filter((p) => p.incidentId === incidentId && !p.fieldHospitalId);
-    const mine = this.state.victims.filter((v) => v.color !== "black" && points.some((p) => p.id === v.pointId));
+    const mine = this.state.victims.filter((v) => points.some((p) => p.id === v.pointId));
+    const here = (point: TriagePoint, dead: boolean) => mine.filter((v) => v.pointId === point.id && v.stage === "site" && (v.color === "black") === dead).length;
     return {
-      points: points.map((point) => ({ point, waiting: mine.filter((v) => v.pointId === point.id && v.stage === "site").length })).filter((p) => p.point.open || p.waiting > 0),
+      points: points.map((point) => ({ point, waiting: here(point, false), bodies: here(point, true) })).filter((p) => p.point.open || p.waiting + p.bodies > 0),
       evacuating: mine.filter((v) => v.stage === "evacuating").length,
     };
   }
@@ -337,6 +345,24 @@ export class TriageService implements OnApplicationBootstrap {
     return this.view(reader);
   }
 
+  /** Le corps part vers une morgue : le dossier s'ouvre là-bas, le décès compte au bilan, le lit se libère (ADR 0070). */
+  entrust(id: string, input: BodyInput, reader: TriageReader): TriageBoardView {
+    const v = this.victimOf(id);
+    this.assertMay(v, "entrust", reader);
+    const point = this.pointOf(v);
+    const site = v.stage === "hospital" ? v.admitted : undefined;
+    // Rien ne part vers la morgue si la fiche ne peut pas suivre.
+    entrustVictim(this.state, id, { id: input.mid, nom: input.mid, recordId: "" }, this.actor(reader), this.at());
+    const body = this.bodies.entrust(
+      { ...input, tag: v.tag, ...(point?.incidentId ? { incidentId: point.incidentId } : {}), ...(v.military ? { military: true } : {}) },
+      { ...(site ? { site } : {}), label: site?.nom ?? point?.name ?? v.destination },
+      reader,
+    );
+    this.commit(entrustVictim(this.state, id, body, this.actor(reader), this.at()));
+    this.tell("withdrawn", v, reader);
+    return this.view(reader);
+  }
+
   removeVictim(id: string, reader: TriageReader): TriageBoardView {
     const v = this.state.victims.find((x) => x.id === id);
     this.commit(removeVictim(this.state, id));
@@ -422,6 +448,7 @@ export class TriageService implements OnApplicationBootstrap {
       if (v.bed && v.stage !== "evacuating") out.push("cancel_bed");
       if (v.stage === "site" || v.stage === "evacuating" || inFieldHospital(v)) out.push("retriage");
     } else if (this.awaits(v, reader) && v.bed?.state === "reserved" && v.stage === "evacuating") out.push("arrive");
+    if (mayEntrust(v) && (this.keepsVictim(v, reader) || (v.stage === "hospital" && isSite(reader.site, v.admitted)))) out.push("entrust");
     return out;
   }
 
@@ -453,8 +480,13 @@ export class TriageService implements OnApplicationBootstrap {
     throw new TriageAccessError("Cette victime est tenue par une autre équipe.");
   }
 
-  private assertMay(v: TriageVictim, gesture: "ask_bed" | "answer_bed", reader: TriageReader): void {
+  private assertMay(v: TriageVictim, gesture: "ask_bed" | "answer_bed" | "entrust", reader: TriageReader): void {
     if (this.gesturesOf(v, reader).includes(gesture)) return;
+    if (gesture === "entrust") {
+      if (!isSite(reader.site, v.admitted)) this.assertKeepsVictim(v, reader);
+      entrustVictim(this.state, v.id, { id: "", nom: "", recordId: "" }, this.actor(reader), this.at());
+      throw new TriageAccessError("Cette victime est tenue par une autre équipe.");
+    }
     if (gesture === "ask_bed") {
       this.assertKeepsVictim(v, reader);
       throw new TriageStateError(v.color === "black" ? "Un décès constaté ne s'évacue pas vers un hôpital." : "Cette victime a quitté le dispositif.");
@@ -489,10 +521,11 @@ export class TriageService implements OnApplicationBootstrap {
   }
 
   private victimView(v: TriageVictim, reader: TriageReader, hidden: ReadonlySet<string>): TriageVictimView {
-    const { seeded: _seeded, military, bed, admitted, refusals, ...card } = v;
+    const { seeded: _seeded, military, bed, admitted, refusals, body, ...card } = v;
     const point = this.pointOf(v);
     // Un compte civil suit la victime ; l'établissement militaire qui la reçoit n'a pour lui ni nom ni numéro.
-    const said = (nom: string): string => (hidden.has(nom) ? HIDDEN_SITE : nom);
+    const unseen = !!body && !reader.sees("morgue", body.id);
+    const said = (nom: string): string => (unseen && nom === body.nom ? HIDDEN_MORGUE : hidden.has(nom) ? HIDDEN_SITE : nom);
     const told = <T extends SiteRef>(site: T): T => (reader.sees(site.kind, site.id) ? site : { ...site, id: "", nom: HIDDEN_SITE });
     return {
       ...card,
@@ -500,6 +533,7 @@ export class TriageService implements OnApplicationBootstrap {
       ...(military && !reader.civil ? { military } : {}),
       ...(bed ? { bed: told(bed) } : {}),
       ...(admitted ? { admitted: told(admitted) } : {}),
+      ...(body ? { body: unseen ? { id: "", nom: HIDDEN_MORGUE, recordId: "" } : body } : {}),
       ...(refusals ? { refusals: refusals.map(told) } : {}),
       history: v.history.map((e) => ({ ...e, ...(e.destination ? { destination: said(e.destination) } : {}) })),
       pointName: point ? this.nameFor(point, reader) : "",

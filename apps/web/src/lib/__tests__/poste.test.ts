@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  REQUEST_KIND, REQUEST_LABEL_MAX, REQUESTS_OF, closedTodos, defaultIncident, fieldTodos, hospitalTodos, morgueTodos, parkTodos,
+  REQUEST_KIND, REQUEST_LABEL_MAX, REQUESTS_OF, bodyTodos, closedTodos, defaultIncident, fieldTodos, hospitalTodos, morgueTodos, parkTodos,
   refusedTodos, requestLabel, shelterTodos, sitrepTodos, sortTodos, unitTodos, type Todo,
 } from "@/lib/poste";
 import { POSTE_FR } from "@/lib/i18n/areas/poste.fr";
@@ -31,9 +31,18 @@ describe("ce qui attend un responsable (ADR 0043)", () => {
 
   it("hôpital : des chiffres jamais déclarés masquent l'occupation, des chiffres anciens non", () => {
     const h = { lits: 100, occ: 95, rea: 10, reaOcc: 10 };
-    expect(keys(hospitalTodos(h, [], 0, NOW))).toEqual(["figures_never"]);
-    expect(keys(hospitalTodos({ ...h, reportedAt: ago(30) }, [{ statut: "saturated" }], 2, NOW))).toEqual(["figures_old", "beds_full", "icu_full", "wards_full", "transfers_waiting"]);
-    expect(hospitalTodos({ ...h, occ: 40, reaOcc: 2, reportedAt: ago(1) }, [{ statut: "open" }], 0, NOW)).toEqual([]);
+    const none = { waiting: [], leaving: [] };
+    expect(keys(hospitalTodos(h, [], none, NOW))).toEqual(["figures_never"]);
+    expect(keys(hospitalTodos({ ...h, reportedAt: ago(30) }, [{ statut: "saturated" }], { waiting: [], leaving: [1, 2] }, NOW))).toEqual(["figures_old", "beds_full", "icu_full", "wards_full", "transfers_waiting"]);
+    expect(hospitalTodos({ ...h, occ: 40, reaOcc: 2, reportedAt: ago(1) }, [{ statut: "open" }], none, NOW)).toEqual([]);
+  });
+
+  it("un mort sans morgue passe avant un corps déjà annoncé", () => {
+    expect(bodyTodos({ waiting: [], leaving: [] })).toEqual([]);
+    expect(bodyTodos({ waiting: [1], leaving: [1, 2] })).toEqual([
+      { key: "bodies_entrust", signal: "warn", vars: { n: 1 }, tab: "morgue" },
+      { key: "transfers_waiting", signal: "info", vars: { n: 2 }, tab: "morgue" },
+    ]);
   });
 
   it("hôpital de campagne : replié, il n'a qu'un geste ; ouvert, l'occupation se redit deux fois par jour", () => {
@@ -41,7 +50,7 @@ describe("ce qui attend un responsable (ADR 0043)", () => {
     expect(keys(fieldTodos({ ...f, statut: "closed", occ: 60 }, NOW))).toEqual(["field_closed"]);
     expect(fieldTodos(f, NOW)).toEqual([]);
     expect(keys(fieldTodos({ ...f, occ: 60, reportedAt: ago(13), specialties: [] }, NOW))).toEqual(["field_old", "field_full", "specialty_none"]);
-    expect(fieldTodos({ ...f, occ: 50 }, NOW)[0]).toMatchObject({ key: "field_tight", vars: { pct: 83, n: 10 } });
+    expect(fieldTodos({ ...f, occ: 50, reserved: 4 }, NOW)[0]).toMatchObject({ key: "field_tight", vars: { pct: 83, n: 6 } });
   });
 
   it("abri : le ravitaillement, les places, les besoins inscrits, le recensement qui ne tombe pas juste", () => {

@@ -26,6 +26,7 @@ import { useReading, type Reading } from "@/lib/useReading";
 
 const ICONS: Record<StandingItem["kind"], string> = {
   wounded: UI_ICONS.heart,
+  body: NAV_ICONS.morgue,
   evacuating: UI_ICONS.ambulance,
   unit: UI_ICONS.shield,
   people: UI_ICONS.users,

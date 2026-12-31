@@ -30,6 +30,7 @@ import type { Permission } from "@/shared/permissions";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
 import { MEANS_KINDS, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { BodyNotices } from "@/modules/domain/body-notices";
 import { MeansNotices } from "@/modules/domain/means-notices";
 import { ReportNotices } from "@/modules/domain/report-notices";
 import { incidentReach } from "@/modules/domain/incident-reach";
@@ -57,6 +58,7 @@ export class IncidentsController {
     private readonly means: MeansViewService,
     private readonly reportNotices: ReportNotices,
     private readonly meansNotices: MeansNotices,
+    private readonly bodies: BodyNotices,
     private readonly closing: ClosingService,
     private readonly command: CommandService,
   ) {}
@@ -349,6 +351,7 @@ export class IncidentsController {
     const res = this.domain.assignVictimMorgue(id, vid, dto.mid, user.username);
     if (res.error) throw new ConflictException(res.error);
     if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
+    if (res.record) this.bodies.announced(res.record, user.username);
     return victimFor(res.victim, user);
   }
 

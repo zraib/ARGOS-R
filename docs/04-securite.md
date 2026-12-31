@@ -480,7 +480,9 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 - Le service morgue (ADR 0012) : lecture du registre pour `morgue:view`
   (commandement, stratégique, autorités de région, responsable d'hôpital) ;
   toute écriture cantonnée au site du compte (`@RequireScope("morgue")`) ou
-  à son établissement (`hospitals/:id/deceased`, `@RequireScope("hospital")`) ;
+  à son établissement (`hospitals/:id/deceased` et `field-hospitals/:fid/deceased`,
+  `@RequireScope`) ; depuis une fiche de tri (`triage/victims/:id/morgue`), à ceux
+  qui tiennent la victime (ADR 0070) ;
   la chaîne de garde porte le matricule qui acte chaque étape. Toute
   modification d'un dossier (`PATCH morgues/:id/records/:rid`) est **signée**
   par le mot de passe du compte (step-up vérifié côté API, 403 sinon) et

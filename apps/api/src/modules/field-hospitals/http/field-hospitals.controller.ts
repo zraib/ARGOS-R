@@ -61,6 +61,9 @@ import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/
 import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
 import { LeadsService } from "@/modules/domain/leads.service";
 import { sideOfHospitalKind } from "@/shared/sides";
+import { HospitalDeathDto } from "@/modules/domain/dto";
+import { DeathsService } from "@/modules/domain/deaths.service";
+import type { MortuaryRecord } from "@/modules/domain/domain.types";
 import { DomainService } from "@/modules/domain/domain.service";
 import { incidentReach, servingForReader } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
@@ -93,6 +96,7 @@ export class FieldHospitalsController {
     private readonly means: MeansViewService,
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly deaths: DeathsService,
   ) {}
 
   /** Le tableau sans les hôpitaux de campagne militaires qu'un compte civil ne voit pas, ni l'opération hors de sa portée. */
@@ -240,6 +244,28 @@ export class FieldHospitalsController {
     }
     this.assertWrites(user, fid, dto);
     return this.one(run(() => this.fields.updateRecord(fid, this.input(dto, user), this.recordReader(user, fid))), user);
+  }
+
+  @Post("field-hospitals/:fid/deceased")
+  @HttpCode(201)
+  @ApiReturns("MortuaryRecord", { status: 201 })
+  @RequirePermission("hospinet:update")
+  @RequireScope("field_hospital", "fid")
+  @ApiOperation({
+    summary: "Décès dans un hôpital de campagne : annoncer le transfert du corps vers un site mortuaire",
+    description: "Celui qui le tient. Avec `incidentId`, la personne compte dans le bilan de l'opération. Un blessé suivi au tri se confie par `/triage/victims/:id/morgue`.",
+  })
+  @ApiResponse({ status: 409, description: "Hôpital replié, morgue pleine ou fermée, référence déjà prise." })
+  declareDeath(@Param("fid") fid: string, @Body() dto: HospitalDeathDto, @CurrentUser() user: AuthUser): MortuaryRecord {
+    this.means.assertMaintains(user, "field_hospital", fid);
+    this.means.assertKeepsField(user, fid);
+    const field = this.domain.findField(fid);
+    if (!field) throw new NotFoundException(`Hôpital de campagne introuvable : ${fid}`);
+    if (!field.open) throw new ConflictException(`${field.nom} est replié : il n'a plus de patients.`);
+    const record = this.deaths.declare({ kind: "field_hospital", id: fid, label: field.nom }, dto, user);
+    // Le patient ne tient plus de lit ; la prochaine déclaration fait foi.
+    this.fields.shift(fid, -1);
+    return record;
   }
 
   @Post("field-hospitals")

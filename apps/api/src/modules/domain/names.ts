@@ -37,8 +37,14 @@ export function readsRecord(r: MortuaryRecord, user: AuthUser, hospitalOfMorgue:
   if (readsNames(user)) return true;
   const scope = user.scope ?? {};
   if (scope.morgue && r.mid === scope.morgue) return true;
-  if (!scope.hospital) return false;
-  return hospitalOfMorgue(r.mid) === scope.hospital || (r.origin?.kind === "hospital" && r.origin.id === scope.hospital);
+  if (leftFrom(r, scope)) return true;
+  return !!scope.hospital && hospitalOfMorgue(r.mid) === scope.hospital;
+}
+
+/** Le corps est parti de l'établissement dont ce compte répond : c'était son patient. */
+export function leftFrom(r: MortuaryRecord, scope: AuthUser["scope"]): boolean {
+  if (!scope || !r.origin?.id || r.origin.kind === "field") return false;
+  return r.origin.id === scope[r.origin.kind];
 }
 
 export function victimFor(v: IncidentVictim, user: AuthUser): IncidentVictim {

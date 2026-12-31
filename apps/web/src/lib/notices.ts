@@ -47,7 +47,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "bons" | "exercice">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "bons" | "exercice" | "deces">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -79,6 +79,8 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const said = tpl(b[n.step], { site: n.site, name: n.byName, reason: n.note ?? "" });
       return { title: `${n.tag} · ${m.conduite.triage.names[n.color]}`, what: n.next ? `${said} · ${tpl(b.next, { site: n.next })}` : said };
     }
+    case "body":
+      return { title: n.reference, what: tpl(m.deces.notice[n.step], { morgue: n.morgue, from: n.from, name: n.byName }), detail: n.incidentId };
     case "sitrep":
       return { title: n.nom, what: [m.points.notice.sitrep[n.state], n.byName, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
     case "point":

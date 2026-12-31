@@ -24,6 +24,7 @@ import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
 import { SANTE_AR } from "@/lib/i18n/areas/sante.ar";
 import { CONDUITE_AR } from "@/lib/i18n/areas/conduite.ar";
 import { MOYENS_AR } from "@/lib/i18n/areas/moyens.ar";
+import { DECES_AR } from "@/lib/i18n/areas/deces.ar";
 import { CLOTURE_AR } from "@/lib/i18n/areas/cloture.ar";
 import { DISPOSITIF_AR } from "@/lib/i18n/areas/dispositif.ar";
 import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
@@ -117,12 +118,12 @@ export const AR_MODULES: ModulesDict = {
     recall: "سحب", recalled: "سُحبت الوحدة.", recall_confirm: "سحب هذه المشرحة المتنقلة؟ يجب أن تكون خالية من أي جثمان.",
     registry: "سجل الجثامين", filter_site: "كل المواقع", filter_incident: "كل الحوادث", filter_pending: "استلامات معلقة", search_ph: "مرجع، هوية، مصدر…", no_record: "لا ملفات.",
     col_ref: "المرجع", col_site: "الموقع", col_status: "الحالة", col_identity: "الهوية", col_origin: "المصدر", col_last: "آخر خطوة", col_actions: "إجراءات",
-    origin_field: "الميدان", origin_hospital: "مستشفى", unknown: "هوية مجهولة",
+    unknown: "هوية مجهولة",
     receive: "استلام", received: "تم تأكيد الاستلام.", transfer: "نقل", transferred: "أُعلن النقل. سيؤكد موقع الوجهة الاستلام.", transfer_title: "نقل الجثمان", t_note: "السبب / ملاحظة", t_note_ph: "مثال: تقريب العائلات",
-    detail: "سلسلة الحيازة", custody_none: "ملف سابق لسجل الحيازة، أُدخل في", by: "بواسطة", pending_badge: "استلام يُؤكَّد", map: "عرض على الخريطة",     h_death: "التصريح بوفاة", h_death_title: "وفاة في المؤسسة: نقل إلى موقع جنائزي", h_incident: "الحادث المرتبط", h_note: "الظروف، القسم", h_declared: "صُرّح بالوفاة، وأُعلن النقل إلى", h_pending: "في انتظار الاستلام من", h_none: "لا نقل معلقًا من هذه المؤسسة.",
+    detail: "سلسلة الحيازة", custody_none: "ملف سابق لسجل الحيازة، أُدخل في", by: "بواسطة", pending_badge: "استلام يُؤكَّد", map: "عرض على الخريطة",     h_note: "الظروف، القسم",
     err_denied: "رُفض الإجراء: خارج نطاقك.", err_conflict: "رفضه السجل:",
     level_regional: "مشرحة جهوية", level_city: "مشرحة المدينة", level_mobile: "مشرحة متنقلة", region_none: "بدون جهة",
-    attached: "تابعة لـ", not_attached: "موقع ظرفي غير ملحق بأي مؤسسة", hosp_block: "مشرحة المؤسسة", hosp_none: "لا مشرحة تابعة لهذه المؤسسة", hosp_nearest: "الموقع المقترح:", open_service: "فتح مصلحة المشرحة",
+    attached: "تابعة لـ", not_attached: "موقع ظرفي غير ملحق بأي مؤسسة", open_service: "فتح مصلحة المشرحة",
     add: "إضافة موقع جنائزي", add_btn: "إنشاء الموقع", add_title: "موقع جنائزي جديد", a_name: "تسمية الموقع", a_name_ph: "مثال: غرفة الموتى — المستشفى العسكري مولاي إسماعيل", a_level: "المستوى", a_hospital: "المؤسسة التابعة لها", a_hospital_none: "— لا شيء (موقع ظرفي) —", a_hospital_hint: "تتبع المشرحة منطق مستشفاها: موضعه وجهته ومسؤوله.", added: "أُنشئ الموقع الجنائزي.",
     custody: { recovered: "انتُشل في الميدان", hospital: "وفاة في المؤسسة", transferred: "نقل", received: "تأكيد الاستلام", released: "تسليم" },
     types: { field: "ميدان جنائزي", temporary: "مشرحة مؤقتة", hospital: "مشرحة استشفائية", truck: "شاحنة مبردة" },
@@ -483,6 +484,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   moyens: MOYENS_AR,
   dispositif: DISPOSITIF_AR,
   cloture: CLOTURE_AR,
+  deces: DECES_AR,
   demandes: DEMANDES_AR,
   ordres: ORDRES_AR,
   points: POINTS_AR,

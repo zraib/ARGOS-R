@@ -594,8 +594,8 @@ export interface MortuaryRecord {
   note?: string;
   /** La victime de l'incident dont ce dossier est issu, s'il vient du terrain. */
   victimId?: string;
-  /** D'où vient le corps : un hôpital (décès en établissement) ou le terrain. */
-  origin?: { kind: "hospital" | "field"; id?: string; label: string };
+  /** D'où vient le corps : un hôpital ou un hôpital de campagne (décès en établissement), ou le terrain. */
+  origin?: BodyOrigin;
   /** La chaîne de garde, dans l'ordre ; absente sur les dossiers antérieurs. */
   custody?: CustodyEvent[];
   /** Transfert annoncé par l'expéditeur, réception à confirmer par le site : le corps n'est pas encore « chez lui ». */
@@ -618,6 +618,29 @@ export interface MortuaryRecord {
    * ne la remplace plus.
    */
   seeded?: boolean;
+}
+
+/** Ce qu'on dit d'un mort en l'annonçant à une morgue. */
+export interface DeathInput extends PersonIdentity {
+  /** La morgue qui le reçoit. */
+  mid: string;
+  reference?: string;
+  incidentId?: string;
+  /** La personne du bilan de cette opération, quand elle y est déjà nommée. */
+  victimId?: string;
+  military?: boolean;
+  identifiedAs?: string;
+  ageRange?: string;
+  note?: string;
+  deathAt?: string;
+}
+
+/** Le lieu qu'un corps quitte pour une morgue. */
+export interface BodyOrigin {
+  kind: "hospital" | "field_hospital" | "field";
+  /** L'établissement ; absent quand le corps vient du terrain. */
+  id?: string;
+  label: string;
 }
 
 /** Une modification d'un dossier mortuaire : signée, datée, champ par champ. */
@@ -651,7 +674,7 @@ export interface IncidentVictim extends PersonIdentity {
   /** Décédé : morgue d'affectation et dossier ouvert là-bas. */
   morgueId?: string;
   recordId?: string;
-  /** Blessé : établissement d'évacuation. */
+  /** Blessé : établissement d'évacuation ; il reste écrit s'il y meurt. */
   hospitalId?: string;
   /** Disparu : dernier lieu où la personne a été vue. */
   lastSeen?: string;

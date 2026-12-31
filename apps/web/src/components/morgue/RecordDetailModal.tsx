@@ -2,6 +2,7 @@
 
 import { useDict, useModules } from "@/lib/store";
 import { formatDayTime, labelValue } from "@/lib/i18n/format";
+import { originOf } from "@/lib/morgue";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { ComposerSummary, FactList, RecordAction, RecordModal, RecordSection } from "@/components/console";
 import { Pill } from "@/components/ui/Pill";
@@ -61,11 +62,7 @@ export function RecordDetailModal({ record, sites, gestures, onClose }: { record
   const etapes: CustodyEvent[] = record.custody ?? [];
   const changes: RecordChange[] = record.history ?? [];
   const fact = (label: string, value: string | undefined, mono = false) => ({ label, value: value ? <span dir="auto" className={mono ? "font-mono" : ""}>{value}</span> : "—" });
-  const origin = record.origin
-    ? record.origin.kind === "hospital"
-      ? `${m.morgue.origin_hospital} · ${record.origin.label}`
-      : `${m.morgue.origin_field}${record.origin.label ? ` · ${record.origin.label}` : ""}`
-    : record.foundAt;
+  const origin = originOf(record, m.deces.origin);
   return (
     <RecordModal
       title={`${m.morgue.detail} — ${record.reference}`}

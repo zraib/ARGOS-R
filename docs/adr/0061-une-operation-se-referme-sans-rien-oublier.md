@@ -17,7 +17,7 @@ leurs réponses (`GET /incidents/{id}/standing`). Trois sorts, pas davantage.
 
 | Sort | Ce qui est concerné |
 | --- | --- |
-| **Empêche de clore** | un blessé qui attend à un point de tri, un blessé en route |
+| **Empêche de clore** | un blessé qui attend à un point de tri, un blessé en route, un corps qui attend une morgue ([ADR 0070](0070-un-mort-a-un-chemin.md)) |
 | **Prend fin avec la clôture** | les unités, relevées ; les personnes et les véhicules, rendus à leur entité ; les demandes de l'opération, retirées ; les convois prévus, annulés ; les tracés prévus, effacés ; les points de tri, fermés |
 | **Reste après elle** | les abris, les hôpitaux de campagne et les morgues mobiles, avec leurs demandes ; les convois en route ; le matériel à rendre ; les tracés en place |
 

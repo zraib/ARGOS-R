@@ -9,7 +9,7 @@
 import type { components } from "@/lib/api-client/openapi";
 import { SHELTER_PARAM, UNIT_PARAM } from "@/lib/entites";
 import { hospitalHref } from "@/lib/hospitals";
-import { HREF, type NavKey } from "@/lib/nav";
+import { HREF, morgueHref, type NavKey } from "@/lib/nav";
 
 type S = components["schemas"];
 export type CareChain = S["CareChainView"];
@@ -94,6 +94,6 @@ export function pieceHref(p: Piece, incidentId: string): { href: string; nav: Na
   if ("unit" in p) return { href: `${HREF.opsnet}?${UNIT_PARAM}=${encodeURIComponent(p.unit.id)}`, nav: "opsnet" };
   if ("point" in p) return { href: triageHref(incidentId), nav: "triage" };
   if ("site" in p) return p.site.id ? { href: hospitalHref(p.site.id), nav: "hospitals" } : null;
-  if ("morgue" in p) return { href: `${HREF.morgue}?site=${encodeURIComponent(p.morgue.id)}`, nav: "morgue" };
+  if ("morgue" in p) return { href: morgueHref(p.morgue.id), nav: "morgue" };
   return { href: `${HREF.shelters}?${SHELTER_PARAM}=${encodeURIComponent(p.shelter.id)}`, nav: "shelters" };
 }

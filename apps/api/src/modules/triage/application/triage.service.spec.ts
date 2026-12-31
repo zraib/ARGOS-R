@@ -4,7 +4,7 @@
 
 import { TriageService, type TriageReader } from "@/modules/triage/application/triage.service";
 import type { BedSite } from "@/modules/triage/domain/beds";
-import { TriageAccessError, TriageNotFoundError, TriageStateError, emptyTriageState, type TriageState } from "@/modules/triage/domain/triage";
+import { TriageAccessError, TriageNotFoundError, TriageStateError, emptyTriageState, restoreTriageState, type TriageState } from "@/modules/triage/domain/triage";
 import { demoTriageState, withoutDemo } from "@/modules/triage/infrastructure/demo-triage";
 import type { BedStep, TriageStore } from "@/modules/triage/ports/triage.ports";
 
@@ -48,6 +48,7 @@ function setup(initial?: TriageState, serves: { incidentId?: string } = {}) {
   const sites = [bed("hospital", "H2", true), bed("hospital", "HC1", false), bed("field_hospital", "FH-1", true)];
   const beds = { reserved: new Map<string, number>(), shifts: [] as string[] };
   const told: BedStep[] = [];
+  const entrusted: Record<string, unknown>[] = [];
   const free = (s: BedSite) => ({ ...s, free: s.free - (beds.reserved.get(`${s.kind}:${s.id}`) ?? 0) });
   const service = new TriageService(
     store,
@@ -60,10 +61,17 @@ function setup(initial?: TriageState, serves: { incidentId?: string } = {}) {
       setReserved: (counts) => void (beds.reserved = new Map(counts)),
       shift: (kind, id, delta) => void beds.shifts.push(`${kind}:${id}${delta > 0 ? "+" : ""}${delta}`),
     },
+    {
+      entrust: (body, from, teller) => {
+        if (body.mid === "M9") throw new TriageNotFoundError("Site mortuaire introuvable : M9.");
+        entrusted.push({ ...body, from, by: teller.username });
+        return { id: body.mid, nom: `Nom ${body.mid}`, recordId: `DVI-${entrusted.length}` };
+      },
+    },
     { changed: () => void events++, bed: (step) => void told.push(step) },
     { now: () => new Date((clock += 60_000)) },
   );
-  return { service, store, beds, told, events: () => events };
+  return { service, store, beds, told, entrusted, events: () => events };
 }
 
 describe("TriageService", () => {
@@ -259,5 +267,54 @@ describe("TriageService", () => {
     expect(lu.points[0]).not.toHaveProperty("fieldHospitalId");
     expect(lu.victims[0]).toMatchObject({ pointName: "Entrée d'un hôpital militaire", incidentId: "INC-1" });
     expect(service.view(OPS).points[0]).toMatchObject({ name: "Entrée HMC", serves: "Nom FH-1" });
+  });
+
+  it("un mort part vers une morgue : du point de tri quand le décès est constaté, ou de l'établissement qui le soigne", () => {
+    const { service, beds, entrusted } = setup();
+    service.openPoint({ name: "PMA Amizmiz" }, OPS);
+    service.record({ tag: "T-1", color: "black", pointId: "TP-1", military: true }, OPS);
+    service.record({ tag: "T-2", color: "red", pointId: "TP-1" }, OPS);
+    const of = (id: string, r: TriageReader) => service.view(r).victims.find((v) => v.id === id)!;
+    expect(of("TV-1", OPS).gestures).toContain("entrust");
+    expect(of("TV-1", CIVIL).gestures).toEqual([]);
+    expect(service.pending("INC-1").points[0]).toMatchObject({ waiting: 1, bodies: 1 });
+    // Un blessé n'est pas un mort : on le constate d'abord. Une morgue inconnue ne change rien à la fiche.
+    expect(() => service.entrust("TV-2", { mid: "M1" }, OPS)).toThrow(/Constatez d'abord/);
+    expect(() => service.entrust("TV-1", { mid: "M9" }, OPS)).toThrow(TriageNotFoundError);
+    expect(of("TV-1", OPS).stage).toBe("site");
+
+    service.entrust("TV-1", { mid: "M1", lastName: "Idrissi" }, OPS);
+    expect(entrusted).toEqual([{ mid: "M1", lastName: "Idrissi", tag: "T-1", incidentId: "INC-1", military: true, from: { label: "PMA Amizmiz" }, by: "m.bennani" }]);
+    expect(of("TV-1", OPS)).toMatchObject({ stage: "morgue", destination: "Nom M1", body: { id: "M1", recordId: "DVI-1" }, gestures: [] });
+    expect(service.pending("INC-1").points[0]).toMatchObject({ waiting: 1, bodies: 0 });
+    expect(() => service.entrust("TV-1", { mid: "M1" }, OPS)).toThrow(/déjà confié/);
+
+    // Admise à l'hôpital H2, elle y meurt : son directeur l'annonce, et le lit se libère.
+    service.askBed("TV-2", { kind: "hospital", id: "H2" }, OPS);
+    service.answerBed("TV-2", { accept: true }, DIRECTEUR);
+    service.move("TV-2", "depart", OPS);
+    expect(() => service.entrust("TV-2", { mid: "M1" }, OPS)).toThrow(/en route/);
+    service.move("TV-2", "arrive", DIRECTEUR);
+    expect(of("TV-2", DIRECTEUR).gestures).toEqual(["entrust"]);
+    expect(of("TV-2", OPS).gestures).not.toContain("entrust");
+    const v = service.entrust("TV-2", { mid: "M1" }, DIRECTEUR).victims.find((x) => x.id === "TV-2");
+    // Le directeur ne la suit plus : elle n'est plus chez lui.
+    expect(v).toBeUndefined();
+    expect(entrusted[1]).toMatchObject({ from: { site: { kind: "hospital", id: "H2" }, label: "Nom H2" }, by: "s.h2" });
+    expect(of("TV-2", OPS)).toMatchObject({ color: "black", stage: "morgue", history: expect.arrayContaining([expect.objectContaining({ kind: "moved", stage: "morgue", destination: "Nom M1" })]) });
+    expect(beds.shifts).toEqual(["hospital:H2+1", "hospital:H2-1"]);
+  });
+
+  it("une morgue militaire se tait pour un civil, et l'état se relit avec elle", () => {
+    const { service, store } = setup();
+    service.openPoint({ name: "PMA Amizmiz" }, OPS);
+    service.record({ tag: "T-1", color: "black", pointId: "TP-1" }, OPS);
+    service.entrust("TV-1", { mid: "M1" }, OPS);
+    const civil = reader("o.pco", { canRecord: false, canUpdate: false, civil: true, sees: (kind) => kind !== "morgue" });
+    const lu = service.view(civil).victims[0];
+    expect(lu).toMatchObject({ destination: "Morgue militaire", body: { id: "", nom: "Morgue militaire", recordId: "" } });
+    expect(JSON.stringify(lu)).not.toContain("Nom M1");
+    const relu = setup(restoreTriageState(store.saved.at(-1))).service;
+    expect(relu.view(OPS).victims[0]).toMatchObject({ stage: "morgue", body: { id: "M1", nom: "Nom M1", recordId: "DVI-1" } });
   });
 });

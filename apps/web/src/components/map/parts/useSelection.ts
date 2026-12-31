@@ -8,7 +8,7 @@ import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UNIT_PARAM, occupancyLevel } from "@/lib/entites";
-import { HREF, MOVEMENTS_HREF, incidentHref, trackerHref } from "@/lib/nav";
+import { HREF, MOVEMENTS_HREF, incidentHref, morgueHref, trackerHref } from "@/lib/nav";
 import { hasPermission } from "@/lib/permissions";
 import { motionOf, trackedName } from "@/lib/tracking/tracker";
 import { postCaption } from "@/lib/posts";
@@ -92,7 +92,7 @@ export function useSelection(): SelInfo | null {
       ],
       responsible: { kind: "morgue", entityId: site.id },
       // La fiche complète — type, statut, capacité, corps — s'ouvre dans le service.
-      action: to(`${HREF.morgue}?site=${encodeURIComponent(site.id)}`),
+      action: to(morgueHref(site.id)),
     };
   }
 

@@ -34,9 +34,10 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
   const d = new DomainService();
   const hospital = d.listHospitals()[0];
   const institut = d.listMorgues().find((m) => m.id === "M1")!;
+  const chezLui = { kind: "hospital", id: hospital.id, label: hospital.nom } as const;
 
   it("l'hôpital annonce le décès : le dossier naît au site, son identité à valider, réception à confirmer, chaîne de garde signée", () => {
-    const res = d.declareHospitalDeath(hospital.id, { mid: institut.id, identifiedAs: "Patient X", incidentId: "INC-2607", note: "Service de réanimation" }, "h.alami");
+    const res = d.declareDeath(chezLui, { mid: institut.id, identifiedAs: "Patient X", incidentId: "INC-2616", note: "Service de réanimation" }, "h.alami");
     expect(res.error).toBeUndefined();
     const rec = res.record!;
     expect(rec.reference).toBe(`RBT-${new Date().getUTCFullYear()}-001`);
@@ -49,10 +50,10 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
     expect(rec.custody?.[1]).toMatchObject({ from: hospital.nom, to: institut.nom });
     // Le registre du service le liste ; celui de l'incident aussi ; un autre incident non.
     expect(d.listMortuaryRegistry().some((r) => r.id === rec.id)).toBe(true);
-    expect(d.listMortuaryRegistry("INC-2607").some((r) => r.id === rec.id)).toBe(true);
+    expect(d.listMortuaryRegistry("INC-2616").some((r) => r.id === rec.id)).toBe(true);
     expect(d.listMortuaryRegistry("INC-0000").some((r) => r.id === rec.id)).toBe(false);
     // Tant que le site n'a pas confirmé, pas de transfert ; une seconde réception est refusée.
-    const attente = d.listMortuaryRegistry("INC-2607").find((r) => r.id === rec.id)!;
+    const attente = d.listMortuaryRegistry("INC-2616").find((r) => r.id === rec.id)!;
     expect(d.transferBody(institut.id, attente.id, "M2", "m.legiste").error).toMatch(/réception/);
     expect(d.receiveBody(institut.id, attente.id, "m.legiste").record?.pendingReceipt).toBe(false);
     expect(d.receiveBody(institut.id, attente.id, "m.legiste").error).toMatch(/aucun transfert/);
@@ -60,11 +61,11 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
   });
 
   it("une morgue mobile se déploie, reçoit un transfert, et ne se replie qu'une fois vide", () => {
-    const mobile = d.deployMobileMorgue({ nom: "Morgue mobile n° 1", capacity: 20, ll: [-8.24, 31.22], site: "Stade d'Amizmiz", incidentId: "INC-2607" }, "m.zraib");
+    const mobile = d.deployMobileMorgue({ nom: "Morgue mobile n° 1", capacity: 20, ll: [-8.24, 31.22], site: "Stade d'Amizmiz", incidentId: "INC-2616" }, "m.zraib");
     expect(mobile).toMatchObject({ kind: "mobile", statut: "op", capacity: 20, ville: "Stade d'Amizmiz" });
-    expect(mobile.deployment).toMatchObject({ incidentId: "INC-2607", by: "m.zraib" });
+    expect(mobile.deployment).toMatchObject({ incidentId: "INC-2616", by: "m.zraib" });
     expect(d.listMorgues().some((m) => m.id === mobile.id)).toBe(true);
-    const rec = d.listMortuaryRegistry("INC-2607").find((r) => r.origin?.kind === "hospital")!;
+    const rec = d.listMortuaryRegistry("INC-2616").find((r) => r.origin?.kind === "hospital")!;
     const t = d.transferBody(institut.id, rec.id, mobile.id, "m.legiste", "Rapprochement des familles");
     expect(t.error).toBeUndefined();
     expect(t.record).toMatchObject({ mid: mobile.id, pendingReceipt: true });
@@ -165,14 +166,37 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
 
   it("un site plein ou fermé ne reçoit pas ; l'admission directe attribue sa référence et sa première garde", () => {
     const petite = d.deployMobileMorgue({ nom: "Cellule 2 places", capacity: 1, ll: [-8, 31], site: "Douar" }, "m.zraib");
-    expect(d.declareHospitalDeath(hospital.id, { mid: petite.id }, "h.alami").error).toBeUndefined();
-    expect(d.declareHospitalDeath(hospital.id, { mid: petite.id }, "h.alami").error).toMatch(/plein/);
+    expect(d.declareDeath(chezLui, { mid: petite.id }, "h.alami").error).toBeUndefined();
+    expect(d.declareDeath(chezLui, { mid: petite.id }, "h.alami").error).toMatch(/plein/);
     const rec = d.admitBody(institut.id, { foundAt: "Piste RP2010" }, "m.legiste");
     expect(rec.reference).toMatch(/^RBT-\d{4}-\d{3}$/);
     expect(rec.custody).toHaveLength(1);
     expect(rec.custody?.[0]).toMatchObject({ step: "received", by: "m.legiste" });
-    expect(d.declareHospitalDeath("H-inconnu", { mid: institut.id }, "x").missing).toBe("hospital");
-    expect(d.declareHospitalDeath(hospital.id, { mid: "M-inconnu" }, "x").missing).toBe("morgue");
+    expect(d.declareDeath(chezLui, { mid: "M-inconnu" }, "x").missing).toBe("morgue");
+    expect(d.declareDeath(chezLui, { mid: institut.id, incidentId: "INC-0" }, "x").missing).toBe("incident");
+    expect(d.declareDeath(chezLui, { mid: institut.id, incidentId: "INC-2616", victimId: "VIC-0" }, "x").missing).toBe("victim");
+  });
+
+  it("un blessé qui meurt à l'hôpital change de colonne au bilan, sans être compté deux fois", () => {
+    const inc = "INC-2616";
+    const named = (kind: string) => d.listVictims(inc).filter((v) => v.kind === kind).length;
+    const blesse = d.addVictim(inc, { kind: "injured", lastName: "Amrani", cni: "EE 4512", sex: "f", hospitalId: hospital.id }, "z.lahlou")!;
+    const [injured, dead] = [named("injured"), named("dead")];
+    // Désigné : son nom reste, l'âge s'ajoute ; « sexe inconnu » n'efface pas ce qu'on savait.
+    const res = d.declareDeath(chezLui, { mid: institut.id, incidentId: inc, victimId: blesse.id, age: 41, sex: "unknown", deathAt: "2026-12-31T06:10:00.000Z" }, "h.alami");
+    expect(res.victim).toMatchObject({ id: blesse.id, kind: "dead", lastName: "Amrani", sex: "f", age: 41, morgueId: institut.id, recordId: res.record!.id });
+    expect(res.record).toMatchObject({ victimId: blesse.id, lastName: "Amrani", age: 41, deathAt: "2026-12-31T06:10:00.000Z", status: "in_progress" });
+    expect([named("injured"), named("dead")]).toEqual([injured - 1, dead + 1]);
+    expect(d.findIncident(inc)!.responders?.morgues).toContain(institut.id);
+    expect(d.declareDeath(chezLui, { mid: institut.id, incidentId: inc, victimId: blesse.id }, "h.alami").error).toMatch(/déjà affecté/);
+    // Reconnu à sa CNI, même saisie autrement ; un inconnu s'ajoute.
+    const second = d.addVictim(inc, { kind: "missing", lastName: "Tazi", cni: "JB77" }, "z.lahlou")!;
+    expect(d.declareDeath(chezLui, { mid: institut.id, incidentId: inc, cni: " jb77 " }, "h.alami").victim?.id).toBe(second.id);
+    const inconnu = d.declareDeath(chezLui, { mid: institut.id, incidentId: inc, military: true }, "h.alami").victim!;
+    expect(inconnu).toMatchObject({ kind: "dead", military: true });
+    expect(d.militaryRecordIds().has(inconnu.recordId!)).toBe(true);
+    // Sans opération, personne n'entre au bilan.
+    expect(d.declareDeath(chezLui, { mid: institut.id }, "h.alami").victim).toBeUndefined();
   });
 });
 

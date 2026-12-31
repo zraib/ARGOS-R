@@ -57,7 +57,6 @@ export const PERTES_FR = {
     from: "Depuis",
     death_eyebrow: "Décès · {name}",
     death_step_who: "La personne",
-    death_step_who_hint: "Le nom que l'hôpital connaît. La morgue le valide ensuite.",
     death_step_when: "Le décès",
   },
   body: {

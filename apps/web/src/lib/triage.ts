@@ -29,8 +29,8 @@ export type TriageMove = "depart" | "arrive" | "return" | "admit" | "release";
 /** Ordre de priorité de prise en charge : du plus urgent au décès constaté. */
 export const COLOR_ORDER: readonly TriageColor[] = ["red", "yellow", "green", "black"];
 
-/** Ordre du parcours : sur site, en évacuation, admise, laissée libre. */
-export const STAGE_ORDER: readonly TriageStage[] = ["site", "evacuating", "hospital", "released"];
+/** Ordre du parcours : sur site, en évacuation, admise, laissée libre ; morte, à la morgue. */
+export const STAGE_ORDER: readonly TriageStage[] = ["site", "evacuating", "hospital", "released", "morgue"];
 
 /** Bornes du serveur (`TRIAGE_LIMITS`). */
 export const TRIAGE_LIMITS = { tag: 20, name: 120, note: 300, reason: 200 } as const;
@@ -198,6 +198,19 @@ export function arrivalsOf(victims: readonly TriageVictim[], kind: BedSiteKind, 
   return out;
 }
 
+const madeIn = (v: Pick<TriageVictim, "stage" | "admitted">, kind: BedSiteKind, id: string) => v.stage === "hospital" && v.admitted?.kind === kind && v.admitted.id === id;
+const entrustable = (v: Pick<TriageVictim, "gestures">) => v.gestures.includes("entrust");
+
+/** Constatés morts dans cet établissement ou à son entrée : leur corps attend une morgue (ADR 0070). */
+export function bodiesWaiting(board: Pick<TriageBoardView, "points" | "victims">, kind: BedSiteKind, id: string): TriageVictim[] {
+  const entry = new Set(kind === "field_hospital" ? board.points.filter((p) => p.fieldHospitalId === id).map((p) => p.id) : []);
+  return board.victims.filter((v) => v.color === "black" && entrustable(v) && (madeIn(v, kind, id) || (v.stage === "site" && entry.has(v.pointId))));
+}
+
+/** Suivis au tri et soignés dans cet établissement : si l'un meurt, son décès se déclare sur sa fiche. */
+export const patientsOf = (victims: readonly TriageVictim[], kind: BedSiteKind, id: string): TriageVictim[] =>
+  victims.filter((v) => v.color !== "black" && entrustable(v) && madeIn(v, kind, id));
+
 // --- le parcours et l'historique ------------------------------------------------------
 
 /** Les quatre temps d'une évacuation : triée, lit réservé, en route, admise. */
@@ -213,7 +226,7 @@ const lastAt = (v: Pick<TriageVictim, "history">, is: (e: TriageEvent) => boolea
 
 /** Où en est la victime sur ce parcours ; rien pour un décès constaté ni une victime laissée libre. */
 export function pathOf(v: Pick<TriageVictim, "color" | "stage" | "bed" | "triagedAt" | "history">): PathMark[] {
-  if (v.color === "black" || v.stage === "released") return [];
+  if (v.color === "black" || v.stage === "released" || v.stage === "morgue") return [];
   // Un second départ (d'un hôpital de campagne) recommence le parcours au lit.
   const arrived = v.stage === "hospital" && !v.bed;
   const gone = v.stage === "evacuating" || arrived;

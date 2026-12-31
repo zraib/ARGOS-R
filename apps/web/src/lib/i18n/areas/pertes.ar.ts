@@ -58,7 +58,6 @@ export const PERTES_AR: PertesDict = {
     from: "من",
     death_eyebrow: "وفاة · {name}",
     death_step_who: "الشخص",
-    death_step_who_hint: "الاسم الذي يعرفه المستشفى. تصادق عليه المشرحة بعد ذلك.",
     death_step_when: "الوفاة",
   },
   body: {

@@ -90,7 +90,7 @@ describe("chaîne de prise en charge d'une opération", () => {
 
   it("les corps viennent de l'hôpital qui les a annoncés, attendus puis reçus", () => {
     const v = composeCareChain(
-      facts({ victims: [victim({ stage: "hospital", admitted: H4 })], bodies: [{ mid: "M1", expected: true, identified: false, hospitalId: "H4" }, { mid: "M1", expected: false, identified: true }] }),
+      facts({ victims: [victim({ stage: "hospital", admitted: H4 })], bodies: [{ mid: "M1", expected: true, identified: false, from: "hospital:H4" }, { mid: "M1", expected: false, identified: true }] }),
     );
     expect(v.morgues).toEqual([expect.objectContaining({ id: "M1", bodies: 1, expected: 1, identified: 1, free: 30 })]);
     expect(v.flows.at(-1)).toEqual({ from: "hospital:H4", to: "morgue:M1", asked: 0, reserved: 0, coming: 1, arrived: 0 });

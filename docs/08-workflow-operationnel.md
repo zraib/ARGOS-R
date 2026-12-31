@@ -326,9 +326,15 @@ paraît dès qu'on lui donne l'opération qu'il sert.
 
 ### Décès — la fiche de morgue
 
-Un décès en établissement s'annonce depuis la fiche de l'hôpital : la morgue
-choisie reçoit la fiche pré-remplie et la confirme à l'arrivée du corps
-([ADR 0012](adr/0012-service-morgue-chaine-de-garde.md)).
+Un décès s'annonce d'où il survient : l'onglet « Morgue » d'un hôpital ou d'un hôpital de
+campagne, ou la fiche de tri de la victime. La fenêtre est la même. Le corps part vers la
+morgue choisie, qui est prévenue, reçoit la fiche pré-remplie et confirme à l'arrivée ; celui
+qui l'avait confié en est prévenu à son tour ([ADR 0012](adr/0012-service-morgue-chaine-de-garde.md),
+[ADR 0070](adr/0070-un-mort-a-un-chemin.md)).
+
+Rattaché à une opération, le décès entre dans son bilan. Une personne déjà nommée passe des
+blessés aux morts. La fiche de tri se ferme sur « À la morgue » et le lit se libère. Une
+opération ne se clôt pas tant qu'un corps attend une morgue à un point de tri.
 
 Une morgue mobile reçoit, prélève et transfère. L'identité se valide dans une morgue
 fixe : son responsable note l'autorité qui a signé, procureur ou police technique, puis

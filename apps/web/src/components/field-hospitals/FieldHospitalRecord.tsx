@@ -16,7 +16,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { hospitalHref } from "@/lib/hospitals";
 import { sideOfHospital } from "@/lib/sides";
-import { POSTE_TABS, arrivalTodos, entryTodos, fieldTodos } from "@/lib/poste";
+import { POSTE_TABS, arrivalTodos, bodyTodos, entryTodos, fieldTodos } from "@/lib/poste";
 import { stockTodos } from "@/lib/stock";
 import { boardOf } from "@/lib/triage";
 import { useCan } from "@/lib/usePermissions";
@@ -41,6 +41,7 @@ import { EditFieldModal, FIELD_SIGNAL, RemoveFieldModal } from "@/components/fie
 import { StockPanel } from "@/components/field-hospitals/StockPanel";
 import { useFieldStock } from "@/components/field-hospitals/useFieldStock";
 import { useFieldGesture, useFieldRecord, type FieldRecordView } from "@/components/field-hospitals/useFieldRecord";
+import { PlaceBodies, usePlaceDeaths } from "@/components/morgue/PlaceBodies";
 import { ScreenLink } from "@/components/ui/ScreenLink";
 
 export function FieldHospitalRecord({ id, onBack }: { id: string; onBack?: () => void }) {
@@ -62,6 +63,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
   const cat = net.kinds[h.kind];
   const [open, setOpen] = useState<"edit" | "remove" | null>(null);
   const members = useArgos((s) => s.holderMembers);
+  const morgues = useArgos((s) => s.morgues);
   const vehicles = useArgos((s) => s.holderVehicles);
   const reads = useCanReadRoster("field_hospital", h.id);
   const engagements = useHolderEngagements("field_hospital", h.id);
@@ -78,6 +80,10 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
   const place = { kind: "field_hospital", id: h.id } as const;
   const entry = board ? boardOf(board, place) : null;
   const waiting = entry?.victims.filter((v) => v.stage === "site" && v.color !== "black").length ?? 0;
+
+  // Ses morts : ceux qui attendent une morgue, ceux qui sont partis (ADR 0070).
+  const deaths = usePlaceDeaths(place);
+  const corps = deaths.waiting.length + deaths.leaving.length;
 
   // Ce qu'il a, ce qui lui manque, ce qu'il a demandé (ADR 0056).
   const st = m.stock;
@@ -162,7 +168,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
           first="sit"
           onEdit={() => setOpen("edit")}
           served={h.incidentId ? [h.incidentId] : []}
-          todos={[...arrivalTodos(arrivals), ...entryTodos(entry?.victims ?? []), ...fieldTodos(h, Date.now()), ...stockTodos(desk.stock, requests)]}
+          todos={[...arrivalTodos(arrivals), ...entryTodos(entry?.victims ?? []), ...bodyTodos(deaths), ...fieldTodos(h, Date.now()), ...stockTodos(desk.stock, requests)]}
           tabs={[
             {
               value: "sit",
@@ -200,6 +206,15 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
               count: h.short || undefined,
               show: ouvert || (desk.stock?.items.length ?? 0) > 0,
               content: () => <StockPanel desk={desk} name={h.nom} parent={record.hospitalName} served={h.incidentId ? [h.incidentId] : []} />,
+            },
+            {
+              value: "morgue",
+              label: m.deces.tab,
+              count: corps || undefined,
+              show: morgues.length > 0 && (ouvert || corps > 0),
+              content: () => (
+                <PlaceBodies place={{ ...place, nom: h.nom }} deaths={deaths} canDeclare={h.canKeep && ouvert} ll={h.ll} hospitalId={h.hid || undefined} incidentId={h.incidentId} onChanged={() => void reload()} />
+              ),
             },
             {
               value: "pers",

@@ -22,7 +22,7 @@ import {
 import { adoptSeeded, pruneSeeds, refreshSeeds, sameContent, touched, type SeedSpec } from "@/modules/domain/seed.reconcile";
 import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
 import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
-import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, freePlaces, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
+import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, freePlaces, identityOf, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { INCIDENTS_STORE, type IncidentsSnapshot, type IncidentsStore } from "@/modules/domain/incidents.store";
@@ -39,7 +39,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType } from "@/modules/domain/domain.types";
+import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType, BodyOrigin, DeathInput } from "@/modules/domain/domain.types";
 import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
@@ -2190,54 +2190,103 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /**
-   * Décès en établissement : l'hôpital annonce le transfert du corps vers un
-   * site mortuaire ; le dossier naît là-bas, « réception à confirmer », avec
-   * ses deux premières étapes de garde (l'hôpital, puis le transfert).
+   * Un mort part vers une morgue (ADR 0070) : d'un hôpital, d'un hôpital de
+   * campagne ou d'un point de tri. Son dossier naît là-bas, « réception à
+   * confirmer ». Rattaché à une opération, il compte dans son bilan : la
+   * personne déjà nommée devient un décès, sinon elle y est ajoutée.
    */
-  declareHospitalDeath(
-    hospitalId: string,
-    input: PersonIdentity & { mid: string; reference?: string; incidentId?: string; identifiedAs?: string; ageRange?: string; note?: string; deathAt?: string },
-    by: string,
-  ): { record?: MortuaryRecord; error?: string; missing?: "hospital" | "morgue" } {
-    const hospital = this.hospitals.find((h) => h.id === hospitalId);
-    if (!hospital) return { missing: "hospital" };
+  declareDeath(origin: BodyOrigin, input: DeathInput, by: string): { record?: MortuaryRecord; victim?: IncidentVictim; error?: string; missing?: "morgue" | "incident" | "victim" } {
     const site = this.findMorgue(input.mid);
     if (!site) return { missing: "morgue" };
-    const plein = checkCapacity(site, this.mortuaryRecords);
-    if (plein) return { error: plein };
-    const reference = input.reference?.trim() || this.nextReference(site);
-    if (this.mortuaryRecords.some((r) => r.reference === reference)) return { error: `Référence ${reference} déjà attribuée.` };
+    const inc = input.incidentId ? this.findIncident(input.incidentId) : undefined;
+    if (input.incidentId && !inc) return { missing: "incident" };
+    const known = inc && this.knownVictim(inc.id, input);
+    if (input.victimId && !known) return { missing: "victim" };
+    if (known?.recordId) return { error: `${known.id} est déjà affecté à une morgue (${known.morgueId}).` };
+    const refusal = this.refusesBody(site, input.reference);
+    if (refusal) return { error: refusal };
+    const person = { ...identityOf(known), ...identityOf(input) };
+    const victim = inc && this.recordDeath(inc, known, { ...person, military: input.military, note: input.note, deathAt: input.deathAt }, by);
+    const record = this.openBody(site, origin, { ...input, ...person, ageRange: input.ageRange, deathAt: victim?.deathAt ?? input.deathAt }, victim, by);
+    this.persist();
+    return { record, victim };
+  }
+
+  /** La personne du bilan que ce décès concerne : celle qu'on a choisie, ou celle qui porte la même CNI. */
+  private knownVictim(incidentId: string, input: Pick<DeathInput, "victimId" | "cni">): IncidentVictim | undefined {
+    const here = this.victims.filter((v) => v.incidentId === incidentId);
+    if (input.victimId) return here.find((v) => v.id === input.victimId);
+    const cni = input.cni?.trim().toUpperCase();
+    return cni ? here.find((v) => v.cni?.trim().toUpperCase() === cni) : undefined;
+  }
+
+  /** Le blessé, le disparu ou l'inconnu devient un décès du bilan. */
+  private recordDeath(inc: Incident, known: IncidentVictim | undefined, input: PersonIdentity & { military?: boolean; note?: string; deathAt?: string }, by: string): IncidentVictim {
+    const v = known ?? this.newVictim(inc.id, { ...input, kind: "dead" }, by);
+    if (known) {
+      Object.assign(known, identityOf(input), { kind: "dead", by, updatedAt: new Date().toISOString() });
+      if (input.deathAt) known.deathAt = input.deathAt;
+      if (input.note?.trim()) known.note = input.note.trim();
+      if (input.military) known.military = true;
+    } else this.victims.push(v);
+    this.reconcileCasualties(inc);
+    return v;
+  }
+
+  private refusesBody(site: MorgueSite, reference?: string): string | null {
+    const wanted = reference?.trim();
+    if (wanted && this.mortuaryRecords.some((r) => r.reference === wanted)) return `Référence ${wanted} déjà attribuée.`;
+    return checkCapacity(site, this.mortuaryRecords);
+  }
+
+  /** Ouvre le dossier d'un corps annoncé, avec ses deux premières étapes de garde : le lieu qu'il quitte, puis le transfert. */
+  private openBody(
+    site: MorgueSite,
+    origin: BodyOrigin,
+    input: PersonIdentity & { reference?: string; incidentId?: string; identifiedAs?: string; ageRange?: string; note?: string; deathAt?: string },
+    victim: IncidentVictim | undefined,
+    by: string,
+  ): MortuaryRecord {
     const now = new Date().toISOString();
-    const identite = input.identifiedAs?.trim() || displayName(input);
+    const name = input.identifiedAs?.trim() || displayName(input);
+    const from = origin.label;
     const rec: MortuaryRecord = {
       id: this.nextRecordId(),
       mid: site.id,
-      reference,
+      reference: input.reference?.trim() || this.nextReference(site),
       incidentId: input.incidentId || undefined,
-      foundAt: hospital.nom,
-      sex: input.sex,
+      foundAt: from,
+      ...identityOf(input),
+      sex: input.sex ?? "unknown",
       ageRange: input.ageRange?.trim() || undefined,
-      lastName: input.lastName?.trim() || undefined,
-      firstName: input.firstName?.trim() || undefined,
-      cni: input.cni?.trim() || undefined,
-      age: input.age,
       deathAt: input.deathAt || undefined,
-      // L'hôpital donne le nom de son patient ; la morgue le valide, une autorité le signe (réponse 72).
-      status: identite ? "in_progress" : "unidentified",
+      // Le nom donné reste à valider : la morgue le confirme, une autorité le signe (réponse 72).
+      status: name ? "in_progress" : "unidentified",
       samples: [],
-      identifiedAs: identite || undefined,
-      origin: { kind: "hospital", id: hospital.id, label: hospital.nom },
+      identifiedAs: input.identifiedAs?.trim() || (origin.kind === "field" ? undefined : name),
+      origin,
       custody: [
-        custodyEvent("hospital", by, { to: hospital.nom, note: input.note }, now),
-        custodyEvent("transferred", by, { from: hospital.nom, to: site.nom }, now),
+        custodyEvent(origin.kind === "field" ? "recovered" : "hospital", by, { to: from, note: input.note }, now),
+        custodyEvent("transferred", by, { from, to: site.nom }, now),
       ],
       pendingReceipt: true,
+      ...(victim ? { victimId: victim.id } : {}),
       admittedAt: now,
       updatedAt: now,
     };
     this.mortuaryRecords.push(rec);
-    this.persist();
-    return { record: rec };
+    if (victim) this.entrust(victim, rec, by, now);
+    return rec;
+  }
+
+  /** Le décédé a son dossier, et la morgue qui le reçoit sert désormais l'opération. */
+  private entrust(v: IncidentVictim, rec: MortuaryRecord, by: string, now: string): void {
+    Object.assign(v, { morgueId: rec.mid, recordId: rec.id, updatedAt: now, by });
+    const inc = this.findIncident(v.incidentId);
+    if (!inc) return;
+    touched(inc);
+    const resp = (inc.responders ??= { units: [], hospitals: [] });
+    if (!(resp.morgues ??= []).includes(rec.mid)) resp.morgues.push(rec.mid);
   }
 
   /** Le site confirme qu'il a le corps : la réception clôt le transfert. */
@@ -2328,8 +2377,20 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   ): IncidentVictim | undefined {
     const inc = this.incidents.find((i) => i.id === incidentId);
     if (!inc) return undefined;
+    const v = this.newVictim(incidentId, input, by);
+    this.victims.push(v);
+    this.reconcileCasualties(inc);
+    this.persist();
+    return v;
+  }
+
+  private newVictim(
+    incidentId: string,
+    input: PersonIdentity & { kind: VictimKind; military?: boolean; note?: string; deathAt?: string; hospitalId?: string; lastSeen?: string },
+    by: string,
+  ): IncidentVictim {
     const now = new Date().toISOString();
-    const v: IncidentVictim = {
+    return {
       id: this.nextVictimId(),
       incidentId,
       kind: input.kind,
@@ -2347,10 +2408,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       updatedAt: now,
       by,
     };
-    this.victims.push(v);
-    this.reconcileCasualties(inc);
-    this.persist();
-    return v;
   }
 
   updateVictim(
@@ -2413,42 +2470,11 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     if (v.recordId) return { error: `${vid} est déjà affecté à une morgue (${v.morgueId}).` };
     const site = this.findMorgue(mid);
     if (!site) return { error: `Site mortuaire introuvable : ${mid}.` };
-    const plein = checkCapacity(site, this.mortuaryRecords);
-    if (plein) return { error: plein };
-    const now = new Date().toISOString();
-    const lieu = inc.adresse?.trim() || inc.titre;
-    const rec: MortuaryRecord = {
-      id: this.nextRecordId(),
-      mid: site.id,
-      reference: this.nextReference(site),
-      incidentId,
-      foundAt: lieu,
-      sex: v.sex,
-      lastName: v.lastName,
-      firstName: v.firstName,
-      cni: v.cni,
-      age: v.age,
-      deathAt: v.deathAt,
-      status: displayName(v) ? "in_progress" : "unidentified",
-      samples: [],
-      origin: { kind: "field", label: lieu },
-      custody: [custodyEvent("recovered", by, { to: lieu, note: v.note }, now), custodyEvent("transferred", by, { from: lieu, to: site.nom }, now)],
-      pendingReceipt: true,
-      victimId: v.id,
-      admittedAt: now,
-      updatedAt: now,
-    };
-    this.mortuaryRecords.push(rec);
-    v.morgueId = site.id;
-    v.recordId = rec.id;
-    v.updatedAt = now;
-    v.by = by;
-    // La morgue sert désormais cet incident.
-    touched(inc);
-    const resp = (inc.responders ??= { units: [], hospitals: [] });
-    if (!(resp.morgues ??= []).includes(site.id)) resp.morgues.push(site.id);
+    const refusal = this.refusesBody(site);
+    if (refusal) return { error: refusal };
+    const record = this.openBody(site, { kind: "field", label: inc.adresse?.trim() || inc.titre }, { ...identityOf(v), incidentId, deathAt: v.deathAt, note: v.note }, v, by);
     this.persist();
-    return { victim: v, record: rec };
+    return { victim: v, record };
   }
 
   /** Un site mortuaire fixe de plus — de ville ou régional, rattaché à un établissement, à sa position. */

@@ -243,10 +243,10 @@ describe("Triage — le lit avant le départ (réponse 68)", () => {
     expect(moveVictim(partie, "TV-1", "arrive", undefined, bennani, at(40)).victims[0].admitted).toMatchObject({ id: "H4" });
   });
 
-  it("un décès constaté ne quitte pas le point par ce registre", () => {
+  it("un mort ne s'évacue pas et n'est pas laissé libre : son corps va à une morgue", () => {
     const s = avecVictime("black");
     expect(() => askBed(s, "TV-1", AVICENNE, chraibi, at(5))).toThrow(/décès/i);
-    expect(() => moveVictim(s, "TV-1", "release", undefined, chraibi, at(5))).toThrow(/décès/i);
+    expect(() => moveVictim(s, "TV-1", "release", undefined, chraibi, at(5))).toThrow(/confiez le corps/);
     expect(() => moveVictim(avecVictime(), "TV-1", "morgue", undefined, chraibi, at(5))).toThrow(TriageValidationError);
   });
 

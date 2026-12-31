@@ -201,6 +201,11 @@ export function exerciseHref(id: string): string {
   return `${HREF.exercises}?ex=${encodeURIComponent(id)}`;
 }
 
+/** La fiche d'une morgue, au service morgue. */
+export function morgueHref(id: string): string {
+  return `${HREF.morgue}?site=${encodeURIComponent(id)}`;
+}
+
 /** La fiche d'une victime, sur l'écran de tri. */
 export function victimHref(id: string): string {
   return `${HREF.triage}?fiche=${encodeURIComponent(id)}`;

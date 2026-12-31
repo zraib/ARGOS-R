@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, freePlaces, lastCustody, levelOf, nearestSites, sitesOfHospital, sortRegistry, sortSites, recordPatch, bodyGestures, destinations, identificationSteps } from "@/lib/morgue";
+import { distanceKm, freePlaces, lastCustody, levelOf, nearestSites, sitesOfHospital, sortRegistry, sortSites, recordPatch, bodyGestures, destinations, identificationSteps, originOf } from "@/lib/morgue";
 import type { MorgueSite, MortuaryRecord } from "@/lib/types";
 
 const site = (id: string, ll?: [number, number], statut: MorgueSite["statut"] = "op"): MorgueSite => ({ id, nom: id, ville: "", capacity: 10, staff: 1, statut, ll });
@@ -91,6 +91,16 @@ describe("recordPatch — ce qui change, et rien d'autre", () => {
 // ============================================================================
 // Ce que chacun fait d'un corps (réponses 71 et 72, ADR 0050).
 // ============================================================================
+describe("d'où vient un corps", () => {
+  it("l'hôpital, l'hôpital de campagne ou le terrain ; un dossier plus ancien, le lieu où il a été trouvé", () => {
+    const words = { hospital: "Hôpital", field_hospital: "Hôpital de campagne", field: "Terrain" };
+    expect(originOf({ origin: { kind: "field_hospital", id: "FH-1", label: "HMC Amizmiz" } }, words)).toBe("Hôpital de campagne · HMC Amizmiz");
+    expect(originOf({ origin: { kind: "field", label: "" } }, words)).toBe("Terrain");
+    expect(originOf({ foundAt: "Douar Tizi" }, words)).toBe("Douar Tizi");
+    expect(originOf({}, words)).toBeUndefined();
+  });
+});
+
 describe("gestes sur un corps", () => {
   const fixe = { ...site("MF"), validates: true };
   const mobile = { ...site("MM"), kind: "mobile" as const };

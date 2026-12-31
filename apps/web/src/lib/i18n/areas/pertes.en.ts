@@ -58,7 +58,6 @@ export const PERTES_EN: PertesDict = {
     from: "From",
     death_eyebrow: "Death · {name}",
     death_step_who: "The person",
-    death_step_who_hint: "The name the hospital knows. The morgue validates it afterwards.",
     death_step_when: "The death",
   },
   body: {

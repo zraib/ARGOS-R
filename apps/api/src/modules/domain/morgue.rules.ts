@@ -77,3 +77,18 @@ export function displayName(id: PersonIdentity): string | undefined {
   const s = [id.lastName?.trim(), id.firstName?.trim()].filter((x): x is string => !!x).join(" ");
   return s || undefined;
 }
+
+/** Ce qu'on sait vraiment d'une personne : ni champ vide, ni sexe « inconnu ». Deux fiches se complètent sans s'effacer. */
+export function identityOf(id: PersonIdentity | undefined): PersonIdentity {
+  if (!id) return {};
+  const lastName = id.lastName?.trim();
+  const firstName = id.firstName?.trim();
+  const cni = id.cni?.trim();
+  return {
+    ...(lastName ? { lastName } : {}),
+    ...(firstName ? { firstName } : {}),
+    ...(cni ? { cni } : {}),
+    ...(id.sex && id.sex !== "unknown" ? { sex: id.sex } : {}),
+    ...(id.age === undefined ? {} : { age: id.age }),
+  };
+}

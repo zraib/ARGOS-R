@@ -8,6 +8,7 @@
 // ouvre directement sa fenêtre. Une ligne sans geste possible n'y figure pas.
 // ============================================================================
 
+import { fieldFree } from "@/lib/field-hospitals";
 import type { ResponsibilityKind } from "@/lib/roles";
 import type { QueueKind } from "@/lib/data/dispatch";
 import type { DviStatus } from "@/lib/types";
@@ -23,7 +24,7 @@ export const POSTE_TABS = { today: "jour", requests: "demandes", reports: "rendu
 export type TodoKey =
   | "beds_asked" | "wounded_coming" | "entry_waiting"
   | "sitrep_never" | "sitrep_late" | "request_refused" | "request_received"
-  | "figures_never" | "figures_old" | "beds_full" | "icu_full" | "wards_full" | "transfers_waiting"
+  | "figures_never" | "figures_old" | "beds_full" | "icu_full" | "wards_full" | "transfers_waiting" | "bodies_entrust"
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
   | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive"
   | "bodies_receive" | "bodies_identify" | "bodies_sample" | "bodies_transfer" | "bodies_release" | "morgue_full" | "morgue_tight"
@@ -108,6 +109,14 @@ export function entryTodos(victims: readonly { stage: string; color: string; bed
   return n > 0 ? [{ key: "entry_waiting", signal: "warn", vars: { n }, tab: POSTE_TABS.entry }] : [];
 }
 
+/** Ses morts : ceux qui n'ont pas de morgue, puis ceux qu'elle n'a pas encore reçus (ADR 0070). */
+export function bodyTodos({ waiting, leaving }: { waiting: readonly unknown[]; leaving: readonly unknown[] }): Todo[] {
+  const out: Todo[] = [];
+  if (waiting.length > 0) out.push({ key: "bodies_entrust", signal: "warn", vars: { n: waiting.length }, tab: "morgue" });
+  if (leaving.length > 0) out.push({ key: "transfers_waiting", signal: "info", vars: { n: leaving.length }, tab: "morgue" });
+  return out;
+}
+
 // --- hôpital -----------------------------------------------------------------
 
 /** Des chiffres plus vieux qu'une journée ne disent plus où envoyer un blessé. */
@@ -118,7 +127,7 @@ const TIGHT = 75;
 export function hospitalTodos(
   h: { lits: number; occ: number; rea: number; reaOcc: number; reportedAt?: string },
   wards: readonly { statut: string }[],
-  waiting: number,
+  deaths: Parameters<typeof bodyTodos>[0],
   now: number,
 ): Todo[] {
   const out: Todo[] = [];
@@ -132,7 +141,7 @@ export function hospitalTodos(
   }
   const pleins = wards.filter((w) => w.statut === "saturated").length;
   if (pleins > 0) out.push({ key: "wards_full", signal: "warn", vars: { n: pleins }, tab: "beds" });
-  if (waiting > 0) out.push({ key: "transfers_waiting", signal: "info", vars: { n: waiting }, tab: "morgue" });
+  out.push(...bodyTodos(deaths));
   return out;
 }
 
@@ -141,14 +150,14 @@ export function hospitalTodos(
 /** L'occupation d'un hôpital de campagne change vite : au-delà d'une demi-journée, elle est à redire. */
 export const FIELD_REPORT_HOURS = 12;
 
-export function fieldTodos(f: { statut: string; cap: number; occ: number; reportedAt: string; specialties: readonly string[] }, now: number): Todo[] {
+export function fieldTodos(f: { statut: string; cap: number; occ: number; reserved?: number; reportedAt: string; specialties: readonly string[] }, now: number): Todo[] {
   if (f.statut === "closed") return [{ key: "field_closed", signal: "info", act: "edit" }];
   const out: Todo[] = [];
   const age = hoursSince(f.reportedAt, now) ?? 0;
   if (age >= FIELD_REPORT_HOURS) out.push({ key: "field_old", signal: "warn", vars: { h: Math.round(age) }, tab: "sit" });
   const pct = f.cap > 0 ? Math.round((f.occ / f.cap) * 100) : 0;
   if (f.cap > 0 && f.occ >= f.cap) out.push({ key: "field_full", signal: "crit", act: "request" });
-  else if (pct >= TIGHT) out.push({ key: "field_tight", signal: "warn", vars: { pct, n: f.cap - f.occ }, act: "request" });
+  else if (pct >= TIGHT) out.push({ key: "field_tight", signal: "warn", vars: { pct, n: fieldFree(f) }, act: "request" });
   if (f.specialties.length === 0) out.push({ key: "specialty_none", signal: "info", act: "edit" });
   return out;
 }

@@ -27,6 +27,7 @@ export type StandingFate = (typeof STANDING_FATES)[number];
 /** Dans l'ordre où on les lit. */
 export const STANDING_KINDS = [
   "wounded",
+  "body",
   "evacuating",
   "unit",
   "people",

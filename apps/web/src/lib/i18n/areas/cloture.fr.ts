@@ -15,6 +15,7 @@ export const CLOTURE_FR = {
   /** Une chose, puis plusieurs. {p} : les personnes qu'elle tient. */
   one: {
     wounded: "1 blessé attend sur place",
+    body: "1 corps attend une morgue",
     evacuating: "1 blessé est en route",
     unit: "1 unité relevée",
     people: "1 personne rendue à son entité",
@@ -36,6 +37,7 @@ export const CLOTURE_FR = {
   },
   many: {
     wounded: "{n} blessés attendent sur place",
+    body: "{n} corps attendent une morgue",
     evacuating: "{n} blessés sont en route",
     unit: "{n} unités relevées",
     people: "{n} personnes rendues à leur entité",
@@ -64,9 +66,9 @@ export const CLOTURE_FR = {
   /** Dans les fenêtres. */
   step: "Ce que la clôture entraîne",
   step_far: "Ce que le retrait entraîne",
-  wait: "La clôture ne pourra pas être validée tant qu'un blessé attend ou fait route.",
+  wait: "La clôture ne pourra pas être validée tant qu'un blessé attend ou fait route, ou qu'un corps attend une morgue.",
   wait_far: "Le COIA ne pourra pas mettre fin au PC FAR tant qu'un tracé militaire est en place.",
-  check_blocks: "Plus aucun blessé en attente",
+  check_blocks: "Plus aucun blessé ni aucun corps en attente",
   check_far: "Tracés militaires levés",
 };
 

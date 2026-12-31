@@ -57,6 +57,7 @@ export type CreateMorgueBody = Json<NonNullable<paths["/api/morgues"]["post"]["r
 export type CreateVictimBody = Json<NonNullable<paths["/api/incidents/{id}/victims"]["post"]["requestBody"]>>;
 export type UpdateVictimBody = Json<NonNullable<paths["/api/incidents/{id}/victims/{vid}"]["patch"]["requestBody"]>>;
 export type TransferBodyBody = Json<NonNullable<paths["/api/morgues/{id}/records/{rid}/transfer"]["post"]["requestBody"]>>;
+export type EntrustBodyBody = Json<NonNullable<paths["/api/triage/victims/{id}/morgue"]["post"]["requestBody"]>>;
 export type HospitalDeathBody = Json<NonNullable<paths["/api/hospitals/{id}/deceased"]["post"]["requestBody"]>>;
 export type CreateEquipBody = Json<NonNullable<paths["/api/equipment-parks/{id}/items"]["post"]["requestBody"]>>;
 export type UpdateEquipBody = Json<NonNullable<paths["/api/equipment-parks/{id}/items/{eid}"]["patch"]["requestBody"]>>;
@@ -452,6 +453,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/morgues/{id}/records/{rid}/transfer", { params: { path: { id, rid } }, body }),
     declareHospitalDeath: (id: string, body: HospitalDeathBody) =>
       client.POST("/api/hospitals/{id}/deceased", { params: { path: { id } }, body }),
+    declareFieldDeath: (fid: string, body: HospitalDeathBody) =>
+      client.POST("/api/field-hospitals/{fid}/deceased", { params: { path: { fid } }, body }),
     getParkItems: (id: string) => client.GET("/api/equipment-parks/{id}/items", { params: { path: { id } } }),
     addParkItem: (id: string, body: CreateEquipBody) =>
       client.POST("/api/equipment-parks/{id}/items", { params: { path: { id } }, body }),
@@ -612,6 +615,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Rend le lit demandé ou réservé, tant que la victime n'est pas partie. */
     cancelTriageBed: (id: string) => client.DELETE("/api/triage/victims/{id}/bed", { params: { path: { id } } }),
     /** Départ, arrivée, retour, admission sur place, sortie. */
+    entrustTriageBody: (id: string, body: EntrustBodyBody) => client.POST("/api/triage/victims/{id}/morgue", { params: { path: { id } }, body }),
     moveTriageVictim: (id: string, body: TriageMoveBody) =>
       client.POST("/api/triage/victims/{id}/move", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`triage:delete`). */

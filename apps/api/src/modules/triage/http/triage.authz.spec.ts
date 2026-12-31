@@ -145,7 +145,7 @@ describe("Triage — droits et gestes via HTTP", () => {
     await base().post(`/api/triage/victims/${id}/move`).set(directeur).send({ move: "depart" }).expect(403);
     await base().post(`/api/triage/victims/${id}/move`).set(ops).send({ move: "depart" }).expect(200);
     const admise = await base().post(`/api/triage/victims/${id}/move`).set(directeur).send({ move: "arrive" }).expect(200);
-    expect(fiche(admise.body, id)).toMatchObject({ stage: "hospital", gestures: [] });
+    expect(fiche(admise.body, id)).toMatchObject({ stage: "hospital", gestures: ["entrust"] });
     expect((await hôpital("H2")).occ).toBe(avant.occ + 1);
     expect((await hôpital("H2")).reserved ?? 0).toBe(avant.reserved ?? 0);
     await base().post(`/api/triage/victims/${id}/retriage`).set(ops).send({ color: "yellow" }).expect(409);

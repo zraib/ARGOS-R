@@ -1,0 +1,31 @@
+import type { DecesDict } from "@/lib/i18n/areas/deces.fr";
+
+/** A dead person goes to a morgue, from a hospital, a field hospital or a triage point (ADR 0070). */
+export const DECES_EN: DecesDict = {
+  declare: "Declare a death",
+  declare_patient: "Declare the death",
+  entrust: "Send the body to a morgue",
+  who_hint: "The name as known here. The morgue validates it afterwards.",
+  patient: "The patient",
+  patient_other: "A patient who came another way",
+  patient_hint: "A casualty tracked at triage keeps their operation: the tag closes and the bed is freed.",
+  known: "Already named in the toll",
+  known_new: "Not named yet",
+  known_hint: "Choose them if listed: they move from injured to dead and are not counted twice.",
+  operation: "The operation where they were injured",
+  operation_hint: "The death counts in the toll of the operation.",
+  done: "Body announced. {name} will confirm receipt.",
+  stage: "At the morgue",
+  event: "Body sent to {destination}",
+  final: "Body sent to {name}. The tag no longer changes.",
+  waits: "Death recorded: the body is waiting for a morgue.",
+  place: { hospital: "Facility morgue", field_hospital: "Bodies and their morgue" },
+  place_none: { hospital: "No morgue attached to this facility", field_hospital: "A field hospital has no morgue" },
+  nearest: "most suitable:",
+  pending: "{ref}: awaiting receipt by {name}",
+  pending_none: "No body awaiting receipt from here.",
+  waiting: "Bodies to send",
+  tab: "Morgue",
+  origin: { hospital: "Hospital", field_hospital: "Field hospital", field: "Field" },
+  notice: { announced: "Body announced for {morgue}, from {from} · {name}", received: "Body received by {morgue} · {name}", open: "Open the morgue" },
+};
