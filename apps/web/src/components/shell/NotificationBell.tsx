@@ -6,12 +6,12 @@ import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
+import { noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
 import { channelFullName, totalUnread } from "@/lib/comms/channels";
 import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
-import { isResponsibleRole } from "@/lib/responsibility";
+import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
 import { HREF, SIGNALS_HREF, channelHref, incidentHref, needHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 
@@ -78,6 +78,8 @@ export function NotificationBell() {
   const openCommand = useArgos((s) => s.openCommand);
   const dismissToast = useArgos((s) => s.dismissToast);
 
+  const { held, active, pass } = useMyEntities();
+
   const dernier = useLastLine();
   const nonLus = useUnreadLabel();
 
@@ -105,9 +107,12 @@ export function NotificationBell() {
   };
 
   /** Ouvre une alerte : la carte se centre sur l'incident, la gestion des comptes ou la demande de moyens s'ouvre. */
-  const ouvrirAlerte = (n: Notice) => {
+  const ouvrirAlerte = async (n: Notice) => {
     markSeen(n.id);
     setOuvert(false);
+    // L'alerte regarde l'autre entité du compte : on y passe avant de l'ouvrir.
+    const ailleurs = noticeEntity(n, held, active);
+    if (ailleurs && !(await pass(ailleurs))) return;
     if (n.kind === "password_reset_requested") {
       router.push(HREF.users);
       return;
@@ -275,7 +280,7 @@ export function NotificationBell() {
                 const dit = noticeText(n, t, m);
                 return (
                   <li key={n.id}>
-                    <button onClick={() => ouvrirAlerte(n)} title={ouvre[n.kind]} className={`${ligne} items-start`}>
+                    <button onClick={() => void ouvrirAlerte(n)} title={ouvre[n.kind]} className={`${ligne} items-start`}>
                       <span
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                           !fraiche

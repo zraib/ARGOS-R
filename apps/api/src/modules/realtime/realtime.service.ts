@@ -89,6 +89,11 @@ interface NoticeBase {
   id: string;
   /** ISO 8601. */
   at: string;
+  /**
+   * Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+   * en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+   */
+  about?: string[];
 }
 
 /**

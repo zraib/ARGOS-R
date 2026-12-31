@@ -15,7 +15,7 @@ import { accountName } from "@/modules/iam/account-name";
 import { UsersService } from "@/modules/iam/users.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { Role } from "@/shared/permissions";
-import { responsibilityOfRole, type Assignments } from "@/shared/responsibilities";
+import { assignmentsAt, responsibilityOfRole, type Assignments } from "@/shared/responsibilities";
 
 /** Un compte joignable, et de quoi le trouver : son rôle, sa région, l'opération où il sert. */
 export interface Contact extends Person {
@@ -109,12 +109,12 @@ export class AccountsDirectory implements CommsDirectory, OnModuleInit {
   }
 
   seats(): Seat[] {
-    return this.accounts().flatMap((u) => u.roles.map((role) => this.seatOf({ username: u.matricule, role, scope: u.assignments })));
+    return this.accounts().flatMap((u) => u.roles.map((role) => this.seatOf({ username: u.matricule, role, scope: assignmentsAt(u.roles as Role[], u.assignments, role as Role) })));
   }
 
   online(): Seat[] {
     return (this.realtime?.online() ?? []).map((p) => {
-      const scope = this.users.resolveScope(p.matricule);
+      const scope = this.users.resolveScope(p.matricule, { role: p.role as Role });
       return this.seatOf({ username: p.matricule, role: p.role as Role, ...(scope ? { scope } : {}) });
     });
   }

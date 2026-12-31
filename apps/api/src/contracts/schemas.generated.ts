@@ -996,6 +996,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -1280,15 +1287,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Assignments": {
-    "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le commandant de place d'armes, le wali et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC FAR et le PC tactique répondent d'UNE\n                OPÉRATION : le COIA active un PC FAR pour un incident ou une\n                mission. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
+    "description": "Entités affectées à un compte, une par nature, et `second` s'il en tient deux de la même.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le commandant de place d'armes, le wali et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC FAR et le PC tactique répondent d'UNE\n                OPÉRATION : le COIA active un PC FAR pour un incident ou une\n                mission. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
     "allOf": [
       {
         "type": "object",
         "properties": {
           "equipment": {
-            "type": "string"
-          },
-          "morgue": {
             "type": "string"
           },
           "hospital": {
@@ -1301,6 +1305,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string"
           },
           "shelter": {
+            "type": "string"
+          },
+          "morgue": {
             "type": "string"
           }
         }
@@ -1315,6 +1322,51 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "incident": {
             "type": "string",
             "description": "Incident sur lequel le compte est déployé (PC tactique, PC FAR). Un seul."
+          },
+          "second": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "coia",
+                  "far_chef",
+                  "far_logistique",
+                  "far_operations",
+                  "far_planification",
+                  "interieur",
+                  "pco_communication",
+                  "pco_logistique",
+                  "pco_operations",
+                  "pco_secretariat",
+                  "pco_technique",
+                  "pct_chef",
+                  "pct_logistique",
+                  "pct_operations",
+                  "pct_securite",
+                  "place_arme",
+                  "resp_equipment",
+                  "resp_field_hospital",
+                  "resp_hospital",
+                  "resp_mobile_morgue",
+                  "resp_morgue",
+                  "resp_shelter",
+                  "resp_unit",
+                  "strategic",
+                  "superadmin",
+                  "wali"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "role",
+              "id"
+            ],
+            "description": "Une deuxième entité de la MÊME nature : un second abri, ou la morgue mobile\nd'un responsable de morgue fixe (ADR 0058). De natures différentes, chacune\na déjà sa clé ci-dessus."
           }
         }
       }
@@ -1774,79 +1826,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "count"
     ]
   },
-  "AuthUser": {
-    "description": "Identité authentifiée résolue depuis le jeton (claims Keycloak ou dev).",
-    "type": "object",
-    "properties": {
-      "sub": {
-        "type": "string",
-        "description": "Sujet du jeton."
-      },
-      "username": {
-        "type": "string",
-        "description": "Identifiant de connexion (matricule)."
-      },
-      "role": {
-        "type": "string",
-        "enum": [
-          "admin",
-          "coia",
-          "far_chef",
-          "far_logistique",
-          "far_operations",
-          "far_planification",
-          "interieur",
-          "pco_communication",
-          "pco_logistique",
-          "pco_operations",
-          "pco_secretariat",
-          "pco_technique",
-          "pct_chef",
-          "pct_logistique",
-          "pct_operations",
-          "pct_securite",
-          "place_arme",
-          "resp_equipment",
-          "resp_field_hospital",
-          "resp_hospital",
-          "resp_mobile_morgue",
-          "resp_morgue",
-          "resp_shelter",
-          "resp_unit",
-          "strategic",
-          "superadmin",
-          "wali"
-        ],
-        "description": "Rôle actif porté par le jeton."
-      },
-      "permissions": {
-        "anyOf": [
-          {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PermissionName"
-            }
-          },
-          {
-            "type": "string",
-            "enum": [
-              "*"
-            ]
-          }
-        ],
-        "description": "Permissions effectives, résolues côté serveur depuis le rôle (RBAC)."
-      },
-      "scope": {
-        "$ref": "#/components/schemas/Assignments"
-      }
-    },
-    "required": [
-      "sub",
-      "username",
-      "role",
-      "permissions"
-    ]
-  },
   "AuthorityContact": {
     "description": "Autorité notifiée (SMS + e-mail) lors d'un séisme national au-delà du seuil.",
     "type": "object",
@@ -1945,6 +1924,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -2872,6 +2858,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -3218,6 +3211,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -5607,6 +5607,67 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "persistence"
     ]
   },
+  "HeldEntity": {
+    "description": "Une entité tenue par un compte, avec son nom : de quoi passer de l'une à l'autre (ADR 0058).",
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "coia",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "interieur",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
+          "place_arme",
+          "resp_equipment",
+          "resp_field_hospital",
+          "resp_hospital",
+          "resp_mobile_morgue",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "wali"
+        ]
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "equipment",
+          "field_hospital",
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "role",
+      "kind",
+      "id"
+    ]
+  },
   "HitView": {
     "type": "object",
     "properties": {
@@ -6977,6 +7038,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -7657,6 +7725,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -7765,6 +7840,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -7819,6 +7901,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -9088,6 +9177,87 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "toItemId"
     ]
   },
+  "MyAccess": {
+    "description": "Le compte de la session : son rôle, ses droits, et tout ce qu'il tient.",
+    "type": "object",
+    "properties": {
+      "held": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HeldEntity"
+        },
+        "description": "Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas."
+      },
+      "sub": {
+        "type": "string",
+        "description": "Sujet du jeton."
+      },
+      "username": {
+        "type": "string",
+        "description": "Identifiant de connexion (matricule)."
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "coia",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "interieur",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
+          "place_arme",
+          "resp_equipment",
+          "resp_field_hospital",
+          "resp_hospital",
+          "resp_mobile_morgue",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "wali"
+        ],
+        "description": "Rôle actif porté par le jeton."
+      },
+      "permissions": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionName"
+            }
+          },
+          {
+            "type": "string",
+            "enum": [
+              "*"
+            ]
+          }
+        ],
+        "description": "Permissions effectives, résolues côté serveur depuis le rôle (RBAC)."
+      },
+      "scope": {
+        "$ref": "#/components/schemas/Assignments"
+      }
+    },
+    "required": [
+      "held",
+      "sub",
+      "username",
+      "role",
+      "permissions"
+    ]
+  },
   "MyTracker": {
     "description": "Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun.",
     "type": "object",
@@ -9696,6 +9866,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -10114,6 +10291,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -11203,6 +11387,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -11544,6 +11735,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -11792,6 +11990,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -13270,6 +13475,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -13502,6 +13714,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [
@@ -14978,6 +15197,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string",
         "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
       }
     },
     "required": [

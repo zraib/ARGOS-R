@@ -54,7 +54,7 @@ export const MORGUE_TYPE_OF_ROLE: Partial<Record<Role, "fixed" | "mobile">> = {
 };
 
 /**
- * Entités affectées à un compte, une par nature au plus.
+ * Entités affectées à un compte, une par nature, et `second` s'il en tient deux de la même.
  * Exemple : `{ hospital: "H4", unit: "U2" }` pour un compte cumulant deux
  * responsabilités.
  *
@@ -81,7 +81,74 @@ export type Assignments = Partial<Record<ResponsibilityKind, string>> & {
   region?: string;
   /** Incident sur lequel le compte est déployé (PC tactique, PC FAR). Un seul. */
   incident?: string;
+  /**
+   * Une deuxième entité de la MÊME nature : un second abri, ou la morgue mobile
+   * d'un responsable de morgue fixe (ADR 0058). De natures différentes, chacune
+   * a déjà sa clé ci-dessus.
+   */
+  second?: { role: Role; id: string };
 };
+
+/** Une entité tenue, et le rôle qui la tient. */
+export interface Charge {
+  role: Role;
+  kind: ResponsibilityKind;
+  id: string;
+}
+
+/**
+ * Tout ce que ce compte tient, dans l'ordre où son espace le propose. La clé
+ * d'une nature va au premier rôle qui la porte, `second` à celui qu'il nomme.
+ */
+export function chargesOf(roles: readonly Role[], assignments: Assignments | undefined): Charge[] {
+  if (!assignments) return [];
+  const { second } = assignments;
+  const out: Charge[] = [];
+  for (const kind of requiredAssignments(roles)) {
+    const holders = roles.filter((r) => ROLE_RESPONSIBILITY[r] === kind);
+    const id = assignments[kind];
+    if (id) out.push({ role: holders.find((r) => r !== second?.role) ?? holders[0], kind, id });
+    if (second && holders.includes(second.role)) out.push({ role: second.role, kind, id: second.id });
+  }
+  return out;
+}
+
+/** Deux rôles de responsable : deux entités à tenir, pas deux fonctions à cumuler. */
+export function holdsTwoEntities(roles: readonly Role[]): boolean {
+  return roles.length === 2 && roles.every((r) => ROLE_RESPONSIBILITY[r] !== undefined);
+}
+
+/** Ce qui reste des entités d'un compte quand ses rôles changent : celles que tient un rôle gardé. */
+export function keptBy(roles: readonly Role[], before: readonly Role[], assignments: Assignments | undefined): Assignments | undefined {
+  if (!assignments) return undefined;
+  const { region, incident } = assignments;
+  const out: Assignments = { ...(region ? { region } : {}), ...(incident ? { incident } : {}) };
+  for (const c of chargesOf(before, assignments).filter((c) => roles.includes(c.role))) {
+    if (out[c.kind]) out.second = { role: c.role, id: c.id };
+    else out[c.kind] = c.id;
+  }
+  return out;
+}
+
+/** Ce compte tient-il cette entité, active ou non ? */
+export function holdsEntity(roles: readonly Role[], assignments: Assignments | undefined, kind: ResponsibilityKind, id: string): boolean {
+  return chargesOf(roles, assignments).some((c) => c.kind === kind && c.id === id);
+}
+
+/**
+ * La portée d'une session : l'entité qu'elle tient EN CE MOMENT prend la clé de
+ * sa nature, et l'autre passe dans `second`. L'entité demandée vient du jeton,
+ * mais elle ne vaut que si le registre la confirme ; réaffectée ailleurs, la
+ * session retombe sur la première.
+ */
+export function assignmentsAt(roles: readonly Role[], assignments: Assignments | undefined, role: Role, entity?: string): Assignments | undefined {
+  const held = chargesOf(roles, assignments);
+  const mine = held.filter((c) => c.role === role);
+  const now = mine.find((c) => c.id === entity) ?? mine[0];
+  if (!now || !assignments || assignments[now.kind] === now.id) return assignments;
+  const other = held.find((c) => c.kind === now.kind && c.id !== now.id);
+  return { ...assignments, [now.kind]: now.id, second: other && { role: other.role, id: other.id } };
+}
 
 /** Le PC FAR : son chef et ses trois cellules. */
 export const FAR_ROLES: readonly Role[] = ["far_chef", "far_planification", "far_operations", "far_logistique"];

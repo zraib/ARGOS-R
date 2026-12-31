@@ -104,6 +104,7 @@ export class OrderNotices implements OnModuleInit {
       unitId,
       unit: this.domain.findUnit(unitId)?.nom ?? unitId,
       byName: this.nameOf(actor),
+      about: [unitId],
       ...(note ? { note } : {}),
     });
   }

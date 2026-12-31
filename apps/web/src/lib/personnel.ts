@@ -11,6 +11,7 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
+import { chargesOf } from "@/lib/roles";
 import type { Contact, Responsible } from "@/lib/types";
 
 /** Compte tel que `/iam/users` le renvoie (contrat OpenAPI). */
@@ -40,8 +41,6 @@ export interface PersonnelRow {
   active: boolean | null;
 }
 
-const KINDS = ["unit", "hospital", "field_hospital", "shelter", "morgue", "equipment"] as const satisfies readonly HeldEntity["kind"][];
-
 /** Index matricule → incident de déploiement et entités tenues, depuis les titulaires. */
 function indexResponsables(responsables: Responsible[]) {
   const deployed = new Map<string, string>();
@@ -66,7 +65,7 @@ export function personnelFromUsers(users: ManagedUser[], responsables: Responsib
   return users
     .map((u): PersonnelRow => {
       const a = u.assignments ?? {};
-      const fromAssign: HeldEntity[] = KINDS.filter((k) => !!a[k]).map((k) => ({ kind: k, entityId: a[k] as string }));
+      const fromAssign: HeldEntity[] = chargesOf(u.roles, a).map(({ kind, id }) => ({ kind, entityId: id }));
       const fromResp = idx.holds.get(u.matricule) ?? [];
       const holds = [...fromAssign, ...fromResp.filter((h) => !fromAssign.some((x) => x.kind === h.kind && x.entityId === h.entityId))];
       return {

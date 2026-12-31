@@ -259,7 +259,8 @@ Appliquées côté serveur ; le frontend ne fait que les refléter.
 - **Super Administrateur** : peut attribuer tous les rôles, y compris
   `superadmin` et `admin`, et **plusieurs rôles** à un même compte.
 - **Administrateur** : peut attribuer tous les rôles **sauf** `superadmin` et
-  `admin`, et **un seul** rôle par compte.
+  `admin`, et **un seul** rôle par compte. Seule exception : les deux rôles
+  d'un responsable qui tient deux entités ([ADR 0058](adr/0058-un-responsable-deux-entites.md)).
 - Tout autre rôle : ne peut attribuer aucun rôle.
 
 Un compte multi-rôles choisit son rôle actif à la connexion et peut en changer
@@ -324,7 +325,12 @@ Une route se cantonne en ajoutant `@RequireScope` à côté de `@RequirePermissi
   établissement à un autre prend effet sans reconnexion, et le client ne peut
   revendiquer aucun périmètre.
 
-La portée effective est visible dans `GET /api/iam/me` (champ `scope`).
+- **Une entité à la fois** — un compte peut tenir deux entités. Le jeton dit
+  laquelle il sert (`entity`), le registre confirme à chaque requête qu'elle est
+  toujours à lui, et agir sur l'autre est refusé (`403`) avec l'explication.
+
+La portée effective est visible dans `GET /api/iam/me` (champ `scope`), et
+toutes les entités du compte dans `held`.
 
 ### Routes cantonnées
 
@@ -515,6 +521,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `flags/flags.spec.ts` · `iam/role-features-read.spec.ts` | un réglage d'accès que la session concernée ne peut pas lire ; une écriture sans `settings:update` / `users:update` ; une clé de module ou un nom d'écran inconnus du serveur |
 | `iam/password-change.spec.ts` | un nouveau mot de passe identique au secret en cours ; un changement sans le mot de passe actuel hors premier login ; des essais sans borne |
 | `iam/presence.spec.ts` | un compte déconnecté, suspendu, supprimé ou muet depuis cinq minutes encore compté « en ligne » ; un compte suspendu servi sur la foi de son jeton |
+| `iam/two-entities.spec.ts` | agir sur la deuxième entité du compte sans y être passé ; un jeton qui garde une entité retirée ; une deuxième entité identique, inexistante, ou de trop ; un compte à moitié modifié par un refus |
 | `domain/catalog-reader.spec.ts` | une section du catalogue servie à un rôle qui n'a pas la lecture de son module |
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |

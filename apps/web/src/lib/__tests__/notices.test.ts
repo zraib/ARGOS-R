@@ -11,8 +11,8 @@ import { FAMILLES_FR } from "@/lib/i18n/areas/familles.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
-import { mergeNotice, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
-import type { Notice } from "@/lib/types";
+import { mergeNotice, noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
+import type { MyEntity, Notice } from "@/lib/types";
 
 const AREAS = { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
@@ -75,5 +75,25 @@ describe("alertes adressées", () => {
     expect(dit({ ...base, kind: "command", step: "requested", note: "Route coupée" } as Notice)).toEqual({ title: "Feu de forêt", what: "Wali S. Guerraoui demande le dispositif militaire", detail: "Route coupée" });
     expect(dit({ ...base, kind: "signal", step: "rejected", signalId: "SIG-1", region: "Fès-Meknès", note: "Fausse alerte" } as Notice)).toMatchObject({ detail: "Fausse alerte" });
     expect(dit({ id: "y", at: base.at, kind: "alert_level", level: 3, from: 2, byName: "Gén. A. Berrami", note: "Répliques attendues" })).toEqual({ title: "Niveau d'alerte Vigilance renforcée, fixé par Gén. A. Berrami", what: "Répliques attendues" });
+  });
+
+  it("l'alerte de l'autre entité du compte dit laquelle ouvrir (ADR 0058)", () => {
+    const h4: MyEntity = { role: "resp_hospital", kind: "hospital", id: "H4", name: "HMI" };
+    const fh2: MyEntity = { role: "resp_field_hospital", kind: "field_hospital", id: "FH-2", name: "HMC" };
+    const held = [h4, fh2];
+    const bed = (about?: string[]) => ({ id: "x", at: "", kind: "bed", step: "asked", ...(about ? { about } : {}) }) as unknown as Notice;
+    expect(noticeEntity(bed(["FH-2"]), held, h4)).toBe(fh2);
+    // Déjà au bon endroit, ou concerné des deux côtés : on ne le déplace pas.
+    expect(noticeEntity(bed(["FH-2"]), held, fh2)).toBeNull();
+    expect(noticeEntity(bed(["FH-2", "H4"]), held, h4)).toBeNull();
+    // Rien de ce compte, rien du tout, ou un rôle actif sans entité.
+    expect(noticeEntity(bed(["H9"]), held, h4)).toBeNull();
+    expect(noticeEntity(bed(), held, h4)).toBeNull();
+    expect(noticeEntity(bed(["FH-2"]), held, null)).toBeNull();
+    // Un parc porte l'identifiant de son unité : l'ordre s'ouvre sur l'unité.
+    const unit: MyEntity = { role: "resp_unit", kind: "unit", id: "U2", name: "7e RA" };
+    const park: MyEntity = { role: "resp_equipment", kind: "equipment", id: "U2", name: "Parc" };
+    const order = { id: "o", at: "", kind: "order", about: ["U2"] } as unknown as Notice;
+    expect(noticeEntity(order, [unit, park], park)).toBe(unit);
   });
 });

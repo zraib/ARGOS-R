@@ -143,6 +143,8 @@ function serveurNominal(options: { permissions?: Record<string, readonly string[
       const jeton = appel.auth?.replace("Bearer ", "") ?? "";
       return { status: 200, body: { username: "x.test", role: "pct_operations", permissions: options.permissions?.[jeton] ?? "*" } };
     }
+    // Un changement de poste relit aussi les prévisions : le serveur les sert vides.
+    if (appel.path.startsWith("/api/forecasts/")) return { status: 200, body: { predictions: [], origin: "rules" } };
     if (appel.path === "/api/auth/logout") return { status: 200, body: { ok: true } };
     if (appel.method === "GET" && Object.values(ROUTES_DOMAINE).includes(appel.path)) return { status: 200, body: corpsDomaine(appel.path) };
     return { status: 200, body: {} };
@@ -397,6 +399,27 @@ describe("session — ce que le serveur règle parvient au poste", () => {
     expect(s.role).toBe("pct_chef");
     expect(s.token).toBe(second);
     expect(s.roleFeatures.pct_chef.analytics).toBe(false);
+  });
+
+  it("passer à l'autre entité du compte : le serveur est appelé pour elle, l'écran la prend, et `/iam/me` la confirme (ADR 0058)", async () => {
+    ouvrirSession("resp_hospital");
+    const held = [
+      { role: "resp_hospital", kind: "hospital", id: "H4", name: "HMI" },
+      { role: "resp_field_hospital", kind: "field_hospital", id: "FH-2", name: "HMC" },
+    ];
+    const lu = { status: 200, body: { permissions: ["hospinet:view"], scope: { hospital: "H4", field_hospital: "FH-2" }, held } };
+    serveurNominal({ surcharge: (a) => (a.path === "/api/iam/me" ? lu : undefined) });
+    await useArgos.getState().refreshAccess();
+    expect(useArgos.getState().sessionUser).toMatchObject({ assignments: { hospital: "H4" }, held });
+
+    const second = nouveauJeton();
+    serveurNominal({
+      surcharge: (a) =>
+        a.path === "/api/auth/select-role" ? { status: 201, body: { access_token: second } } : a.path === "/api/iam/me" ? lu : undefined,
+    });
+    expect(await useArgos.getState().switchRole("resp_field_hospital", "FH-2")).toBe(true);
+    expect(appelsVers("/api/auth/select-role").at(-1)?.body).toEqual({ role: "resp_field_hospital", entity: "FH-2" });
+    expect(useArgos.getState()).toMatchObject({ role: "resp_field_hospital", token: second, sessionUser: { assignments: { field_hospital: "FH-2" } } });
   });
 
   it("restaurer un onglet relit pour son jeton — une fois, même quand `/iam/me` confirme ensuite le rôle", async () => {

@@ -1468,7 +1468,13 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   /** Le nom de l'entité qui rend compte. */
   reporterName({ entityKind, entityId }: Pick<Sitrep, "entityKind" | "entityId">): string {
-    return (entityKind === "field_hospital" ? this.findField(entityId)?.nom : this.entityName(entityKind, entityId)) ?? entityId;
+    return this.nameOfEntity(entityKind, entityId);
+  }
+
+  /** Le nom d'une entité tenue par un responsable ; un parc porte celui de son unité. */
+  nameOfEntity(kind: ResponsibilityKind, id: string): string {
+    if (kind === "field_hospital") return this.findField(id)?.nom ?? id;
+    return this.entityName(kind === "equipment" ? "unit" : kind, id) ?? id;
   }
 
   /** Les opérations ouvertes que cette entité sert ; à défaut, celles qu'un PC conduit dans sa région. */

@@ -156,7 +156,17 @@ export const RESPONSIBILITY_KINDS = ["hospital", "field_hospital", "unit", "shel
 export type ResponsibilityKind = (typeof RESPONSIBILITY_KINDS)[number];
 
 /** Entités affectées à un compte, une par nature de responsabilité. */
-export type Assignments = Partial<Record<ResponsibilityKind, string>>;
+export type Assignments = Partial<Record<ResponsibilityKind, string>> & {
+  /** Une deuxième entité de la même nature, et le rôle qui la tient (ADR 0058). */
+  second?: { role: Role; id: string };
+};
+
+/** Une entité tenue, et le rôle qui la tient. */
+export interface Charge {
+  role: Role;
+  kind: ResponsibilityKind;
+  id: string;
+}
 
 /** Rôle → nature d'entité dont il répond. Absent = rôle non rattaché. */
 export const RESPONSIBILITY_OF_ROLE: Partial<Record<Role, ResponsibilityKind>> = {
@@ -244,6 +254,52 @@ export function requiredAssignments(roles: readonly Role[]): ResponsibilityKind[
     if (kind && !kinds.includes(kind)) kinds.push(kind);
   }
   return kinds;
+}
+
+/** Tout ce que ce compte tient (miroir de l'API) : une entité par nature, et `second` s'il en tient deux de la même. */
+export function chargesOf(roles: readonly Role[], assignments: Assignments | undefined): Charge[] {
+  if (!assignments) return [];
+  const { second } = assignments;
+  const out: Charge[] = [];
+  for (const kind of requiredAssignments(roles)) {
+    const holders = roles.filter((r) => RESPONSIBILITY_OF_ROLE[r] === kind);
+    const id = assignments[kind];
+    if (id) out.push({ role: holders.find((r) => r !== second?.role) ?? holders[0], kind, id });
+    if (second && holders.includes(second.role)) out.push({ role: second.role, kind, id: second.id });
+  }
+  return out;
+}
+
+/** La deuxième entité telle que le formulaire de compte la saisit : un rôle de responsable, et son entité. */
+export interface SecondEntity {
+  role: Role;
+  id: string;
+}
+
+/** Les rôles de responsable d'un ensemble de rôles. */
+export function responsibleRoles(roles: readonly Role[]): Role[] {
+  return roles.filter((r) => RESPONSIBILITY_OF_ROLE[r]);
+}
+
+/**
+ * Deux rôles qui se partagent une nature (morgue fixe et morgue mobile) : le
+ * second des deux, qui demande sa propre entité.
+ */
+export function sharedSecondRole(roles: readonly Role[]): Role | null {
+  const resp = responsibleRoles(roles);
+  if (resp.length !== 2 || RESPONSIBILITY_OF_ROLE[resp[0]] !== RESPONSIBILITY_OF_ROLE[resp[1]]) return null;
+  return resp.find((r) => r === "resp_mobile_morgue") ?? resp[1];
+}
+
+/** Ajoute la deuxième entité aux rôles et aux affectations d'un compte, sous la forme que l'API attend (ADR 0058). */
+export function withSecond<A extends Assignments>(roles: readonly Role[], assignments: A, second: SecondEntity): { roles: Role[]; assignments: A } {
+  const kind = RESPONSIBILITY_OF_ROLE[second.role];
+  if (!kind) return { roles: [...roles], assignments };
+  const held = requiredAssignments(roles).includes(kind);
+  return {
+    roles: roles.includes(second.role) ? [...roles] : [...roles, second.role],
+    assignments: held ? { ...assignments, second } : { ...assignments, [kind]: second.id },
+  };
 }
 
 /** Les collaborateurs civils : le Ministère de l'Intérieur, le Wali et le PC opérationnel (miroir de l'API). */

@@ -41,7 +41,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/auth/password-reset-request` | **publique** | Mot de passe oublié : demander un code provisoire à l'administration (sans session) |
 | `GET` | `/api/auth/profile` | authentifié (soi-même) | Profil du compte connecté (nom, grade, rôles, photo) |
 | `PATCH` | `/api/auth/profile` | authentifié (soi-même) | Modifier son profil : nom affiché et/ou photo (audité) |
-| `POST` | `/api/auth/select-role` | authentifié (soi-même) | Choisir le rôle actif (compte multi-rôles) — nouveau jeton |
+| `POST` | `/api/auth/select-role` | authentifié (soi-même) | Choisir le rôle actif, ou passer à l'autre entité que le compte tient — nouveau jeton |
 
 ## Identité et habilitations — `/api/iam`
 

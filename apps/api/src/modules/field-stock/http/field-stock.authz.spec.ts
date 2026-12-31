@@ -62,8 +62,8 @@ describe("Stock d'un hôpital de campagne via HTTP", () => {
     await stock(PCO, "FH-1", 404);
     // Sans responsable nommé, la cellule logistique de son côté tient la fiche, et donc le stock.
     expect((await stock(PCO, "FH-4")).canKeep).toBe(true);
-    expect((await stock(AVICENNE, "FH-2")).canKeep).toBe(true);
-    await slip(HMC, { kind: "count", rows: [{ itemId: "ART-1", qty: 1 }] }, 403, "FH-2");
+    expect((await stock(AVICENNE, "FH-3")).canKeep).toBe(true);
+    await slip(HMC, { kind: "count", rows: [{ itemId: "ART-1", qty: 1 }] }, 403, "FH-3");
     await stock(COIA, "FH-99", 404);
   });
 

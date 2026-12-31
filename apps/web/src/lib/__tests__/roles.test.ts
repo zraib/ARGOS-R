@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCivil, MORGUE_TYPE_OF_ROLE, RESPONSIBILITY_OF_ROLE, ROLES, ROLE_GROUPS, ROLE_ICONS, ROLE_SCOPE_KEY, groupRoles, isRole, isSuperAdmin, roleGroupOf, type Role } from "@/lib/roles";
+import { isCivil, MORGUE_TYPE_OF_ROLE, RESPONSIBILITY_OF_ROLE, ROLES, ROLE_GROUPS, ROLE_ICONS, ROLE_SCOPE_KEY, chargesOf, groupRoles, isRole, isSuperAdmin, roleGroupOf, sharedSecondRole, withSecond, type Role } from "@/lib/roles";
 import { CELLULES, attributionsOf, celluleOf } from "@/lib/organisation";
 import { FR_MODULES } from "@/lib/i18n/modules.fr";
 import { EN_MODULES } from "@/lib/i18n/modules.en";
@@ -73,5 +73,30 @@ describe("rôles — l'organisation ORSEC (ADR 0040)", () => {
         for (const f of c.attributions) expect(m.organisation.attributions[f], `${langue} ${f}`).toBeTruthy();
       }
     }
+  });
+});
+
+describe("deux entités pour un même compte (ADR 0058)", () => {
+  it("chaque forme saisie se relit telle qu'elle a été donnée", () => {
+    const cas = [
+      // Un hôpital et son hôpital de campagne : une clé par nature.
+      { roles: ["resp_hospital"], first: { hospital: "H4" }, second: { role: "resp_field_hospital", id: "FH-2" } },
+      // Deux abris : le même rôle, la seconde à part.
+      { roles: ["resp_shelter"], first: { shelter: "AB-01" }, second: { role: "resp_shelter", id: "AB-02" } },
+      // Une morgue et une morgue mobile : deux rôles, une seule nature.
+      { roles: ["resp_morgue"], first: { morgue: "M3" }, second: { role: "resp_mobile_morgue", id: "MM1" } },
+      { roles: ["resp_mobile_morgue"], first: { morgue: "MM1" }, second: { role: "resp_morgue", id: "M3" } },
+    ] as { roles: Role[]; first: Record<string, string>; second: { role: Role; id: string } }[];
+    for (const c of cas) {
+      const out = withSecond(c.roles, c.first, c.second);
+      expect(new Set(out.roles)).toEqual(new Set([...c.roles, c.second.role]));
+      expect(chargesOf(out.roles, out.assignments).map(({ role, id }) => ({ role, id }))).toEqual([{ role: c.roles[0], id: Object.values(c.first)[0] }, c.second]);
+    }
+  });
+
+  it("deux rôles d'une même nature demandent chacun leur entité, la morgue mobile en second", () => {
+    expect(sharedSecondRole(["resp_mobile_morgue", "resp_morgue"])).toBe("resp_mobile_morgue");
+    expect(sharedSecondRole(["resp_morgue", "far_chef"])).toBeNull();
+    expect(sharedSecondRole(["resp_hospital", "resp_field_hospital"])).toBeNull();
   });
 });

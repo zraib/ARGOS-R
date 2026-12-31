@@ -16,6 +16,15 @@ export const POSTE_FR = {
     mobile_morgue: "Ma morgue mobile",
     equipment: "Mon parc d'équipement",
   },
+  // --- deux entités (ADR 0058) ---
+  sw_title: "Mes entités",
+  sw_now: "Ouverte en ce moment",
+  sw_go: "Passer à cette entité",
+  sw_alerts_one: "1 alerte à lire",
+  sw_alerts_many: "{n} alertes à lire",
+  sw_done: "Vous tenez maintenant : {name}",
+  sw_failed: "Le passage à l'autre entité n'a pas pu se faire. Vérifiez la liaison, puis réessayez.",
+
   missing: "Cette entité n'existe plus, ou elle n'est pas lisible depuis ce compte.",
   tabs: "Volets de mon poste",
   tab_today: "Aujourd'hui",

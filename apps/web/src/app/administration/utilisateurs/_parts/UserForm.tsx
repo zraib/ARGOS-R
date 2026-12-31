@@ -13,12 +13,18 @@ import {
   isCivil,
   isSuperAdmin,
   mandatoryScopeKeysOf,
+  RESPONSIBILITY_OF_ROLE,
   ROLE_SCOPE_KEY,
+  chargesOf,
   requiredAssignments,
+  responsibleRoles,
+  sharedSecondRole,
+  withSecond,
   type Assignments,
   type ResponsibilityKind,
   type Role,
   type ScopedAssignments,
+  type SecondEntity,
 } from "@/lib/roles";
 import { GRADES } from "@/lib/data/grades";
 import { celluleOf } from "@/lib/organisation";
@@ -27,6 +33,7 @@ import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFie
 import { AddHospitalModal, AddShelterModal, AddUnitModal } from "@/components/org/AddEntityModals";
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import { DeployMobileModal } from "@/components/morgue/DeployMobileModal";
+import { SecondEntityField } from "@/app/administration/utilisateurs/_parts/SecondEntityField";
 import type { ApiUser } from "@/app/administration/utilisateurs/_parts/shared";
 import { FIELD, FIELD_CODE, FieldError, HINT, LABEL, Notice } from "@/app/administration/_parts/AdminUI";
 import { messageEchec } from "@/app/administration/_parts/appels";
@@ -39,11 +46,12 @@ import { tpl } from "@/lib/i18n/format";
 // ===========================================================================
 // Formulaire création / édition d'un compte (via l'API)
 //
-// Trois règles que l'écran REFLÈTE et que l'API APPLIQUE :
+// Les règles que l'écran REFLÈTE et que l'API APPLIQUE :
 //  - le Wali, la place d'armes et le PC opérationnel portent une région ;
 //  - une autorité civile n'a pas de grade militaire ;
 //  - un responsable est affecté à SON entité — et s'il faut la créer d'abord,
 //    la modale de création s'ouvre d'ici, sans quitter le formulaire ;
+//  - un responsable peut tenir une deuxième entité (ADR 0058) ;
 //  - « Responsable de » (ADR 0035) désigne le compte commandant, directeur ou
 //    responsable d'une capacité déjà créée : l'enregistrement du compte écrit
 //    la désignation sur la fiche. C'est une désignation, pas un droit.
@@ -67,7 +75,7 @@ function apiMessage(err: unknown, fallback: string): string {
 type AssignmentsBody = NonNullable<Parameters<typeof api.createUser>[0]["assignments"]>;
 
 /** Champs dont l'erreur s'affiche sous le champ lui-même. */
-type Champ = "matricule" | "nom" | "roles" | "region" | "assignments";
+type Champ = "matricule" | "nom" | "roles" | "region" | "assignments" | "second";
 
 const LEGEND = "surtitre mb-2.5";
 
@@ -117,12 +125,29 @@ export function UserForm({
   const [prenom, setPrenom] = useState(user?.prenom ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [grade, setGrade] = useState(user?.grade ?? "");
+  // Un Administrateur choisit un rôle, et une deuxième entité s'il le faut ; le
+  // reste, plusieurs rôles posés par un Super Administrateur, il le laisse tel quel.
+  const charges = chargesOf(user?.roles ?? [], user?.assignments);
+  const beyond = editing && !multiple && user.roles.length > 1 && !(user.roles.length === 2 && charges.length === 2);
   const [roles, setRoles] = useState<Role[]>(() => {
-    if (!user) return [];
+    if (!user || beyond) return [];
     const kept = user.roles.filter((r) => options.includes(r));
     return multiple ? kept : kept.slice(0, 1);
   });
-  const [assignments, setAssignments] = useState<Assignments>(() => user?.assignments ?? {});
+  const [assignments, setAssignments] = useState<Assignments>(() => {
+    if (!user?.assignments) return {};
+    const { second: _second, ...first } = user.assignments;
+    return first;
+  });
+  const [second, setSecond] = useState<SecondEntity | null>(() => {
+    if (user?.assignments?.second) return user.assignments.second;
+    if (multiple || beyond || charges.length < 2) return null;
+    return { role: charges[1].role, id: charges[1].id };
+  });
+  const forced = sharedSecondRole(roles);
+  const secondOffered = forced !== null || responsibleRoles(roles).length === 1;
+  /** Les rôles du compte ne sont pas touchés : ni eux ni leurs entités ne sont renvoyés. */
+  const untouched = beyond && roles.length === 0;
   const [region, setRegion] = useState<string>(() => (user?.assignments as ScopedAssignments | undefined)?.region ?? "");
   /** Nature d'entité dont la modale de création est ouverte. */
   const [creating, setCreating] = useState<ResponsibilityKind | null>(null);
@@ -137,7 +162,11 @@ export function UserForm({
   const morgues = useArgos((s) => s.morgues);
   const provinces = useArgos((s) => s.provinces);
   const regions = useMemo(() => regionsOf(provinces), [provinces]);
-  const milHospitals = hospitals.filter((h) => (h.kind ?? "mil") === "mil");
+  // Le directeur d'un hôpital civil ou militaire a son compte : les militaires d'abord.
+  const allHospitals = useMemo(() => {
+    const mil = (h: (typeof hospitals)[number]) => (h.kind ?? "mil") === "mil";
+    return [...hospitals.filter(mil), ...hospitals.filter((h) => !mil(h))];
+  }, [hospitals]);
   const neededKinds = requiredAssignments(roles);
   const regionNeeded = mandatoryScopeKeysOf(roles).includes("region");
   const civil = isCivil(roles);
@@ -146,18 +175,23 @@ export function UserForm({
   // Un poste qu'on déploie sur une opération n'a pas de portée à saisir ici :
   // on dit où elle se donne, sinon le compte paraît vide à sa première connexion.
   const deployable = roles.some((r) => ROLE_SCOPE_KEY[r] === "incident" && celluleOf(r));
-  const entityOptions = (kind: ResponsibilityKind): { id: string; label: string }[] => {
-    if (kind === "hospital") return milHospitals.map((h) => ({ id: h.id, label: `${h.nom} — ${h.ville}` }));
+  const entityOptions = (kind: ResponsibilityKind, held: readonly Role[]): { id: string; label: string }[] => {
+    if (kind === "hospital") return allHospitals.map((h) => ({ id: h.id, label: `${h.nom} — ${h.ville}` }));
     if (kind === "unit" || kind === "equipment") return units.map((u) => ({ id: u.id, label: `${u.nom} — ${u.ville}` }));
     if (kind === "shelter") return shelters.map((s) => ({ id: s.id, label: `${s.nom} — ${s.ville}` }));
     if (kind === "field_hospital") return fieldHosps.map((h) => ({ id: h.id, label: h.nom }));
     // Un site fixe revient au Responsable Morgue, un site mobile au Responsable
     // Morgue mobile : le serveur refuserait l'inverse, on ne le propose pas.
     if (kind === "morgue") {
-      const types = roles.flatMap((r) => MORGUE_TYPE_OF_ROLE[r] ?? []);
+      const types = held.flatMap((r) => MORGUE_TYPE_OF_ROLE[r] ?? []);
       return morgues.filter((x) => types.includes(x.kind === "mobile" ? "mobile" : "fixed")).map((x) => ({ id: x.id, label: `${x.nom} — ${x.ville}` }));
     }
     return [];
+  };
+  /** L'entité déjà donnée au compte dans la nature que tient ce rôle : la deuxième ne peut pas être la même. */
+  const firstOf = (r: Role) => {
+    const kind = RESPONSIBILITY_OF_ROLE[r];
+    return kind && neededKinds.includes(kind) ? assignments[kind] : undefined;
   };
   // Deux niveaux d'erreur : ce qui manque dans un champ se dit SOUS ce champ ;
   // ce que l'API refuse (doublon, portée) se dit au pied du formulaire.
@@ -180,8 +214,12 @@ export function UserForm({
 
   const toggleRole = (r: Role) => {
     corrige("roles");
-    if (multiple) setRoles((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]));
-    else setRoles([r]);
+    corrige("second");
+    const next = !multiple ? [r] : roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r];
+    setRoles(next);
+    // La deuxième entité dépend du rôle : elle ne survit pas à un rôle qui ne l'admet plus.
+    const shared = sharedSecondRole(next);
+    if (shared ? second?.role !== shared : responsibleRoles(next).length !== 1) setSecond(null);
   };
   const setAssignment = (kind: ResponsibilityKind, v: string) => {
     setAssignments((cur) => ({ ...cur, [kind]: v }));
@@ -229,10 +267,12 @@ export function UserForm({
     const manque: Partial<Record<Champ, string>> = {};
     if (!matricule.trim()) manque.matricule = a.uf_need_username;
     if (!nom.trim()) manque.nom = a.uf_need_name;
-    if (roles.length === 0) manque.roles = m.users.need_role;
+    if (roles.length === 0 && !untouched) manque.roles = m.users.need_role;
     if (neededKinds.some((k) => !assignments[k]?.trim())) manque.assignments = m.users.need_assignment;
     if (regionNeeded && !region) manque.region = a.uf_need_region;
-    const premier = (["matricule", "nom", "roles", "region", "assignments"] as const).find((c) => manque[c]);
+    if (secondOffered && (forced ? !second?.id : second && !second.id)) manque.second = a.uf_need_second;
+    else if (secondOffered && second?.id && firstOf(second.role) === second.id) manque.second = a.uf_second_same;
+    const premier = (["matricule", "nom", "roles", "region", "assignments", "second"] as const).find((c) => manque[c]);
     if (premier) {
       setErrors(manque);
       setError(null);
@@ -251,6 +291,7 @@ export function UserForm({
     // Une autorité civile n'a pas de grade : on n'en envoie pas, et on efface
     // celui qu'un compte aurait pu porter avant de devenir civil.
     const gradeOut = civil ? "" : grade.trim();
+    const held = secondOffered && second?.id ? withSecond(roles, payload, second) : { roles, assignments: payload };
     setBusy(true);
     try {
       if (editing && user) {
@@ -260,8 +301,7 @@ export function UserForm({
           prenom: prenom.trim(),
           phone: phone.trim(),
           grade: gradeOut,
-          roles,
-          assignments: payload,
+          ...(untouched ? {} : held),
         });
         const status = res.response?.status;
         if (res.error || (status !== undefined && status >= 400)) {
@@ -279,8 +319,7 @@ export function UserForm({
         prenom: prenom.trim() || undefined,
         phone: phone.trim() || undefined,
         grade: gradeOut || undefined,
-        roles,
-        assignments: payload,
+        ...held,
       });
       // Lus avant tout test : la réponse typée n'a pas de branche d'erreur décrite.
       const { data, error, response } = res;
@@ -359,7 +398,8 @@ export function UserForm({
               ) : (
                 <select id={fid("grade")} className={FIELD} value={grade} onChange={(e) => setGrade(e.target.value)}>
                   <option value="">{m.users.grade_none}</option>
-                  {GRADES.map((g) => (
+                  {/* Un grade propre à un service (« Médecin-Colonel ») n'est pas dans la liste : il se garde. */}
+                  {(grade && !(GRADES as readonly string[]).includes(grade) ? [grade, ...GRADES] : GRADES).map((g) => (
                     <option key={g} value={g}>
                       {g}
                     </option>
@@ -418,7 +458,7 @@ export function UserForm({
             <FieldError id={eid("roles")}>{errors.roles}</FieldError>
           ) : (
             <p id={fid("roles-aide")} className={HINT}>
-              {multiple ? m.users.multi_hint : m.users.single_hint}
+              {untouched ? tpl(a.uf_roles_kept, { roles: user!.roles.map((r) => m.roles[r]).join(", ") }) : multiple ? m.users.multi_hint : m.users.single_hint}
             </p>
           )}
         </fieldset>
@@ -471,7 +511,7 @@ export function UserForm({
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {neededKinds.map((kind, i) => {
-                const opts = entityOptions(kind);
+                const opts = entityOptions(kind, roles.filter((r) => r !== forced));
                 const value = assignments[kind] ?? "";
                 const creation = kind === "morgue" && morgueMobile ? m.console.morgues.deploy_mobile : creations[kind];
                 // Le premier champ porte l'identifiant visé par le renvoi d'erreur.
@@ -527,6 +567,18 @@ export function UserForm({
             </div>
             {errors.assignments && <FieldError id={eid("assignments")}>{errors.assignments}</FieldError>}
           </fieldset>
+        )}
+
+        {secondOffered && (
+          <SecondEntityField
+            id={fid("second")}
+            value={second}
+            forced={forced}
+            taken={firstOf}
+            options={(r) => entityOptions(RESPONSIBILITY_OF_ROLE[r]!, [r])}
+            onChange={(next) => { setSecond(next); corrige("second"); }}
+            error={errors.second}
+          />
         )}
 
         {/* Responsable de : facultatif, une capacité que ce compte commande ou dirige (ADR 0035). */}

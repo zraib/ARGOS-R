@@ -8,6 +8,7 @@
 // le service dont elle a besoin, le module IAM le fournit.
 // ============================================================================
 
+import type { Role } from "@/shared/permissions";
 import type { Assignments } from "@/shared/responsibilities";
 
 /**
@@ -15,7 +16,8 @@ import type { Assignments } from "@/shared/responsibilities";
  * d'utilisateur : les entités affectées, et la suspension du compte.
  */
 export interface ScopeResolver {
-  resolveScope(username: string): Assignments | undefined;
+  /** `at` : le rôle et l'entité de la session ; l'entité ne compte que si ce compte la tient. */
+  resolveScope(username: string, at?: { role: Role; entity?: string }): Assignments | undefined;
   /** Le compte est-il suspendu ? Un compte absent du registre ne l'est pas. */
   isSuspended(username: string): boolean;
 }

@@ -6,12 +6,25 @@ import type { Dict } from "@/lib/i18n/translations";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { tpl } from "@/lib/i18n/format";
 import type { NeedLevel } from "@/lib/data/dispatch";
-import type { Notice } from "@/lib/types";
+import type { MyEntity, Notice } from "@/lib/types";
 
 /** Les alertes que l'opérateur n'a pas encore ouvertes. */
 export function unseenNotices(notices: readonly Notice[], seen: readonly string[]): Notice[] {
   const vu = new Set(seen);
   return notices.filter((n) => !vu.has(n.id));
+}
+
+/**
+ * L'entité à ouvrir pour lire une alerte, quand ce n'est pas celle que le
+ * compte tient en ce moment (ADR 0058) ; `null` quand il est déjà au bon
+ * endroit, ou que l'alerte ne regarde aucune de ses entités.
+ */
+export function noticeEntity(n: Notice, held: readonly MyEntity[], active: MyEntity | null): MyEntity | null {
+  if (!active || !n.about) return null;
+  // Un parc d'équipement porte l'identifiant de son unité : un ordre va à l'unité.
+  const mine = held.filter((h) => n.about!.includes(h.id) && (n.kind !== "order" || h.kind === "unit"));
+  if (mine.includes(active)) return null;
+  return mine.sort((a, b) => n.about!.indexOf(a.id) - n.about!.indexOf(b.id))[0] ?? null;
 }
 
 /** Fusionne une alerte reçue : en tête, sans doublon d'identifiant. */

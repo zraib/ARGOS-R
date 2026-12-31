@@ -10,10 +10,10 @@ import type { ArgosState } from "@/lib/store";
 import type {
   Lang,
   } from "@/lib/types";
-import { api, getStoredToken, loadMyPermissions, loadSessionContext } from "@/lib/api";
+import { api, getStoredToken, loadMyAccess, loadSessionContext } from "@/lib/api";
 import type { Permissions } from "@/lib/permissions";
 import { DEFAULT_FLAGS } from "@/lib/nav";
-import { isRole, type Role } from "@/lib/roles";
+import { RESPONSIBILITY_OF_ROLE, isRole, type Role } from "@/lib/roles";
 import { defaultRoleFeatures } from "@/lib/data/users";
 import { loadLangResources } from "@/lib/i18n/loader";
 import {
@@ -86,10 +86,10 @@ export interface SessionSlice {
   /** 1er login finalisé (mot de passe posé côté API) → compte actif. */
   completePasswordChange: () => void;
   skipPasswordChange: () => void;
-  /** Rôle actif choisi (compte multi-rôles) : nouveau jeton émis par l'API. */
-  chooseRole: (token: string, role: Role) => void;
-  /** Bascule le rôle actif d'une session multi-rôles SANS déconnexion (nouveau jeton). */
-  switchRole: (role: Role) => Promise<boolean>;
+  /** Rôle actif choisi, et l'entité tenue si le compte en a deux : nouveau jeton émis par l'API. */
+  chooseRole: (token: string, role: Role, entity?: string) => void;
+  /** Change de rôle, ou passe à l'autre entité du compte, SANS déconnexion (nouveau jeton). */
+  switchRole: (role: Role, entity?: string) => Promise<boolean>;
   hydratePrefs: () => void;
   setFlag: (key: string, enabled: boolean) => void;
 }
@@ -104,27 +104,36 @@ let accessRetry: ReturnType<typeof setTimeout> | null = null;
 /** Jeton de la dernière relecture lancée. */
 let accessToken: string | null = null;
 
+/** L'identité de session, gardée pour l'onglet : elle survit au rechargement. */
+function kept(user: SessionUser): SessionUser {
+  if (typeof window !== "undefined") sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+  return user;
+}
+
 /**
  * Lit les interrupteurs de module, la matrice rôle → fonctionnalités et les
  * permissions du rôle actif pour le jeton courant, et les applique. Ce qui n'a pas pu être lu garde sa valeur et
  * une nouvelle lecture est programmée.
  */
-async function syncAccess(apply: (patch: Partial<Pick<SessionSlice, "flags" | "roleFeatures" | "permissions">>) => void, attempt = 0): Promise<void> {
+async function syncAccess(apply: (patch: (s: SessionSlice) => Partial<SessionSlice>) => void, attempt = 0): Promise<void> {
   if (accessRetry) clearTimeout(accessRetry);
   accessRetry = null;
   const token = getStoredToken();
   accessToken = token;
   if (!token) return;
-  const [ctx, permissions] = await Promise.all([loadSessionContext(), loadMyPermissions()]);
+  const [ctx, access] = await Promise.all([loadSessionContext(), loadMyAccess()]);
   // Session fermée ou rôle changé pendant la lecture : la réponse appartient à
   // un jeton qui n'est plus celui de l'onglet, la lecture du nouveau fait foi.
   if (getStoredToken() !== token) return;
-  apply({
+  apply((s) => ({
     ...(ctx.flags ? { flags: ctx.flags } : {}),
     ...(ctx.roleFeatures ? { roleFeatures: ctx.roleFeatures } : {}),
-    ...(permissions ? { permissions } : {}),
-  });
-  if (ctx.flags && ctx.roleFeatures && permissions) return;
+    ...(access ? { permissions: access.permissions } : {}),
+    // Ce que le compte tient, tel que le registre le dit aujourd'hui : une
+    // réaffectation se voit au rechargement, sans se reconnecter.
+    ...(access && s.sessionUser ? { sessionUser: kept({ ...s.sessionUser, assignments: access.assignments, held: access.held }) } : {}),
+  }));
+  if (ctx.flags && ctx.roleFeatures && access) return;
   if (accessRetry) clearTimeout(accessRetry);
   accessRetry = setTimeout(
     () => void syncAccess(apply, attempt + 1),
@@ -211,8 +220,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
         ...(patch.nom !== undefined ? { nom: patch.nom } : {}),
         ...(patch.photo !== undefined ? { photo: patch.photo ?? undefined } : {}),
       };
-      if (typeof window !== "undefined") sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(sessionUser));
-      return { sessionUser };
+      return { sessionUser: kept(sessionUser) };
     }),
   logout: () => {
     // Le serveur est prévenu tant que le jeton existe : l'appel le lit en
@@ -262,7 +270,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
   // 1er login finalisé côté API (POST /auth/change-password) → compte actif.
   completePasswordChange: () => set({ mustChangePassword: false }),
   skipPasswordChange: () => set({ mustChangePassword: false }),
-  chooseRole: (token, role) => {
+  chooseRole: (token, role, entity) => {
     if (typeof window !== "undefined") {
       sessionStorage.setItem(TOKEN_KEY, token);
       sessionStorage.setItem(SESSION_ROLE_KEY, role);
@@ -272,7 +280,13 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     // Le tableau ORSEC, le relevé des dommages, le registre des plans, le
     // triage et les formulaires ICS portent les droits (et la portée) du rôle
     // quitté : ils sont relus avec ceux du nouveau.
+    // L'entité où l'on passe s'affiche tout de suite ; le serveur la redit à la relecture.
+    const user = get().sessionUser;
+    const next = user?.held?.find((h) => h.role === role && (!entity || h.id === entity));
+    const kind = RESPONSIBILITY_OF_ROLE[role];
     set({
+      ...(user && next && kind ? { sessionUser: kept({ ...user, assignments: { ...user.assignments, [kind]: next.id } }) } : {}),
+      myRequests: null,
       token, role, mustChooseRole: false, permissions: null,
       orsecBoard: null, orsecStatus: "idle", damageBoard: null, damageStatus: "idle",
       plansRegister: null, plansStatus: "idle", triageBoard: null, triageStatus: "idle",
@@ -288,15 +302,22 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
   // Changement de rôle À CHAUD : l'API ré-émet un jeton portant le rôle choisi
   // (POST /auth/select-role), puis le contexte (flags, fonctionnalités par
   // rôle) est rechargé — aucune déconnexion nécessaire.
-  switchRole: async (role) => {
+  switchRole: async (role, entity) => {
     try {
-      const res = await api.selectRole(role);
+      const res = await api.selectRole(role, entity);
       const token = res.data?.access_token;
       if (!token) return false;
-      get().chooseRole(token, role);
+      get().chooseRole(token, role, entity);
+      // Le flux temps réel est ouvert au nom du rôle quitté : il se rouvre avec
+      // le nouveau, sans quoi ses canaux et ses alertes resteraient les anciens.
+      const live = get().rtStatus !== "closed";
+      get().rtDisconnect();
+      if (live) get().rtConnect();
       // `chooseRole` a lancé la relecture ; celle-ci partage la même lecture et
       // rend la main une fois les réglages du nouveau rôle appliqués.
       await get().refreshAccess();
+      // Les listes sont celles que lit le nouveau rôle, pour sa nouvelle entité.
+      void get().loadDomain();
       return true;
     } catch {
       return false;

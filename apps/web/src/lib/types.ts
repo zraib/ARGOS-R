@@ -25,6 +25,8 @@ export type Unit = Schemas["Unit"];
 export type Hospital = Schemas["Hospital"];
 /** Hôpital de campagne (contrat OpenAPI). */
 export type FieldHospital = Schemas["FieldHospital"];
+/** Une entité que le compte connecté tient, nommée par le serveur (ADR 0058). */
+export type MyEntity = Schemas["HeldEntity"];
 /** Site funéraire / morgue (contrat OpenAPI). */
 export type MorgueSite = Schemas["MorgueSite"];
 export type MorgueStatus = Schemas["MorgueStatus"];

@@ -179,7 +179,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     requestPasswordReset: (matricule: string) => client.POST("/api/auth/password-reset-request", { body: { matricule } }),
     getProfile: () => client.GET("/api/auth/profile"),
     updateProfile: (patch: { nom?: string; photo?: string | null }) => client.PATCH("/api/auth/profile", { body: patch }),
-    selectRole: (role: ArgosRole) => client.POST("/api/auth/select-role", { body: { role } }),
+    /** Le rôle actif, et l'entité où passer pour un compte qui en tient deux. */
+    selectRole: (role: ArgosRole, entity?: string) => client.POST("/api/auth/select-role", { body: { role, ...(entity ? { entity } : {}) } }),
     // --- gestion des utilisateurs (Phase 2) ---
     listUsers: () => client.GET("/api/iam/users"),
     createUser: (body: CreateUserBody) => client.POST("/api/iam/users", { body }),
