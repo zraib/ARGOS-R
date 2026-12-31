@@ -325,3 +325,13 @@ puis `npm run clean:cache` ; le prochain démarrage reconstruit le cache.
 | Carte sans fond | throttling du CDN de tuiles | transitoire ; recharger |
 | 403 sur une route qui devrait passer | rôle sans la permission | vérifier `ROLE_PERMISSIONS` dans `shared/permissions.ts` |
 | Un test d'architecture échoue | import interdit dans une couche interne | déplacer la dépendance derrière un port |
+
+**Après un rechargement, une fiche ne se referme plus.** Constaté en
+construction de production avec Next.js 16.2.x : un écran ouvert directement
+avec une recherche dans l'adresse (`/capacite/opsnet?unite=U2`, un lien
+partagé, une page rechargée) gardait cette recherche. « Retour », un autre
+onglet et même le menu restaient sans effet. Le serveur de développement ne le
+montre pas. C'est un défaut du cadre, corrigé dans la version 16.5.3 que fixe
+`apps/web/package.json` : avant de changer de version de Next.js, rejouer ce
+parcours sur une construction de production (`npm run build`, puis le serveur
+`standalone`).
