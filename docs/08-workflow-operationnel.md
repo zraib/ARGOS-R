@@ -606,13 +606,18 @@ sécurité si le flux se coupe.
 La carte cesse d'être une photographie des positions pour devenir le **théâtre**
 de ce qui se joue. La couche **« Ordres en cours »** (famille *Forces*, aux
 côtés des unités et des convois — un ordre engage une unité) trace un segment
-de l'unité vers son incident, pour chaque ordre ouvert.
+de l'unité vers son incident, pour chaque ordre ouvert, tant qu'elle n'y est pas.
+
+Une unité **arrivée sur zone** quitte sa garnison sur la carte : son repère se
+range autour de celui de l'opération, sans trait, et sa fiche dit « Sur zone »
+avec l'incident ([ADR 0082](adr/0082-une-unite-sur-zone-se-lit-a-son-operation.md)).
+Elle reprend sa place quand l'ordre se termine. Une unité équipée d'un traceur garde en plus sa position mesurée.
 
 | Aspect du trait | État |
 | --- | --- |
 | tireté, ambre | `issued` — l'appel est parti, personne n'a répondu |
 | plein, bleu | `accepted` — pris en charge |
-| plein, vert | `in_progress` — en route ou sur zone |
+| plein, vert | `in_progress` — en route |
 
 **Le plein/tireté n'est pas décoratif** : il distingue l'engagement réel de
 l'appel sans réponse *avant* toute lecture de couleur — utile en vision

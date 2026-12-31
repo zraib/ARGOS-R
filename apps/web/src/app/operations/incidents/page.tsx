@@ -20,6 +20,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, IncidentStatus, SubIncident } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
+import { useUnitsInPlace } from "@/lib/useUnitsInPlace";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
 import { VictimsModal } from "@/components/incidents/victims/VictimsModal";
 import { DeleteIncidentModal } from "@/components/incidents/DeleteIncidentModal";
@@ -62,7 +63,7 @@ function IncidentsRegister() {
   const mapOpen = useOpens()(HREF.map);
   const incidents = useArgos((s) => s.incidents);
   const incidentTypes = useArgos((s) => s.incidentTypes);
-  const units = useArgos((s) => s.units);
+  const units = useUnitsInPlace();
   const hospitals = useArgos((s) => s.hospitals);
   const quakes = useArgos((s) => s.quakes);
   const dashStats = useArgos((s) => s.dashStats);

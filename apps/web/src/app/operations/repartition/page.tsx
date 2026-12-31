@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { dispoBadge, dispoLabel, sevBadge } from "@/lib/helpers";
 import { unitCounts } from "@/lib/units";
 import { isActiveIncident } from "@/lib/derive";
-import { commitmentsOf, pendingImpediment, saidOf, onSiteOf, unitsOn, type Commitment } from "@/lib/engagements";
+import { commitmentsOf, pendingImpediment, saidOf, onSiteOf, unitsInPlace, unitsOn, type Commitment } from "@/lib/engagements";
 import { incidentHref } from "@/lib/nav";
 import { mayTakeFrom } from "@/lib/command";
 import { groupByAssigner, isRequested, sideOfRole, sideOfUnit } from "@/lib/sides";
@@ -225,13 +225,7 @@ function RepartitionDesk() {
 
   // Un besoin ne se sert qu'avec les unités du côté à qui il s'adresse.
   const candidates = useMemo(
-    () =>
-      units
-        .filter((u) => !selNeed || sideOfUnit(u) === selNeed.to)
-        .map((u) => {
-          const from = incidents.find((i) => i.id === onSiteOf(u.id, engagements));
-          return from ? { ...u, ll: from.ll } : u;
-        }),
+    () => unitsInPlace(units.filter((u) => !selNeed || sideOfUnit(u) === selNeed.to), incidents, engagements),
     [selNeed, units, incidents, engagements],
   );
   const suggestions = useMemo(

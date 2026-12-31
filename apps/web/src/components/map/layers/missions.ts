@@ -6,14 +6,16 @@
 // ============================================================================
 
 import maplibregl from "maplibre-gl";
+import { onSiteOf } from "@/lib/engagements";
 import { useArgos } from "@/lib/store";
 import { MAP_GOLD, MAP_STATE } from "@/lib/map/palette";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 
 /**
  * Trace les ordres ouverts que ce compte lit, qu'il les ait donnés ou non : un
- * segment de l'unité engagée vers son incident. Une tâche ou une demande de
- * moyen n'ont pas de trajet d'unité à montrer.
+ * segment de l'unité engagée vers son incident, tant qu'elle n'y est pas : une
+ * fois sur zone, son repère est à côté de celui de l'incident. Une tâche ou une
+ * demande de moyen n'ont pas de trajet d'unité à montrer.
  *
  * Le filtre par incident sélectionné n'est PAS appliqué ici : à l'échelle
  * nationale, voir tous les ordres est précisément l'intérêt. C'est la
@@ -28,7 +30,7 @@ export function applyMissions(map: maplibregl.Map | null) {
   const features = st.engagements.flatMap((e) => {
     const unit = st.units.find((u) => u.id === e.unitId);
     const inc = st.incidents.find((i) => i.id === e.incidentId);
-    if (!unit?.ll || !inc?.ll) return [];
+    if (!unit?.ll || !inc?.ll || onSiteOf(e.unitId, st.engagements)) return [];
     return [{
       type: "Feature" as const,
       properties: { id: e.id, state: e.state, incidentId: e.incidentId },
@@ -56,7 +58,7 @@ export function setupMissionLayers(map: maplibregl.Map): void {
         "match", ["get", "state"],
         "issued", MAP_GOLD,              // émis — personne n'a encore répondu
         "accepted", MAP_STATE.info,      // accusé réception
-        "in_progress", MAP_STATE.ok,     // en route / sur zone
+        "in_progress", MAP_STATE.ok,     // en route
         MAP_STATE.neutral,
       ];
       // Trait plein pour un ordre accepté, tireté tant qu'il

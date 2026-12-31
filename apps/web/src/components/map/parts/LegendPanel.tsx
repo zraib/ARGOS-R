@@ -141,7 +141,7 @@ export function LegendPanel() {
         <ul className="flex flex-col gap-0.5">
           <Ligne symbole={<Trait color={MAP_GOLD} dashed />}>{t.ms_state_issued}</Ligne>
           <Ligne symbole={<Trait color={MAP_STATE.info} />}>{t.ms_state_accepted}</Ligne>
-          <Ligne symbole={<Trait color={MAP_STATE.ok} />}>{t.ms_state_progress}</Ligne>
+          <Ligne symbole={<Trait color={MAP_STATE.ok} />}>{t.ms_en_route}</Ligne>
         </ul>
       </PanelSection>
 

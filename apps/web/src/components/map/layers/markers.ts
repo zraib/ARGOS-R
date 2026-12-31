@@ -11,6 +11,7 @@
 
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
+import { onSiteOf } from "@/lib/engagements";
 import { hospKind } from "@/lib/hospitals";
 import {
   fieldLL,
@@ -94,6 +95,13 @@ export function markerWording(): MarkerWording {
   return { t: st.dict, c: st.modulesDict.carte, sante: st.modulesDict.sante, moyens: st.modulesDict.moyens };
 }
 
+/** Décalage à l'écran, en pixels : huit places autour d'un repère, puis un cercle plus large. */
+export function around(rank: number): [number, number] {
+  const angle = (rank % 8) * (Math.PI / 4) - Math.PI / 2;
+  const radius = 58 + 40 * Math.floor(rank / 8);
+  return [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)];
+}
+
 export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   if (!map) return;
   const state = useArgos.getState();
@@ -105,13 +113,22 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   rt.markers.forEach((m) => m.remove());
   rt.markers = [];
 
-  const add = (ll: [number, number], el: HTMLElement, nom: string) => {
-    const mk = new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
+  const add = (ll: [number, number], el: HTMLElement, nom: string, offset?: [number, number]) => {
+    const mk = new maplibregl.Marker({ element: el, offset }).setLngLat(ll).addTo(map);
     nameMarker(mk, nom);
     rt.markers.push(mk);
   };
 
-  if (L.units) useArgos.getState().units.forEach((u) => add(u.ll, mkEl(unitMarkerHTML(u, isSel("unit", u.id)), "unit", u.id), unitMarkerName(u, w)));
+  if (L.units) {
+    // Une unité arrivée sur zone se lit là où elle est, rangée autour du repère de son opération.
+    const arrivees = new Map<string, number>();
+    state.units.forEach((u) => {
+      const zone = state.incidents.find((i) => i.id === onSiteOf(u.id, state.engagements));
+      const rang = zone ? (arrivees.get(zone.id) ?? 0) : 0;
+      if (zone) arrivees.set(zone.id, rang + 1);
+      add(zone?.ll ?? u.ll, mkEl(unitMarkerHTML(u, isSel("unit", u.id)), "unit", u.id), unitMarkerName(u, w), zone && around(rang));
+    });
+  }
   // Santé : deux couches distinctes (militaire / civil) — le réseau civil
   // compte plus de cent établissements et se masque d'un seul interrupteur.
   // Le civil est posé d'abord pour que les hôpitaux militaires, réseau de
