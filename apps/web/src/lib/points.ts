@@ -1,6 +1,6 @@
 // ============================================================================
-// IRIS — les points d'une opération : synthèse au COIA, point de situation aux
-// autorités civiles (ADR 0047)
+// IRIS — les points d'une opération, écrits par le PC qui la conduit : synthèse
+// au COIA, point de situation aux autorités civiles (ADR 0047, 0064)
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";

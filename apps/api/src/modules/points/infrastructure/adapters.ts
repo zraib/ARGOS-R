@@ -2,11 +2,12 @@
 // IRIS — adaptateurs des points d'opération vers le reste de l'API
 // ============================================================================
 
+import { farActive } from "@/modules/domain/command.rules";
 import type { DomainService } from "@/modules/domain/domain.service";
 import type { MilitaryLosses } from "@/modules/domain/domain.types";
 import { accountName } from "@/modules/iam/account-name";
 import type { UsersService } from "@/modules/iam/users.service";
-import type { PointAudience, SituationPoint } from "@/modules/points/domain/points";
+import type { PointAudience, PointDesk, SituationPoint } from "@/modules/points/domain/points";
 import type { PointIncidents, PointsClock, PointsDirectory, PointsEvents } from "@/modules/points/ports/points.ports";
 import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
@@ -27,7 +28,12 @@ export class DomainPointIncidents implements PointIncidents {
     return !!inc && inc.st !== "closed" && !inc.archived;
   }
 
-  figures(incidentId: string, audience: PointAudience): Record<string, number> {
+  desk(incidentId: string): PointDesk {
+    const inc = this.domain.findIncident(incidentId);
+    return inc && farActive(inc) ? "far" : "pco";
+  }
+
+  figures(incidentId: string, audience: PointAudience, desk: PointDesk): Record<string, number> {
     const inc = this.domain.findIncident(incidentId);
     if (!inc) return {};
     const { total: _total, ...toll } = tollOf(inc.type, inc.casualties);
@@ -39,8 +45,10 @@ export class DomainPointIncidents implements PointIncidents {
     return {
       ...Object.fromEntries(Object.entries(toll).filter(([, n]) => n > 0)),
       ...(sheltered > 0 ? { sheltered } : {}),
-      // Pour le COIA seul : les unités engagées et les pertes militaires, que les civils ne lisent pas.
-      ...(audience === "coia" ? { ...soldiers(inc.militaryLosses), units: this.domain.listUnits().filter((u) => serving.has(u.id)).length } : {}),
+      // Pour le COIA : les unités engagées. Les civils relisent ce que leur PC lui
+      // écrit : il n'y compte que les leurs, et tait les pertes militaires.
+      ...(audience === "coia" && desk === "far" ? soldiers(inc.militaryLosses) : {}),
+      ...(audience === "coia" ? { units: this.domain.listUnits().filter((u) => serving.has(u.id) && (desk === "far" || this.domain.sideOf("unit", u.id) === "civil")).length } : {}),
     };
   }
 
@@ -81,7 +89,7 @@ export class AccountPointsEvents implements PointsEvents {
     const readers = point.audience === "coia" ? this.users.listByRole("coia") : [...this.users.listByRole("interieur"), ...(inc ? this.users.listByRegion(inc.region, CIVIL_READERS) : [])];
     const to = [...new Set(readers.map((u) => u.matricule.toLowerCase()))].filter((m) => m !== point.by.toLowerCase());
     if (to.length > 0) {
-      this.notices.push(to, { kind: "point", pointId: point.id, incidentId: point.incidentId, titre: inc?.titre ?? point.incidentId, audience: point.audience, state: point.state, byName: point.byName });
+      this.notices.push(to, { kind: "point", pointId: point.id, incidentId: point.incidentId, titre: inc?.titre ?? point.incidentId, audience: point.audience, state: point.state, ...(point.desk ? { desk: point.desk } : {}), byName: point.byName });
     }
     this.realtime?.emit({ kind: "reports" });
   }

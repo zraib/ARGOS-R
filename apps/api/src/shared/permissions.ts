@@ -355,10 +355,9 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   teams: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
   // Lire et écrire vont ensemble ; OÙ l'on entre se déduit de la fonction (`modules/comms`, ADR 0052).
   comms: { ...a(V, ["admin"], MILITAIRES, CIVILS, RESPONSABLES) },
-  reports: {
-    admin: ALL, ...a(V, MILITAIRES, CIVILS),
-    ...a(AMV, ["coia", "far_chef", "far_operations", "pct_chef", "wali", "pco_operations"]), pco_secretariat: ALL,
-  },
+  // Écrire le point d'une opération revient au PC qui la conduit ; publié, il ne
+  // se corrige ni ne s'archive (ADR 0047, 0064).
+  reports: { admin: AV, ...a(V, MILITAIRES, CIVILS), ...a(AV, ["far_chef", "far_operations", "pco_secretariat", "pco_operations"]) },
   analytics: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit"]) },
   assistant: { admin: ALL, ...a(VM, MILITAIRES, CIVILS, RESPONSABLES) },
   users: { admin: ALL },

@@ -404,7 +404,8 @@ l'opération que l'entité sert (ADR 0047).
 | --- | --- |
 | une entité militaire engagée | chef et Équipe opérations du PC tactique, chef et Cellule opérations du PC FAR |
 | une entité civile engagée | Secrétariat et Cellule opérations du PC opérationnel de la région |
-| une entité sans opération, tendue ou débordée | Place d'Armes, ou PC opérationnel si l'entité est civile |
+| une entité engagée, tendue ou débordée | en plus, la cellule logistique des mêmes PC |
+| une entité sans opération, tendue ou débordée | Place d'Armes, ou PC opérationnel (secrétariat, opérations, logistique) si l'entité est civile |
 
 ### La synthèse et le point de situation
 
@@ -414,6 +415,11 @@ Des comptes rendus, le PC FAR tire deux textes (`POST /api/points`) :
 - le **point de situation** pour le Ministère de l'Intérieur, le Wali et le PC
   opérationnel : la situation, et ce qu'on attend d'eux. S'il nomme un moyen
   militaire que le PC FAR n'a pas partagé, l'API le refuse et dit lequel.
+
+Tant qu'aucun PC FAR ne conduit l'opération, le Secrétariat et la Cellule
+opérations du PC opérationnel écrivent les deux
+([ADR 0064](adr/0064-le-pc-qui-conduit-ecrit-le-point.md)) : le COIA y lit de quoi
+décider d'un PC FAR, et les autorités civiles relisent ce que leur PC lui a dit.
 
 Chacun part numéroté (`PS-0001`), avec les chiffres de l'heure et l'heure du
 suivant. On les écrit depuis la fiche de l'incident ou depuis
@@ -994,6 +1000,7 @@ obligatoire, comme pour tout compte.
 | `s.guerraoui` | Ministère de l'Intérieur | tout le pays | `MI-2026` |
 | `w.marrakech` · `w.casa` · `p.casa` | Wali · Wali · Place d'Armes | Marrakech-Safi · Casablanca-Settat · Casablanca-Settat | `WALI-2026` · `WALI-2026` · `ZONE-2026` |
 | `a.naciri` · `o.chraibi` · `k.filali` · `l.berrada` · `i.ouazzani` | PC opérationnel : Secrétariat, opérations, logistique, technique, communication | Marrakech-Safi | `SG-2026` · `PCO-2026` · `LOG-2026` · `TECH-2026` · `COM-2026` |
+| `o.kadiri` | PC opérationnel : opérations, pour les incidents sans PC FAR | Casablanca-Settat | `PCO-2026` |
 | `m.kettani` · `h.amrani` · `z.lahlou` · `y.sabri` | PC tactique : chef, sécurité, opérations, logistique | INC-2616, séisme d'Al Haouz | `PCT-2026` · `SEC-2026` · `OPS-2026` · `SOUTIEN-2026` |
 | `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | INC-2616, séisme d'Al Haouz | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
 | `r.benjelloun` · `s.lamrani` · `a.ziani` · `h.mernissi` | Équipe en réserve : chef et opérations d'un PC FAR, chef et opérations d'un PC tactique | aucune opération : à désigner depuis le COIA | `FAR-2026` · `SYNTH-2026` · `PCT-2026` · `OPS-2026` |

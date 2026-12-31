@@ -1,7 +1,8 @@
 "use client";
 
 // ============================================================================
-// IRIS — rédiger un point d'opération (chef du PC FAR, Cellule opérations)
+// IRIS — rédiger un point d'opération, pour le PC qui la conduit : le PC FAR,
+// ou le PC opérationnel tant qu'il n'y en a pas (ADR 0064)
 //
 // Les comptes rendus reçus sont là, à reprendre d'un geste : la synthèse se
 // fait à partir de ce que les responsables ont écrit, pas de mémoire. Pour les
@@ -15,6 +16,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { api } from "@/lib/api";
 import { tollOf } from "@/lib/casualties";
+import { farActive } from "@/lib/command";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
@@ -59,6 +61,7 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
   }, []);
 
   const incident = incidents.find((i) => i.id === incidentId);
+  const pco = !!incident && !farActive(incident);
   // Aux autorités civiles, on ne reprend que ce qu'elles peuvent lire.
   const readable = (r: Sitrep) => audience !== "civil" || r.side === "civil" || !!incident?.shares?.some((s) => s.id === r.entityId);
   const received = latestReports(reports, incidentId).filter(readable).slice(0, 6);
@@ -71,8 +74,8 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
   const text = situation.trim();
   const nextAt = Number(delay) > 0 ? new Date(Date.now() + Number(delay) * 60_000).toISOString() : undefined;
   const toll = tollOf(incident?.type, incident?.casualties);
-  // La synthèse au COIA porte aussi les pertes militaires ; le point aux civils, jamais.
-  const losses = audience === "coia" ? incident?.militaryLosses : undefined;
+  // La synthèse d'un PC FAR porte aussi les pertes militaires ; ce que les civils lisent, jamais.
+  const losses = audience === "coia" && !pco ? incident?.militaryLosses : undefined;
   const now: Partial<Record<FigureKey, number>> = { ...toll, military_dead: losses?.dead, military_injured: losses?.injured, military_missing: losses?.missing };
   const facts = FIGURES.flatMap((k) => (now[k] ? [{ label: p.figure[k], value: f.n(now[k]) }] : []));
 
@@ -98,7 +101,7 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
   return (
     <ComposerModal
       title={p.modal_title}
-      eyebrow={tpl(p.modal_eyebrow, { id: incidentId })}
+      eyebrow={tpl(p.modal_eyebrow[pco ? "pco" : "far"], { id: incidentId })}
       onClose={onClose}
       onSubmit={() => void send()}
       submitLabel={p.send}
@@ -138,7 +141,7 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
           columns="grid-cols-1 sm:grid-cols-2"
           value={audience}
           onChange={setAudience}
-          tiles={POINT_AUDIENCES.map((a) => ({ value: a, title: p.audience[a], sub: p.audience_hint[a], icon: a === "coia" ? UI_ICONS.shield : UI_ICONS.users }))}
+          tiles={POINT_AUDIENCES.map((a) => ({ value: a, title: p.audience[a], sub: (pco ? p.audience_hint_pco : p.audience_hint)[a], icon: a === "coia" ? UI_ICONS.shield : UI_ICONS.users }))}
         />
       </ComposerStep>
       <ComposerStep index={2} title={p.step_state} done={state !== ""}>
@@ -195,7 +198,7 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
           </div>
           <div>
             <label htmlFor={`${uid}-ask`} className={COMPOSE_LABEL}>{p.asks[audience || "coia"]}</label>
-            <textarea id={`${uid}-ask`} dir="auto" rows={3} maxLength={POINT_LIMITS.line} placeholder={p.asks_ph[audience || "coia"]} className={`${COMPOSE_INPUT} resize-y`} value={asks} onChange={(e) => setAsks(e.target.value)} />
+            <textarea id={`${uid}-ask`} dir="auto" rows={3} maxLength={POINT_LIMITS.line} placeholder={(pco ? p.asks_ph_pco : p.asks_ph)[audience || "coia"]} className={`${COMPOSE_INPUT} resize-y`} value={asks} onChange={(e) => setAsks(e.target.value)} />
           </div>
         </div>
       </ComposerStep>

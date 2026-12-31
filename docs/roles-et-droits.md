@@ -120,7 +120,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Gestion Équipement | L A M R | L | · | L |
 | Unités / Équipes | L A M R | L | L | L |
 | Centre de communication | L | L | L | L |
-| Rapports d'incidents | L A M R | L A M | L | L |
+| Rapports d'incidents | L A | L | L | L |
 | Analytique | L A M R | L | L | L |
 | Assistant IA | L A M R | L M | L M | L M |
 | Gestion des utilisateurs | L A M R | · | · | · |
@@ -175,7 +175,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Gestion Équipement | L | L | L | L A M |
 | Unités / Équipes | L | L | L | L |
 | Centre de communication | L | L | L | L |
-| Rapports d'incidents | L A M | L | L A M | L |
+| Rapports d'incidents | L A | L | L A | L |
 | Analytique | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Répartiteur | L A M | · | L A M | L A M |
@@ -226,7 +226,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Gestion Équipement | L | L | L | L A M |
 | Unités / Équipes | L | L | L | L |
 | Centre de communication | L | L | L | L |
-| Rapports d'incidents | L A M | L | L | L |
+| Rapports d'incidents | L | L | L | L |
 | Analytique | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Répartiteur | L A M | L | L A M | L A M |
@@ -276,7 +276,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Gestion Équipement | · | L | · | L | L A M | · | · |
 | Unités / Équipes | L | L | L | L | L | L | L |
 | Centre de communication | L | L | L | L | L | L | L |
-| Rapports d'incidents | L | L A M | L A M R | L A M | L | L | L |
+| Rapports d'incidents | L | L | L A | L A | L | L | L |
 | Analytique | L | L | L | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
 | Répartiteur | · | L A M | L | L A M | L A M | · | · |

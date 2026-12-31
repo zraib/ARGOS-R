@@ -11619,7 +11619,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "PointNotice": {
-    "description": "Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles).",
+    "description": "Le PC qui conduit a publié une synthèse (COIA) ou un point de situation (autorités civiles).",
     "type": "object",
     "properties": {
       "kind": {
@@ -11651,6 +11651,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "overwhelmed",
           "strained"
         ]
+      },
+      "desk": {
+        "type": "string",
+        "enum": [
+          "pco"
+        ],
+        "description": "Publié par le PC opérationnel, aucun PC FAR ne conduisant l'opération (ADR 0064)."
       },
       "byName": {
         "type": "string"
@@ -11746,6 +11753,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "number"
         },
         "description": "Les chiffres d'IRIS à cette heure-là."
+      },
+      "desk": {
+        "type": "string",
+        "enum": [
+          "pco"
+        ],
+        "description": "Écrit par le PC opérationnel, aucun PC FAR ne conduisant l'opération."
       }
     },
     "required": [
@@ -15641,6 +15655,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "planned"
         ]
       },
+      "desk": {
+        "type": "string",
+        "enum": [
+          "far",
+          "pco",
+          "pct"
+        ]
+      },
       "steps": {
         "type": "array",
         "items": {
@@ -15676,14 +15698,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "$ref": "#/components/schemas/LngLat"
         },
         "description": "La route suivie entre les points de passage, quand elle est connue."
-      },
-      "desk": {
-        "type": "string",
-        "enum": [
-          "far",
-          "pco",
-          "pct"
-        ]
       }
     },
     "required": [
@@ -15693,10 +15707,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId",
       "name",
       "state",
+      "desk",
       "steps",
       "rule",
-      "points",
-      "desk"
+      "points"
     ]
   },
   "TracingsBoardView": {

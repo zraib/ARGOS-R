@@ -11454,7 +11454,7 @@
         ]
       },
       "post": {
-        "description": "Écrit par le PC FAR pour l'opération qu'il conduit. Numéroté et figé avec les chiffres de l'heure ; ceux à qui il s'adresse sont alertés.",
+        "description": "Écrit par le PC FAR pour l'opération qu'il conduit ou, tant qu'il n'y en a pas, par le PC opérationnel de la région. Numéroté et figé avec les chiffres de l'heure ; ceux à qui il s'adresse sont alertés.",
         "operationId": "PointsController_publish",
         "parameters": [],
         "requestBody": {
@@ -32381,7 +32381,7 @@
         ]
       },
       "PointNotice": {
-        "description": "Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles).",
+        "description": "Le PC qui conduit a publié une synthèse (COIA) ou un point de situation (autorités civiles).",
         "type": "object",
         "properties": {
           "kind": {
@@ -32413,6 +32413,13 @@
               "overwhelmed",
               "strained"
             ]
+          },
+          "desk": {
+            "type": "string",
+            "enum": [
+              "pco"
+            ],
+            "description": "Publié par le PC opérationnel, aucun PC FAR ne conduisant l'opération (ADR 0064)."
           },
           "byName": {
             "type": "string"
@@ -32508,6 +32515,13 @@
               "type": "number"
             },
             "description": "Les chiffres d'IRIS à cette heure-là."
+          },
+          "desk": {
+            "type": "string",
+            "enum": [
+              "pco"
+            ],
+            "description": "Écrit par le PC opérationnel, aucun PC FAR ne conduisant l'opération."
           }
         },
         "required": [
@@ -36403,6 +36417,14 @@
               "planned"
             ]
           },
+          "desk": {
+            "type": "string",
+            "enum": [
+              "far",
+              "pco",
+              "pct"
+            ]
+          },
           "steps": {
             "type": "array",
             "items": {
@@ -36438,14 +36460,6 @@
               "$ref": "#/components/schemas/LngLat"
             },
             "description": "La route suivie entre les points de passage, quand elle est connue."
-          },
-          "desk": {
-            "type": "string",
-            "enum": [
-              "far",
-              "pco",
-              "pct"
-            ]
           }
         },
         "required": [
@@ -36455,10 +36469,10 @@
           "incidentId",
           "name",
           "state",
+          "desk",
           "steps",
           "rule",
-          "points",
-          "desk"
+          "points"
         ]
       },
       "TracingsBoardView": {
