@@ -11,7 +11,7 @@ import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
 import { hazardLabel, sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
 import { formatIncidentTime, formatIncidentWhen, getIncidentDate } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
-import { awaitingFar } from "@/lib/command";
+import { awaitingFar, farActive } from "@/lib/command";
 import { incidentHref } from "@/lib/nav";
 import type { Incident } from "@/lib/types";
 import { ageLabel } from "@/components/incidents/incidentView";
@@ -102,6 +102,7 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
       <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs">
         <Badge type={st.type} label={st.label} />
         {i.nature === "mission" && <Pill tone="blue" label={m.dispositif.panel.mission} />}
+        {farActive(i) && <Pill tone="green" label={m.dispositif.panel.state.active} />}
         {awaitingFar(i) && <Pill tone="amber" label={m.dispositif.panel.state.requested} />}
         {i.closure?.proposed && <Pill tone="amber" label={op.register.closure_proposed} />}
         <time

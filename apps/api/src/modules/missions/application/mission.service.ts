@@ -94,7 +94,7 @@ export class MissionService {
     const orders = (await this.repo.findAll({ kind: "order", openOnly: true })).filter((m) => m.payload.kind === "order" && m.payload.unitId === unitId);
     if (orders.some((m) => m.incidentId === input.incidentId)) throw new UnitHeldError(`${name} est déjà affectée à ${input.incidentId}.`);
     const sheets = this.units.namedOn(unitId).filter((id) => id !== input.incidentId);
-    const held = [...orders.map((m) => ({ id: m.incidentId, by: m.from.role })), ...sheets.map((id) => ({ id, by: this.units.authorityOf(unitId) }))].find((h) => !reaches(h.id) || !commands(role, h.by));
+    const held = [...orders.map((m) => ({ id: m.incidentId, by: m.from.role })), ...sheets.map((id) => ({ id, by: this.units.authorityOf(unitId, id) }))].find((h) => !reaches(h.id) || !commands(role, h.by));
     if (held) {
       throw new UnitHeldError(
         reaches(held.id)

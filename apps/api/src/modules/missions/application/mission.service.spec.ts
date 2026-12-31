@@ -48,8 +48,10 @@ class PaperUnits implements UnitPosts {
   nameOf(unitId: string): string {
     return unitId;
   }
-  authorityOf(): string {
-    return "far_chef";
+  /** Les incidents qu'aucun PC FAR ne conduit. */
+  readonly unled = new Set<string>();
+  authorityOf(_unitId: string, incidentId: string): string {
+    return this.unled.has(incidentId) ? "place_arme" : "far_chef";
   }
   namedOn(unitId: string): string[] {
     return this.sheets.get(unitId) ?? [];
@@ -444,6 +446,17 @@ describe("MissionService — une unité, un incident : qui l'emporte", () => {
     await expect(affecte(service, COIA, "INC-1")).rejects.toThrow(/déjà affectée/);
     expect((await service.byId(id)).state).toBe("issued");
     expect(await service.list({ kind: "order" })).toHaveLength(1);
+  });
+
+  it("nommée par une fiche sans ordre, l'unité est à la Place d'Armes tant qu'aucun PC FAR ne conduit l'incident", async () => {
+    const { service, units } = build();
+    const PLACE: MissionActor = { userId: "p.casa", role: "place_arme" };
+    units.sheets.set("M1", ["INC-3"]);
+    await expect(affecte(service, PLACE, "INC-1")).rejects.toThrow(/niveau au-dessus/);
+    expect(units.namedOn("M1")).toEqual(["INC-3"]);
+    units.unled.add("INC-3");
+    expect((await affecte(service, PLACE, "INC-1")).state).toBe("issued");
+    expect(units.namedOn("M1")).toEqual([]);
   });
 
   it("l'affectation finie emporte les tâches de l'unité sur cet incident", async () => {

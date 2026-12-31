@@ -73,6 +73,7 @@ dépendance runtime.
 | [0065](0065-aucun-droit-sans-geste.md) | Aucun droit sans geste : un test compare la matrice au code ; on identifie le danger d'un incident NRBC et toute l'opération l'apprend, on trace son isolement depuis la fiche, on corrige un sous-incident, on dit la gravité |
 | [0066](0066-un-bon-de-travail-va-a-l-unite-qui-l-execute.md) | Un bon de travail va à l'unité qui l'exécute : la logistique de chaque côté le donne et le contrôle, l'unité le commence et le rend ou en demande un ; une vraie échéance, un retard alerté, et le bon finit avec l'opération |
 | [0067](0067-un-moyen-suivi-se-voit-sur-la-carte.md) | Un moyen suivi se voit sur la carte : la flèche d'un boîtier ou d'un téléphone à sa dernière position, le moyen choisi dans son registre, chaque côté règle les siens et un civil ne voit aucune position militaire ; partager sa position tient en un geste |
+| [0068](0068-le-coia-coordonne-la-place-d-armes-offre.md) | Le COIA voit ses PC FAR ensemble, région par région, avec ce qui l'attend ; la fiche d'une opération montre les unités, le matériel et les hôpitaux que la Place d'Armes met à la disposition du PC FAR ; une unité nommée sans ordre appartient à qui conduit |
 
 ## Écrire un ADR
 

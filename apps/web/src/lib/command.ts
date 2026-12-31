@@ -61,6 +61,14 @@ export function awaitingFar(i: WithCommand): boolean {
   return isOpen(i) && !!i.command?.requested && !i.command.far;
 }
 
+/**
+ * Prendre une unité à l'incident dont la fiche la nomme sans ordre : la Place
+ * d'Armes ne la retire pas à un PC FAR qui conduit (`authorityOf` du serveur).
+ */
+export function mayTakeFrom(role: Role, i: WithCommand | undefined): boolean {
+  return role !== "place_arme" || !i || !farActive(i);
+}
+
 /** Les PC tactiques installés, tant qu'un PC FAR conduit l'incident. */
 export function tacticalPosts(i: WithCommand): TacticalPost[] {
   return farActive(i) ? (i.command?.tactical ?? []) : [];

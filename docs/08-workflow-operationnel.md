@@ -504,7 +504,8 @@ nappe disparaît — elle n'ajouterait rien et masquerait les remplissages.
 
 ### Côté conduite — affecter
 
-Au COIA et au PC FAR (`assignments:create`), dans **Répartition** : sélectionner un incident → *Traiter* une demande de la
+Pour qui affecte (`assignments:create`), dans **Répartition**, ou depuis la fiche d'une
+opération qu'un PC FAR conduit : sélectionner un incident → *Traiter* une demande de la
 file → *Engager* une unité → saisir le **motif** → *Confirmer l'engagement*.
 
 L'affectation ne vit plus seulement dans le navigateur : elle **ouvre une boucle**
@@ -733,11 +734,13 @@ conséquences :
 ### 14.5 Observer, conduire
 
 Le COIA conduit : il voit tout le pays, active un PC FAR et affecte les moyens.
-`place_arme` lit la situation et n'écrit rien. `strategic` (état-major général)
-lit tout le pays ; son seul geste est de déclencher ou lever l'ORSEC. Les civils
-collaborent : le Ministère de l'Intérieur déclare, le Wali dirige le PC
-opérationnel, déclenche l'ORSEC et valide les rapports de sa région. Aucun
-n'affecte ni ne met en œuvre un moyen militaire.
+La Place d'Armes signale, met un plan en vigueur et affecte les unités de sa
+région ; quand un PC FAR y est actif, ses moyens sont à la disposition de
+celui-ci (§ 22). L'État-major général lit tout le pays ; il déclare un incident,
+confirme un signalement, affecte une unité et déclenche ou lève l'ORSEC. Les
+civils collaborent : le Ministère de l'Intérieur déclare et peut activer le
+dispositif, le Wali dirige le PC opérationnel, déclenche l'ORSEC et valide les
+rapports de sa région. Aucun n'affecte ni ne met en œuvre un moyen militaire.
 Le détail par rôle est dans [Rôles et droits](roles-et-droits.md).
 
 ### 14.6 Ce que cette doctrine ne fait pas
@@ -1692,6 +1695,25 @@ demandes, ses convois et tracés prévus) et ce qui reste (les blessés, les dem
 les sites ouverts). La Place d'Armes, le Wali, le PC opérationnel et le Ministère de
 l'Intérieur sont avertis que le PC opérationnel reprend ; chaque responsable d'unité, que la
 sienne est relevée.
+
+### Le dispositif, vu du COIA et de la Place d'Armes
+
+Le COIA active un PC FAR par région et les coordonne lui-même. **Situation nationale** lui
+montre le dispositif région par région : une ligne par opération ouverte, avec le chef du
+PC FAR, les zones tenues, les unités au travail, ce qui attend sa décision et l'heure du
+dernier point. Ce qui l'attend passe devant ; le reste se déplie. Le PC FAR s'active depuis
+la ligne ([ADR 0068](adr/0068-le-coia-coordonne-la-place-d-armes-offre.md)).
+
+Dès qu'un PC FAR conduit, la fiche de l'opération montre les **Moyens de la Place d'Armes** :
+unités militaires de la région, véhicules et matériel libres, hôpitaux militaires et de
+campagne avec leurs lits libres. Aucun geste de mise à disposition : elle suit l'activation.
+Qui affecte le fait de là ; une unité écartée dit pourquoi.
+
+| Une unité nommée sur la fiche, sans ordre | Qui peut la prendre pour une autre opération |
+| --- | --- |
+| civile | Cellule opérations du PC opérationnel, et au-dessus |
+| militaire, un PC FAR conduit | chef du PC FAR, et au-dessus |
+| militaire, aucun PC FAR | Place d'Armes, et au-dessus |
 
 ## 23. Le bon de travail
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awaitingFar, commandGestures, farState, nearestMilitary, noteRequired, pressingGesture, standingFar, tacticalPosts, unitChains, type CommandAccount } from "@/lib/command";
+import { awaitingFar, commandGestures, farState, mayTakeFrom, nearestMilitary, noteRequired, pressingGesture, standingFar, tacticalPosts, unitChains, type CommandAccount } from "@/lib/command";
 import { toDecide, type SignalsBoardView } from "@/lib/signals";
 import type { Role } from "@/lib/roles";
 import type { Incident, Mission, Unit } from "@/lib/types";
@@ -98,6 +98,15 @@ describe("composer et suivre", () => {
     const chain = unitChains([m("3", "task", "2026-12-31T10:00:00Z", "issued"), m("1", "order", "2026-12-31T08:00:00Z", "accepted"), m("4", "task", "2026-12-31T11:00:00Z", "declined")]).get("U2");
     expect(chain?.order?.id).toBe("1");
     expect(chain?.task?.id).toBe("3");
+  });
+});
+
+describe("prendre une unité qu'une fiche nomme sans ordre", () => {
+  it("la Place d'Armes ne la retire pas à un PC FAR qui conduit ; les autres, si", () => {
+    const led = incident({ command: { far: far() } } as Partial<Incident>);
+    expect(mayTakeFrom("place_arme", led)).toBe(false);
+    expect(mayTakeFrom("place_arme", incident())).toBe(true);
+    expect(mayTakeFrom("far_chef", led)).toBe(true);
   });
 });
 

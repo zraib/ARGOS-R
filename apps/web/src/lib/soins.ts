@@ -27,6 +27,7 @@ import type { EngagementView } from "@/lib/registres";
 import type { HolderKind, UpdateHospitalBody, UpdateMorgueBody } from "@/lib/api-client";
 import type { Hospital, MorgueSite } from "@/lib/types";
 import type { Side } from "@/lib/sides";
+import { freeBeds } from "@/lib/hospitals";
 
 /** Libre : disponible et sans engagement (la règle du serveur pour engager). */
 export const isFreeCard = (c: { status: string; engagement: unknown }) => c.status === "available" && !c.engagement;
@@ -288,8 +289,7 @@ export function hospitalLoad(h: Declared): HospitalLoad {
  * acceptée mais pas encore arrivée tient déjà son lit). `null` sans déclaration.
  */
 export function assignableBeds(h: Declared): number | null {
-  if (!h.reportedAt) return null;
-  return Math.max(0, h.lits - h.occ - (h.reserved ?? 0));
+  return freeBeds(h);
 }
 
 /** Lits de réanimation libres déclarés ; `null` sans déclaration. */

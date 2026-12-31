@@ -25,6 +25,7 @@ import { IncidentReleases } from "@/components/releases/IncidentReleases";
 import { IncidentTracings } from "@/components/tracings/IncidentTracings";
 import { CareChainPanel } from "@/components/care-chain/CareChainPanel";
 import { DispositifPanel } from "@/components/command/DispositifPanel";
+import { RegionMeansPanel } from "@/components/command/RegionMeansPanel";
 import { UnitChainLine } from "@/components/command/UnitChainLine";
 import { useGestures } from "@/components/command/useGestures";
 import { mayEmploy, pressingGesture, unitChains } from "@/lib/command";
@@ -40,7 +41,7 @@ import { formatIncidentTime, getIncidentDate } from "@/lib/derive";
 import { hazardLabel, occBarClass, sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { HREF } from "@/lib/nav";
+import { HREF, dispatchHref } from "@/lib/nav";
 import { useCan } from "@/lib/usePermissions";
 import { mayShareMeans, sideOfHospital, sideOfShelter, sideOfUnit, type Side } from "@/lib/sides";
 import { useAccountSide } from "@/lib/useAccountSide";
@@ -164,8 +165,9 @@ export default function IncidentDashboardPage() {
     };
   }, [id, engagements, commandOpen]);
   const chains = useMemo(() => unitChains(missions), [missions]);
-  // Un geste, d'ici ou d'un autre poste, change la fiche du magasin : l'agrégat suit.
-  const stamp = JSON.stringify([stored?.st, stored?.sev, stored?.command, stored?.closure, stored?.nrbc, stored?.subIncidents]);
+  // Un geste, d'ici ou d'un autre poste, change la fiche du magasin ou les ordres : l'agrégat suit.
+  const orders = engagements.filter((e) => e.incidentId === id).map((e) => `${e.unitId}:${e.state}`);
+  const stamp = JSON.stringify([stored?.st, stored?.sev, stored?.command, stored?.closure, stored?.nrbc, stored?.subIncidents, stored?.responders, orders]);
   const stampVu = useRef(stamp);
   useEffect(() => {
     if (stampVu.current === stamp) return;
@@ -326,7 +328,7 @@ export default function IncidentDashboardPage() {
             </button>
             {stored && !attendu && <CommandButtons incident={stored} />}
             {repartir && (
-              <Link href={HREF.dispatch} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
+              <Link href={dispatchHref(i.id)} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
                 <Icon path={NAV_ICONS.dispatch} size={15} />
                 {t.nav_dispatch}
               </Link>
@@ -346,6 +348,9 @@ export default function IncidentDashboardPage() {
 
       {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
       {stored && <DispositifPanel incident={stored} />}
+
+      {/* --- ce que la région offre à celui qui conduit (ADR 0068) --- */}
+      {stored && <RegionMeansPanel incident={stored} />}
 
       {/* --- ce qu'est le danger, et à quelle distance on se tient (ADR 0065) --- */}
       {stored && (i.type === "nrbc" || i.nrbc) && <HazardPanel incident={stored} />}

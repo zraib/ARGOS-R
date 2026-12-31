@@ -270,6 +270,13 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     await base().get(`/api/missions/${ailleurs}`).set("Authorization", `Bearer ${await devToken("s.bennani", "resp_unit")}`).expect(200);
   });
 
+  it("la Place d'Armes déplace une unité de sa région qu'aucun PC FAR ne tient ; pas celle qu'un PC FAR conduit (409)", async () => {
+    // U10 est nommée par la fiche d'INC-2615, qu'aucun PC FAR ne conduit.
+    expect((await emettre("p.casa", "place_arme", corps("order", "U10", "INC-2614"))).status).toBe(201);
+    // U2 est nommée par la fiche d'INC-2616, que conduit un PC FAR ; elle n'est pas de la région non plus.
+    expect([403, 409]).toContain((await emettre("p.casa", "place_arme", corps("order", "U2", "INC-2614"))).status);
+  });
+
   it("une mission inconnue rend 404", async () => {
     const tok = await devToken("a.berrami", "coia");
     await base().get("/api/missions/M-9999").set("Authorization", `Bearer ${tok}`).expect(404);

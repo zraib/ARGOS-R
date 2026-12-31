@@ -8,7 +8,7 @@ import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UNIT_PARAM, occupancyLevel } from "@/lib/entites";
-import { HREF, incidentHref, trackerHref } from "@/lib/nav";
+import { HREF, MOVEMENTS_HREF, incidentHref, trackerHref } from "@/lib/nav";
 import { hasPermission } from "@/lib/permissions";
 import { motionOf, trackedName } from "@/lib/tracking/tracker";
 import { postCaption } from "@/lib/posts";
@@ -238,7 +238,7 @@ export function useSelection(): SelInfo | null {
       badgeType: enRetard ? "on_hold" : "active",
       badgeLabel: v.overdue ? tr.overdue : enRetard ? tpl(tr.late, { n: f.n(v.delayMin) }) : tr.statuses.en_route,
       lines,
-      action: () => { clearSelection(); router.push(HREF.dispatch); },
+      action: () => { clearSelection(); router.push(MOVEMENTS_HREF); },
     };
   }
 
