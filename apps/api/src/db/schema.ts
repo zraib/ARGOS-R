@@ -130,6 +130,11 @@ export const workOrders = pgTable("work_orders", {
   createdLabel: text("created_label").notNull(),
   incidentId: text("incident_id"),
   cancelReason: text("cancel_reason"),
+  /** L'unité du registre ; vide pour les bons d'avant l'ADR 0066, qui n'avaient que son nom. */
+  unitId: text("unit_id"),
+  openedBy: text("opened_by"),
+  returnReason: text("return_reason"),
+  lateAlertedAt: timestamp("late_alerted_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

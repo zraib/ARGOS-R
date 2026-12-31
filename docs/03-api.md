@@ -203,14 +203,14 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/orders` | `workorders:view` | Liste des bons de travail (filtrable) |
-| `POST` | `/api/orders` | `workorders:create` | Ouvrir un bon de travail (état « demandé ») |
+| `GET` | `/api/orders` | `workorders:view` | Les bons de travail que ce compte suit (filtrables) |
+| `POST` | `/api/orders` | `workorders:create` | Ouvrir un bon de travail |
 | `GET` | `/api/orders/{id}` | `workorders:view` | Détail d'un bon de travail |
-| `PATCH` | `/api/orders/{id}` | `workorders:update` | Corriger les données descriptives d'un bon |
+| `PATCH` | `/api/orders/{id}` | `workorders:update` | Corriger un bon |
 | `PATCH` | `/api/orders/{id}/assignee` | `workorders:update` | Désigner l'exécutant d'un bon |
 | `PATCH` | `/api/orders/{id}/cancel` | `workorders:update` | Annuler un bon de travail (motif obligatoire) |
-| `PATCH` | `/api/orders/{id}/status` | `workorders:update` | Faire avancer un bon dans son cycle de vie |
-| `GET` | `/api/orders/summary` | `workorders:view` | Indicateurs des bons de travail (ouverts, en cours, urgents) |
+| `PATCH` | `/api/orders/{id}/status` | `workorders:update` | Faire avancer un bon |
+| `GET` | `/api/orders/summary` | `workorders:view` | Indicateurs des bons que ce compte suit (ouverts, en cours, en retard) |
 
 ## Capacité NRBC — substances et panache (ADR 0005)
 

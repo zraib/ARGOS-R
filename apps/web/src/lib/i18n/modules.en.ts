@@ -30,6 +30,7 @@ import { DEMANDES_EN } from "@/lib/i18n/areas/demandes.en";
 import { POINTS_EN } from "@/lib/i18n/areas/points.en";
 import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
+import { BONS_EN } from "@/lib/i18n/areas/bons.en";
 import { TRACES_EN } from "@/lib/i18n/areas/traces.en";
 import { EXERCICE_EN } from "@/lib/i18n/areas/exercice.en";
 import { FENETRES_EN } from "@/lib/i18n/areas/fenetres.en";
@@ -45,7 +46,6 @@ export const EN_MODULES: ModulesDict = {
   common: { search: "Search…", results: "results", all: "All", none: "No results", new: "New", export: "Export", date: "Date", ref: "Ref.", status: "Status", actions: "Actions", priority: "Priority", unit: "Unit", zone: "Zone", updated: "Updated", author: "Author", total: "Total", view: "Open" },
   equip: { tab_catalog: "Catalog", tab_movements: "Movements", col_stock: "Stock", col_threshold: "Threshold", cond_ok: "Operational", cond_repair: "To repair", cond_oos: "Out of service", low_stock: "Low stock", mv_in: "In", mv_out: "Out", mv_transfer: "Transfer", col_item: "Item", col_from: "From", col_to: "To", col_type: "Type", kpi_refs: "References", kpi_ok: "Operational", kpi_alerts: "Stock alerts", empty: "No item in stock yet.", mv_empty: "No movement recorded yet." },
   personnel: { search: "Search personnel…", col_matricule: "Service ID", col_availability: "Availability", av_available: "Available", av_deployed: "Deployed", av_rest: "Rest", av_unavailable: "Unavailable", kpi_total: "Accounts", kpi_deployed: "Deployed", kpi_available: "Available", empty: "No personnel to show.", col_roles: "Roles", col_deployment: "Deployment", not_deployed: "Not deployed", kpi_online: "Online", inactive: "Inactive account", source_directory: "Directory of reachable accounts: the full list is reserved to administrators." },
-  workorders: { col_subject: "Subject", col_assignee: "Assignee", col_sla: "Due", col_created: "Created", st_requested: "Requested", st_approved: "Approved", st_assigned: "Assigned", st_inprogress: "In progress", st_done: "Done", st_verified: "Verified", pr_low: "Low", pr_medium: "Medium", pr_high: "High", pr_urgent: "Urgent", kpi_open: "Open orders", kpi_progress: "In progress", kpi_overdue: "Overdue", empty: "No work order yet.", new_order: "Create a work order", sla_ph: "e.g. Today 14:00", unit_ph: "Unit in charge", assignee_ph: "Assignee name (optional)", updated: "Work order updated.", move_to: "Move to", assign: "Name the assignee", assign_first: "Name an assignee first.", cancel_order: "Cancel the work order", cancel_reason: "Cancellation reason (required)", refused: "Action refused by the server.", closed: "Closed work order: no further action.", st_cancelled: "Cancelled" },
   triage: { flow: "Casualty flow", flow_site: "On site", flow_evac: "In evacuation", flow_hosp: "Admitted", col_tag: "Tag", col_category: "Category", col_destination: "Destination", empty: "No triaged casualty yet." },
   shelters: { col_occupancy: "Occupancy", col_occupants: "Occupants", col_supplies: "Supplies", col_needs: "Needs", sup_ok: "Sufficient", sup_low: "Low", sup_critical: "Critical", kpi_active: "Active shelters", kpi_capacity: "Total capacity", kpi_displaced: "People sheltered", adults: "Adults", children: "Children", elderly: "Elderly", kind: "Shelter type", kind_tent: "Tent camp", kind_hard: "Hard building", kind_hybrid: "Hybrid shelter", hard_places: "Places in the building", building: "Building type", b_dedie: "Dedicated shelter", b_ecole: "Primary school", b_college: "Middle school", b_lycee: "High school", b_autre: "Other establishment", tents: "Number of tents", per_tent: "People per tent", derived: "Derived capacity", tent_hint: "Sphere standard: 3.5 m² covered per person, i.e. 4 to 6 people per family tent. Adjust to the model received." },
   damage: { col_building: "Building type", col_grade: "Grade (EMS-98)", col_habitability: "Habitability", col_assessor: "Assessor", g1: "1 · Negligible", g2: "2 · Moderate", g3: "3 · Severe", g4: "4 · Very heavy", g5: "5 · Destruction", hab_ok: "Habitable", hab_restricted: "Restricted", hab_no: "Uninhabitable", kpi_assessments: "Assessments", kpi_uninhabitable: "Uninhabitable", kpi_zones: "Affected zones", by_grade: "By grade", empty: "No damage assessment yet." },
@@ -486,6 +486,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   ordres: ORDRES_EN,
   points: POINTS_EN,
   communiques: COMMUNIQUES_EN,
+  bons: BONS_EN,
   traces: TRACES_EN,
   exercice: EXERCICE_EN,
   fenetres: FENETRES_EN,

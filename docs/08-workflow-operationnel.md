@@ -1660,9 +1660,9 @@ s'était arrêté, ou s'efface pour de bon
 L'un propose, l'autre valide. Avant l'un et l'autre, la fenêtre montre ce que l'opération
 tient encore, en trois parts : ce qui **empêche de clore** (un blessé qui attend, un blessé en
 route), ce qui **prend fin avec la clôture** (unités relevées, personnes et véhicules rendus,
-demandes retirées, convois et tracés prévus annulés, points de tri fermés) et ce qui **reste
-après elle** (abris, hôpitaux de campagne, morgues mobiles, convois en route, matériel à
-rendre, tracés en place).
+demandes retirées, convois et tracés prévus annulés, points de tri fermés, bons de travail
+inachevés annulés) et ce qui **reste après elle** (abris, hôpitaux de campagne, morgues
+mobiles, convois en route, matériel à rendre, tracés en place, travaux rendus à contrôler).
 
 | Après la clôture | Qui |
 | --- | --- |
@@ -1693,7 +1693,28 @@ les sites ouverts). La Place d'Armes, le Wali, le PC opérationnel et le Minist�
 l'Intérieur sont avertis que le PC opérationnel reprend ; chaque responsable d'unité, que la
 sienne est relevée.
 
-## 23. Ce qui reste à construire
+## 23. Le bon de travail
+
+Réparer, installer, acheminer : ce qui n'engage pas l'unité sur le terrain passe par un bon,
+pas par un ordre ([ADR 0066](adr/0066-un-bon-de-travail-va-a-l-unite-qui-l-execute.md)).
+
+```
+demandé ──▶ approuvé ──▶ assigné ──▶ en cours ──▶ terminé ──▶ vérifié
+(l'unité)  (la logistique) (un exécutant) └── à reprendre ◀──┘   (la logistique)
+```
+
+| Geste | Qui | Qui l'apprend |
+| --- | --- | --- |
+| Donner un bon : il est approuvé d'office, assigné si l'exécutant est nommé | Cellule logistique du PC FAR, Équipe logistique du PC tactique ; Cellule logistique du PC opérationnel pour les unités civiles | le responsable de l'unité, celui de son parc |
+| Demander un travail | le responsable de l'unité ou du parc | la logistique de son côté |
+| Désigner, commencer, rendre | l'unité | la logistique, quand le travail est rendu |
+| Vérifier, ou renvoyer avec un motif | la logistique | l'unité |
+| Laisser passer l'échéance | personne | l'unité et la logistique, une fois |
+
+Les chefs du PC FAR et du PC tactique lisent les bons des unités militaires. La Gendarmerie
+Royale ne reçoit pas de bon : elle demande les siens.
+
+## 24. Ce qui reste à construire
 
 Le workflow est posé ; ces maillons le compléteront (voir le plan d'exécution) :
 

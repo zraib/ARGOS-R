@@ -3,6 +3,7 @@
 Service de gestion des **bons de travail** (module « Bons de travail » du poste
 de commandement), construit en **architecture hexagonale**. Décision et
 justification : [ADR 0003](../../../../../docs/adr/0003-module-orders-architecture-hexagonale.md).
+Qui donne, qui exécute, qui est prévenu : [ADR 0066](../../../../../docs/adr/0066-un-bon-de-travail-va-a-l-unite-qui-l-execute.md).
 
 ## Règle de dépendance
 
@@ -36,9 +37,13 @@ interdit fait échouer la campagne de tests.
 | `ports/clock.port.ts` | horloge injectable (déterminisme des tests) |
 | `ports/order-id.port.ts` | génération d'identifiants |
 | `ports/order-events.port.ts` | diffusion d'événements métier |
+| `ports/order-units.port.ts` | les unités : nom, côté, et si elles demandent elles-mêmes leurs travaux (Gendarmerie) |
 | `application/order.service.ts` | **OrderService** — dépend uniquement des ports |
 | `infrastructure/in-memory-order.repository.ts` | dépôt mémoire (+ instantané dev) |
 | `infrastructure/drizzle-order.repository.ts` | dépôt PostgreSQL (table `work_orders`) |
+| `infrastructure/adapters.ts` | unités du domaine, alertes adressées aux comptes concernés |
+| `infrastructure/registrar.ts` | clôture et suppression d'un incident, retrait du PC FAR, retards relevés chaque minute |
+| `infrastructure/demo-orders.ts` | jeu de démonstration |
 | `http/orders.controller.ts` | adaptateur HTTP + traduction des erreurs |
 | `orders.module.ts` | **racine de composition** : seul point qui câble ports ↔ adaptateurs |
 
@@ -54,18 +59,21 @@ requested ──▶ approved ──▶ assigned ──▶ inprogress ──▶ d
 
 - `verified` et `cancelled` sont **terminaux** : plus aucune mutation acceptée.
 - `assigned`, `inprogress`, `done`, `verified` exigent un **exécutant désigné**.
-- L'annulation exige un **motif**.
+- L'annulation et le renvoi (`done → inprogress`) exigent un **motif**.
+- Un bon donné par la logistique naît `approved` (ou `assigned` si l'exécutant est nommé) ; celui d'une unité, `requested`.
+- L'unité ne fait que `inprogress` et `done` ; approuver, vérifier et renvoyer reviennent à la logistique.
+- L'échéance (`sla`) est un moment à venir (ISO 8601) ; passée sans travail rendu, le bon est en retard.
 
 ## Endpoints
 
 | Méthode | Route | Permission |
 | --- | --- | --- |
-| `GET` | `/api/orders?status=&priority=&unit=&assignee=&incidentId=` | `workorders:read` |
-| `GET` | `/api/orders/summary` | `workorders:read` |
-| `GET` | `/api/orders/:id` | `workorders:read` |
+| `GET` | `/api/orders?status=&priority=&unitId=&incidentId=` | `workorders:view` |
+| `GET` | `/api/orders/summary` | `workorders:view` |
+| `GET` | `/api/orders/:id` | `workorders:view` |
 | `POST` | `/api/orders` | `workorders:create` |
 | `PATCH` | `/api/orders/:id` | `workorders:update` |
-| `PATCH` | `/api/orders/:id/assignee` | `workorders:assign` |
+| `PATCH` | `/api/orders/:id/assignee` | `workorders:update` |
 | `PATCH` | `/api/orders/:id/status` | `workorders:update` |
 | `PATCH` | `/api/orders/:id/cancel` | `workorders:update` |
 

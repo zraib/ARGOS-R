@@ -47,7 +47,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "exercice">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "bons" | "exercice">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -60,6 +60,8 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const said = n.step === "taken" ? [tpl(o.taken_by, { name: n.byName, incident: n.note ?? "" })] : [n.byName, n.note];
       return { title: n.unit, what: [o[n.step], ...said].filter(Boolean).join(" · "), detail: n.incidentId };
     }
+    case "work_order":
+      return { title: n.subject, what: [m.bons.notice[n.step], n.unit, n.byName, n.note].filter(Boolean).join(" · "), detail: n.orderId };
     case "means_answered": {
       const { served, refused } = m.moyens.notice;
       const { settled, forwarded } = m.demandes.notice;

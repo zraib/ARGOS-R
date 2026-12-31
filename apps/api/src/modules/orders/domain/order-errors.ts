@@ -42,3 +42,10 @@ export class OrderNotFoundError extends OrderDomainError {
     super(`Bon de travail introuvable : ${id}.`);
   }
 }
+
+/** Le geste existe, mais il revient à quelqu'un d'autre. */
+export class OrderRightError extends OrderDomainError {
+  constructor(message: string) {
+    super(message);
+  }
+}

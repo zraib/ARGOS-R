@@ -333,26 +333,6 @@ export const CONDUITE_AR: ConduiteDict = {
     err_network: "الخادم لا يجيب. أعد المحاولة.",
   },
 
-  orders: {
-    views: "عرض أوامر العمل",
-    view_board: "اللوحة",
-    view_list: "القائمة",
-    board_only_cancelled: "لا يوجد أمر عمل جارٍ. الأوامر الملغاة: {n}، تظهر في القائمة.",
-    board_see_list: "عرض القائمة",
-    open_order: "إنشاء أمر عمل",
-    create_submit: "إنشاء الأمر",
-    created: "تم إنشاء أمر العمل.",
-    caption: "قائمة أوامر العمل",
-    empty_create: "لا يوجد أمر عمل. استعمل «{action}» لإنشاء أول أمر.",
-    move_to: "نقل إلى «{step}»",
-    kpi_verified: "تم التحقق منها",
-    unassigned: "بدون منفِّذ",
-    search_ph: "البحث عن أمر عمل (المرجع، الموضوع، الوحدة)…",
-    col_empty: "لا يوجد أمر",
-    open_named: "فتح أمر العمل {id}",
-    next_step: "المرحلة التالية",
-  },
-
   damage: {
     filter: "تصفية حسب صلاحية السكن",
     search_ph: "بحث (المبنى، المنطقة، المقيِّم)…",

@@ -71,6 +71,7 @@ dépendance runtime.
 | [0063](0063-avant-et-apres-le-pc-far.md) | Avant et après le PC FAR, le PC opérationnel conduit : il tient le tri des blessés ; le PC FAR qui se retire emmène ses unités, et ce que les civils attendent encore passe au COIA |
 | [0064](0064-le-pc-qui-conduit-ecrit-le-point.md) | Le PC qui conduit écrit le point : sans PC FAR, le PC opérationnel adresse sa synthèse au COIA et son point aux autorités civiles ; un compte rendu tendu ou débordé prévient aussi la logistique |
 | [0065](0065-aucun-droit-sans-geste.md) | Aucun droit sans geste : un test compare la matrice au code ; on identifie le danger d'un incident NRBC et toute l'opération l'apprend, on trace son isolement depuis la fiche, on corrige un sous-incident, on dit la gravité |
+| [0066](0066-un-bon-de-travail-va-a-l-unite-qui-l-execute.md) | Un bon de travail va à l'unité qui l'exécute : la logistique de chaque côté le donne et le contrôle, l'unité le commence et le rend ou en demande un ; une vraie échéance, un retard alerté, et le bon finit avec l'opération |
 
 ## Écrire un ADR
 

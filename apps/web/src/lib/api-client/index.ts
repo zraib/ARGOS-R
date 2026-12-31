@@ -134,6 +134,7 @@ export type TransportReportBody = Json<NonNullable<paths["/api/transport/movemen
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
+export type AmendOrderBody = Json<NonNullable<paths["/api/orders/{id}"]["patch"]["requestBody"]>>;
 export type OrderListQuery = NonNullable<paths["/api/orders"]["get"]["parameters"]["query"]>;
 export type OrderStatusValue = Json<NonNullable<paths["/api/orders/{id}/status"]["patch"]["requestBody"]>>["status"];
 
@@ -526,18 +527,20 @@ export function createArgosClient(opts: ArgosClientOptions) {
     publishSitrep: (body: PublishSitrepBody) => client.POST("/api/sitreps", { body }),
 
     // --- bons de travail (module orders) ---
-    /** Bons de travail, filtrables par statut, priorité, unité, exécutant ou incident. */
+    /** Les bons que ce compte suit, filtrables par statut, priorité, unité ou incident. */
     getOrders: (query: OrderListQuery = {}) => client.GET("/api/orders", { params: { query } }),
-    /** Indicateurs des tuiles : ouverts, en cours, urgents non vérifiés. */
+    /** Indicateurs des tuiles : ouverts, en cours, en retard. */
     getOrdersSummary: () => client.GET("/api/orders/summary", {}),
-    /** Ouvre un bon à l'état « demandé ». */
+    /** Donne un bon à une unité, ou en demande un pour la sienne. */
     createOrder: (body: CreateOrderBody) => client.POST("/api/orders", { body }),
-    /** Désigne l'exécutant — exigé avant « assigné ». */
+    /** Corrige un bon ; `incidentId` vide le détache de son opération. */
+    amendOrder: (id: string, body: AmendOrderBody) => client.PATCH("/api/orders/{id}", { params: { path: { id } }, body }),
+    /** Désigne l'exécutant : un bon approuvé devient assigné. */
     assignOrder: (id: string, assignee: string) =>
       client.PATCH("/api/orders/{id}/assignee", { params: { path: { id } }, body: { assignee } }),
-    /** Fait avancer le bon d'une étape ; le serveur refuse toute transition interdite (409). */
-    changeOrderStatus: (id: string, status: OrderStatusValue) =>
-      client.PATCH("/api/orders/{id}/status", { params: { path: { id } }, body: { status } }),
+    /** Fait avancer le bon d'une étape ; `note` dit ce qui est à reprendre dans un travail renvoyé. */
+    changeOrderStatus: (id: string, status: OrderStatusValue, note?: string) =>
+      client.PATCH("/api/orders/{id}/status", { params: { path: { id } }, body: { status, ...(note ? { note } : {}) } }),
     /** Annule le bon — motif obligatoire. */
     cancelOrder: (id: string, reason: string) =>
       client.PATCH("/api/orders/{id}/cancel", { params: { path: { id } }, body: { reason } }),

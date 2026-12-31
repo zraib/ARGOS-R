@@ -13,7 +13,7 @@
 // un état valide (SRP : l'agrégat est seul responsable de ses invariants).
 // ============================================================================
 
-import { OrderTransitionError, OrderValidationError } from "@/modules/orders/domain/order-errors";
+import { OrderRightError, OrderTransitionError, OrderValidationError } from "@/modules/orders/domain/order-errors";
 
 /** Urgence opérationnelle du bon de travail. */
 export const ORDER_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
@@ -57,6 +57,18 @@ const REQUIRES_ASSIGNEE: readonly OrderStatus[] = ["assigned", "inprogress", "do
 const MAX_SUBJECT = 200;
 
 /**
+ * Qui agit sur un bon : la cellule logistique, qui le donne et le contrôle, ou
+ * le responsable de l'unité, qui l'exécute et peut en demander un (ADR 0066).
+ */
+export type OrderDesk = "logistics" | "unit";
+
+/** Les pas que fait l'unité ; approuver, vérifier et renvoyer reviennent à la logistique. */
+const UNIT_STEPS: readonly OrderStatus[] = ["assigned", "inprogress", "done"];
+
+/** Le travail n'est pas fini : ces bons-là peuvent être en retard. */
+const UNFINISHED: readonly OrderStatus[] = ["requested", "approved", "assigned", "inprogress"];
+
+/**
  * Représentation sérialisable d'un bon de travail — le seul format qui
  * traverse les frontières (persistance, HTTP, événements). Les noms de champs
  * reprennent ceux déjà consommés par l'écran « Bons de travail » du frontend
@@ -65,20 +77,28 @@ const MAX_SUBJECT = 200;
 export interface OrderSnapshot {
   id: string;
   subject: string;
-  /** Unité responsable de l'exécution (ex. « 3e BG »). */
+  /** Le nom de l'unité qui exécute, tel qu'au jour du bon. */
   unit: string;
+  /** L'unité elle-même. Absente des seuls bons écrits avant l'ADR 0066. */
+  unitId?: string;
   /** Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné. */
   assignee: string;
   priority: OrderPriority;
   status: OrderStatus;
-  /** Échéance affichable (ex. « Aujourd'hui 14:00 »). */
+  /** L'échéance (ISO 8601). Un bon écrit avant l'ADR 0066 porte encore un texte libre. */
   sla: string;
-  /** Horodatage affichable de création (ex. « 06:15 »). */
+  /** L'ouverture (ISO 8601) ; même réserve. */
   created: string;
+  /** Matricule de celui qui a ouvert le bon. */
+  openedBy?: string;
   /** Incident de rattachement, si le bon découle d'une opération. */
   incidentId?: string;
   /** Motif d'annulation, renseigné uniquement à l'annulation. */
   cancelReason?: string;
+  /** Ce que la logistique a trouvé à reprendre au contrôle ; tombe quand le travail est rendu de nouveau. */
+  returnReason?: string;
+  /** Quand le retard a été signalé : une fois par échéance. */
+  lateAlertedAt?: string;
   /** Dernière modification (ISO 8601) — utile au tri et à la synchronisation. */
   updatedAt: string;
 }
@@ -88,11 +108,18 @@ export interface NewOrderProps {
   id: string;
   subject: string;
   unit: string;
+  unitId: string;
   priority: OrderPriority;
   sla: string;
   assignee?: string;
   incidentId?: string;
+  openedBy: string;
+  /** Un bon donné par la logistique est approuvé d'office ; une unité le demande. */
+  desk: OrderDesk;
 }
+
+/** Ce qui se corrige sur un bon. */
+export type OrderPatch = Partial<Pick<NewOrderProps, "subject" | "unit" | "unitId" | "priority" | "sla" | "incidentId">>;
 
 /** Normalise et valide un champ texte obligatoire. */
 function requireText(value: string | undefined, field: string, max = 120): string {
@@ -102,43 +129,55 @@ function requireText(value: string | undefined, field: string, max = 120): strin
   return v;
 }
 
+/** L'instant d'une échéance ; `null` pour les textes libres d'avant l'ADR 0066. */
+export function deadlineOf(sla: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(sla)) return null;
+  const at = Date.parse(sla);
+  return Number.isNaN(at) ? null : at;
+}
+
+/** Le travail devait être fini, et il ne l'est pas. */
+export function isLate(order: Pick<OrderSnapshot, "sla" | "status">, now: Date): boolean {
+  const at = deadlineOf(order.sla);
+  return at !== null && at < now.getTime() && UNFINISHED.includes(order.status);
+}
+
+/** Une échéance est un moment, et un moment à venir. */
+function requireDeadline(value: string, now: Date): string {
+  const at = deadlineOf(requireText(value, "échéance"));
+  if (at === null) throw new OrderValidationError("L'échéance est une date et une heure.");
+  if (at < now.getTime()) throw new OrderValidationError("Cette échéance est déjà passée.");
+  return new Date(at).toISOString();
+}
+
 /**
  * Agrégat « bon de travail ». L'état est privé : il ne peut évoluer que par
  * les opérations métier ci-dessous, qui refusent toute transition interdite.
  */
 export class WorkOrder {
-  private constructor(
-    private readonly _id: string,
-    private _subject: string,
-    private _unit: string,
-    private _assignee: string,
-    private _priority: OrderPriority,
-    private _status: OrderStatus,
-    private _sla: string,
-    private readonly _created: string,
-    private _incidentId: string | undefined,
-    private _cancelReason: string | undefined,
-    private _updatedAt: string,
-  ) {}
+  private constructor(private s: OrderSnapshot) {}
 
-  /** Ouvre un nouveau bon de travail à l'état « demandé ». */
-  static open(props: NewOrderProps, now: Date, createdLabel: string): WorkOrder {
+  /** Ouvre un bon : approuvé s'il vient de la logistique, à approuver s'il vient de l'unité. */
+  static open(props: NewOrderProps, now: Date): WorkOrder {
     if (!ORDER_PRIORITIES.includes(props.priority)) {
       throw new OrderValidationError(`Priorité inconnue : ${String(props.priority)}.`);
     }
-    return new WorkOrder(
-      requireText(props.id, "identifiant", 32),
-      requireText(props.subject, "objet", MAX_SUBJECT),
-      requireText(props.unit, "unité"),
-      (props.assignee ?? "").trim(),
-      props.priority,
-      "requested",
-      requireText(props.sla, "échéance"),
-      createdLabel,
-      props.incidentId?.trim() || undefined,
-      undefined,
-      now.toISOString(),
-    );
+    const assignee = (props.assignee ?? "").trim();
+    const incidentId = props.incidentId?.trim();
+    return new WorkOrder({
+      id: requireText(props.id, "identifiant", 32),
+      subject: requireText(props.subject, "objet", MAX_SUBJECT),
+      unit: requireText(props.unit, "unité"),
+      unitId: requireText(props.unitId, "unité"),
+      assignee,
+      priority: props.priority,
+      status: props.desk === "unit" ? "requested" : approvedStatus(assignee),
+      sla: requireDeadline(props.sla, now),
+      created: now.toISOString(),
+      openedBy: props.openedBy,
+      ...(incidentId ? { incidentId } : {}),
+      updatedAt: now.toISOString(),
+    });
   }
 
   /**
@@ -147,109 +186,114 @@ export class WorkOrder {
    * rejeu rendrait l'historique irrécupérable après une évolution des règles.
    */
   static restore(s: OrderSnapshot): WorkOrder {
-    return new WorkOrder(
-      s.id, s.subject, s.unit, s.assignee, s.priority, s.status, s.sla, s.created,
-      s.incidentId, s.cancelReason, s.updatedAt,
-    );
-  }
-
-  get id(): string {
-    return this._id;
+    return new WorkOrder({ ...s });
   }
 
   get status(): OrderStatus {
-    return this._status;
+    return this.s.status;
   }
 
-  get assignee(): string {
-    return this._assignee;
-  }
-
-  /** Le bon est-il clos (vérifié ou annulé) ? */
-  get isTerminal(): boolean {
-    return TERMINAL.includes(this._status);
-  }
-
-  /** États atteignables depuis l'état courant (utile à l'IHM). */
-  get nextStatuses(): readonly OrderStatus[] {
-    return ALLOWED_TRANSITIONS[this._status];
-  }
-
-  /** Désigne — ou remplace — l'exécutant du bon. */
+  /** Désigne — ou remplace — l'exécutant. Un bon approuvé n'attendait que lui : il est assigné. */
   assignTo(assignee: string, now: Date): void {
     this.guardMutable();
-    this._assignee = requireText(assignee, "exécutant");
+    if (this.s.status === "done") throw new OrderTransitionError("done", "assigned", "Le travail est rendu : l'exécutant ne change plus.");
+    this.s.assignee = requireText(assignee, "exécutant");
+    if (this.s.status === "approved") this.s.status = "assigned";
     this.touch(now);
   }
 
   /** Fait évoluer le bon vers l'étape suivante du cycle de vie. */
-  moveTo(next: OrderStatus, now: Date): void {
+  moveTo(next: OrderStatus, now: Date, desk: OrderDesk = "logistics", note?: string): void {
     this.guardMutable();
-    if (!ALLOWED_TRANSITIONS[this._status].includes(next)) {
-      throw new OrderTransitionError(this._status, next);
+    const from = this.s.status;
+    if (!ALLOWED_TRANSITIONS[from].includes(next)) throw new OrderTransitionError(from, next);
+    const sentBack = from === "done" && next === "inprogress";
+    if (desk === "unit" && (sentBack || !UNIT_STEPS.includes(next))) {
+      throw new OrderRightError("Approuver, vérifier ou renvoyer un bon revient à la cellule logistique.");
     }
-    if (REQUIRES_ASSIGNEE.includes(next) && this._assignee.length === 0) {
-      throw new OrderValidationError(
-        `Passage à « ${next} » impossible : aucun exécutant n'est désigné sur le bon ${this._id}.`,
-      );
+    if (REQUIRES_ASSIGNEE.includes(next) && this.s.assignee.length === 0) {
+      throw new OrderValidationError(`Passage à « ${next} » impossible : aucun exécutant n'est désigné sur le bon ${this.s.id}.`);
     }
-    this._status = next;
+    if (sentBack) this.s.returnReason = requireText(note, "motif du renvoi", MAX_SUBJECT);
+    else if (next === "done") delete this.s.returnReason;
+    this.s.status = next === "approved" ? approvedStatus(this.s.assignee) : next;
     this.touch(now);
   }
 
-  /** Annule le bon (état terminal) en conservant le motif. */
-  cancel(reason: string, now: Date): void {
+  /** Annule le bon (état terminal) en conservant le motif. L'unité retire sa demande tant qu'elle n'est pas approuvée. */
+  cancel(reason: string, now: Date, desk: OrderDesk = "logistics"): void {
     this.guardMutable();
-    if (!ALLOWED_TRANSITIONS[this._status].includes("cancelled")) {
-      throw new OrderTransitionError(this._status, "cancelled");
-    }
-    this._status = "cancelled";
-    this._cancelReason = requireText(reason, "motif d'annulation");
+    if (!ALLOWED_TRANSITIONS[this.s.status].includes("cancelled")) throw new OrderTransitionError(this.s.status, "cancelled");
+    this.guardGiven(desk);
+    this.s.cancelReason = requireText(reason, "motif d'annulation");
+    this.s.status = "cancelled";
     this.touch(now);
   }
 
-  /** Met à jour les données descriptives (objet, unité, priorité, échéance). */
-  amend(patch: Partial<Pick<NewOrderProps, "subject" | "unit" | "priority" | "sla" | "incidentId">>, now: Date): void {
+  /** Corrige l'objet, l'unité, la priorité, l'échéance ou l'incident. */
+  amend(patch: OrderPatch, now: Date, desk: OrderDesk = "logistics"): void {
     this.guardMutable();
-    if (patch.subject !== undefined) this._subject = requireText(patch.subject, "objet", MAX_SUBJECT);
-    if (patch.unit !== undefined) this._unit = requireText(patch.unit, "unité");
-    if (patch.sla !== undefined) this._sla = requireText(patch.sla, "échéance");
-    if (patch.priority !== undefined) {
-      if (!ORDER_PRIORITIES.includes(patch.priority)) {
-        throw new OrderValidationError(`Priorité inconnue : ${String(patch.priority)}.`);
+    this.guardGiven(desk);
+    if (patch.priority !== undefined && !ORDER_PRIORITIES.includes(patch.priority)) {
+      throw new OrderValidationError(`Priorité inconnue : ${String(patch.priority)}.`);
+    }
+    const next: OrderSnapshot = { ...this.s };
+    if (patch.subject !== undefined) next.subject = requireText(patch.subject, "objet", MAX_SUBJECT);
+    if (patch.unitId !== undefined && patch.unitId !== this.s.unitId) {
+      if (this.s.status === "inprogress" || this.s.status === "done") {
+        throw new OrderTransitionError(this.s.status, this.s.status, "Le travail est commencé : annulez ce bon et donnez-en un autre à la nouvelle unité.");
       }
-      this._priority = patch.priority;
+      next.unitId = requireText(patch.unitId, "unité");
+      next.unit = requireText(patch.unit, "unité");
+      // L'exécutant était de l'autre unité.
+      next.assignee = "";
+      if (next.status === "assigned") next.status = "approved";
     }
-    if (patch.incidentId !== undefined) this._incidentId = patch.incidentId.trim() || undefined;
+    if (patch.priority !== undefined) next.priority = patch.priority;
+    if (patch.sla !== undefined && deadlineOf(patch.sla) !== deadlineOf(this.s.sla)) {
+      next.sla = requireDeadline(patch.sla, now);
+      delete next.lateAlertedAt;
+    }
+    if (patch.incidentId !== undefined) {
+      const incidentId = patch.incidentId.trim();
+      if (incidentId) next.incidentId = incidentId;
+      else delete next.incidentId;
+    }
+    this.s = next;
     this.touch(now);
+  }
+
+  /** Le retard est dit à ceux qu'il regarde. Le bon n'a pas changé : sa date de modification non plus. */
+  noteLate(now: Date): void {
+    this.s.lateAlertedAt = now.toISOString();
   }
 
   /** Forme sérialisable — seul format qui franchit les frontières du domaine. */
   snapshot(): OrderSnapshot {
-    return {
-      id: this._id,
-      subject: this._subject,
-      unit: this._unit,
-      assignee: this._assignee,
-      priority: this._priority,
-      status: this._status,
-      sla: this._sla,
-      created: this._created,
-      ...(this._incidentId ? { incidentId: this._incidentId } : {}),
-      ...(this._cancelReason ? { cancelReason: this._cancelReason } : {}),
-      updatedAt: this._updatedAt,
-    };
+    return { ...this.s };
   }
 
   private guardMutable(): void {
-    if (this.isTerminal) {
-      throw new OrderTransitionError(this._status, this._status, `Le bon ${this._id} est clos ; il n'est plus modifiable.`);
+    if (TERMINAL.includes(this.s.status)) {
+      throw new OrderTransitionError(this.s.status, this.s.status, `Le bon ${this.s.id} est clos ; il n'est plus modifiable.`);
+    }
+  }
+
+  /** Une fois approuvé, le bon est celui de la logistique : l'unité l'exécute, elle ne le réécrit pas. */
+  private guardGiven(desk: OrderDesk): void {
+    if (desk === "unit" && this.s.status !== "requested") {
+      throw new OrderRightError("Ce bon est donné : seule la cellule logistique le corrige ou l'annule.");
     }
   }
 
   private touch(now: Date): void {
-    this._updatedAt = now.toISOString();
+    this.s.updatedAt = now.toISOString();
   }
+}
+
+/** Approuvé, et déjà assigné si l'exécutant est connu. */
+function approvedStatus(assignee: string): OrderStatus {
+  return assignee ? "assigned" : "approved";
 }
 
 /** Garde de type : la valeur est-elle un statut connu ? */

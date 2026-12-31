@@ -32,12 +32,13 @@ function snapshot(id: string, over: Partial<OrderSnapshot> = {}): OrderSnapshot 
   return {
     id,
     subject: `Objet ${id}`,
-    unit: "3e BG",
+    unit: "3e Bataillon du Génie",
+    unitId: "U2",
     assignee: "",
     priority: "medium",
     status: "requested",
-    sla: "Aujourd'hui 18:00",
-    created: "06:15",
+    sla: "2026-08-09T18:00:00.000Z",
+    created: "2026-08-09T06:15:00.000Z",
     updatedAt: "2026-08-09T06:15:00.000Z",
     ...over,
   };
@@ -70,15 +71,15 @@ describe.each(ADAPTERS)("Contrat OrderRepository — %s", (_name, make) => {
   });
 
   it("findAll filtre par statut, priorité et unité", async () => {
-    await repo.save(snapshot("BT-9003", { status: "done", priority: "urgent", unit: "2e GL" }));
-    expect(await repo.findAll({ status: "done", priority: "urgent", unit: "2e GL" })).toHaveLength(1);
-    expect(await repo.findAll({ status: "done", priority: "low", unit: "2e GL" })).toHaveLength(0);
+    await repo.save(snapshot("BT-9003", { status: "done", priority: "urgent", unitId: "U4" }));
+    expect(await repo.findAll({ status: "done", priority: "urgent", unitId: "U4" })).toHaveLength(1);
+    expect(await repo.findAll({ status: "done", priority: "low", unitId: "U4" })).toHaveLength(0);
   });
 
   it("findAll trie du plus récemment modifié au plus ancien", async () => {
-    await repo.save(snapshot("BT-9101", { unit: "ZZZ", updatedAt: "2030-01-01T00:00:00.000Z" }));
-    await repo.save(snapshot("BT-9102", { unit: "ZZZ", updatedAt: "2031-01-01T00:00:00.000Z" }));
-    const rows = await repo.findAll({ unit: "ZZZ" });
+    await repo.save(snapshot("BT-9101", { unitId: "ZZZ", updatedAt: "2030-01-01T00:00:00.000Z" }));
+    await repo.save(snapshot("BT-9102", { unitId: "ZZZ", updatedAt: "2031-01-01T00:00:00.000Z" }));
+    const rows = await repo.findAll({ unitId: "ZZZ" });
     expect(rows.map((r) => r.id)).toEqual(["BT-9102", "BT-9101"]);
   });
 

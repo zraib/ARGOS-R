@@ -69,7 +69,7 @@ import type { AuditVerification } from "@/modules/audit/audit.service";
 import type { HealthStatus } from "@/modules/health/health.controller";
 import type { MissionSnapshot } from "@/modules/missions/domain/mission";
 import type { MissionList } from "@/modules/missions/application/mission.service";
-import type { OrderSnapshot } from "@/modules/orders/domain/order";
+import type { OrderView } from "@/modules/orders/http/orders.controller";
 import type { OrderSummary } from "@/modules/orders/application/order.service";
 import type { MyTracker, Tracker } from "@/modules/tracking/tracking.types";
 import type { TrackedAircraft } from "@/modules/aviation/aircraft.types";
@@ -189,7 +189,7 @@ export interface ContractTypes {
   MyTracker: MyTracker;
   Notice: Notice;
   Ok: Ok;
-  OrderSnapshot: OrderSnapshot;
+  OrderView: OrderView;
   OrderSummary: OrderSummary;
   OrsecBoardView: OrsecBoardView;
   OwnProfile: OwnProfile;

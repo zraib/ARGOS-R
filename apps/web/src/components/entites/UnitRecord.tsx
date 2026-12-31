@@ -37,6 +37,9 @@ import { EditUnitModal } from "@/components/entites/EditUnitModal";
 import { EngagementsPanel, useHolderEngagements } from "@/components/entites/EngagementsPanel";
 import { ParkPanel, usePark } from "@/components/entites/ParkPanel";
 import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
+import { UnitOrders } from "@/components/bons/UnitOrders";
+import { useOrders, useReadsOrders } from "@/components/bons/useOrders";
+import { isLate, orderActs } from "@/lib/workorders";
 import { RecordTabs } from "@/components/poste/RecordTabs";
 import { ROSTER_READ } from "@/lib/store/slices/roster";
 import { unitTodos } from "@/lib/poste";
@@ -85,6 +88,10 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
   const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
   const engages = engagements.loading ? undefined : engagements.rows.length;
   const releves = engagements.rows.filter((r) => r.relief).length;
+
+  const litBons = useReadsOrders();
+  const bons = useOrders(unit.id);
+  const bonsAFaire = (bons.data ?? []).filter((o) => orderActs(o, "unit").assign);
 
   const faits: { label: string; value: ReactNode; signal?: Signal }[] = [
     { label: k.corps_label, value: <span dir="auto">{libCorps.long}</span>, signal: corps === "none" ? "idle" : undefined },
@@ -159,11 +166,13 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
             vehiclesDown: flotte ? fleetOf(flotte).down : 0,
             stockLow: Array.isArray(parc) ? parkReading(parc).low : 0,
             reliefs: releves,
+            orders: { open: bonsAFaire.length, late: bonsAFaire.filter((o) => isLate(o)).length },
           })}
           tabs={[
             { value: "pers", label: e.tab_staff, count: nommes ?? undefined, show: lit(ROSTER_READ.unit.members), content: () => <MembersPanel /> },
             { value: "veh", label: e.tab_vehicles, count: flotte?.length, show: lit(ROSTER_READ.unit.vehicles), content: () => <VehiclesPanel /> },
             { value: "equip", label: e.tab_equipment, count: Array.isArray(parc) ? parc.length : undefined, show: lit("equipment:view"), content: () => <ParkPanel park={parc} /> },
+            { value: "orders", label: m.bons.tab, count: bons.data ? bonsAFaire.length : undefined, show: litBons, content: () => <UnitOrders unitId={unit.id} orders={bons} /> },
             { value: "eng", label: e.tab_engagements, count: engages, content: () => <EngagementsPanel kind="unit" id={unit.id} /> },
           ]}
         />

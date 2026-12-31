@@ -194,7 +194,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Organigramme et permanence ORSEC | L M | L | L | L |
 | Plans | L M R | L A M | L A M | L |
 | Personnel | L | · | L | L A M |
-| Bons de travail | · | · | · | L A M |
+| Bons de travail | L | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
 | Suivi aérien | L | L | L A M | L |
 | NRBC | L M | L M | L M | L |
@@ -244,7 +244,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Organigramme et permanence ORSEC | L | L | L | L |
 | Plans | L M R | L | L | L |
 | Personnel | L | · | L | L A M |
-| Bons de travail | · | · | · | L A M |
+| Bons de travail | L | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
 | Suivi aérien | L A M | L | L | L |
 | NRBC | L M | L M | L M | L |
@@ -295,6 +295,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Organigramme et permanence ORSEC | L M | L M | L M | L | L | L | L |
 | Plans | L | L M R | L A M R | L | L | L A M | L |
 | Personnel | · | L | · | L | · | · | · |
+| Bons de travail | · | · | · | · | L A M | · | · |
 | Sismologie & météo | L | L | L | L | L | L | L |
 | Suivi aérien | L | L | L | L | L | L A M | L |
 | NRBC | L | L | L | L M | L | L M | L |
@@ -333,7 +334,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Triage de masse | L | L A M | · | L | L | · | · |
 | Évaluation des dommages | · | · | · | · | · | L A M | · |
 | Personnel | · | · | · | · | · | L A M | · |
-| Bons de travail | · | · | · | · | · | · | L A M |
+| Bons de travail | · | · | · | · | · | L A M | L A M |
 | Signalements | L A | L A | L A | L A | L A | L A | L A |
 | Dispositif militaire (PC FAR, PC tactique) | L | L | L | L | L | L | L |
 | Niveau d'alerte national | L | L | L | L | L | L | L |

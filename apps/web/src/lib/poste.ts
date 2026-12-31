@@ -27,7 +27,7 @@ export type TodoKey =
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
   | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive"
   | "bodies_receive" | "bodies_identify" | "bodies_sample" | "bodies_transfer" | "bodies_release" | "morgue_full" | "morgue_tight"
-  | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "stock_out" | "stock_receive" | "stock_return" | "relief_due" | "orders_open"
+  | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "stock_out" | "stock_receive" | "stock_return" | "relief_due" | "orders_open" | "orders_late"
   | "shelter_op_closed" | "field_op_closed" | "morgue_op_closed";
 
 export interface Todo {
@@ -206,12 +206,25 @@ export function morgueTodos(
 /** Sous ce seuil de préparation, une unité demande ce qui lui manque. */
 const READY = 60;
 
+/** Les bons de travail que l'unité a à faire, et ceux dont l'heure est passée. */
+export interface OrdersSeen {
+  open: number;
+  late: number;
+}
+
+/** En retard, ils le disent ; sinon ils rappellent qu'ils attendent. */
+function orderTodos({ open, late }: OrdersSeen): Todo[] {
+  if (late > 0) return [{ key: "orders_late", signal: "crit", vars: { n: late }, tab: "orders" }];
+  return open > 0 ? [{ key: "orders_open", signal: "info", vars: { n: open }, tab: "orders" }] : [];
+}
+
 export function unitTodos(
   u: { readiness: number; eff: number },
-  seen: { named: number | null; vehiclesDown: number; stockLow: number; reliefs: number },
+  seen: { named: number | null; vehiclesDown: number; stockLow: number; reliefs: number; orders: OrdersSeen },
 ): Todo[] {
   const out: Todo[] = [];
   if (seen.reliefs > 0) out.push({ key: "relief_due", signal: "crit", vars: { n: seen.reliefs }, tab: "eng" });
+  out.push(...orderTodos(seen.orders));
   if (u.readiness < READY) out.push({ key: "readiness_low", signal: "warn", vars: { pct: u.readiness }, act: "request" });
   if (seen.vehiclesDown > 0) out.push({ key: "vehicles_down", signal: "warn", vars: { n: seen.vehiclesDown }, tab: "veh" });
   if (seen.stockLow > 0) out.push({ key: "stock_low", signal: "warn", vars: { n: seen.stockLow }, tab: "equip" });
@@ -223,7 +236,7 @@ export function unitTodos(
 
 export function parkTodos(
   items: readonly { stock: number; threshold: number; cond: string }[],
-  seen: { vehiclesDown: number; reliefs: number; openOrders: number },
+  seen: { vehiclesDown: number; reliefs: number; orders: OrdersSeen },
 ): Todo[] {
   const out: Todo[] = [];
   const bas = items.filter((i) => i.stock < i.threshold).length;
@@ -232,7 +245,7 @@ export function parkTodos(
   const hs = items.filter((i) => i.cond === "oos").length;
   if (hs > 0) out.push({ key: "stock_oos", signal: "warn", vars: { n: hs }, tab: "stock" });
   if (seen.vehiclesDown > 0) out.push({ key: "vehicles_down", signal: "warn", vars: { n: seen.vehiclesDown }, tab: "veh" });
-  if (seen.openOrders > 0) out.push({ key: "orders_open", signal: "info", vars: { n: seen.openOrders }, tab: "orders" });
+  out.push(...orderTodos(seen.orders));
   return out;
 }
 

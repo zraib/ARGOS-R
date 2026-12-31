@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OPERATIONS_FR } from "@/lib/i18n/areas/operations.fr";
 import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
 import { ORDRES_FR } from "@/lib/i18n/areas/ordres.fr";
+import { BONS_FR } from "@/lib/i18n/areas/bons.fr";
 import { COMMS_FR } from "@/lib/i18n/areas/comms.fr";
 import { CONDUITE_FR } from "@/lib/i18n/areas/conduite.fr";
 import { EVACUATION_FR } from "@/lib/i18n/areas/evacuation.fr";
@@ -16,7 +17,7 @@ import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { MyEntity, Notice } from "@/lib/types";
 
-const AREAS = { operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR };
+const AREAS = { bons: BONS_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {
@@ -84,6 +85,12 @@ describe("alertes adressées", () => {
     const dit = (x: Notice) => noticeText(x, FR_DICT, "fr", AREAS);
     expect(dit({ ...base, step: "approval" })).toEqual({ title: "Trois abris ouverts", what: "Communiqué à approuver, de I. Ouazzani", detail: "INC-1" });
     expect(dit({ ...base, step: "returned", byName: "F. Chafik", note: "Nommer les communes" }).what).toBe("Communiqué renvoyé par F. Chafik · Nommer les communes");
+  });
+  it("un bon de travail dit l'étape, l'unité, qui et pourquoi (ADR 0066)", () => {
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "work_order", orderId: "WO-2210", subject: "Purge du circuit", unit: "7e RA" };
+    const dit = (n: object) => noticeText(n as Notice, FR_DICT, "fr", AREAS);
+    expect(dit({ ...base, step: "returned", byName: "F. Alaoui", note: "Fuite au raccord" })).toEqual({ title: "Purge du circuit", what: "Travail à reprendre · 7e RA · F. Alaoui · Fuite au raccord", detail: "WO-2210" });
+    expect(dit({ ...base, step: "late", byName: "" }).what).toBe("Travail en retard · 7e RA");
   });
   it("le dispositif, un signalement et le niveau d'alerte disent qui a fait quoi", () => {
     const dit = (n: Notice) => noticeText(n, FR_DICT, "fr", AREAS);
