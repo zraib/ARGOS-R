@@ -22,7 +22,7 @@ import {
 import { ClosingService, type StandingEntry } from "@/modules/domain/closing.service";
 import { DeploymentService, type DeploymentMove } from "@/modules/domain/deployment.service";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
-import type { CommandAct, CommandSeat, Incident } from "@/modules/domain/domain.types";
+import type { CommandAct, CommandSeat, FeedTint, Incident } from "@/modules/domain/domain.types";
 import { accountName } from "@/modules/iam/account-name";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
@@ -352,7 +352,7 @@ export class CommandService {
     if (command) this.domain.recordCommand(inc.id, { command });
   }
 
-  private record(inc: Incident, patch: Parameters<DomainService["recordCommand"]>[1], line: string, tone: string): void {
+  private record(inc: Incident, patch: Parameters<DomainService["recordCommand"]>[1], line: string, tone: FeedTint): void {
     this.domain.recordCommand(inc.id, patch, `${inc.id} — ${line}`, tone);
   }
 

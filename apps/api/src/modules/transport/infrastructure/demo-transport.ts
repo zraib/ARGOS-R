@@ -11,6 +11,7 @@
 // qui en reste, et garde celles des opérateurs.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { TransportEvent, TransportKind, TransportPlace, TransportRecord, TransportState } from "@/modules/transport/domain/movement";
 
 interface Person {
@@ -18,8 +19,8 @@ interface Person {
   byName: string;
 }
 
-const REPARTITEUR: Person = { by: "demo-repartiteur", byName: "Cdt. Y. Berrada" };
-const OPERATIONS: Person = { by: "demo-operations", byName: "Lt-Col. S. Tahiri" };
+const REPARTITEUR: Person = { by: "demo-repartiteur", byName: DEMO_PEOPLE.farLogistique };
+const OPERATIONS: Person = { by: "demo-operations", byName: DEMO_PEOPLE.farOperations };
 
 const RABAT: TransportPlace = { label: "Rabat", ll: [-6.84, 34.02] };
 const MARRAKECH: TransportPlace = { label: "Marrakech (A7)", ll: [-8.01, 31.63] };

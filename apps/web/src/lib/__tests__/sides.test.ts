@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES } from "@/lib/roles";
-import { assignableSides, isRequested, maintainsSide, mayAssignUnit, mayShareMeans, sideOfHospital, sideOfMorgue, sideOfRole, sideOfShelter, sideOfUnit } from "@/lib/sides";
+import { assignableSides, groupByAssigner, isRequested, maintainsSide, mayAssignUnit, mayShareMeans, sideOfHospital, sideOfMorgue, sideOfRole, sideOfShelter, sideOfUnit } from "@/lib/sides";
 
 // ============================================================================
 // Militaire ou civil : les règles du serveur, redites par le poste. La même
@@ -86,5 +86,34 @@ describe("qui tient cette fiche (ADR 0044)", () => {
     expect(maintainsSide("pco_logistique", "military")).toBe(false);
     expect(maintainsSide("admin", "civil")).toBe(true);
     expect(maintainsSide("resp_hospital", "civil")).toBe(true);
+  });
+});
+
+describe("les unités classées, selon qui les affecte", () => {
+  // Du meilleur score au moins bon.
+  const ranked = [
+    { unit: { id: "PC", corps: "pc", region: "Marrakech-Safi" } },
+    { unit: { id: "RABAT", corps: "far", region: "Rabat-Salé-Kénitra" } },
+    { unit: { id: "KECH", corps: "far", region: "Marrakech-Safi" } },
+  ];
+  const vue = (role: (typeof ROLES)[number], holds: boolean, region?: string, serving?: string[]) =>
+    groupByAssigner(ranked, { role, holds, assigns: (u) => mayAssignUnit({ role, holds, region }, u) }, new Set(serving)).map((g) => [g.key, g.list.map((r) => r.unit.id)]);
+
+  it("celles que le compte affecte viennent d'abord, même moins bien classées", () => {
+    expect(vue("far_chef", true)).toEqual([["mine", ["RABAT", "KECH"]], ["civil", ["PC"]]]);
+    expect(vue("pco_operations", true)).toEqual([["mine", ["PC"]], ["military", ["RABAT", "KECH"]]]);
+  });
+
+  it("la Place d'Armes a les siennes, puis les militaires des autres régions, puis les civiles", () => {
+    expect(vue("place_arme", true, "Marrakech-Safi")).toEqual([["mine", ["KECH"]], ["region", ["RABAT"]], ["civil", ["PC"]]]);
+  });
+
+  it("qui n'affecte pas lit d'abord son côté ; l'administration, qui affecte tout, n'a qu'un groupe", () => {
+    expect(vue("far_logistique", false)).toEqual([["military", ["RABAT", "KECH"]], ["civil", ["PC"]]]);
+    expect(vue("admin", true)).toEqual([["mine", ["PC", "RABAT", "KECH"]]]);
+  });
+
+  it("une unité qui sert déjà l'opération n'est pas un renfort : elle ferme la liste", () => {
+    expect(vue("coia", true, undefined, ["RABAT"])).toEqual([["mine", ["KECH"]], ["civil", ["PC"]], ["serving", ["RABAT"]]]);
   });
 });

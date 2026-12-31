@@ -130,6 +130,7 @@ function contextOf(data: CopilotData, q: CopilotQuestion, targetIncidentId: stri
       units: data.units,
       hospitals: data.hospitals,
       shelters: data.shelters,
+      movements: data.movements,
       board: data.orsecBoard,
     }),
     currentPath: q.path,

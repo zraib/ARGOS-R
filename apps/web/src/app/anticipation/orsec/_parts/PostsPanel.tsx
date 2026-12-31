@@ -16,6 +16,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { UI_ICONS } from "@/lib/icons";
+import { ROLE_GROUPS } from "@/lib/roles";
 import type { OrsecPost } from "@/lib/orsec";
 import type { OrsecPostBody } from "@/lib/api-client";
 import { FIELD, ICON_BTN, Notice } from "@/app/administration/_parts/AdminUI";
@@ -24,6 +25,9 @@ import { failureText } from "./failure";
 /** Bornes du serveur (`ORSEC_LIMITS`) : 30 lignes, 120 caractères par champ. */
 const MAX_ROWS = 30;
 const MAX_CHARS = 120;
+
+/** Les fonctions qui commandent : l'administration et les responsables d'entité n'y figurent pas. */
+const FONCTIONS = ROLE_GROUPS.filter((g) => g.key !== "station" && g.key !== "responsables").flatMap((g) => [...g.roles]);
 
 interface Row {
   /** Clé React stable, y compris pour une ligne pas encore enregistrée. */
@@ -54,7 +58,8 @@ export function PostsPanel({
   layout: "list" | "grid";
   className?: string;
 }) {
-  const a = useModules().anticipation.orsec;
+  const m = useModules();
+  const a = m.anticipation.orsec;
   const saveOrsecPosts = useArgos((s) => s.saveOrsecPosts);
   const showToast = useArgos((s) => s.showToast);
   const uid = useId();
@@ -114,6 +119,12 @@ export function PostsPanel({
             <span>{a.field_name}</span>
             <span className="w-8" />
           </div>
+          {/* Les fonctions de l'organisation ORSEC, proposées à la frappe ; une autre reste possible. */}
+          <datalist id={`${uid}-fonctions`}>
+            {FONCTIONS.map((r) => (
+              <option key={r} value={m.roles[r]} />
+            ))}
+          </datalist>
           <ol className="flex flex-col gap-2.5 sm:gap-2">
             {rows.map((r, i) => {
               const n = i + 1;
@@ -126,6 +137,7 @@ export function PostsPanel({
                     id={`${uid}-role-${r.key}`}
                     className={`${FIELD} w-full`}
                     dir="auto"
+                    list={`${uid}-fonctions`}
                     value={r.role}
                     maxLength={MAX_CHARS}
                     placeholder={a.field_role}

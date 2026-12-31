@@ -15,6 +15,7 @@
 // ce qui en reste, et garde ceux des opérateurs.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
 import { alertAt, levelAbove, type NeedLevel } from "@/modules/dispatch/domain/levels";
 import type { DispatchNeed, DispatchState, NeedEntity, NeedEvent, NeedHospital, NeedKind, NeedSide, NeedUrgency } from "@/modules/dispatch/domain/needs";
@@ -24,12 +25,12 @@ interface Person {
   byName: string;
 }
 
-const OPS: Person = { by: "demo-ops", byName: "Col. M. El Fassi" };
-const CHEF_PCT: Person = { by: "demo-pct_chef", byName: "Lt-Col. N. Alaoui" };
-const PC_OPERATIONNEL: Person = { by: "demo-pco_operations", byName: "Cdt. K. Mernissi" };
-const CHEF_ABRI: Person = { by: "r.tahiri", byName: "Cne. R. Tahiri" };
-const CHEF_HMC: Person = { by: "n.zerouali", byName: "Méd. Cdt. N. Zerouali" };
-const CELLULE: Person = { by: "demo-pct_operations", byName: "Cdt. H. Berrada" };
+const OPS: Person = { by: "demo-ops", byName: DEMO_PEOPLE.farOperations };
+const CHEF_PCT: Person = { by: "demo-pct_chef", byName: DEMO_PEOPLE.pctChef };
+const PC_OPERATIONNEL: Person = { by: "demo-pco_operations", byName: DEMO_PEOPLE.pcoOperations };
+const CHEF_ABRI: Person = { by: "r.tahiri", byName: DEMO_PEOPLE.abri };
+const CHEF_HMC: Person = { by: "n.zerouali", byName: DEMO_PEOPLE.hopitalCampagne };
+const CELLULE: Person = { by: "demo-pct_operations", byName: DEMO_PEOPLE.pctOperations };
 
 /**
  * Les heures sont prises entre l'incident et maintenant, jamais dans le futur :

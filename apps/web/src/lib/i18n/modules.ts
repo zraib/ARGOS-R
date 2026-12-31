@@ -183,7 +183,6 @@ export interface ModulesDict {
     org_empty: string;
     decisions_empty: string;
     duty_empty: string;
-    not_provided: string;
     personnel_hint: string;
   };
   plans: {
@@ -239,7 +238,6 @@ export interface ModulesDict {
     kpi_response: string;
     kpi_evac_admit: string;
     kpi_closed: string;
-    kpi_util: string;
     response_times: string;
     incident_trend: string;
     resource_util: string;
@@ -249,23 +247,21 @@ export interface ModulesDict {
     minutes: string;
     title: string; live: string; synth_title: string;
     st_attention: string; st_nominal: string; synth_tension: string; synth_critical: string; synth_nominal: string;
-    hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string; lbl_response: string; lbl_closure: string; lbl_means: string;
-    kpi_remaining: string; section_charts: string; section_notes: string;
+    hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string;
+    kpi_remaining: string; section_charts: string;
     ch_today: string; ch_yesterday: string; ch_day_today: string;
     ch_peak: string;
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
-    note_posture: string; note_ongoing: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
     /** Sous-ligne d'un délai : nombre de mesures ({n}) sur la fenêtre ({d} jours). */
     kpi_response_sub: string; kpi_evac_sub: string; kpi_no_measure: string;
+    /** Sous-ligne des unités déployées : sur combien d'unités enregistrées. */
+    kpi_units_sub: string;
     ch_steps: string; ch_triage_records: string; step_samples: string;
     /** Étapes mesurées (clés rendues par `GET /analytics`). */
     steps: { alert_accept: string; accept_depart: string; depart_onsite: string; triage_evac: string; evac_admit: string };
     /** Issues d'une fiche de triage (clés rendues par `GET /analytics`). */
     outcomes: { hospital: string; released: string; evacuating: string; on_site: string; deceased: string };
-    /** Indicateur sans source réelle dans IRIS (utilisation globale des moyens). */
-    not_tracked: string;
-    /** Ce que mesure le graphique d'utilisation : seules les familles suivies. */
     /** Ce que mesure chaque barre de « Utilisation des moyens ». */
     means: { units: string; equipment: string; beds: string };
     ch_measured: string;

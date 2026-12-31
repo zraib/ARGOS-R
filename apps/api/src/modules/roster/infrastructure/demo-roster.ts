@@ -25,6 +25,7 @@
 // postes internes à quatre chiffres : aucun numéro personnel.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
 import type {
   HolderKind,
@@ -46,7 +47,7 @@ interface Person {
   byName: string;
 }
 
-const LOGISTIQUE: Person = { by: "demo-logistique", byName: "Cdt. H. Alaoui" };
+const LOGISTIQUE: Person = { by: "demo-logistique", byName: DEMO_PEOPLE.farLogistique };
 const MAGASIN: Person = { by: "demo-magasin", byName: "Adj. K. Ouali" };
 const PARCS: Record<string, Person> = {
   U1: { by: "demo-parc-u1", byName: "Cne. R. Chraibi" },

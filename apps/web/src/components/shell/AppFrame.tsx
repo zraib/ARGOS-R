@@ -6,7 +6,6 @@ import { AI_ENABLED } from "@/lib/ai/config";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
 import Image from "next/image";
 import Link from "next/link";
 import { HOME_HREF, PROFILE_HREF, areaForPath, documentTitle, gateForPath, itemVisible, keptForReal, moduleEnabled } from "@/lib/nav";
@@ -113,7 +112,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const loadDomain = useArgos((s) => s.loadDomain);
   const rtConnect = useArgos((s) => s.rtConnect);
   const rtDisconnect = useArgos((s) => s.rtDisconnect);
-  const simTick = useArgos((s) => s.simTick);
   const toggleCopilot = useArgos((s) => s.toggleCopilot);
   const navOpen = useArgos((s) => s.navOpen);
   const wizOpen = useArgos((s) => s.wizOpen);
@@ -229,9 +227,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("pagehide", sortir);
   }, []);
 
-  // Boucles ouvertes : effet PROPRE, lié à la session et non à la simulation.
-  // Les greffer sur le tick de simulation les aurait éteintes avec elle —
-  // or un ordre reçu doit apparaître même simulation coupée (ADR 0007, P1-b).
+  // Boucles ouvertes : un ordre reçu doit apparaître sans qu'on recharge (ADR 0007, P1-b).
   // Pas de WebSocket ni de dépendance nouvelle ; EMQX prendra le relais en
   // production sans changer le contrat de `/missions/inbox`.
   useEffect(() => {
@@ -245,12 +241,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
     }, 15_000);
     return () => clearInterval(missionsId);
   }, [ready]);
-
-  useEffect(() => {
-    if (!LIVE_SIM) return;
-    const id = setInterval(simTick, SIM_INTERVAL);
-    return () => clearInterval(id);
-  }, [simTick]);
 
   // Raccourci global ⌘K / Ctrl+K → ouvre/ferme le Copilot si le module est visible.
   useEffect(() => {

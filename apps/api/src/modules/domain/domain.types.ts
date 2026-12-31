@@ -701,12 +701,16 @@ export interface IncidentVictim extends PersonIdentity {
   namesHidden?: true;
 }
 
+/** Les teintes d'une ligne du fil ; le poste leur donne sa couleur (`lib/feed.ts`). */
+export const FEED_TINTS = ["bg-danger-500", "bg-or-500", "bg-blue-500", "bg-green-500", "bg-rdia-500", "bg-sky-500", "bg-slate-500", "bg-gray-400"] as const;
+export type FeedTint = (typeof FEED_TINTS)[number];
+
 export interface FeedItem {
   /** Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`. */
   time: string;
   /** Instant de l'événement (ISO) — absent des lignes écrites avant ce champ. */
   at?: string;
-  c: string;
+  c: FeedTint;
   txt: string;
   /**
    * Incident concerné, quand la ligne en concerne un.

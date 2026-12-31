@@ -24,7 +24,6 @@ import type {
   SubIncidentCatalog,
   Unit,
 } from "@/lib/types";
-import { FEED_POOL } from "@/lib/data/seed";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead, type Permissions } from "@/lib/permissions";
 import type { TransportMovement } from "@/lib/transport";
@@ -61,7 +60,6 @@ export interface DomainSlice {
   subCatalog: SubIncidentCatalog;
   /** Statistiques de commandement (API /dashboard/stats) */
   dashStats: DashStats | null;
-  tick: number;
   /** Qui tient quoi (titulaires d'entités, postes déployés) — chargé avec le domaine. */
   responsables: Responsible[];
   loadResponsables: () => Promise<void>;
@@ -104,7 +102,6 @@ export interface DomainSlice {
    * l'API l'a acceptée ; l'engagement affiché est celui que relit `/missions`.
    */
   engageUnit: (unitId: string, incidentId: string, reason: string, etaMin?: number) => Promise<boolean>;
-  simTick: () => void;
 }
 
 /**
@@ -118,7 +115,7 @@ export const DOMAIN_READS = {
   units: "teams:view",
   hospitals: "hospinet:view",
   fieldHosps: "hospinet:view",
-  feed: "dashboard:view",
+  feed: "incidents:view",
   movements: "dispatch:view",
   catalog: null,
   comms: "comms:view",
@@ -229,7 +226,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   },
   incidentTypes: [],
   subCatalog: { types: [], byParent: {} },
-  tick: 0,
   reloadMorgues: async () => {
     try {
       const res = await api.getMorgues();
@@ -308,7 +304,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   addIncident: (inc) => {
     set((s) => ({
       incidents: [inc, ...s.incidents],
-      feed: [{ at: inc.createdAt, time: inc.time, incidentId: inc.id, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` }, ...s.feed].slice(0, 8),
+      feed: [{ at: inc.createdAt, time: inc.time, incidentId: inc.id, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` }, ...s.feed],
     }));
     // Recalcul IA prédictions
     get().recomputeRiskPredictions();
@@ -396,17 +392,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     void get().loadDomain();
     return true;
   },
-  simTick: () =>
-    set((s) => {
-      let feed = s.feed;
-      if (s.tick > 0 && s.tick % 6 === 0) {
-        const item = FEED_POOL[Math.floor(s.tick / 6) % FEED_POOL.length];
-        const d = new Date();
-        const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        feed = [{ time, c: item.c, txt: item.txt }, ...s.feed].slice(0, 8);
-      }
-      return { tick: s.tick + 1, feed };
-    }),
 });
 
 /** Le message d'un refus de l'API, tel que l'opérateur doit le lire ; sinon une phrase neutre. */

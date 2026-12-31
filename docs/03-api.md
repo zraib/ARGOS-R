@@ -90,7 +90,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/equipment-parks/{id}/items` | `equipment:create` | Ajouter un article — dans SON parc uniquement |
 | `DELETE` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:update` | Sortir un article du parc |
 | `PATCH` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:update` | Modifier un article — dans SON parc uniquement |
-| `GET` | `/api/feed` | `dashboard:view` | Fil des événements |
+| `GET` | `/api/feed` | `incidents:view` | Fil des événements, du plus récent au plus ancien. |
 | `GET` | `/api/floods/gauges` | `seismic:view` | Jauges du Maroc et leur dernier statut de crue (Flood Hub, proxy souverain, cache 15 min) |
 | `GET` | `/api/floods/gauges/{id}/forecast` | `seismic:view` | Dernière prévision émise pour une jauge, avec ses seuils d'alerte |
 | `GET` | `/api/floods/polygons/{id}` | `seismic:view` | Polygone d'inondation de Flood Hub (KML converti en GeoJSON) |

@@ -6,6 +6,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { PROFILE_HREF, areaDef, areaEntryHref, areaForPath, areaLabel, detailOf, groupLabel, keyForPath, screenTitle } from "@/lib/nav";
+import { feedDot } from "@/lib/feed";
 import { useNavContext } from "@/lib/useNavContext";
 import { EventTime } from "@/components/ui/EventTime";
 import { useNavLabel } from "@/lib/responsibility";
@@ -72,7 +73,7 @@ export function ContextBar() {
       </nav>
       {ticker && (
         <section aria-label={sh.hub_last_event} title={sh.hub_last_event} className="hidden min-w-0 max-w-[42%] items-center gap-2 xl:flex">
-          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
+          <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${feedDot(ticker.c)}`} />
           <EventTime at={ticker.at} time={ticker.time} className="shrink-0 font-mono text-xs text-fg-3" />
           {/* Texte du journal ou titre saisi : sa langue n'est pas celle de
               l'interface, son sens d'écriture se lit sur son contenu. */}

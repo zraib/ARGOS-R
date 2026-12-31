@@ -135,8 +135,8 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
           plan_declenche: o.plan ? o.plan.active : null,
           plan_depuis: o.plan?.since ?? null,
           decisions_recentes: o.decisions.slice(-3).map((d) => `${d.time} · ${d.author} : ${d.decision}`),
-          casualties: { deces: o.casualties.dead, blesses: o.casualties.injured, infectes: o.casualties.infected, contamines: o.casualties.contaminated, disparus: o.casualties.missing, secourus: o.casualties.rescued },
-          moyens: { unites_engagees: o.units.engaged, unites_disponibles: o.units.available, personnels_engages: o.personnel.engaged, vehicules_engages: o.vehicles.engaged },
+          casualties: { deces: o.casualties.dead, blesses: o.casualties.injured, infectes: o.casualties.infected, contamines: o.casualties.contaminated, disparus: o.casualties.missing },
+          moyens: { unites_engagees: o.units.engaged, unites_disponibles: o.units.available, personnels_engages: o.personnel.engaged, convois_en_route: o.convoys.enRoute },
           charge_hospitaliere_pct: o.hospitalLoad,
           abris_actifs: o.sheltersActive,
         }

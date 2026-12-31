@@ -20,6 +20,7 @@
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { CommsService } from "@/modules/comms/application/comms.service";
 import { DomainService } from "@/modules/domain/domain.service";
+import type { FeedTint } from "@/modules/domain/domain.types";
 import { meansOf } from "@/modules/missions/application/mission-means";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { MissionEvent, MissionEventPublisher } from "@/modules/missions/ports/mission-events.port";
@@ -38,7 +39,7 @@ const LABEL: Record<MissionEvent["type"], string> = {
 };
 
 /** Couleur de pastille du fil, alignée sur la gravité de la transition. */
-const TINT: Record<MissionEvent["type"], string> = {
+const TINT: Record<MissionEvent["type"], FeedTint> = {
   "mission.issued": "bg-or-500",
   "mission.accepted": "bg-green-500",
   "mission.declined": "bg-danger-500",

@@ -23,7 +23,7 @@ import { isActiveIncident } from "@/lib/derive";
 import { commitmentsOf, pendingImpediment, saidOf, unitsOn, type Commitment } from "@/lib/engagements";
 import { incidentHref } from "@/lib/nav";
 import { mayTakeFrom } from "@/lib/command";
-import { isRequested, sideOfRole, sideOfUnit } from "@/lib/sides";
+import { groupByAssigner, isRequested, sideOfRole, sideOfUnit } from "@/lib/sides";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
@@ -234,9 +234,9 @@ function RepartitionDesk() {
     const inc = sel?.kind === "incident" ? incidents.find((i) => i.id === sel.id) : undefined;
     return new Set(inc ? unitsOn(inc, engagements) : []);
   }, [sel, incidents, engagements]);
-  // La meilleure que CE compte peut engager ; à défaut, la meilleure de son côté, puis la meilleure tout court.
-  const usable = suggestions.filter((s) => !s.excluded && !already.has(s.unit.id));
-  const best = usable.find((s) => mayEngage(s.unit)) ?? usable.find((s) => sideOfUnit(s.unit) === sideOfRole(role)) ?? usable[0];
+  // Classées selon qui les affecte, celles qui servent déjà ici à la fin : la meilleure option ouvre la liste.
+  const groups = useMemo(() => groupByAssigner(suggestions, { role, holds: mayAssign, assigns }, already), [suggestions, role, mayAssign, assigns, already]);
+  const best = groups.flatMap((g) => g.list).find((s) => !s.excluded && !already.has(s.unit.id));
   /** Pourquoi ce compte n'engage pas cette unité : elle relève de l'autre côté, ou d'une autre région. */
   const notMine = (u: { corps?: string; region?: string }) => {
     if (!mayAssign || assigns(u)) return null;
@@ -660,87 +660,97 @@ function RepartitionDesk() {
                   <EmptyState label={need ? c.reco_none : m.dispatch.select_need} />
                 </div>
               ) : (
-                <ol>
-                  {suggestions.map((s, i) => {
-                    const eng = engagementFor(s.unit.id);
-                    const commitment = commitmentFor(s.unit.id);
-                    // Une seule commande par ligne, rendue seulement si elle existe :
-                    // engager une unité libre, relever celle qu'on a engagée soi-même.
-                    const action = eng ? (
-                      mayTake(s) ? (
-                        <button
-                          className="btn-secondaire w-full px-3 py-1.5 text-xs max-lg:min-h-[44px] sm:w-auto"
-                          aria-label={tpl(m.ordres.take_named, { unit: s.unit.nom })}
-                          onClick={() => openConfirm(s, "manual")}
-                        >
-                          {m.ordres.take}
-                        </button>
-                      ) : eng.mission ? (
-                        <OrderGestures mission={eng.mission} only={["decide", "cancel"]} className="sm:justify-end" />
-                      ) : null
-                    ) : !s.excluded && mayEngage(s.unit) && movable(s.unit.id) ? (
-                      <button
-                        className="btn-secondaire w-full px-3 py-1.5 text-xs sm:w-auto"
-                        aria-label={tpl(isRequested(s.unit) ? m.moyens.request.ask_named : c.engage_named, { nom: s.unit.nom })}
-                        onClick={() => openConfirm(s, "manual")}
-                      >
-                        {engageWord(s.unit)}
-                      </button>
-                    ) : null;
-                    return (
-                      // Sous `sm`, la ligne se replie : identité + score sur la
-                      // première ligne, action sur la seconde. Densité d'origine ensuite.
-                      <li key={s.unit.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-3 last:border-b-0 sm:flex-nowrap">
-                        <span className="w-5 shrink-0 text-center font-mono text-xs tabular-nums text-fg-3">
-                          <span aria-hidden="true">{i + 1}</span>
-                          <span className="sr-only">{tpl(c.rank, { n: i + 1 })}</span>
-                        </span>
-                        <div className="min-w-0 flex-1 basis-40">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span dir="auto" className={`truncate text-sm font-semibold ${s.excluded ? "text-fg-2" : "text-fg"}`}>{s.unit.nom}</span>
-                            {!s.excluded && best?.unit.id === s.unit.id && <Pill tone="gold" label={m.dispatch.best} />}
-                            {commitment && commitmentPill(commitment)}
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
-                            <span dir="auto">{s.unit.ville}</span>
-                            <SideMark side={sideOfUnit(s.unit)} />
-                            <Badge {...dispoBadge(s.unit.dispo, t)} />
-                            {/* Les colonnes ETA et correspondance n'existent pas sous
-                                `sm`/`md` : on replie leur valeur ici pour ne rien perdre. */}
+                groups.map((g) => (
+                  <section key={g.key} aria-label={c.group[g.key]}>
+                    {groups.length > 1 && (
+                      <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-line/60 bg-surface-2 px-4 py-2 text-xs font-semibold text-fg-2">
+                        {c.group[g.key]}
+                        <span className="font-normal tabular-nums text-fg-3">{f.n(g.list.length)}</span>
+                      </h3>
+                    )}
+                    <ol>
+                      {g.list.map((s, i) => {
+                        const eng = engagementFor(s.unit.id);
+                        const commitment = commitmentFor(s.unit.id);
+                        // Une seule commande par ligne, rendue seulement si elle existe :
+                        // engager une unité libre, relever celle qu'on a engagée soi-même.
+                        const action = eng ? (
+                          mayTake(s) ? (
+                            <button
+                              className="btn-secondaire w-full px-3 py-1.5 text-xs max-lg:min-h-[44px] sm:w-auto"
+                              aria-label={tpl(m.ordres.take_named, { unit: s.unit.nom })}
+                              onClick={() => openConfirm(s, "manual")}
+                            >
+                              {m.ordres.take}
+                            </button>
+                          ) : eng.mission ? (
+                            <OrderGestures mission={eng.mission} only={["decide", "cancel"]} className="sm:justify-end" />
+                          ) : null
+                        ) : !s.excluded && mayEngage(s.unit) && movable(s.unit.id) ? (
+                          <button
+                            className="btn-secondaire w-full px-3 py-1.5 text-xs sm:w-auto"
+                            aria-label={tpl(isRequested(s.unit) ? m.moyens.request.ask_named : c.engage_named, { nom: s.unit.nom })}
+                            onClick={() => openConfirm(s, "manual")}
+                          >
+                            {engageWord(s.unit)}
+                          </button>
+                        ) : null;
+                        return (
+                          // Sous `sm`, la ligne se replie : identité + score sur la
+                          // première ligne, action sur la seconde. Densité d'origine ensuite.
+                          <li key={s.unit.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line/60 px-4 py-3 last:border-b-0 sm:flex-nowrap">
+                            <span className="w-5 shrink-0 text-center font-mono text-xs tabular-nums text-fg-3">
+                              <span aria-hidden="true">{i + 1}</span>
+                              <span className="sr-only">{tpl(c.rank, { n: i + 1 })}</span>
+                            </span>
+                            <div className="min-w-0 flex-1 basis-40">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span dir="auto" className={`truncate text-sm font-semibold ${s.excluded ? "text-fg-2" : "text-fg"}`}>{s.unit.nom}</span>
+                                {!s.excluded && best?.unit.id === s.unit.id && <Pill tone="gold" label={m.dispatch.best} />}
+                                {commitment && commitmentPill(commitment)}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
+                                <span dir="auto">{s.unit.ville}</span>
+                                <SideMark side={sideOfUnit(s.unit)} />
+                                <Badge {...dispoBadge(s.unit.dispo, t)} />
+                                {/* Les colonnes ETA et correspondance n'existent pas sous
+                                    `sm`/`md` : on replie leur valeur ici pour ne rien perdre. */}
+                                {!s.excluded && (
+                                  <>
+                                    <span className="tabular-nums sm:hidden">{labelValue(t, m.dispatch.eta, duree(s.etaMin))}</span>
+                                    <span className="tabular-nums md:hidden">{labelValue(t, m.dispatch.match, ratio(s.capMatched, s.capRequired))}</span>
+                                  </>
+                                )}
+                                {s.exclusion && <Pill tone="gray" label={`${m.dispatch.excluded} · ${s.exclusion === "undeclared" ? c.caps_undeclared : tpl(c.cap_required, { cap: c.caps[s.exclusion] })}`} />}
+                              </div>
+                            </div>
                             {!s.excluded && (
                               <>
-                                <span className="tabular-nums sm:hidden">{labelValue(t, m.dispatch.eta, duree(s.etaMin))}</span>
-                                <span className="tabular-nums md:hidden">{labelValue(t, m.dispatch.match, ratio(s.capMatched, s.capRequired))}</span>
+                                <div className="hidden w-24 shrink-0 text-center sm:block">
+                                  <div className="whitespace-nowrap text-sm font-semibold tabular-nums text-fg">{duree(s.etaMin)}</div>
+                                  <div className="text-[11px] text-fg-3">{m.dispatch.eta}</div>
+                                </div>
+                                <div className="hidden w-20 shrink-0 text-center md:block">
+                                  <div className="text-sm font-semibold tabular-nums text-fg">{ratio(s.capMatched, s.capRequired)}</div>
+                                  <div className="text-[11px] text-fg-3">{m.dispatch.match}</div>
+                                </div>
+                                <div className="w-24 shrink-0">
+                                  <div className="mb-1 flex items-center justify-between">
+                                    <span className="text-[11px] text-fg-3">{m.dispatch.score}</span>
+                                    <span className="font-mono text-xs font-semibold tabular-nums text-fg">{s.score}</span>
+                                  </div>
+                                  <ScoreBar value={s.score} />
+                                </div>
                               </>
                             )}
-                            {s.exclusion && <Pill tone="gray" label={`${m.dispatch.excluded} · ${s.exclusion === "undeclared" ? c.caps_undeclared : tpl(c.cap_required, { cap: c.caps[s.exclusion] })}`} />}
-                          </div>
-                        </div>
-                        {!s.excluded && (
-                          <>
-                            <div className="hidden w-24 shrink-0 text-center sm:block">
-                              <div className="whitespace-nowrap text-sm font-semibold tabular-nums text-fg">{duree(s.etaMin)}</div>
-                              <div className="text-[11px] text-fg-3">{m.dispatch.eta}</div>
-                            </div>
-                            <div className="hidden w-20 shrink-0 text-center md:block">
-                              <div className="text-sm font-semibold tabular-nums text-fg">{ratio(s.capMatched, s.capRequired)}</div>
-                              <div className="text-[11px] text-fg-3">{m.dispatch.match}</div>
-                            </div>
-                            <div className="w-24 shrink-0">
-                              <div className="mb-1 flex items-center justify-between">
-                                <span className="text-[11px] text-fg-3">{m.dispatch.score}</span>
-                                <span className="font-mono text-xs font-semibold tabular-nums text-fg">{s.score}</span>
-                              </div>
-                              <ScoreBar value={s.score} />
-                            </div>
-                          </>
-                        )}
-                        {/* La colonne d'action garde sa largeur au bureau, vide ou non : les jauges restent alignées. */}
-                        <div className={`shrink-0 sm:w-32 sm:text-end ${action ? "w-full" : "max-sm:hidden"}`}>{action}</div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                            {/* La colonne d'action garde sa largeur au bureau, vide ou non : les jauges restent alignées. */}
+                            <div className={`shrink-0 sm:w-32 sm:text-end ${action ? "w-full" : "max-sm:hidden"}`}>{action}</div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </section>
+                ))
               )}
             </Panel>
           </div>

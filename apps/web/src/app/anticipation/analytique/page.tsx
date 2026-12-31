@@ -36,13 +36,12 @@ const TEINTE = {
  * libellé précède la valeur dans le document, la colonne inversée pose le
  * chiffre au-dessus.
  */
-function Chiffre({ label, value, unit, alert }: { label: string; value: string | number; unit?: string; alert?: boolean }) {
+function Chiffre({ label, value, alert }: { label: string; value: string | number; alert?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-surface-2 px-3 py-2.5">
       <dt className="mt-1.5 truncate text-xs text-fg-2">{label}</dt>
       <dd className={`text-xl font-semibold leading-none tabular-nums ${alert ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>
         {value}
-        {unit && <span className="ms-1 text-xs font-medium text-fg-3">{unit}</span>}
       </dd>
     </div>
   );
@@ -118,13 +117,10 @@ export default function AnalytiquePage() {
 
   // Délais : moyennes du serveur sur la fenêtre (30 jours), avec le nombre de
   // mesures ; sans mesure, la tuile le dit au lieu d'afficher un chiffre.
-  // L'utilisation globale n'a pas de source : « Non suivi pour l'instant ».
   const minutes = (v: number | null) => (v === null ? "—" : `${fmt.n(v)}\u00a0${ma.minutes}`);
   const mesures = (n: number, gabarit: string) =>
     n > 0 ? tpl(gabarit, { n: fmt.n(n), d: a.windowDays }) : tpl(ma.kpi_no_measure, { d: a.windowDays });
   const pourcent = (v: number | null) => (v === null ? "—" : fmt.pct(v));
-  // La sous-ligne se pose SOUS la valeur (tuile de `FluxUI`) : à côté du
-  // chiffre, « Non suivi pour l'instant » se brisait en trois lignes au téléphone.
   const kpis: { label: string; value: string; icon: string; teinte: string; sub: string }[] = [
     { label: ma.kpi_response, value: minutes(a.kpis.avgResponse), icon: KPI_ICONS.incidents, teinte: TEINTE.info, sub: mesures(a.samples.avgResponse, ma.kpi_response_sub) },
     { label: ma.kpi_evac_admit, value: minutes(a.kpis.evacAdmit), icon: KPI_ICONS.beds, teinte: TEINTE.neutre, sub: mesures(a.samples.evacAdmit, ma.kpi_evac_sub) },
@@ -132,7 +128,7 @@ export default function AnalytiquePage() {
       label: ma.kpi_closed, value: pourcent(a.kpis.closedRate), icon: KPI_ICONS.units,
       teinte: (a.kpis.closedRate ?? 0) >= 50 ? TEINTE.nominal : TEINTE.tendu, sub: tpl(ma.kpi_remaining, { n: openCount }),
     },
-    { label: ma.kpi_util, value: pourcent(a.kpis.util), icon: NAV_ICONS.res, teinte: TEINTE.info, sub: ma.not_tracked },
+    { label: ma.means.units, value: pourcent(a.kpis.unitsDeployed), icon: NAV_ICONS.res, teinte: TEINTE.info, sub: tpl(ma.kpi_units_sub, { n: fmt.n(a.samples.units) }) },
   ];
 
   // Seuls les graphiques qui ont une source : délais par étape et issues du
@@ -220,14 +216,11 @@ export default function AnalytiquePage() {
             <p className="max-w-3xl text-sm leading-relaxed text-fg">{posture.texte}</p>
             <LivePill label={ma.live} />
           </div>
-          <dl aria-label={an.figures} className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+          <dl aria-label={an.figures} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Chiffre label={ma.hero_incidents} value={fmt.n(incidents.length)} />
             <Chiffre label={ma.hero_ongoing} value={fmt.n(progCount)} />
             <Chiffre label={ma.hero_closed} value={fmt.n(closedCount)} />
             <Chiffre label={ma.hero_high} value={fmt.n(highCount)} alert={highCount > 0} />
-            <Chiffre label={ma.lbl_response} value={num(a.kpis.avgResponse)} unit={a.kpis.avgResponse === null ? undefined : ma.minutes} />
-            <Chiffre label={ma.lbl_closure} value={pourcent(a.kpis.closedRate)} />
-            <Chiffre label={ma.lbl_means} value={pourcent(a.kpis.util)} />
           </dl>
         </div>
       </Panel>
@@ -249,62 +242,43 @@ export default function AnalytiquePage() {
         </div>
       </Bloc>
 
-      {/* 4. Notes de situation */}
-      <Bloc id="analytique-notes" titre={ma.section_notes}>
-        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-          <Panel
-            title={ma.note_hosp}
-            actions={hasSat ? <Pill tone={etatPic.tone} label={m.capacite.etat[etatPic.key]} size="sm" /> : undefined}
-          >
-            <div className="flex h-full flex-col gap-4">
-              {!hasSat ? (
-                <p className="text-sm leading-relaxed text-fg-2">{ma.note_no_reports}</p>
-              ) : hotHosps.length > 0 ? (
-                <div className="text-sm text-fg">
-                  <p className="mb-2 leading-relaxed text-fg-2">{ma.note_above}</p>
-                  <ul className="flex flex-col gap-1.5">
-                    {hotHosps.map((name, k) => {
-                      const idx = name.lastIndexOf("·");
-                      const [nom, ville] = idx > -1 ? [name.slice(0, idx).trim(), name.slice(idx + 1).trim()] : [name, ""];
-                      return (
-                        <li key={`${name}-${k}`} className="flex items-start gap-2.5">
-                          <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                          {/* Noms d'établissements : des données, posées dans leur propre sens d'écriture. */}
-                          <span dir="auto" className="min-w-0 break-words">
-                            <span className="font-medium">{nom}</span>
-                            {ville && <span className="text-fg-3"> · {ville}</span>}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : (
-                <p className="text-sm leading-relaxed text-fg">{tpl(ma.note_none, { p: peakSat })}</p>
-              )}
-              <dl className="mt-auto grid grid-cols-2 gap-3">
-                <Chiffre label={ma.note_peak} value={hasSat ? fmt.pct(peakSat) : "—"} alert={peakSat >= 85} />
-                <Chiffre label={ma.note_sites} value={hasSat ? fmt.n(hotHosps.length) : "—"} />
-              </dl>
+      {/* 4. Le réseau hospitalier : les établissements au-dessus du seuil, nommés. */}
+      <Panel
+        title={ma.note_hosp}
+        actions={hasSat ? <Pill tone={etatPic.tone} label={m.capacite.etat[etatPic.key]} size="sm" /> : undefined}
+      >
+        <div className="flex flex-col gap-4">
+          {!hasSat ? (
+            <p className="text-sm leading-relaxed text-fg-2">{ma.note_no_reports}</p>
+          ) : hotHosps.length > 0 ? (
+            <div className="text-sm text-fg">
+              <p className="mb-2 leading-relaxed text-fg-2">{ma.note_above}</p>
+              <ul className="flex flex-col gap-1.5">
+                {hotHosps.map((name, k) => {
+                  const idx = name.lastIndexOf("·");
+                  const [nom, ville] = idx > -1 ? [name.slice(0, idx).trim(), name.slice(idx + 1).trim()] : [name, ""];
+                  return (
+                    <li key={`${name}-${k}`} className="flex items-start gap-2.5">
+                      <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
+                      {/* Noms d'établissements : des données, posées dans leur propre sens d'écriture. */}
+                      <span dir="auto" className="min-w-0 break-words">
+                        <span className="font-medium">{nom}</span>
+                        {ville && <span className="text-fg-3"> · {ville}</span>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-          </Panel>
-
-          <Panel title={ma.note_posture} actions={<Pill tone={highCount > 0 ? "red" : "green"} label={highCount > 0 ? ma.note_ongoing : ma.note_watch} size="sm" />}>
-            <div className="flex h-full flex-col gap-4">
-              <p className="text-sm leading-relaxed text-fg">
-                {highCount > 0
-                  ? tpl(ma.note_posture_high, { h: highCount, p: progCount, c: closedCount })
-                  : tpl(ma.note_posture_ok, { p: progCount, c: closedCount, r: num(a.kpis.closedRate) })}
-              </p>
-              <dl className="mt-auto grid grid-cols-3 gap-3">
-                <Chiffre label={ma.lbl_open} value={fmt.n(openCount)} />
-                <Chiffre label={ma.lbl_ongoing} value={fmt.n(progCount)} />
-                <Chiffre label={ma.lbl_closed} value={fmt.n(closedCount)} />
-              </dl>
-            </div>
-          </Panel>
+          ) : (
+            <p className="text-sm leading-relaxed text-fg">{tpl(ma.note_none, { p: peakSat })}</p>
+          )}
+          <dl className="grid grid-cols-2 gap-3">
+            <Chiffre label={ma.note_peak} value={hasSat ? fmt.pct(peakSat) : "—"} alert={peakSat >= 85} />
+            <Chiffre label={ma.note_sites} value={hasSat ? fmt.n(hotHosps.length) : "—"} />
+          </dl>
         </div>
-      </Bloc>
+      </Panel>
     </div>
   );
 }

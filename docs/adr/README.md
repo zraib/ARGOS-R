@@ -81,6 +81,7 @@ dépendance runtime.
 | [0073](0073-un-convoi-sait-ce-qui-barre-sa-route.md) | Un convoi suit un itinéraire tracé : un barrage fermé, une zone interdite ou un itinéraire levé devant lui s'annoncent à ceux qui le conduisent |
 | [0074](0074-un-ordre-recu-met-en-alerte.md) | Un ordre reçu met l'unité en alerte sans attendre sa réponse, et chacun compte les unités qu'il peut affecter |
 | [0075](0075-relancer-celui-qui-se-tait.md) | La liste des comptes rendus en retard dit qui en répond, et celui qui conduit le relance d'un geste |
+| [0076](0076-chaque-poste-lit-les-evenements-qui-le-concernent.md) | Chaque compte lit les événements des incidents qu'il voit ; plus d'événement ni de chiffre inventé ; la répartition range les unités selon qui les affecte |
 
 ## Écrire un ADR
 

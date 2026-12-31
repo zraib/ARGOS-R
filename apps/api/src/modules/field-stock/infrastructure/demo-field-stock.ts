@@ -7,6 +7,7 @@
 // sous son seuil.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { FieldStockState, StockFamily, StockItem, StockSlip, StockSlipRow, StockUnit } from "@/modules/field-stock/domain/field-stock";
 
 type DemoItem = [name: string, family: StockFamily, unit: StockUnit, received: number, used: number, low: number];
@@ -36,7 +37,7 @@ interface DemoSite {
 
 const SITES: DemoSite[] = [
   {
-    id: "FH-1", hours: 20, from: "Hôpital Militaire Avicenne", by: "n.zerouali", byName: "Méd. Cdt. N. Zerouali",
+    id: "FH-1", hours: 20, from: "Hôpital Militaire Avicenne", by: "n.zerouali", byName: DEMO_PEOPLE.hopitalCampagne,
     more: [["Sang O négatif", "blood", "bag", 30, 30, 12], ["Attelles", "sterile", "piece", 60, 41, 15]],
     used: { "Oxygène, bouteille 5 L": 19, "Morphine 10 mg": 152 },
   },
@@ -44,7 +45,7 @@ const SITES: DemoSite[] = [
     id: "FH-2", hours: 19, from: "Hôpital Militaire Avicenne", by: "demo-sante", byName: "Dr. L. Benjelloun",
     more: [["Sang O négatif", "blood", "bag", 20, 13, 8]], used: { "Compresses stériles": 97 },
   },
-  { id: "FH-3", hours: 18, from: "Base logistique d'Agadir", by: "demo-logistique", byName: "Cdt. H. Alaoui", more: [], used: {} },
+  { id: "FH-3", hours: 18, from: "Base logistique d'Agadir", by: "demo-logistique", byName: DEMO_PEOPLE.farLogistique, more: [], used: {} },
   { id: "FH-4", hours: 17, from: "Pharmacie régionale de Marrakech", by: "demo-sante", byName: "Dr. L. Benjelloun", more: [["Lait infantile", "supplies", "box", 40, 22, 12]], used: {} },
   { id: "FH-5", hours: 16, from: "Pharmacie régionale de Marrakech", by: "demo-sante", byName: "Dr. L. Benjelloun", more: [], used: { "Eau potable": 1620 } },
 ];

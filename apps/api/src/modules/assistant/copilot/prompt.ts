@@ -66,7 +66,7 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
     bilan_humain: i.casualties ? {
       deces: i.casualties.dead, blesses: i.casualties.injured,
       infectes: i.casualties.infected ?? 0, contamines: i.casualties.contaminated ?? 0,
-      disparus: i.casualties.missing, secourus: i.casualties.rescued ?? 0,
+      disparus: i.casualties.missing,
     } : undefined,
   }));
 
@@ -114,7 +114,7 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
         delai_reponse_moyen_min: a.kpis.avgResponse,
         delai_evac_vers_admission_min: a.kpis.evacAdmit,
         taux_cloture_pct: a.kpis.closedRate,
-        utilisation_moyens_pct: a.kpis.util,
+        unites_deployees_pct: a.kpis.unitsDeployed,
       },
       // Nombre de mesures derrière chaque délai moyen, sur la fenêtre.
       mesures: { delai_reponse: a.samples.avgResponse, evac_vers_admission: a.samples.evacAdmit, fenetre_jours: a.windowDays },

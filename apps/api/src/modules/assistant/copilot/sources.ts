@@ -129,11 +129,12 @@ export function icuOccupancyPct(h: Occupation): number | null {
 export interface LiveOrsecBoard {
   /** Niveau d'alerte national (API `/alert-level`). */
   planLevel: 1 | 2 | 3 | 4;
-  casualties: Toll & { rescued: number | null };
+  casualties: Toll;
   units: { engaged: number; available: number };
   /** Effectifs déclarés des unités déployées / prêtes. */
   personnel: { engaged: number; available: number };
-  vehicles: { engaged: number | null; available: number | null };
+  /** Les convois que le compte suit. */
+  convoys: { enRoute: number; planned: number };
   /** Lits occupés / lits armés des établissements déclarés, en %, ou `null` sans déclaration. */
   hospitalLoad: number | null;
   sheltersActive: number;
@@ -153,6 +154,7 @@ export interface OrsecSources {
   units: Pick<Unit, "dispo" | "eff">[];
   hospitals: Pick<Hospital, "lits" | "occ" | "reportedAt">[];
   shelters: unknown[];
+  movements: Pick<TransportMovement, "status">[];
   /** Le tableau servi par `/orsec`, s'il a été lu. */
   board?: OrsecBoardView | null;
 }
@@ -171,6 +173,7 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
   const lits = declared.reduce((n, h) => n + Math.max(0, h.lits), 0);
   const occ = declared.reduce((n, h) => n + Math.max(0, h.occ), 0);
 
+  const moves = (status: TransportMovement["status"]) => src.movements.filter((m) => m.status === status).length;
   const o = src.board ?? null;
   // La main courante arrive la plus récente d'abord ; le résumé la lit dans
   // l'ordre du temps, comme on la lirait sur papier.
@@ -180,10 +183,10 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
     .map((e) => ({ time: formatDayTime(e.at, "fr"), author: e.authorName || e.author, decision: e.text }));
   return {
     planLevel: src.alertLevel,
-    casualties: { ...cas, rescued: null },
+    casualties: cas,
     units: { engaged: deployed.length, available: ready.length },
     personnel: { engaged: eff(deployed), available: eff(ready) },
-    vehicles: { engaged: null, available: null },
+    convoys: { enRoute: moves("en_route"), planned: moves("planned") },
     hospitalLoad: lits > 0 ? Math.round((100 * occ) / lits) : null,
     sheltersActive: src.shelters.length,
     plan: o
