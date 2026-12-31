@@ -49,8 +49,10 @@ export interface PlansRegisterView {
   plans: PlanView[];
   /** Le compte peut inscrire un plan (`plans:create`). */
   canCreate: boolean;
-  /** Le compte peut modifier, faire changer d'état, déclencher et lever un plan (`plans:update`). */
+  /** Le compte peut rédiger un plan et le soumettre à révision (`plans:update`). */
   canEdit: boolean;
+  /** Le compte peut mettre un plan en vigueur, le déclencher et le lever (`orsec:update`). */
+  canCommand: boolean;
   /** Le compte peut retirer un plan (`plans:delete`, Super Administrateur). */
   canDelete: boolean;
 }
@@ -59,6 +61,7 @@ export interface PlansRegisterView {
 export interface PlansRights {
   canCreate: boolean;
   canEdit: boolean;
+  canCommand: boolean;
   canDelete: boolean;
 }
 
@@ -109,6 +112,11 @@ export class PlansService {
     // Rien n'a changé : rien à inscrire ni à diffuser.
     if (next !== this.state) this.commit(next);
     return this.view(rights);
+  }
+
+  /** L'état d'un plan, `undefined` s'il n'existe pas. */
+  statusOf(id: string): PlanStatus | undefined {
+    return this.state.items.find((p) => p.id === id)?.status;
   }
 
   setStatus(id: string, status: string, username: string, rights: PlansRights): PlansRegisterView {

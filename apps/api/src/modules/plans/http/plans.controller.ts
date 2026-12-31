@@ -14,6 +14,7 @@ import {
   ConflictException,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   NotFoundException,
@@ -21,7 +22,7 @@ import {
   Patch,
   Post,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
@@ -39,8 +40,16 @@ function rightsOf(user: AuthUser): PlansRights {
   return {
     canCreate: holds(user, "plans:create"),
     canEdit: holds(user, "plans:update"),
+    canCommand: holds(user, "orsec:update"),
     canDelete: holds(user, "plans:delete"),
   };
+}
+
+/** Ce qui engage la région (mettre en vigueur, en retirer) demande le droit de déclencher. */
+function commands(user: AuthUser): void {
+  if (!holds(user, "orsec:update")) {
+    throw new ForbiddenException("Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général.");
+  }
 }
 
 /** Erreurs du domaine → codes HTTP. */
@@ -75,6 +84,7 @@ export class PlansController {
   @RequirePermission("plans:create")
   @ApiOperation({ summary: "Inscrire un plan (brouillon par défaut)" })
   create(@Body() dto: NewPlanDto, @CurrentUser() user: AuthUser): PlansRegisterView {
+    if (dto.status === "active") commands(user);
     return run(() => this.plans.create(dto, user.username, rightsOf(user)));
   }
 
@@ -90,15 +100,20 @@ export class PlansController {
   @HttpCode(200)
   @ApiReturns("PlansRegisterView")
   @RequirePermission("plans:update")
-  @ApiOperation({ summary: "Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché" })
+  @ApiOperation({
+    summary: "Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché",
+    description: "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `orsec:update` en plus.",
+  })
+  @ApiResponse({ status: 403, description: "Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général." })
   setStatus(@Param("id") id: string, @Body() dto: PlanStatusDto, @CurrentUser() user: AuthUser): PlansRegisterView {
+    if (dto.status === "active" || this.plans.statusOf(id) === "active") commands(user);
     return run(() => this.plans.setStatus(id, dto.status, user.username, rightsOf(user)));
   }
 
   @Post(":id/activation")
   @HttpCode(200)
   @ApiReturns("PlansRegisterView")
-  @RequirePermission("plans:update")
+  @RequirePermission("orsec:update")
   @ApiOperation({ summary: "Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état" })
   setActivation(@Param("id") id: string, @Body() dto: PlanActivationDto, @CurrentUser() user: AuthUser): PlansRegisterView {
     return run(() => this.plans.setTriggered(id, dto.active, user.username, rightsOf(user)));

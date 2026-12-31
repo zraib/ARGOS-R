@@ -140,6 +140,8 @@ export interface DirectoryEntry {
   nom: string;
   grade?: string;
   roles: Role[];
+  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
+  fonction?: string;
 }
 
 /**

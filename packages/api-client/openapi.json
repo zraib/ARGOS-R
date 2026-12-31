@@ -884,7 +884,7 @@
     },
     "/api/posts": {
       "get": {
-        "description": "Même portée que la liste des incidents : un wali voit les postes de sa région, un OPCOM ceux de son opération.",
+        "description": "Même portée que la liste des incidents : un wali voit les postes de sa région, un PC tactique ceux de son opération.",
         "operationId": "PostsController_list",
         "parameters": [],
         "responses": {
@@ -915,7 +915,7 @@
     },
     "/api/incidents/{id}/posts": {
       "post": {
-        "description": "Un poste désigne une instance : LE compte OPCOM/TACOM/cellule qui le tient — déployé sur l'opération dans le même geste, retiré de celle qu'il servait — ou L'abri / LE parc représenté. Une instance déjà posée est refusée (409).",
+        "description": "Un poste désigne une instance : LE compte (chef de PC ou équipe) qui le tient — déployé sur l'opération dans le même geste, retiré de celle qu'il servait — ou L'abri / LE parc représenté. Une instance déjà posée est refusée (409).",
         "operationId": "PostsController_create",
         "parameters": [
           {
@@ -1168,6 +1168,7 @@
         ]
       },
       "post": {
+        "description": "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC tactique est déployé sur l'incident qu'il déclare.",
         "operationId": "IncidentsController_createIncident",
         "parameters": [],
         "requestBody": {
@@ -1190,6 +1191,12 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "PC opérationnel : l'incident est hors de sa région."
+          },
+          "409": {
+            "description": "Chef de PC tactique déjà déployé sur une opération ouverte."
           }
         },
         "security": [
@@ -6089,7 +6096,7 @@
     },
     "/api/incidents/{id}/dashboard": {
       "get": {
-        "description": "Double garde : la permission `dash_incident:view` (le rôle peut-il lire un tableau de bord d'incident ?) ET la portée de visibilité (celui-CI est-il le sien ?). La première seule laisserait un OPCOM ouvrir le tableau de bord d'une autre opération en devinant son identifiant.",
+        "description": "Double garde : la permission `dash_incident:view` (le rôle peut-il lire un tableau de bord d'incident ?) ET la portée de visibilité (celui-CI est-il le sien ?). La première seule laisserait un compte du PC tactique ouvrir le tableau de bord d'une autre opération en devinant son identifiant.",
         "operationId": "IncidentDashboardController_incidentDashboard",
         "parameters": [
           {
@@ -9072,6 +9079,7 @@
     },
     "/api/plans/{id}/status": {
       "post": {
+        "description": "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `orsec:update` en plus.",
         "operationId": "PlansController_setStatus",
         "parameters": [
           {
@@ -9103,6 +9111,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Mettre un plan en vigueur ou l'en retirer revient au Secrétariat Général."
           }
         },
         "security": [
@@ -9666,6 +9677,91 @@
           }
         ],
         "summary": "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/{fid}/record": {
+      "get": {
+        "description": "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
+        "operationId": "FieldHospitalsController_record",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FieldRecordView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldRecordView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "patch": {
+        "description": "409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
+        "operationId": "FieldHospitalsController_updateRecord",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldHospitalChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "FieldRecordView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldRecordView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable d'une autre entité : ce n'est pas son hôpital de campagne."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)",
         "tags": [
           "field-hospitals"
         ]
@@ -10481,14 +10577,24 @@
               "strategic",
               "place_arme",
               "wali",
-              "opcom",
-              "tacom",
-              "bluecell",
-              "greencell",
-              "orangecell",
+              "pco_secretariat",
+              "pco_operations",
+              "pco_logistique",
+              "pco_technique",
+              "pco_communication",
+              "pct_chef",
+              "pct_securite",
+              "pct_operations",
+              "pct_logistique",
+              "far_chef",
+              "far_planification",
+              "far_operations",
+              "far_logistique",
               "resp_hospital",
+              "resp_field_hospital",
               "resp_shelter",
               "resp_morgue",
+              "resp_mobile_morgue",
               "resp_unit",
               "resp_equipment"
             ],
@@ -10555,14 +10661,24 @@
               "strategic",
               "place_arme",
               "wali",
-              "opcom",
-              "tacom",
-              "bluecell",
-              "greencell",
-              "orangecell",
+              "pco_secretariat",
+              "pco_operations",
+              "pco_logistique",
+              "pco_technique",
+              "pco_communication",
+              "pct_chef",
+              "pct_securite",
+              "pct_operations",
+              "pct_logistique",
+              "far_chef",
+              "far_planification",
+              "far_operations",
+              "far_logistique",
               "resp_hospital",
+              "resp_field_hospital",
               "resp_shelter",
               "resp_morgue",
+              "resp_mobile_morgue",
               "resp_unit",
               "resp_equipment"
             ]
@@ -10609,17 +10725,22 @@
               "Souss-Massa",
               "Tanger-Tétouan-Al Hoceïma"
             ],
-            "description": "Région administrative (Wali, Place d'Armes) — doit appartenir au référentiel des 12 régions. Un seul titulaire de chaque rôle par région."
+            "description": "Région administrative (Wali, Place d'Armes, PC opérationnel) — doit appartenir au référentiel des 12 régions. Un seul Wali et une seule Place d'Armes par région."
           },
           "incident": {
             "type": "string",
             "example": "INC-2607",
-            "description": "Incident de déploiement (OPCOM, TACOM, cellules, resp. abri et équipement). UN SEUL à la fois."
+            "description": "Incident de déploiement (PC tactique, PC FAR, resp. abri et équipement). UN SEUL à la fois."
           },
           "hospital": {
             "type": "string",
             "example": "H4",
             "description": "Hôpital militaire (Responsable Hôpital)"
+          },
+          "field_hospital": {
+            "type": "string",
+            "example": "FH-1",
+            "description": "Hôpital de campagne (Responsable Hôpital de campagne)"
           },
           "unit": {
             "type": "string",
@@ -10634,7 +10755,7 @@
           "morgue": {
             "type": "string",
             "example": "M1",
-            "description": "Site mortuaire (Responsable Morgue)"
+            "description": "Site mortuaire : fixe pour un Responsable Morgue, mobile pour un Responsable Morgue mobile"
           },
           "equipment": {
             "type": "string",
@@ -10672,8 +10793,8 @@
           "roles": {
             "type": "array",
             "example": [
-              "tacom",
-              "bluecell"
+              "pct_chef",
+              "pct_operations"
             ],
             "items": {
               "type": "string",
@@ -10683,18 +10804,64 @@
                 "strategic",
                 "place_arme",
                 "wali",
-                "opcom",
-                "tacom",
-                "bluecell",
-                "greencell",
-                "orangecell",
+                "pco_secretariat",
+                "pco_operations",
+                "pco_logistique",
+                "pco_technique",
+                "pco_communication",
+                "pct_chef",
+                "pct_securite",
+                "pct_operations",
+                "pct_logistique",
+                "far_chef",
+                "far_planification",
+                "far_operations",
+                "far_logistique",
                 "resp_hospital",
+                "resp_field_hospital",
                 "resp_shelter",
                 "resp_morgue",
+                "resp_mobile_morgue",
                 "resp_unit",
                 "resp_equipment"
               ]
             }
+          },
+          "fonction": {
+            "type": "string",
+            "enum": [
+              "",
+              "pco_secretariat_general",
+              "pco_coordination",
+              "pco_secours",
+              "pco_actions_medicales",
+              "pco_ordre_public",
+              "pco_ravitaillement",
+              "pco_soutien_logistique",
+              "pco_soutien_medical",
+              "pco_risques_naturels",
+              "pco_risques_technologiques",
+              "pco_feux_forets",
+              "pco_medias",
+              "pct_securisation",
+              "pct_secours",
+              "pct_medical",
+              "pct_actions_sociales",
+              "pct_maintien_condition",
+              "pct_intendance",
+              "pct_soutien_medical",
+              "far_plans",
+              "far_renseignement",
+              "far_secours",
+              "far_3d",
+              "far_2d",
+              "far_medical",
+              "far_synthese",
+              "far_maintien_condition",
+              "far_subsistance",
+              "far_soutien_medical"
+            ],
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune."
           },
           "assignments": {
             "description": "Entité affectée par nature de responsabilité (portée ABAC). Obligatoire pour tout rôle « resp_* ».",
@@ -10745,18 +10912,64 @@
                 "strategic",
                 "place_arme",
                 "wali",
-                "opcom",
-                "tacom",
-                "bluecell",
-                "greencell",
-                "orangecell",
+                "pco_secretariat",
+                "pco_operations",
+                "pco_logistique",
+                "pco_technique",
+                "pco_communication",
+                "pct_chef",
+                "pct_securite",
+                "pct_operations",
+                "pct_logistique",
+                "far_chef",
+                "far_planification",
+                "far_operations",
+                "far_logistique",
                 "resp_hospital",
+                "resp_field_hospital",
                 "resp_shelter",
                 "resp_morgue",
+                "resp_mobile_morgue",
                 "resp_unit",
                 "resp_equipment"
               ]
             }
+          },
+          "fonction": {
+            "type": "string",
+            "enum": [
+              "",
+              "pco_secretariat_general",
+              "pco_coordination",
+              "pco_secours",
+              "pco_actions_medicales",
+              "pco_ordre_public",
+              "pco_ravitaillement",
+              "pco_soutien_logistique",
+              "pco_soutien_medical",
+              "pco_risques_naturels",
+              "pco_risques_technologiques",
+              "pco_feux_forets",
+              "pco_medias",
+              "pct_securisation",
+              "pct_secours",
+              "pct_medical",
+              "pct_actions_sociales",
+              "pct_maintien_condition",
+              "pct_intendance",
+              "pct_soutien_medical",
+              "far_plans",
+              "far_renseignement",
+              "far_secours",
+              "far_3d",
+              "far_2d",
+              "far_medical",
+              "far_synthese",
+              "far_maintien_condition",
+              "far_subsistance",
+              "far_soutien_medical"
+            ],
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune."
           },
           "assignments": {
             "description": "Entité affectée par nature de responsabilité (portée ABAC).",
@@ -10852,15 +11065,16 @@
           "kind": {
             "type": "string",
             "enum": [
-              "opcom",
-              "tacom",
-              "bluecell",
-              "greencell",
-              "orangecell",
+              "pco_operations",
+              "pct_chef",
+              "pct_operations",
+              "pct_logistique",
+              "pct_securite",
+              "far_chef",
               "shelter",
               "equipment"
             ],
-            "description": "Nature du poste : PC (opcom, tacom), cellule, abri ou parc d'équipement."
+            "description": "Nature du poste : PC opérationnel, PC tactique ou une de ses équipes, PC FAR, abri ou parc d'équipement."
           },
           "ll": {
             "example": [
@@ -10883,7 +11097,7 @@
           },
           "matricule": {
             "type": "string",
-            "description": "Compte qui tient un PC ou une cellule (opcom, tacom, cellules) — déployé sur l'opération à la pose."
+            "description": "Compte qui tient un PC ou une équipe — déployé sur l'opération à la pose, sauf celui du PC opérationnel."
           }
         },
         "required": [
@@ -11476,7 +11690,7 @@
           "matricule": {
             "type": "string",
             "example": "o.ziani",
-            "description": "Matricule du compte à déployer. Il doit occuper un poste déployable (OPCOM, TACOM, cellules, responsable abri ou équipement). Le déploiement REMPLACE l'opération qu'il servait."
+            "description": "Matricule du compte à déployer. Il doit occuper un poste déployable (PC tactique, PC FAR, responsable abri ou équipement). Le déploiement REMPLACE l'opération qu'il servait."
           }
         },
         "required": [
@@ -14416,6 +14630,90 @@
           "itemId"
         ]
       },
+      "FieldHospitalChangeDto": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "cap": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2000
+          },
+          "occ": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Déclaration d'occupation : datée et signée, même inchangée."
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "op",
+              "partial",
+              "closed"
+            ],
+            "description": "`closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre."
+          },
+          "ll": {
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position [longitude, latitude].",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mil_field",
+              "civ_field"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "lead": {
+            "type": "string",
+            "example": "s.moutaouakil",
+            "maxLength": 60,
+            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
+          },
+          "specialties": {
+            "type": "array",
+            "description": "Spécialités de soins assurées, dans le référentiel des services d'un établissement.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "urgences",
+                "rea",
+                "chirurgie",
+                "orthopedie",
+                "chir_digest",
+                "medecine",
+                "pediatrie",
+                "maternite",
+                "cardio",
+                "pneumo",
+                "neuro",
+                "geriatrie",
+                "hepato",
+                "nephro",
+                "rhumato",
+                "orl",
+                "ophtalmo",
+                "oncologie",
+                "psychiatrie",
+                "reeducation"
+              ]
+            }
+          }
+        }
+      },
       "NewFieldHospitalDto": {
         "type": "object",
         "properties": {
@@ -14507,90 +14805,6 @@
           "cap",
           "ll"
         ]
-      },
-      "FieldHospitalChangeDto": {
-        "type": "object",
-        "properties": {
-          "nom": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "cap": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 2000
-          },
-          "occ": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000,
-            "description": "Déclaration d'occupation : datée et signée, même inchangée."
-          },
-          "statut": {
-            "type": "string",
-            "enum": [
-              "op",
-              "partial",
-              "closed"
-            ],
-            "description": "`closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre."
-          },
-          "ll": {
-            "minItems": 2,
-            "maxItems": 2,
-            "description": "Position [longitude, latitude].",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "mil_field",
-              "civ_field"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "lead": {
-            "type": "string",
-            "example": "s.moutaouakil",
-            "maxLength": 60,
-            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
-          },
-          "specialties": {
-            "type": "array",
-            "description": "Spécialités de soins assurées, dans le référentiel des services d'un établissement.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "urgences",
-                "rea",
-                "chirurgie",
-                "orthopedie",
-                "chir_digest",
-                "medecine",
-                "pediatrie",
-                "maternite",
-                "cardio",
-                "pneumo",
-                "neuro",
-                "geriatrie",
-                "hepato",
-                "nephro",
-                "rhumato",
-                "orl",
-                "ophtalmo",
-                "oncologie",
-                "psychiatrie",
-                "reeducation"
-              ]
-            }
-          }
-        }
       },
       "VoiceJoinDto": {
         "type": "object",
@@ -14851,19 +15065,29 @@
             "type": "string",
             "enum": [
               "admin",
-              "bluecell",
-              "greencell",
-              "opcom",
-              "orangecell",
+              "far_chef",
+              "far_logistique",
+              "far_operations",
+              "far_planification",
+              "pco_communication",
+              "pco_logistique",
+              "pco_operations",
+              "pco_secretariat",
+              "pco_technique",
+              "pct_chef",
+              "pct_logistique",
+              "pct_operations",
+              "pct_securite",
               "place_arme",
               "resp_equipment",
+              "resp_field_hospital",
               "resp_hospital",
+              "resp_mobile_morgue",
               "resp_morgue",
               "resp_shelter",
               "resp_unit",
               "strategic",
               "superadmin",
-              "tacom",
               "wali"
             ],
             "description": "Rôle actif porté par le jeton."
@@ -15878,7 +16102,7 @@
         ]
       },
       "Assignments": {
-        "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali ET le commandant de place d'armes répondent d'un\n                TERRITOIRE, pas d'un établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — la conduite déployée (OPCOM, TACOM, cellules) répond d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
+        "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali, le commandant de place d'armes et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC tactique et le PC FAR répondent d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
         "allOf": [
           {
             "type": "object",
@@ -15890,6 +16114,9 @@
                 "type": "string"
               },
               "hospital": {
+                "type": "string"
+              },
+              "field_hospital": {
                 "type": "string"
               },
               "unit": {
@@ -15905,11 +16132,11 @@
             "properties": {
               "region": {
                 "type": "string",
-                "description": "Région administrative (wali, place d'armes) — valeur canonique de `REGIONS_MA`."
+                "description": "Région administrative (wali, place d'armes, PC opérationnel) — valeur canonique de `REGIONS_MA`."
               },
               "incident": {
                 "type": "string",
-                "description": "Incident sur lequel le compte est déployé (conduite). Un seul."
+                "description": "Incident sur lequel le compte est déployé (PC tactique, PC FAR). Un seul."
               }
             }
           }
@@ -16376,19 +16603,29 @@
             "type": "string",
             "enum": [
               "admin",
-              "bluecell",
-              "greencell",
-              "opcom",
-              "orangecell",
+              "far_chef",
+              "far_logistique",
+              "far_operations",
+              "far_planification",
+              "pco_communication",
+              "pco_logistique",
+              "pco_operations",
+              "pco_secretariat",
+              "pco_technique",
+              "pct_chef",
+              "pct_logistique",
+              "pct_operations",
+              "pct_securite",
               "place_arme",
               "resp_equipment",
+              "resp_field_hospital",
               "resp_hospital",
+              "resp_mobile_morgue",
               "resp_morgue",
               "resp_shelter",
               "resp_unit",
               "strategic",
               "superadmin",
-              "tacom",
               "wali"
             ],
             "description": "Rôle actif porté par le jeton."
@@ -17617,6 +17854,10 @@
               "type": "string"
             }
           },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
+          },
           "online": {
             "type": "boolean"
           }
@@ -17647,6 +17888,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           },
           "online": {
             "type": "boolean"
@@ -17706,22 +17951,36 @@
               "type": "string",
               "enum": [
                 "admin",
-                "bluecell",
-                "greencell",
-                "opcom",
-                "orangecell",
+                "far_chef",
+                "far_logistique",
+                "far_operations",
+                "far_planification",
+                "pco_communication",
+                "pco_logistique",
+                "pco_operations",
+                "pco_secretariat",
+                "pco_technique",
+                "pct_chef",
+                "pct_logistique",
+                "pct_operations",
+                "pct_securite",
                 "place_arme",
                 "resp_equipment",
+                "resp_field_hospital",
                 "resp_hospital",
+                "resp_mobile_morgue",
                 "resp_morgue",
                 "resp_shelter",
                 "resp_unit",
                 "strategic",
                 "superadmin",
-                "tacom",
                 "wali"
               ]
             }
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           }
         },
         "required": [
@@ -18460,6 +18719,27 @@
           "matricule",
           "nom",
           "at"
+        ]
+      },
+      "FieldRecordView": {
+        "description": "UN hôpital de campagne, rattaché ou autonome : ce qu'ouvre son responsable\n(ADR 0040), sans la liste des autres hôpitaux de campagne de l'établissement.",
+        "type": "object",
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/FieldHospitalView"
+          },
+          "hospitalName": {
+            "type": "string",
+            "description": "Nom de l'établissement de rattachement ; vide pour un autonome."
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "hospitalName",
+          "canEdit"
         ]
       },
       "FleetVehicle": {
@@ -19905,7 +20185,7 @@
         ]
       },
       "IncidentPost": {
-        "description": "Un poste posé sur la carte d'une opération : un PC (OPCOM, TACOM), une\ncellule, un abri ou un parc d'équipement, à un point précis.\n\nUn poste désigne une INSTANCE, jamais une nature : ce compte-ci (un OPCOM,\nun TACOM, une cellule — plusieurs par opération, déployés à la pose) ou\ncette entité-ci (un abri, un parc). Une instance n'est posée qu'une fois.",
+        "description": "Un poste posé sur la carte d'une opération : un PC (opérationnel, tactique,\nFAR), une équipe du PC tactique, un abri ou un parc d'équipement, à un point\nprécis.\n\nUn poste désigne une INSTANCE, jamais une nature : ce compte-ci (déployé à la\npose, sauf celui du PC opérationnel, qui tient toute la région) ou cette\nentité-ci (un abri, un parc). Une instance n'est posée qu'une fois.",
         "type": "object",
         "properties": {
           "id": {
@@ -19917,13 +20197,14 @@
           "kind": {
             "type": "string",
             "enum": [
-              "bluecell",
               "equipment",
-              "greencell",
-              "opcom",
-              "orangecell",
-              "shelter",
-              "tacom"
+              "far_chef",
+              "pco_operations",
+              "pct_chef",
+              "pct_logistique",
+              "pct_operations",
+              "pct_securite",
+              "shelter"
             ]
           },
           "ll": {
@@ -19944,7 +20225,7 @@
           },
           "matricule": {
             "type": "string",
-            "description": "Compte qui tient un PC ou une cellule — déployé sur l'opération à la pose du poste."
+            "description": "Compte qui tient un PC ou une équipe."
           },
           "createdBy": {
             "type": "string"
@@ -20146,22 +20427,36 @@
               "type": "string",
               "enum": [
                 "admin",
-                "bluecell",
-                "greencell",
-                "opcom",
-                "orangecell",
+                "far_chef",
+                "far_logistique",
+                "far_operations",
+                "far_planification",
+                "pco_communication",
+                "pco_logistique",
+                "pco_operations",
+                "pco_secretariat",
+                "pco_technique",
+                "pct_chef",
+                "pct_logistique",
+                "pct_operations",
+                "pct_securite",
                 "place_arme",
                 "resp_equipment",
+                "resp_field_hospital",
                 "resp_hospital",
+                "resp_mobile_morgue",
                 "resp_morgue",
                 "resp_shelter",
                 "resp_unit",
                 "strategic",
                 "superadmin",
-                "tacom",
                 "wali"
               ]
             }
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           }
         },
         "required": [
@@ -20196,19 +20491,29 @@
               "type": "string",
               "enum": [
                 "admin",
-                "bluecell",
-                "greencell",
-                "opcom",
-                "orangecell",
+                "far_chef",
+                "far_logistique",
+                "far_operations",
+                "far_planification",
+                "pco_communication",
+                "pco_logistique",
+                "pco_operations",
+                "pco_secretariat",
+                "pco_technique",
+                "pct_chef",
+                "pct_logistique",
+                "pct_operations",
+                "pct_securite",
                 "place_arme",
                 "resp_equipment",
+                "resp_field_hospital",
                 "resp_hospital",
+                "resp_mobile_morgue",
                 "resp_morgue",
                 "resp_shelter",
                 "resp_unit",
                 "strategic",
                 "superadmin",
-                "tacom",
                 "wali"
               ]
             },
@@ -20216,6 +20521,10 @@
           },
           "assignments": {
             "$ref": "#/components/schemas/Assignments"
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           },
           "nom": {
             "type": "string",
@@ -20252,19 +20561,29 @@
             "type": "string",
             "enum": [
               "admin",
-              "bluecell",
-              "greencell",
-              "opcom",
-              "orangecell",
+              "far_chef",
+              "far_logistique",
+              "far_operations",
+              "far_planification",
+              "pco_communication",
+              "pco_logistique",
+              "pco_operations",
+              "pco_secretariat",
+              "pco_technique",
+              "pct_chef",
+              "pct_logistique",
+              "pct_operations",
+              "pct_securite",
               "place_arme",
               "resp_equipment",
+              "resp_field_hospital",
               "resp_hospital",
+              "resp_mobile_morgue",
               "resp_morgue",
               "resp_shelter",
               "resp_unit",
               "strategic",
               "superadmin",
-              "tacom",
               "wali"
             ],
             "description": "Rôle actif porté par le jeton."
@@ -20310,25 +20629,39 @@
               "type": "string",
               "enum": [
                 "admin",
-                "bluecell",
-                "greencell",
-                "opcom",
-                "orangecell",
+                "far_chef",
+                "far_logistique",
+                "far_operations",
+                "far_planification",
+                "pco_communication",
+                "pco_logistique",
+                "pco_operations",
+                "pco_secretariat",
+                "pco_technique",
+                "pct_chef",
+                "pct_logistique",
+                "pct_operations",
+                "pct_securite",
                 "place_arme",
                 "resp_equipment",
+                "resp_field_hospital",
                 "resp_hospital",
+                "resp_mobile_morgue",
                 "resp_morgue",
                 "resp_shelter",
                 "resp_unit",
                 "strategic",
                 "superadmin",
-                "tacom",
                 "wali"
               ]
             }
           },
           "assignments": {
             "$ref": "#/components/schemas/Assignments"
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040)."
           },
           "status": {
             "type": "string",
@@ -22066,22 +22399,36 @@
               "type": "string",
               "enum": [
                 "admin",
-                "bluecell",
-                "greencell",
-                "opcom",
-                "orangecell",
+                "far_chef",
+                "far_logistique",
+                "far_operations",
+                "far_planification",
+                "pco_communication",
+                "pco_logistique",
+                "pco_operations",
+                "pco_secretariat",
+                "pco_technique",
+                "pct_chef",
+                "pct_logistique",
+                "pct_operations",
+                "pct_securite",
                 "place_arme",
                 "resp_equipment",
+                "resp_field_hospital",
                 "resp_hospital",
+                "resp_mobile_morgue",
                 "resp_morgue",
                 "resp_shelter",
                 "resp_unit",
                 "strategic",
                 "superadmin",
-                "tacom",
                 "wali"
               ]
             }
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040)."
           },
           "photo": {
             "type": "string"
@@ -22115,7 +22462,7 @@
         "properties": {
           "role": {
             "type": "string",
-            "description": "Rôle attendu du côté concerné (ex. « resp_unit », « tacom »)."
+            "description": "Rôle attendu du côté concerné (ex. « resp_unit », « pct_chef »)."
           },
           "userId": {
             "type": "string",
@@ -22816,7 +23163,11 @@
           },
           "canEdit": {
             "type": "boolean",
-            "description": "Le compte peut modifier, faire changer d'état, déclencher et lever un plan (`plans:update`)."
+            "description": "Le compte peut rédiger un plan et le soumettre à révision (`plans:update`)."
+          },
+          "canCommand": {
+            "type": "boolean",
+            "description": "Le compte peut mettre un plan en vigueur, le déclencher et le lever (`orsec:update`)."
           },
           "canDelete": {
             "type": "boolean",
@@ -22827,6 +23178,7 @@
           "plans",
           "canCreate",
           "canEdit",
+          "canCommand",
           "canDelete"
         ]
       },
@@ -23323,8 +23675,7 @@
               "morgue",
               "shelter",
               "unit"
-            ],
-            "description": "`field_hospital` : le directeur désigné d'un hôpital de campagne (ADR 0035), qui n'a pas de rattachement de compte."
+            ]
           },
           "entityId": {
             "type": "string"
@@ -23333,19 +23684,29 @@
             "type": "string",
             "enum": [
               "admin",
-              "bluecell",
-              "greencell",
-              "opcom",
-              "orangecell",
+              "far_chef",
+              "far_logistique",
+              "far_operations",
+              "far_planification",
+              "pco_communication",
+              "pco_logistique",
+              "pco_operations",
+              "pco_secretariat",
+              "pco_technique",
+              "pct_chef",
+              "pct_logistique",
+              "pct_operations",
+              "pct_securite",
               "place_arme",
               "resp_equipment",
+              "resp_field_hospital",
               "resp_hospital",
+              "resp_mobile_morgue",
               "resp_morgue",
               "resp_shelter",
               "resp_unit",
               "strategic",
               "superadmin",
-              "tacom",
               "wali"
             ]
           },
@@ -23357,6 +23718,10 @@
           },
           "grade": {
             "type": "string"
+          },
+          "fonction": {
+            "type": "string",
+            "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
           }
         },
         "required": [
@@ -23664,19 +24029,29 @@
             "type": "string",
             "enum": [
               "admin",
-              "bluecell",
-              "greencell",
-              "opcom",
-              "orangecell",
+              "far_chef",
+              "far_logistique",
+              "far_operations",
+              "far_planification",
+              "pco_communication",
+              "pco_logistique",
+              "pco_operations",
+              "pco_secretariat",
+              "pco_technique",
+              "pct_chef",
+              "pct_logistique",
+              "pct_operations",
+              "pct_securite",
               "place_arme",
               "resp_equipment",
+              "resp_field_hospital",
               "resp_hospital",
+              "resp_mobile_morgue",
               "resp_morgue",
               "resp_shelter",
               "resp_unit",
               "strategic",
               "superadmin",
-              "tacom",
               "wali"
             ]
           },
@@ -23725,28 +24100,58 @@
           "wali": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
-          "opcom": {
+          "pco_secretariat": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
-          "tacom": {
+          "pco_operations": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
-          "bluecell": {
+          "pco_logistique": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
-          "greencell": {
+          "pco_technique": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
-          "orangecell": {
+          "pco_communication": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_chef": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_securite": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_operations": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "pct_logistique": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_chef": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_planification": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_operations": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "far_logistique": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "resp_hospital": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "resp_field_hospital": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "resp_shelter": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "resp_morgue": {
+            "$ref": "#/components/schemas/RoleFeatureSet"
+          },
+          "resp_mobile_morgue": {
             "$ref": "#/components/schemas/RoleFeatureSet"
           },
           "resp_unit": {
@@ -23762,14 +24167,24 @@
           "strategic",
           "place_arme",
           "wali",
-          "opcom",
-          "tacom",
-          "bluecell",
-          "greencell",
-          "orangecell",
+          "pco_secretariat",
+          "pco_operations",
+          "pco_logistique",
+          "pco_technique",
+          "pco_communication",
+          "pct_chef",
+          "pct_securite",
+          "pct_operations",
+          "pct_logistique",
+          "far_chef",
+          "far_planification",
+          "far_operations",
+          "far_logistique",
           "resp_hospital",
+          "resp_field_hospital",
           "resp_shelter",
           "resp_morgue",
+          "resp_mobile_morgue",
           "resp_unit",
           "resp_equipment"
         ]

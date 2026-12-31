@@ -28,10 +28,10 @@ export class IamService {
     { id: "u-001", username: "k.benjelloun", name: "Col. K. Benjelloun", role: "superadmin" },
     { id: "u-002", username: "admin", name: "Administrateur", role: "admin" },
     { id: "u-003", username: "strategique", name: "Utilisateur Stratégique", role: "strategic" },
-    { id: "u-004", username: "tacom", name: "TACOM", role: "tacom" },
-    { id: "u-005", username: "cellule.bleue", name: "Cellule Bleue (Opérations)", role: "bluecell" },
-    { id: "u-006", username: "cellule.verte", name: "Cellule Verte (Logistique)", role: "greencell" },
-    { id: "u-007", username: "cellule.orange", name: "Cellule Orange (Sécurité)", role: "orangecell" },
+    { id: "u-004", username: "pct.chef", name: "Chef du PC tactique", role: "pct_chef" },
+    { id: "u-005", username: "pct.operations", name: "Équipe opérations", role: "pct_operations" },
+    { id: "u-006", username: "pct.logistique", name: "Équipe logistique", role: "pct_logistique" },
+    { id: "u-007", username: "pct.securite", name: "Équipe sécurité", role: "pct_securite" },
   ];
 
   listUsers(): UserRecord[] {

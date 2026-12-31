@@ -328,7 +328,7 @@ describe("Rattachement — validation à la création et à la modification", ()
       users.create("superadmin", "test", {
         matricule: "v.orphelin",
         nom: "Orphelin",
-        roles: ["bluecell"],
+        roles: ["pct_operations"],
         assignments: { hospital: "H1" },
       }),
     ).toThrow(/aucun rôle du compte n'en est responsable/);
@@ -351,7 +351,7 @@ describe("Rattachement — validation à la création et à la modification", ()
       roles: ["resp_unit"],
       assignments: { unit: "U1" },
     });
-    const after = users.update("superadmin", user.id, { roles: ["bluecell"] });
+    const after = users.update("superadmin", user.id, { roles: ["pct_operations"] });
     expect(after.assignments).toBeUndefined();
   });
 
@@ -401,7 +401,7 @@ describe("Rattachement — validation à la création et à la modification", ()
     const { user } = users.create("superadmin", "test", {
       matricule: "v.promu",
       nom: "Promu",
-      roles: ["bluecell"],
+      roles: ["pct_operations"],
     });
     expect(() => users.update("superadmin", user.id, { roles: ["resp_hospital"] })).toThrow(
       /exige d'affecter une entité/,

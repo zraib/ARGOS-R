@@ -21,7 +21,7 @@
 import type { Dict } from "@/lib/i18n/translations";
 import { NAV_ICONS, UI_ICONS, TYPE_ICONS, KPI_ICONS } from "@/lib/icons";
 import { AI_ENABLED } from "@/lib/ai/config";
-import type { Role } from "@/lib/roles";
+import { RESPONSIBILITY_OF_ROLE, ROLES, type Role } from "@/lib/roles";
 import { mayRead, type Permissions } from "@/lib/permissions";
 
 export type SectionKey = "anticipation" | "capacite" | "operations" | "simulation";
@@ -104,14 +104,13 @@ export interface NavArea {
   groups: NavGroup[];
 }
 
-/** Les cinq responsables d'entité : leur écran est « Ma responsabilité ». */
-const RESPONSABLES: Role[] = ["resp_hospital", "resp_unit", "resp_shelter", "resp_morgue", "resp_equipment"];
-/**
- * Rôles détenant `nrbc:view` / `tracking:view` côté API. Les cinq responsables
- * d'entité ne l'ont pas : leur montrer l'entrée serait un cul-de-sac (403 puis
- * liste vide). L'API reste l'autorité ; ceci ne fait que masquer l'impasse.
- */
-const CONDUITE: Role[] = ["superadmin", "admin", "strategic", "place_arme", "wali", "opcom", "tacom", "bluecell", "greencell", "orangecell"];
+/** Les responsables d'entité : leur écran est « Ma responsabilité ». */
+const RESPONSABLES: Role[] = ROLES.filter((r) => RESPONSIBILITY_OF_ROLE[r] !== undefined);
+/** Ceux qui préparent une décision jouent des scénarios : la conduite, la planification et les risques. */
+const PREPARENT: Role[] = [
+  "superadmin", "admin", "strategic", "wali",
+  "pco_secretariat", "pco_operations", "pco_technique", "pct_chef", "far_chef", "far_planification",
+];
 
 /**
  * Clés qui ne sont qu'un module de la matrice, sans écran à elles : les unités
@@ -274,12 +273,13 @@ export const AREAS: NavArea[] = [
           item("opsnet", { gate: "units" }),
           item("hospitals"),
           item("shelters"),
-          // Morgues — restreint aux rôles détenant `morgue:view` côté API.
-          item("morgue", { roles: [...CONDUITE, "resp_morgue", "resp_hospital"] }),
+          // Morgues, traceurs, NRBC et substances suivent la permission du
+          // serveur : un écran qu'il refuserait de remplir n'est pas proposé.
+          item("morgue", { needs: "morgue:view" }),
           item("personnel"),
           item("equip"),
           // Traceurs GPS : joints depuis Moyens et équipement.
-          item("trackers", { roles: CONDUITE, offMenu: true }),
+          item("trackers", { needs: "tracking:view", offMenu: true }),
         ],
       },
     ],
@@ -310,14 +310,14 @@ export const AREAS: NavArea[] = [
         key: "scenarios",
         items: [
           // Les simulateurs se jouent SUR la carte : ils suivent son interrupteur.
-          item("simNrbc", { gate: "map", roles: CONDUITE, bleed: true }),
+          item("simNrbc", { gate: "map", needs: "nrbc:view", bleed: true }),
           item("simFire", { gate: "map", bleed: true }),
           item("simFlood", { gate: "map", bleed: true }),
           item("simAir", { gate: "map", needs: "aviation:view", bleed: true }),
-          item("simulation", { roles: ["superadmin", "admin", "strategic", "tacom"] }),
+          item("simulation", { roles: PREPARENT }),
         ],
       },
-      { key: "referentiels", items: [item("chemlib", { roles: CONDUITE })] },
+      { key: "referentiels", items: [item("chemlib", { needs: "nrbc:view" })] },
     ],
   },
   {

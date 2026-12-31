@@ -22,7 +22,7 @@ const enAttente = (over: Partial<ManagedUser> = {}): ManagedUser => ({
   id: "u-x",
   matricule: "x.ray",
   nom: "Ray",
-  roles: ["opcom"],
+  roles: ["pco_operations"],
   passwordChanged: false,
   tempPassword: "ABCD-EFGH",
   activatedByAdmin: true,
@@ -75,7 +75,7 @@ describe("Codes provisoires scellés", () => {
     const store = new MemoryIamStore();
     const svc = new UsersService(store);
     await svc.onModuleInit();
-    const { user, tempPassword } = svc.create("superadmin", "m.zraib", { matricule: "n.test", nom: "Test", roles: ["opcom"] });
+    const { user, tempPassword } = svc.create("superadmin", "m.zraib", { matricule: "n.test", nom: "Test", roles: ["pct_chef"] });
     await svc.flushed();
 
     expect(tempPassword).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);

@@ -39,7 +39,8 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
 import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
-import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
+import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
+import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
 import { stamp } from "@/shared/stamp";
 import { leadLabel, type EntityLead, type LeadKind } from "@/shared/leads";
@@ -588,7 +589,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   /** Incidents, victimes nommées et postes relus (instantané ou base) sur le jeu courant. */
   private restoreIncidents(snap: { incidents?: Incident[]; victims?: IncidentVictim[]; posts?: IncidentPost[] }, mode: RestoreMode): void {
     if (snap.incidents) this.incidents = reconcileIncidents(snap.incidents, this.specs.incidents, mode);
-    if (snap.posts) this.posts = snap.posts;
+    // Un poste posé sous un ancien rôle prend le nom de la cellule qui le remplace (ADR 0040).
+    if (snap.posts) this.posts = snap.posts.map((p) => ({ ...p, kind: (LEGACY_ROLE_MAP[p.kind] as PostKind | undefined) ?? p.kind }));
     if (snap.victims) this.victims.splice(0, this.victims.length, ...snap.victims);
   }
 
@@ -897,6 +899,10 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    */
   regionOfEntity(kind: ResponsibilityKind, id: string): string | undefined {
     switch (kind) {
+      case "field_hospital": {
+        const f = this.fieldPlace(id);
+        return f && ((f.hid ? this.regionOfEntity("hospital", f.hid) : undefined) ?? pointRegion(f.ll));
+      }
       case "hospital": {
         const h = this.hospitals.find((x) => x.id === id);
         return h && (h.region ?? cityRegion(h.ville) ?? pointRegion(h.ll));
@@ -913,6 +919,37 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       case "morgue": {
         const m = this.morgues.find((x) => x.id === id);
         return m && (m.region ?? cityRegion(m.ville) ?? (m.ll ? pointRegion(m.ll) : undefined));
+      }
+    }
+  }
+
+  /** Où est un hôpital de campagne : donné par son module, que le domaine ne connaît pas. */
+  private fieldPlace: (id: string) => { hid: string; ll: [number, number] } | undefined = () => undefined;
+
+  /** Inscrit la source des hôpitaux de campagne — même inversion que les gardes de retrait. */
+  registerFieldPlaces(fn: (id: string) => { hid: string; ll: [number, number] } | undefined): void {
+    this.fieldPlace = fn;
+  }
+
+  /** L'entité affectée à un compte existe-t-elle ? `undefined` si oui, sinon ce qui manque. */
+  missingEntity(kind: ResponsibilityKind, id: string, morgueKind?: "fixed" | "mobile"): string | undefined {
+    switch (kind) {
+      case "hospital":
+        return this.findHospital(id) ? undefined : `Hôpital inconnu : ${id}`;
+      case "field_hospital":
+        return this.fieldPlace(id) ? undefined : `Hôpital de campagne inconnu : ${id}`;
+      case "unit":
+      case "equipment":
+        return this.findUnit(id) ? undefined : `Unité inconnue : ${id}`;
+      case "shelter":
+        return this.findShelter(id) ? undefined : `Abri inconnu : ${id}`;
+      case "morgue": {
+        const m = this.findMorgue(id);
+        if (!m) return `Site mortuaire inconnu : ${id}`;
+        if (!morgueKind || (m.kind ?? "fixed") === morgueKind) return undefined;
+        return morgueKind === "mobile"
+          ? `${m.nom} est une morgue fixe : elle revient à un Responsable Morgue.`
+          : `${m.nom} est une morgue mobile : elle revient à un Responsable Morgue mobile.`;
       }
     }
   }
@@ -979,7 +1016,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     };
     this.posts.push(post);
     this.pushFeed(
-      `${input.incidentId} — poste ${post.kind.toUpperCase()}${post.matricule ? ` (${post.matricule})` : ""} posé sur la carte par ${author}`,
+      `${input.incidentId} — poste ${POST_LABELS[post.kind]}${post.matricule ? ` (${post.matricule})` : ""} posé sur la carte par ${author}`,
       "bg-or-500",
       input.incidentId,
     );
@@ -1003,7 +1040,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const post = this.posts.find((p) => p.id === id);
     if (!post) return false;
     this.posts = this.posts.filter((p) => p.id !== id);
-    this.pushFeed(`${post.incidentId} — poste ${post.kind.toUpperCase()} retiré de la carte par ${actor}`, "bg-gray-400", post.incidentId);
+    this.pushFeed(`${post.incidentId} — poste ${POST_LABELS[post.kind]} retiré de la carte par ${actor}`, "bg-gray-400", post.incidentId);
     this.persist();
     return true;
   }

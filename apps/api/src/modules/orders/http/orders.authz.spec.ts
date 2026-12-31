@@ -53,8 +53,8 @@ describe("Bons de travail — RBAC et cycle de vie via HTTP", () => {
       .expect(403);
   });
 
-  it("la Cellule Verte pilote la file des bons", async () => {
-    const tok = await devToken("log", "greencell");
+  it("l'équipe logistique pilote la file des bons", async () => {
+    const tok = await devToken("log", "pct_logistique");
     const list = await base().get("/api/orders").set("Authorization", `Bearer ${tok}`).expect(200);
     expect(Array.isArray(list.body)).toBe(true);
 
@@ -77,7 +77,7 @@ describe("Bons de travail — RBAC et cycle de vie via HTTP", () => {
   });
 
   it("une transition interdite renvoie 409 (erreur de domaine traduite)", async () => {
-    const tok = await devToken("log", "greencell");
+    const tok = await devToken("log", "pct_logistique");
     const created = await base()
       .post("/api/orders")
       .set("Authorization", `Bearer ${tok}`)
@@ -91,12 +91,12 @@ describe("Bons de travail — RBAC et cycle de vie via HTTP", () => {
   });
 
   it("un bon inexistant renvoie 404", async () => {
-    const tok = await devToken("log", "greencell");
+    const tok = await devToken("log", "pct_logistique");
     await base().get("/api/orders/BT-0000").set("Authorization", `Bearer ${tok}`).expect(404);
   });
 
   it("expose les indicateurs de pilotage", async () => {
-    const tok = await devToken("log", "greencell");
+    const tok = await devToken("log", "pct_logistique");
     const res = await base().get("/api/orders/summary").set("Authorization", `Bearer ${tok}`).expect(200);
     expect(res.body).toHaveProperty("open");
     expect(res.body).toHaveProperty("byStatus.inprogress");

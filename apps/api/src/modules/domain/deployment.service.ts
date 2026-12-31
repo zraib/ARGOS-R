@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { isDeployableRole } from "@/shared/responsibilities";
@@ -8,8 +8,8 @@ import type { ManagedUserPublic } from "@/modules/iam/users.service";
 // ============================================================================
 // ARGOS — DÉPLOIEMENT D'UN POSTE SUR UNE OPÉRATION (lot V-2)
 //
-// Le lot V-1 a posé la doctrine : un OPCOM ne voit que l'incident sur lequel il
-// est déployé. Mais « être déployé » se réduisait alors à un champ modifiable
+// Le lot V-1 a posé la doctrine : un compte du PC tactique ne voit que
+// l'incident sur lequel il est déployé. Mais « être déployé » se réduisait alors à un champ modifiable
 // par un `PATCH /iam/users/:id` — un geste d'ADMINISTRATION, noyé au milieu du
 // grade et du téléphone.
 //
@@ -37,6 +37,8 @@ export interface DeployedPost {
   nom: string;
   grade?: string;
   roles: string[];
+  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
+  fonction?: string;
   online: boolean;
 }
 
@@ -61,12 +63,13 @@ function toPost(u: ManagedUserPublic): DeployedPost {
     nom: [u.grade, u.nom].filter(Boolean).join(" ") || u.matricule,
     grade: u.grade,
     roles: [...u.roles],
+    ...(u.fonction ? { fonction: u.fonction } : {}),
     online: u.online,
   };
 }
 
 @Injectable()
-export class DeploymentService {
+export class DeploymentService implements OnApplicationBootstrap {
   constructor(
     private readonly domain: DomainService,
     private readonly users: UsersService,
@@ -93,6 +96,21 @@ export class DeploymentService {
         .map((u) => u.matricule);
       return accounts.length ? `${accounts.length > 1 ? "comptes responsables" : "compte responsable"} (${accounts.join(", ")}) à réaffecter` : undefined;
     });
+  }
+
+  /**
+   * Reprise des comptes d'avant l'organisation ORSEC (ADR 0040) : une cellule du
+   * PC opérationnel tient une RÉGION, là où son ancien rôle servait un
+   * incident. Elle reçoit la région de l'incident qu'elle servait. Attend que
+   * les incidents soient relus, d'où ce moment du démarrage.
+   *
+   * L'affectation de chaque compte est ensuite vérifiée à l'écriture : une
+   * entité inconnue, ou une morgue fixe confiée à un responsable de morgue
+   * mobile, est refusée avec sa raison.
+   */
+  onApplicationBootstrap(): void {
+    this.users.adoptRegions((incidentId) => this.domain.findIncident(incidentId)?.region);
+    this.users.registerEntityCheck((kind, id, morgueKind) => this.domain.missingEntity(kind, id, morgueKind));
   }
 
   /** Postes actuellement déployés sur cette opération, tels que `viewer` peut les voir. */
@@ -131,8 +149,8 @@ export class DeploymentService {
       const exists = this.users.list("superadmin").some((u) => u.matricule === matricule);
       if (!exists) throw new NotFoundException(`Compte inconnu : ${matricule}`);
       throw new BadRequestException(
-        `${matricule} n'occupe pas un poste déployable. Les responsables d'hôpital, d'unité et de morgue ` +
-          `servent plusieurs opérations à la fois : les cantonner à une seule les priverait des autres.`,
+        `${matricule} n'occupe pas un poste déployable. Le PC opérationnel suit toute sa région, et les responsables ` +
+          `d'hôpital, d'unité et de morgue servent plusieurs opérations à la fois : les cantonner à une seule les priverait des autres.`,
       );
     }
 

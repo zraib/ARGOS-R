@@ -7,7 +7,8 @@ import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
-import { canDeployPosts, type Role } from "@/lib/roles";
+import { titresOf } from "@/lib/organisation";
+import { useCan } from "@/lib/usePermissions";
 import type { DeployableAccount, DeployedPost } from "@/lib/types";
 
 // ============================================================================
@@ -37,7 +38,6 @@ type Candidate = DeployableAccount;
 export function DeployedPosts({ incidentId, variant = "section" }: { incidentId: string; /** `panel` sur une page ; `section` dans une modale, sous un titre de rang 3. */ variant?: "section" | "panel" }) {
   const t = useDict();
   const m = useModules();
-  const role = useArgos((s) => s.role);
   const showToast = useArgos((s) => s.showToast);
 
   const [posts, setPosts] = useState<Post[]>([]);
@@ -45,7 +45,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const canDeploy = canDeployPosts(role);
+  const canDeploy = useCan("incidents:update");
 
   const load = useCallback(async () => {
     const { data } = await api.getDeployments(incidentId);
@@ -74,9 +74,6 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
 
   const deployed = new Set(posts.map((p) => p.matricule));
   const selectable = candidates.filter((c) => !deployed.has(c.matricule));
-  // Libellés déjà traduits dans le dictionnaire des modules — pas de seconde
-  // table à tenir, et l'arabe suit sans effort.
-  const roleLabel = (r: string) => m.roles[r as Role] ?? r;
   const count = posts.length > 0 ? <Pill tone="gray" label={String(posts.length)} /> : null;
 
   const body = (
@@ -92,7 +89,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${p.online ? "bg-emerald-500" : "bg-line-strong"}`} />
                 {!p.online && <span className="sr-only">{t.dep_offline}</span>}
                 <span dir="auto" className="truncate text-sm font-medium text-fg">{p.nom}</span>
-                <span className="truncate text-xs text-fg-2">{p.roles.map(roleLabel).join(" · ")}</span>
+                <span className="truncate text-xs text-fg-2">{titresOf(m, p.roles, p.fonction).join(", ")}</span>
               </div>
               {canDeploy && (
                 <button
@@ -122,7 +119,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
               <option value="">{t.dep_pick}</option>
               {selectable.map((c) => (
                 <option key={c.matricule} value={c.matricule}>
-                  {c.nom} — {c.roles.map(roleLabel).join(", ")}
+                  {c.nom} — {titresOf(m, c.roles, c.fonction).join(", ")}
                   {/* L'affectation courante figure DANS l'option : c'est le seul
                       moment où l'on peut encore renoncer sans dégarnir ailleurs. */}
                   {c.currentIncidentId ? ` (${t.dep_on} ${c.currentIncidentId})` : ` — ${t.dep_free}`}

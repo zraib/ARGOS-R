@@ -163,8 +163,9 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
 
 - **Default-deny** : trois routes publiques seulement (santé, connexion, jeton
   de développement). Tout le reste exige une permission explicite.
-- **36 permissions** au format `module:action:qualifier`, **12 rôles**, résolues
-  côté serveur depuis le jeton — jamais reçues du client.
+- **Permissions** au format `fonctionnalité:action`, **25 rôles** selon le
+  dispositif ORSEC ([rôles et droits](docs/roles-et-droits.md)), résolues côté
+  serveur depuis le jeton — jamais reçues du client.
 - **Cantonnement ABAC** : un responsable n'agit que sur l'entité qui lui est
   affectée. La portée est relue à chaque requête, donc une réaffectation prend
   effet sans reconnexion. Un compte sans affectation est refusé.
@@ -206,8 +207,6 @@ et la référence API générée depuis le code (`npm run docs:api`) sont décri
 dans [docs/10-qualite-et-audit.md](docs/10-qualite-et-audit.md). Reste à
 traiter avant un déploiement réel :
 
-- l'attribution fine des permissions par rôle, aujourd'hui provisoire hors
-  administration, en attente de la matrice `docs/matrice-roles-fonctionnalites.xlsx` ;
 - la passerelle SMS (l'e-mail part par SMTP dès que `SMTP_HOST` est défini ; sans lui, l'envoi est journalisé et l'historique le dit) ;
 - la bascule du **domaine** sur PostgreSQL (aujourd'hui l'audit, les drapeaux
   et les bons de travail y sont ; incidents, comptes et communications vivent

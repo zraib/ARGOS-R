@@ -40,10 +40,10 @@ describe("Effacer une entité — droits et gardes via HTTP", () => {
 
   it("sans session : 401 ; sans droit d'archiver : 403", async () => {
     await base().delete("/api/units/U2").expect(401);
-    for (const role of ["opcom", "greencell", "resp_unit"]) await base().delete("/api/units/U2").set(await auth(role)).expect(403);
-    for (const role of ["opcom", "greencell", "resp_hospital"]) await base().delete("/api/hospitals/H4").set(await auth(role)).expect(403);
-    for (const role of ["tacom", "resp_shelter"]) await base().delete("/api/shelters/AB-01").set(await auth(role)).expect(403);
-    for (const role of ["tacom", "resp_morgue"]) await base().delete("/api/morgues/M2").set(await auth(role)).expect(403);
+    for (const role of ["pco_operations", "pct_logistique", "resp_unit"]) await base().delete("/api/units/U2").set(await auth(role)).expect(403);
+    for (const role of ["pco_operations", "pct_logistique", "resp_hospital"]) await base().delete("/api/hospitals/H4").set(await auth(role)).expect(403);
+    for (const role of ["pct_chef", "resp_shelter"]) await base().delete("/api/shelters/AB-01").set(await auth(role)).expect(403);
+    for (const role of ["pct_chef", "resp_morgue"]) await base().delete("/api/morgues/M2").set(await auth(role)).expect(403);
     await base().delete("/api/units/U999").set(await admin()).expect(404);
   });
 
@@ -63,7 +63,7 @@ describe("Effacer une entité — droits et gardes via HTTP", () => {
   it("une entité vide s'efface ; son numéro n'est jamais redonné", async () => {
     const id = await newUnit();
     // Une personne inscrite bloque, retirée elle ne bloque plus.
-    await base().post(`/api/units/${id}/members`).set(await auth("greencell")).send({ matricule: "ESSAI-1", nom: "Essai" }).expect(201);
+    await base().post(`/api/units/${id}/members`).set(await auth("pct_logistique")).send({ matricule: "ESSAI-1", nom: "Essai" }).expect(201);
     await base().delete(`/api/units/${id}`).set(await admin()).expect(409);
     const pe = ((await base().get(`/api/units/${id}/members`).set(await admin()).expect(200)).body as { members: { id: string }[] }).members[0].id;
     await base().delete(`/api/units/${id}/members/${pe}`).set(await auth("superadmin")).expect(200);

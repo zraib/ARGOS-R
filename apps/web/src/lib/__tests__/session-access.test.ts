@@ -141,7 +141,7 @@ function serveurNominal(options: { permissions?: Record<string, readonly string[
     if (appel.path === "/api/iam/role-features") return { status: 200, body: matriceServeur() };
     if (appel.path === "/api/iam/me") {
       const jeton = appel.auth?.replace("Bearer ", "") ?? "";
-      return { status: 200, body: { username: "x.test", role: "bluecell", permissions: options.permissions?.[jeton] ?? "*" } };
+      return { status: 200, body: { username: "x.test", role: "pct_operations", permissions: options.permissions?.[jeton] ?? "*" } };
     }
     if (appel.path === "/api/auth/logout") return { status: 200, body: { ok: true } };
     if (appel.method === "GET" && Object.values(ROUTES_DOMAINE).includes(appel.path)) return { status: 200, body: corpsDomaine(appel.path) };
@@ -149,7 +149,7 @@ function serveurNominal(options: { permissions?: Record<string, readonly string[
   };
 }
 
-const ouvrirSession = (role: Role = "bluecell", jeton = nouveauJeton()) => {
+const ouvrirSession = (role: Role = "pct_operations", jeton = nouveauJeton()) => {
   useArgos.getState().beginSession({
     token: jeton,
     role,
@@ -182,7 +182,7 @@ describe("client d'API — matrice rôle → fonctionnalités", () => {
 
   it("getRoleFeatures rend la matrice du serveur sous les clés du poste", async () => {
     const jeton = poserJeton();
-    serveurNominal({ surcharge: (a) => (a.path === "/api/iam/role-features" ? { status: 200, body: matriceServeur("wali:hospinet", "opcom:equipment", "wali:analytics") } : undefined) });
+    serveurNominal({ surcharge: (a) => (a.path === "/api/iam/role-features" ? { status: 200, body: matriceServeur("wali:hospinet", "pco_operations:equipment", "wali:analytics") } : undefined) });
     const res = await api.getRoleFeatures();
     expect(appelsVers("/api/iam/role-features")).toEqual([expect.objectContaining({ method: "GET", auth: `Bearer ${jeton}` })]);
     expect(res.error).toBeUndefined();
@@ -190,9 +190,9 @@ describe("client d'API — matrice rôle → fonctionnalités", () => {
     expect(Object.keys(res.data?.wali ?? {}).sort()).toEqual([...MODULE_FEATURES].sort());
     expect(res.data?.wali.hospitals).toBe(false);
     expect(res.data?.wali.analytics).toBe(false);
-    expect(res.data?.opcom.equip).toBe(false);
-    expect(res.data?.opcom.hospitals).toBe(true);
-    expect(res.data?.bluecell).toEqual(DEFAULT_ROLE_FEATURES.bluecell);
+    expect(res.data?.pco_operations.equip).toBe(false);
+    expect(res.data?.pco_operations.hospitals).toBe(true);
+    expect(res.data?.pct_operations).toEqual(DEFAULT_ROLE_FEATURES.pct_operations);
   });
 
   it("la matrice par défaut du serveur revient égale à celle du poste", async () => {
@@ -223,8 +223,8 @@ describe("client d'API — matrice rôle → fonctionnalités", () => {
 
   it("chaque module du poste part sous son nom du serveur — jamais `hospitals` ni `equip`", async () => {
     poserJeton();
-    for (const k of MODULE_FEATURES) await api.setRoleFeature("opcom", k, true);
-    const envoyes = appelsVers("/api/iam/role-features/opcom").map((a) => (a.body as { feature: string }).feature);
+    for (const k of MODULE_FEATURES) await api.setRoleFeature("pco_operations", k, true);
+    const envoyes = appelsVers("/api/iam/role-features/pco_operations").map((a) => (a.body as { feature: string }).feature);
     expect(envoyes).toEqual(MODULE_FEATURES.map((k) => NOM_SERVEUR[k] ?? k));
     expect(envoyes).not.toContain("hospitals");
     expect(envoyes).not.toContain("equip");
@@ -341,20 +341,20 @@ describe("session — ce que le serveur règle parvient au poste", () => {
     expect(s.roleFeatures).toEqual(DEFAULT_ROLE_FEATURES);
   });
 
-  it("ouvrir une session relit les interrupteurs et la matrice : un module coupé l'est pour une cellule bleue", async () => {
+  it("ouvrir une session relit les interrupteurs et la matrice : un module coupé l'est pour une équipe opérations", async () => {
     serveurNominal({
       surcharge: (a) =>
         a.path === "/api/flags"
           ? { status: 200, body: interrupteurs("triage") }
           : a.path === "/api/iam/role-features"
-            ? { status: 200, body: matriceServeur("bluecell:hospinet") }
+            ? { status: 200, body: matriceServeur("pct_operations:hospinet") }
             : undefined,
     });
-    const jeton = ouvrirSession("bluecell");
+    const jeton = ouvrirSession("pct_operations");
     await vi.waitFor(() => expect(useArgos.getState().flags.triage).toBe(false));
     const s = useArgos.getState();
-    expect(s.roleFeatures.bluecell.hospitals).toBe(false);
-    expect(s.roleFeatures.bluecell).not.toHaveProperty("hospinet");
+    expect(s.roleFeatures.pct_operations.hospitals).toBe(false);
+    expect(s.roleFeatures.pct_operations).not.toHaveProperty("hospinet");
     expect(s.roleFeatures.wali).toEqual(DEFAULT_ROLE_FEATURES.wali);
     expect(appelsVers("/api/flags")).toEqual([expect.objectContaining({ auth: `Bearer ${jeton}` })]);
   });
@@ -367,21 +367,21 @@ describe("session — ce que le serveur règle parvient au poste", () => {
   });
 
   it("changer de rôle actif relit avec le nouveau jeton", async () => {
-    const premier = ouvrirSession("opcom");
+    const premier = ouvrirSession("pco_operations");
     await useArgos.getState().refreshAccess();
     serveur.appels.length = 0;
     serveurNominal({ surcharge: (a) => (a.path === "/api/flags" ? { status: 200, body: interrupteurs("dispatch") } : undefined) });
     const second = nouveauJeton();
-    useArgos.getState().chooseRole(second, "tacom");
+    useArgos.getState().chooseRole(second, "pct_chef");
     await vi.waitFor(() => expect(useArgos.getState().flags.dispatch).toBe(false));
     expect(second).not.toBe(premier);
     expect(appelsVers("/api/flags").map((a) => a.auth)).toEqual([`Bearer ${second}`]);
     expect(appelsVers("/api/iam/role-features").map((a) => a.auth)).toEqual([`Bearer ${second}`]);
-    expect(useArgos.getState().role).toBe("tacom");
+    expect(useArgos.getState().role).toBe("pct_chef");
   });
 
   it("switchRole rend la main une fois les réglages du nouveau rôle appliqués", async () => {
-    ouvrirSession("opcom");
+    ouvrirSession("pco_operations");
     await useArgos.getState().refreshAccess();
     const second = nouveauJeton();
     serveurNominal({
@@ -389,14 +389,14 @@ describe("session — ce que le serveur règle parvient au poste", () => {
         a.path === "/api/auth/select-role"
           ? { status: 201, body: { access_token: second } }
           : a.path === "/api/iam/role-features"
-            ? { status: 200, body: matriceServeur("tacom:analytics") }
+            ? { status: 200, body: matriceServeur("pct_chef:analytics") }
             : undefined,
     });
-    expect(await useArgos.getState().switchRole("tacom")).toBe(true);
+    expect(await useArgos.getState().switchRole("pct_chef")).toBe(true);
     const s = useArgos.getState();
-    expect(s.role).toBe("tacom");
+    expect(s.role).toBe("pct_chef");
     expect(s.token).toBe(second);
-    expect(s.roleFeatures.tacom.analytics).toBe(false);
+    expect(s.roleFeatures.pct_chef.analytics).toBe(false);
   });
 
   it("restaurer un onglet relit pour son jeton — une fois, même quand `/iam/me` confirme ensuite le rôle", async () => {
@@ -408,7 +408,7 @@ describe("session — ce que le serveur règle parvient au poste", () => {
     expect(useArgos.getState().flags).toEqual(DEFAULT_FLAGS);
     await vi.waitFor(() => expect(useArgos.getState().flags.triage).toBe(false));
     expect(useArgos.getState().flags.comms).toBe(true);
-    useArgos.getState().setSession(jeton, "bluecell");
+    useArgos.getState().setSession(jeton, "pct_operations");
     await souffle();
     expect(appelsVers("/api/flags")).toEqual([expect.objectContaining({ auth: `Bearer ${jeton}` })]);
     expect(appelsVers("/api/iam/role-features")).toHaveLength(1);
@@ -450,7 +450,7 @@ describe("session — ce que le serveur règle parvient au poste", () => {
       surcharge: (a) =>
         a.path === "/api/flags" ? (panne ? { status: 503, body: { statusCode: 503 } } : { status: 200, body: interrupteurs("triage") }) : undefined,
     });
-    ouvrirSession("bluecell");
+    ouvrirSession("pct_operations");
     await vi.advanceTimersByTimeAsync(0);
     // La matrice est arrivée, pas les interrupteurs : ils gardent leur valeur d'avant la réponse.
     expect(useArgos.getState().flags).toEqual(DEFAULT_FLAGS);
@@ -473,7 +473,7 @@ describe("session — ce que le serveur règle parvient au poste", () => {
   it("la reprise s'arrête avec la session", async () => {
     vi.useFakeTimers();
     serveurNominal({ surcharge: (a) => (a.path === "/api/flags" ? "panne" : undefined) });
-    ouvrirSession("bluecell");
+    ouvrirSession("pct_operations");
     await vi.advanceTimersByTimeAsync(0);
     expect(appelsVers("/api/flags")).toHaveLength(1);
     useArgos.getState().logout();
@@ -677,7 +677,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
       surcharge: (a) =>
         a.path === "/api/iam/me" ? "panne" : a.path === "/api/shelters" ? { status: 403, body: { statusCode: 403 } } : undefined,
     });
-    useArgos.getState().chooseRole(autre, "bluecell");
+    useArgos.getState().chooseRole(autre, "pct_operations");
     serveur.appels.length = 0;
     await useArgos.getState().loadDomain({ ai: false });
     expect(routesLues()).toEqual(toutes);
@@ -709,10 +709,10 @@ describe("flux de la carte et des simulateurs — pas de lecture vouée au refus
     expect(await lireLesFlux()).toEqual([]);
   });
 
-  it("une cellule verte (suivi aérien et NRBC, sans la météo) n'envoie que celles-là", async () => {
+  it("une équipe logistique (suivi aérien et NRBC, sans la météo) n'envoie que celles-là", async () => {
     const jeton = nouveauJeton();
     serveurNominal({ permissions: { [jeton]: ["map:view", "aviation:view", "nrbc:view"] } });
-    ouvrirSession("greencell", jeton);
+    ouvrirSession("pct_logistique", jeton);
     expect(await lireLesFlux()).toEqual(["/api/aviation/states", "/api/nrbc/substances"]);
   });
 

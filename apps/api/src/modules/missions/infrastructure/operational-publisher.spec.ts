@@ -21,7 +21,7 @@ function snap(over: Partial<MissionSnapshot> = {}): MissionSnapshot {
     kind: "order",
     incidentId: "INC-2613",
     label: "3e BG — renfort sur zone",
-    from: { role: "tacom", userId: "c.tacom" },
+    from: { role: "pct_chef", userId: "c.pct_chef" },
     to: { role: "resp_unit", entity: "U2" },
     state: "issued",
     milestones: [],

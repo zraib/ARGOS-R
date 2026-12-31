@@ -7,12 +7,13 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { regionsOf } from "@/lib/geo";
 import {
-  ROLE_ICONS,
+  MORGUE_TYPE_OF_ROLE,
   assignableRoles,
   canAssignMultipleRoles,
   isCivil,
   isSuperAdmin,
   mandatoryScopeKeysOf,
+  ROLE_SCOPE_KEY,
   requiredAssignments,
   type Assignments,
   type ResponsibilityKind,
@@ -20,6 +21,9 @@ import {
   type ScopedAssignments,
 } from "@/lib/roles";
 import { GRADES } from "@/lib/data/grades";
+import { fonctionsOf, isFonction, celluleOf } from "@/lib/organisation";
+import { RolePicker } from "@/components/roles/RolePicker";
+import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { AddHospitalModal, AddShelterModal, AddUnitModal } from "@/components/org/AddEntityModals";
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import type { ApiUser } from "@/app/administration/utilisateurs/_parts/shared";
@@ -35,7 +39,7 @@ import { tpl } from "@/lib/i18n/format";
 // Formulaire création / édition d'un compte (via l'API)
 //
 // Trois règles que l'écran REFLÈTE et que l'API APPLIQUE :
-//  - le wali et le commandant de place d'armes portent une région ;
+//  - le Wali, la place d'armes et le PC opérationnel portent une région ;
 //  - une autorité civile n'a pas de grade militaire ;
 //  - un responsable est affecté à SON entité — et s'il faut la créer d'abord,
 //    la modale de création s'ouvre d'ici, sans quitter le formulaire ;
@@ -96,6 +100,7 @@ export function UserForm({
   // la boîte de création : le bouton qui l'ouvre porte ce même titre.
   const creations: Partial<Record<ResponsibilityKind, string>> = {
     hospital: t.add_hosp,
+    field_hospital: m.capacite.fieldHosp.deploy,
     unit: t.add_unit,
     shelter: t.ops_add_shelter,
     morgue: m.morgue.add_title,
@@ -117,6 +122,8 @@ export function UserForm({
     return multiple ? kept : kept.slice(0, 1);
   });
   const [assignments, setAssignments] = useState<Assignments>(() => user?.assignments ?? {});
+  /** Sous-cellule tenue (ADR 0040) : un titre, pas un droit. */
+  const [fonction, setFonction] = useState<string>(() => user?.fonction ?? "");
   const [region, setRegion] = useState<string>(() => (user?.assignments as ScopedAssignments | undefined)?.region ?? "");
   /** Nature d'entité dont la modale de création est ouverte. */
   const [creating, setCreating] = useState<ResponsibilityKind | null>(null);
@@ -125,6 +132,7 @@ export function UserForm({
   // celui d'une unité — on choisit l'unité. Les sites mortuaires viennent du
   // service morgue (mobiles repliées exclues).
   const hospitals = useArgos((s) => s.hospitals);
+  const fieldHosps = useArgos((s) => s.fieldHosps);
   const units = useArgos((s) => s.units);
   const shelters = useArgos((s) => s.catalog.shelters);
   const morgues = useArgos((s) => s.morgues);
@@ -134,11 +142,21 @@ export function UserForm({
   const neededKinds = requiredAssignments(roles);
   const regionNeeded = mandatoryScopeKeysOf(roles).includes("region");
   const civil = isCivil(roles);
+  const fonctions = fonctionsOf(roles);
+  // Un poste qu'on déploie sur une opération n'a pas de portée à saisir ici :
+  // on dit où elle se donne, sinon le compte paraît vide à sa première connexion.
+  const deployable = roles.some((r) => ROLE_SCOPE_KEY[r] === "incident" && celluleOf(r));
   const entityOptions = (kind: ResponsibilityKind): { id: string; label: string }[] => {
     if (kind === "hospital") return milHospitals.map((h) => ({ id: h.id, label: `${h.nom} — ${h.ville}` }));
     if (kind === "unit" || kind === "equipment") return units.map((u) => ({ id: u.id, label: `${u.nom} — ${u.ville}` }));
     if (kind === "shelter") return shelters.map((s) => ({ id: s.id, label: `${s.nom} — ${s.ville}` }));
-    if (kind === "morgue") return morgues.filter((x) => !(x.kind === "mobile" && !x.deployment)).map((x) => ({ id: x.id, label: `${x.nom} — ${x.ville}` }));
+    if (kind === "field_hospital") return fieldHosps.map((h) => ({ id: h.id, label: h.nom }));
+    // Un site fixe revient au Responsable Morgue, un site mobile au Responsable
+    // Morgue mobile : le serveur refuserait l'inverse, on ne le propose pas.
+    if (kind === "morgue") {
+      const types = roles.flatMap((r) => MORGUE_TYPE_OF_ROLE[r] ?? []);
+      return morgues.filter((x) => types.includes(x.kind === "mobile" ? "mobile" : "fixed")).map((x) => ({ id: x.id, label: `${x.nom} — ${x.ville}` }));
+    }
     return [];
   };
   // Deux niveaux d'erreur : ce qui manque dans un champ se dit SOUS ce champ ;
@@ -216,6 +234,8 @@ export function UserForm({
     if (neededKinds.some((k) => !assignments[k]?.trim())) manque.assignments = m.users.need_assignment;
     if (regionNeeded && !region) manque.region = a.uf_need_region;
     const premier = (["matricule", "nom", "roles", "region", "assignments"] as const).find((c) => manque[c]);
+    // La fonction suit les rôles : un rôle décoché emporte la sienne.
+    const fonctionOut = isFonction(fonction) && fonctions.includes(fonction) ? fonction : undefined;
     if (premier) {
       setErrors(manque);
       setError(null);
@@ -245,6 +265,7 @@ export function UserForm({
           grade: gradeOut,
           roles,
           assignments: payload,
+          fonction: fonctionOut ?? "",
         });
         const status = res.response?.status;
         if (res.error || (status !== undefined && status >= 400)) {
@@ -264,6 +285,7 @@ export function UserForm({
         grade: gradeOut || undefined,
         roles,
         assignments: payload,
+        ...(fonctionOut ? { fonction: fonctionOut } : {}),
       });
       // Lus avant tout test : la réponse typée n'a pas de branche d'erreur décrite.
       const { data, error, response } = res;
@@ -396,38 +418,7 @@ export function UserForm({
             et la barre d'espace font ce qu'on en attend. */}
         <fieldset className="min-w-0" aria-describedby={errors.roles ? eid("roles") : fid("roles-aide")}>
           <legend className={LEGEND}>{multiple ? m.users.roles_multi : m.users.roles_single}</legend>
-          <div className="flex flex-wrap gap-2">
-            {options.map((r, i) => {
-              const on = roles.includes(r);
-              return (
-                <label
-                  key={r}
-                  className={`inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[rgb(var(--focus))] max-lg:min-h-[44px] ${
-                    on ? "border-accent bg-accent-fill/10 text-fg" : "border-line-strong text-fg-2 hover:border-fg-3 hover:text-fg"
-                  }`}
-                >
-                  <input
-                    id={i === 0 ? fid("roles") : undefined}
-                    type={multiple ? "checkbox" : "radio"}
-                    name={fid("roles")}
-                    className="sr-only"
-                    checked={on}
-                    onChange={() => toggleRole(r)}
-                  />
-                  <span
-                    aria-hidden
-                    className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors ${multiple ? "rounded" : "rounded-full"} ${
-                      on ? "border-accent-fill bg-accent-fill text-accent-on" : "border-line-strong"
-                    }`}
-                  >
-                    {on && <Icon path={UI_ICONS.check} size={10} strokeWidth={3.4} />}
-                  </span>
-                  <Icon path={ROLE_ICONS[r]} size={13} className="shrink-0 text-fg-3" />
-                  {m.roles[r]}
-                </label>
-              );
-            })}
-          </div>
+          <RolePicker options={options} value={roles} onToggle={toggleRole} multiple={multiple} name={fid("roles")} firstId={fid("roles")} />
           {errors.roles ? (
             <FieldError id={eid("roles")}>{errors.roles}</FieldError>
           ) : (
@@ -437,8 +428,29 @@ export function UserForm({
           )}
         </fieldset>
 
-        {/* Territoire : le wali et le commandant de place d'armes répondent d'une
-            région. L'API refuse le compte sans, et refuse un second titulaire. */}
+        {/* Fonction : la sous-cellule tenue, dans l'ordre de l'organigramme. */}
+        {fonctions.length > 0 && (
+          <fieldset className={PORTEE}>
+            <legend className="sr-only">{m.organisation.fonction}</legend>
+            <label htmlFor={fid("fonction")} className="flex items-center gap-2 text-sm font-medium text-fg">
+              <Icon path={UI_ICONS.flag} size={14} className="shrink-0 text-fg-3" />
+              {m.organisation.fonction}
+              <span className="text-[11px] font-normal text-fg-3">{m.console.compose.optional}</span>
+            </label>
+            <p id={fid("fonction-aide")} className="mb-3 mt-1 text-[13px] leading-snug text-fg-2">{m.organisation.fonction_hint}</p>
+            <select id={fid("fonction")} className={FIELD} value={isFonction(fonction) && fonctions.includes(fonction) ? fonction : ""} onChange={(e) => setFonction(e.target.value)} aria-describedby={fid("fonction-aide")}>
+              <option value="">{m.organisation.fonction_none}</option>
+              {fonctions.map((x) => (
+                <option key={x} value={x}>{m.organisation.fonctions[x]}</option>
+              ))}
+            </select>
+          </fieldset>
+        )}
+
+        {deployable && <Notice icon={UI_ICONS.flag}>{m.organisation.deployed_hint}</Notice>}
+
+        {/* Territoire : le Wali, la place d'armes et le PC opérationnel répondent
+            d'une région. L'API refuse le compte sans, et un second Wali. */}
         {regionNeeded && (
           <fieldset className={PORTEE}>
             <legend className="sr-only">{m.users.region}</legend>
@@ -591,6 +603,7 @@ export function UserForm({
           formulaire de ces modales remonterait sinon jusqu'à celui du compte. */}
       <AddUnitModal open={creating === "unit"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("unit", id)} />
       <AddHospitalModal open={creating === "hospital"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("hospital", id)} />
+      <DeployFieldHospitalModal open={creating === "field_hospital"} onClose={() => setCreating(null)} onDeployed={({ id }) => id && setAssignment("field_hospital", id)} />
       <AddShelterModal open={creating === "shelter"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("shelter", id)} />
       {creating === "morgue" && <AddMorgueModal onClose={() => setCreating(null)} onDone={() => setCreating(null)} onCreated={(id) => setAssignment("morgue", id)} />}
     </>

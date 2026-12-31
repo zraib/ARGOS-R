@@ -51,18 +51,28 @@ const OUVERTS_PAR_DEFAUT: Record<Role, WebFeature[]> = {
   superadmin: ["dashboard", "incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   admin: ["dashboard", "incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
   strategic: ["dashboard", "incidents", "map", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-  place_arme: ["incidents", "map", "equip", "units", "hospitals", "comms", "reports", "analytics", "assistant"],
-  wali: ["incidents", "map", "units", "hospitals", "comms", "reports", "analytics", "assistant"],
-  opcom: ["incidents", "map", "dispatch", "equip", "units", "personnel", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-  tacom: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
-  bluecell: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "comms", "reports", "analytics", "assistant"],
-  greencell: ["incidents", "map", "dispatch", "equip", "units", "personnel", "workorders", "hospitals", "comms", "reports", "analytics", "assistant"],
-  orangecell: ["incidents", "map", "equip", "units", "hospitals", "comms", "reports", "analytics", "assistant"],
-  resp_hospital: ["incidents", "map", "hospitals", "comms", "assistant"],
-  resp_shelter: ["map", "shelters", "comms", "assistant"],
-  resp_morgue: ["triage", "comms", "assistant"],
-  resp_unit: ["map", "equip", "units", "personnel", "damage", "comms", "analytics", "assistant"],
-  resp_equipment: ["equip", "workorders"],
+  place_arme: ["incidents", "map", "equip", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  wali: ["incidents", "map", "equip", "units", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pco_secretariat: ["incidents", "map", "dispatch", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pco_operations: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pco_logistique: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pco_technique: ["incidents", "map", "equip", "units", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pco_communication: ["incidents", "map", "equip", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pct_chef: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pct_securite: ["incidents", "map", "dispatch", "equip", "units", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pct_operations: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  pct_logistique: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  far_chef: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  far_planification: ["incidents", "map", "equip", "units", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  far_operations: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  far_logistique: ["incidents", "map", "dispatch", "triage", "equip", "units", "personnel", "workorders", "hospitals", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"],
+  resp_hospital: ["incidents", "map", "triage", "hospitals", "comms", "assistant"],
+  resp_field_hospital: ["incidents", "map", "triage", "hospitals", "comms", "assistant"],
+  resp_shelter: ["incidents", "map", "shelters", "comms", "assistant"],
+  resp_morgue: ["incidents", "map", "triage", "comms", "assistant"],
+  resp_mobile_morgue: ["incidents", "map", "triage", "comms", "assistant"],
+  resp_unit: ["incidents", "map", "equip", "units", "personnel", "damage", "comms", "analytics", "assistant"],
+  resp_equipment: ["incidents", "map", "equip", "workorders", "comms", "assistant"],
 };
 
 describe("correspondance des noms — liste du poste", () => {
@@ -132,7 +142,7 @@ describe("matrice du serveur → matrice du poste", () => {
     const web = toWebRoleFeatures(matriceServeur((r, f) => !(r === "wali" && (f === "hospinet" || f === "equipment"))));
     expect(web.wali.hospitals).toBe(false);
     expect(web.wali.equip).toBe(false);
-    expect(web.opcom.hospitals).toBe(true);
+    expect(web.pco_operations.hospitals).toBe(true);
     expect(web.wali).not.toHaveProperty("hospinet");
     expect(web.wali).not.toHaveProperty("equipment");
   });
@@ -141,7 +151,7 @@ describe("matrice du serveur → matrice du poste", () => {
     const web = toWebRoleFeatures({ wali: { analytics: false } });
     expect(web.wali.analytics).toBe(false);
     expect({ ...web.wali, analytics: true }).toEqual(DEFAULT_ROLE_FEATURES.wali);
-    expect(web.bluecell).toEqual(DEFAULT_ROLE_FEATURES.bluecell);
+    expect(web.pct_operations).toEqual(DEFAULT_ROLE_FEATURES.pct_operations);
     expect(toWebFeatureSet("resp_equipment", undefined)).toEqual(DEFAULT_ROLE_FEATURES.resp_equipment);
   });
 });

@@ -8,7 +8,7 @@ import { AppModule } from "@/app.module";
 // V-2 — le déploiement comme ACTE, pas comme champ de formulaire
 //
 // Ce que ces tests protègent, c'est la jonction entre les deux lots : V-1 a
-// décidé qu'un OPCOM ne voit QUE l'incident sur lequel il est déployé ; V-2
+// décidé qu'un compte de la Cellule opérations ne voit QUE l'incident sur lequel il est déployé ; V-2
 // décide COMMENT il y est déployé. Si le geste et la doctrine se désaccordent,
 // le symptôme n'est pas une erreur mais un officier qui voit trop, ou rien.
 // ============================================================================
@@ -27,7 +27,7 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
   const OPEN_A = "INC-2616"; // séisme d'Al Haouz — en cours
   const OPEN_B = "INC-2617"; // crues de l'Ourika — en cours
   const CLOSED = "INC-2622"; // ammoniac d'Agadir — close
-  const DEPLOYABLE = "y.tazi"; // cellule bleue — poste déployable
+  const DEPLOYABLE = "y.tazi"; // équipe opérations — poste déployable
   const NOT_DEPLOYABLE = "n.fassi"; // responsable d'unité — sert plusieurs opérations
 
   let su: string;
@@ -59,7 +59,7 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
     await undeploy(DEPLOYABLE);
 
     // Non déployé : la doctrine du default-deny lui refuse tout.
-    const before = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "bluecell"))).expect(200);
+    const before = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "pct_operations"))).expect(200);
     expect(before.body).toHaveLength(0);
 
     await base()
@@ -68,7 +68,7 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
       .send({ matricule: DEPLOYABLE })
       .expect(201);
 
-    const after = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "bluecell"))).expect(200);
+    const after = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "pct_operations"))).expect(200);
     expect(after.body).toHaveLength(1);
     expect(after.body[0].id).toBe(OPEN_A);
   });
@@ -109,7 +109,7 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
     await base().post(`/api/incidents/${OPEN_A}/deployments`).set(auth(su)).send({ matricule: DEPLOYABLE }).expect(201);
     await base().delete(`/api/incidents/${OPEN_A}/deployments/${DEPLOYABLE}`).set(auth(su)).expect(200);
 
-    const seen = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "bluecell"))).expect(200);
+    const seen = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "pct_operations"))).expect(200);
     expect(seen.body).toHaveLength(0);
   });
 
@@ -147,9 +147,9 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
 
   // --- qui a le droit d'armer ----------------------------------------------
 
-  it("DEFAULT-DENY : une cellule bleue ne déploie personne (403)", async () => {
-    // `incidents:update` n'est accordé qu'à l'admin, l'OPCOM et le TACOM.
-    const t = await token(DEPLOYABLE, "bluecell");
+  it("DEFAULT-DENY : une équipe opérations ne déploie personne (403)", async () => {
+    // `incidents:update` n'est accordé qu'à l'admin, la Cellule opérations et le chef du PC tactique.
+    const t = await token(DEPLOYABLE, "pct_operations");
     await base()
       .post(`/api/incidents/${OPEN_A}/deployments`)
       .set(auth(t))
@@ -157,11 +157,11 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
       .expect(403);
   });
 
-  it("un OPCOM ne peut pas armer une opération qu'il ne voit pas — et elle lui reste INCONNUE", async () => {
+  it("un compte de la Cellule opérations ne peut pas armer une opération qu'il ne voit pas — et elle lui reste INCONNUE", async () => {
     await undeploy(DEPLOYABLE);
-    // Un OPCOM déployé sur A : B est hors de sa portée.
+    // Un compte de la Cellule opérations déployé sur A : B est hors de sa portée.
     await base().post(`/api/incidents/${OPEN_A}/deployments`).set(auth(su)).send({ matricule: "s.bennani" }).expect(201);
-    const t = await token("s.bennani", "tacom");
+    const t = await token("s.bennani", "pct_chef");
 
     // 404 et non 403 : répondre « interdit » confirmerait l'existence de B.
     await base()
@@ -189,11 +189,11 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
     //
     // Le cas ne se produit que pour un compte cumulant le superadmin ET un rôle
     // déployable — rare, mais c'est exactement le profil d'un compte de service.
-    const cumul = `sa.tacom.${Date.now()}`;
+    const cumul = `sa.pct_chef.${Date.now()}`;
     await base()
       .post("/api/iam/users")
       .set(auth(su))
-      .send({ matricule: cumul, nom: "Compte de service", roles: ["superadmin", "tacom"] })
+      .send({ matricule: cumul, nom: "Compte de service", roles: ["superadmin", "pct_chef"] })
       .expect(201);
 
     const asSu = await base().get("/api/deployable-posts").set(auth(su)).expect(200);
@@ -252,7 +252,7 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
 
     // Sans la cascade, le compte garderait une portée « incident » pointant vers
     // un identifiant disparu : il ne verrait plus jamais rien, sans erreur.
-    const seen = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "bluecell"))).expect(200);
+    const seen = await base().get("/api/incidents").set(auth(await token(DEPLOYABLE, "pct_operations"))).expect(200);
     expect(seen.body).toHaveLength(0);
   });
 });

@@ -15,7 +15,7 @@ import { sevBadge, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF, incidentHref } from "@/lib/nav";
-import { canReportIncident } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import type { Severity } from "@/lib/types";
 import { fold, mosaicOrder } from "@/components/incidents/incidentView";
 import { IncidentTile } from "@/components/incidents/mosaic/IncidentTile";
@@ -43,7 +43,6 @@ export function IncidentMosaic() {
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const domainLoaded = useArgos((s) => s.domainLoaded);
   const lang = useArgos((s) => s.lang);
-  const role = useArgos((s) => s.role);
   const openWizard = useArgos((s) => s.openWizard);
   const now = useNow(60_000);
 
@@ -101,7 +100,7 @@ export function IncidentMosaic() {
     setSev("all");
     setType("");
   };
-  const canDeclare = canReportIncident(role);
+  const canDeclare = useCan("incidents:create");
 
   return (
     <section aria-label={mo.label} className="flex flex-col gap-4">

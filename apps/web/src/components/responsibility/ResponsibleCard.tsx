@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
 import type { Role } from "@/lib/roles";
+import { titreOf } from "@/lib/organisation";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { hasPermission } from "@/lib/permissions";
@@ -29,7 +30,7 @@ import { HREF } from "@/lib/nav";
 // ============================================================================
 
 export interface ResponsibleCardProps {
-  /** Nature de l'entité — ou `incident` pour un poste déployé (OPCOM, TACOM, cellule) : `entityId` est alors l'incident. */
+  /** Nature de l'entité — ou `incident` pour un poste déployé (PC ou cellule) : `entityId` est alors l'incident. */
   kind: ResponsibleKind;
   entityId: string;
   /** Pour un poste déployé : le rôle qui tient le poste sur cet incident. */
@@ -111,7 +112,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   };
 
   // En ligne SOUS le rôle qui tient la charge : un directeur connecté comme
-  // TACOM n'est pas en ligne comme directeur.
+  // chef de PC tactique n'est pas en ligne comme directeur.
   const en = !!r && isOnlineAs(online, r.matricule, r.role);
   const label = dark ? "text-white/60" : "text-fg-3";
   const strong = dark ? "text-white" : "text-fg";
@@ -137,7 +138,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className={`text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${strong}`}>{r.grade ? `${r.grade} ${r.nom}` : r.nom}</div>
-              <div className={`truncate text-xs ${muted}`}>{m.roles[r.role]}</div>
+              <div className={`truncate text-xs ${muted}`}>{titreOf(m, r.role, r.fonction)}</div>
             </div>
             {/* L'état se lit au point ET au mot : jamais à la couleur seule. */}
             <span className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold ${en ? enLigne : muted}`}>

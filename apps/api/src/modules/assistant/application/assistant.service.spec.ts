@@ -69,7 +69,7 @@ class MemoryStore {
 }
 
 const config = { defaultModel: "qwen2.5:14b", timeoutMs: 5_000, perUserConcurrency: 2 };
-const operator: Caller = { username: "opcom", canChooseModel: false };
+const operator: Caller = { username: "pco_operations", canChooseModel: false };
 const expert: Caller = { username: "admin", canChooseModel: true };
 const tick = () => new Promise((r) => setTimeout(r, 10));
 

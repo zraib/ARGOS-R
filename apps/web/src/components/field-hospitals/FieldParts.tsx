@@ -35,7 +35,7 @@ export function failureText(res: Extract<FieldResult, { ok: false }>, f: Dict): 
 }
 
 /** L'historique d'une fiche, le plus récent d'abord : ce qui s'est passé, qui, quand. */
-export function FieldHistory({ card, headingId }: { card: { history: readonly FieldEvent[] }; headingId: string }) {
+export function FieldHistory({ card, headingId }: { card: { history: readonly FieldEvent[] }; /** Absent : le titre est déjà porté par le cadre. */ headingId?: string }) {
   const f = useModules().capacite.fieldHosp;
   const fmt = useFormat();
   const quoi = (e: FieldEvent) => {
@@ -47,8 +47,8 @@ export function FieldHistory({ card, headingId }: { card: { history: readonly Fi
     return tpl(f.ev_status, { from: e.from ? f.status[e.from] : "—", to: e.to ? f.status[e.to] : "—" });
   };
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="surtitre">{f.history}</h3>
+    <section aria-labelledby={headingId} aria-label={headingId ? undefined : f.history} className="flex flex-col gap-2">
+      {headingId && <h3 id={headingId} className="surtitre">{f.history}</h3>}
       <ol className="flex flex-col">
         {historyOf(card).map((e, i) => (
           <li key={`${e.at}-${e.kind}-${i}`} className="border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">

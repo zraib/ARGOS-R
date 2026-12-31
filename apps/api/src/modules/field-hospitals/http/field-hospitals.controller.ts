@@ -14,8 +14,12 @@
 // Un hôpital de campagne AUTONOME (ADR 0034) n'a pas d'établissement : ses
 // routes sont `/field-hospitals` (déployer), `/field-hospitals/standalone`
 // (les lire, repliés compris) et `/field-hospitals/:fid` (modifier, retirer).
-// Il n'appartient à aucun Responsable Hôpital : seuls les comptes qui
-// tiennent le réseau entier (Cellule Verte, Administration) y écrivent.
+// Il n'appartient à aucun Responsable Hôpital : seuls y écrivent les comptes
+// qui tiennent le réseau entier (cellules logistiques, Administration).
+//
+// Le Responsable d'un hôpital de campagne (ADR 0040) lit et tient LE SIEN,
+// rattaché ou non, par `/field-hospitals/:fid/record` ; il n'écrit sur aucun
+// autre, ni sur l'établissement de rattachement.
 //
 // L'auteur est le compte de la session, l'heure celle du serveur. Les
 // écritures sont journalisées par l'intercepteur d'audit global.
@@ -47,6 +51,7 @@ import {
   type FieldBoardView,
   type FieldHospital,
   type FieldReader,
+  type FieldRecordView,
 } from "@/modules/field-hospitals/application/field-hospitals.service";
 import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/modules/field-hospitals/domain/field-hospital";
 import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
@@ -93,7 +98,8 @@ export class FieldHospitalsController {
    * matrice, et, pour un Responsable Hôpital, seulement s'il s'agit du sien.
    */
   private readerOf(user: AuthUser, hid: string): FieldReader {
-    const mine = responsibilityOfRole(user.role) !== "hospital" || user.scope?.hospital === hid;
+    const kind = responsibilityOfRole(user.role);
+    const mine = !kind || (kind === "hospital" && user.scope?.hospital === hid);
     return {
       username: user.username,
       canDeploy: mine && holds(user, "hospinet:create"),
@@ -115,10 +121,10 @@ export class FieldHospitalsController {
 
   /**
    * Ce que le compte peut faire sur les hôpitaux de campagne AUTONOMES : le
-   * droit de la matrice, sauf pour un Responsable Hôpital, cantonné au sien.
+   * droit de la matrice, sauf pour un responsable, cantonné à son entité.
    */
   private standaloneReader(user: AuthUser): FieldReader {
-    const free = responsibilityOfRole(user.role) !== "hospital";
+    const free = !responsibilityOfRole(user.role);
     return {
       username: user.username,
       canDeploy: free && holds(user, "hospinet:create"),
@@ -127,10 +133,10 @@ export class FieldHospitalsController {
     };
   }
 
-  /** Un Responsable Hôpital n'écrit pas sur un hôpital de campagne qui n'est pas rattaché au sien. */
+  /** Un responsable d'entité n'écrit pas sur les hôpitaux de campagne autonomes par cette voie : le sien a sa fiche. */
   private refuseScoped(user: AuthUser): void {
-    if (responsibilityOfRole(user.role) === "hospital") {
-      throw new ForbiddenException("Un hôpital de campagne autonome n'est rattaché à aucun établissement : il revient à la Cellule Verte et à l'Administration.");
+    if (responsibilityOfRole(user.role)) {
+      throw new ForbiddenException("Un hôpital de campagne autonome n'est rattaché à aucun établissement : il revient aux cellules logistiques, à l'Administration et à son propre responsable.");
     }
   }
 
@@ -140,6 +146,37 @@ export class FieldHospitalsController {
   @ApiOperation({ summary: "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire" })
   standalone(@CurrentUser() user: AuthUser): FieldBoardView {
     return this.fields.standaloneBoard(this.standaloneReader(user));
+  }
+
+  /** Le droit de la matrice, et, pour un responsable, seulement sur l'hôpital de campagne qui lui est affecté. */
+  private recordReader(user: AuthUser, fid: string): FieldReader {
+    const kind = responsibilityOfRole(user.role);
+    const mine = !kind || (kind === "field_hospital" && user.scope?.field_hospital === fid);
+    return { username: user.username, canDeploy: false, canEdit: mine && holds(user, "hospinet:update"), canRemove: false };
+  }
+
+  @Get("field-hospitals/:fid/record")
+  @ApiReturns("FieldRecordView")
+  @RequirePermission("hospinet:view")
+  @ApiOperation({
+    summary: "Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable",
+    description: "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
+  })
+  record(@Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldRecordView {
+    return run(() => this.fields.record(fid, this.recordReader(user, fid)));
+  }
+
+  @Patch("field-hospitals/:fid/record")
+  @ApiReturns("FieldRecordView")
+  @RequirePermission("hospinet:update")
+  @RequireScope("field_hospital", "fid")
+  @ApiOperation({
+    summary: "Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)",
+    description: "409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
+  })
+  @ApiResponse({ status: 403, description: "Responsable d'une autre entité : ce n'est pas son hôpital de campagne." })
+  updateRecord(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldRecordView {
+    return run(() => this.fields.updateRecord(fid, this.input(dto), this.recordReader(user, fid)));
   }
 
   @Post("field-hospitals")

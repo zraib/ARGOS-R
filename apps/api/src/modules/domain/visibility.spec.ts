@@ -6,7 +6,7 @@ import type { Incident } from "@/modules/domain/domain.service";
 //
 // Ce que ces tests protègent : « qui voit quoi » est une frontière de
 // SÉCURITÉ, pas un confort d'affichage. Si un wali voit les opérations d'une
-// autre région, ou si un OPCOM non déployé voit tout, la fuite est silencieuse
+// autre région, ou si un compte de la Cellule opérations non déployé voit tout, la fuite est silencieuse
 // — rien à l'écran ne signale qu'on montre trop.
 //
 // Le default-deny est vérifié rôle par rôle : une affectation ABSENTE ne vaut
@@ -89,11 +89,24 @@ describe("Portée — place d'armes : sa région, comme le wali", () => {
   });
 });
 
+describe("Portée — PC opérationnel : toute sa région", () => {
+  const v = new VisibilityService();
+  const all = [inc({ id: "A" }), inc({ id: "R", region: "Rabat-Salé-Kénitra", ll: RABAT })];
+
+  it.each(["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"] as const)(
+    "%s voit les incidents de sa région, et rien sans région",
+    (role) => {
+      expect(v.filterIncidents(all, v.scopeOf(role, { region: "Rabat-Salé-Kénitra" }), noServing).map((i) => i.id)).toEqual(["R"]);
+      expect(v.filterIncidents(all, v.scopeOf(role, {}), noServing)).toEqual([]);
+    },
+  );
+});
+
 describe("Portée — conduite déployée : son incident, un seul", () => {
   const v = new VisibilityService();
   const all = [inc({ id: "A" }), inc({ id: "B" }), inc({ id: "C" })];
 
-  it.each(["opcom", "tacom", "bluecell", "greencell", "orangecell", "resp_shelter", "resp_equipment"] as const)(
+  it.each(["pct_chef", "pct_operations", "pct_logistique", "pct_securite", "far_chef", "far_planification", "far_operations", "far_logistique", "resp_shelter", "resp_equipment"] as const)(
     "%s ne voit que l'incident de son déploiement",
     (role) => {
       const scope = v.scopeOf(role, { incident: "B" });
@@ -102,7 +115,7 @@ describe("Portée — conduite déployée : son incident, un seul", () => {
   );
 
   it("DEFAULT-DENY : non déployé = ne voit RIEN", () => {
-    const scope = v.scopeOf("opcom", {});
+    const scope = v.scopeOf("pct_chef", {});
     expect(v.filterIncidents(all, scope, noServing)).toHaveLength(0);
   });
 });
@@ -143,6 +156,12 @@ describe("Portée — responsable d'entité : plusieurs incidents à la fois", (
     expect(v.filterIncidents(incs, v.scopeOf("resp_hospital", { hospital: "H1" }), serving).map((i) => i.id)).toEqual(["A", "C"]);
   });
 
+  it("hôpital de campagne et morgue mobile : ce qu'ils servent, et la région où ils sont", () => {
+    const sert = (id: string) => ({ A: ["FH-1"], B: ["M9"] }[id] ?? []);
+    expect(v.filterIncidents(all, v.scopeOf("resp_field_hospital", { field_hospital: "FH-1" }), sert).map((i) => i.id)).toEqual(["A"]);
+    expect(v.filterIncidents(all, v.scopeOf("resp_mobile_morgue", { morgue: "M9" }), sert).map((i) => i.id)).toEqual(["B"]);
+  });
+
   it("le responsable d'abri voit la région de son abri et l'opération où il est déployé — pas le pays", () => {
     const regionOf = (kind: string, id: string) => (kind === "shelter" && id === "AB-1" ? "Casablanca-Settat" : undefined);
     const incs = [inc({ id: "A" }), inc({ id: "R", region: "Rabat-Salé-Kénitra", ll: RABAT }), inc({ id: "T", region: "Tanger-Tétouan-Al Hoceïma" })];
@@ -155,8 +174,8 @@ describe("Portée — responsable d'entité : plusieurs incidents à la fois", (
 
 describe("canSeeIncident — la garde du dashboard d'incident", () => {
   const v = new VisibilityService();
-  it("un OPCOM ne peut pas ouvrir le dashboard d'une AUTRE opération", () => {
-    const scope = v.scopeOf("opcom", { incident: "INC-A" });
+  it("un chef de PC tactique ne peut pas ouvrir le dashboard d'une AUTRE opération", () => {
+    const scope = v.scopeOf("pct_chef", { incident: "INC-A" });
     expect(v.canSeeIncident(inc({ id: "INC-A" }), scope, noServing)).toBe(true);
     expect(v.canSeeIncident(inc({ id: "INC-B" }), scope, noServing)).toBe(false);
   });

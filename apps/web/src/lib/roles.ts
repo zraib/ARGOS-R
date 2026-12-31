@@ -8,58 +8,93 @@
 
 import { NAV_ICONS, FLUX_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
 
-/** Rôle de session (identique à ROLE_PERMISSIONS côté API — organisation cible). */
+/** Rôle de session (identique à ROLES côté API — organisation ORSEC, ADR 0040). */
 export type Role =
   | "superadmin"
   | "admin"
   | "strategic"
   | "place_arme"
   | "wali"
-  | "opcom"
-  | "tacom"
-  | "bluecell"
-  | "greencell"
-  | "orangecell"
+  | "pco_secretariat"
+  | "pco_operations"
+  | "pco_logistique"
+  | "pco_technique"
+  | "pco_communication"
+  | "pct_chef"
+  | "pct_securite"
+  | "pct_operations"
+  | "pct_logistique"
+  | "far_chef"
+  | "far_planification"
+  | "far_operations"
+  | "far_logistique"
   | "resp_hospital"
+  | "resp_field_hospital"
   | "resp_shelter"
   | "resp_morgue"
+  | "resp_mobile_morgue"
   | "resp_unit"
   | "resp_equipment";
 
-/** Ordre hiérarchique d'affichage (du plus privilégié au moins privilégié). */
-export const ROLES: Role[] = [
-  "superadmin",
-  "admin",
-  "strategic",
-  "place_arme",
-  "wali",
-  "opcom",
-  "tacom",
-  "bluecell",
-  "greencell",
-  "orangecell",
-  "resp_hospital",
-  "resp_shelter",
-  "resp_morgue",
-  "resp_unit",
-  "resp_equipment",
-];
+/**
+ * Les rôles rangés comme l'organigramme les range : la station et les
+ * autorités, puis les trois postes de commandement du dispositif ORSEC, puis
+ * les responsables d'une entité. Tout écran qui liste les rôles les groupe ainsi.
+ */
+export const ROLE_GROUPS = [
+  { key: "station", roles: ["superadmin", "admin"] },
+  { key: "autorites", roles: ["strategic", "place_arme", "wali"] },
+  { key: "pco", roles: ["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"] },
+  { key: "pct", roles: ["pct_chef", "pct_securite", "pct_operations", "pct_logistique"] },
+  { key: "far", roles: ["far_chef", "far_planification", "far_operations", "far_logistique"] },
+  { key: "responsables", roles: ["resp_hospital", "resp_field_hospital", "resp_shelter", "resp_morgue", "resp_mobile_morgue", "resp_unit", "resp_equipment"] },
+] as const satisfies readonly { key: string; roles: readonly Role[] }[];
+
+export type RoleGroupKey = (typeof ROLE_GROUPS)[number]["key"];
+
+/** Tous les rôles, dans l'ordre d'affichage. */
+export const ROLES: Role[] = ROLE_GROUPS.flatMap((g) => [...g.roles]);
+
+/** Le rôle existe-t-il encore ? Un onglet resté ouvert peut porter un nom d'avant l'ADR 0040. */
+export function isRole(v: unknown): v is Role {
+  return typeof v === "string" && (ROLES as string[]).includes(v);
+}
+
+/** Le groupe de l'organigramme où se range un rôle. */
+export function roleGroupOf(role: Role): RoleGroupKey {
+  return ROLE_GROUPS.find((g) => (g.roles as readonly Role[]).includes(role))!.key;
+}
+
+/** Les groupes réduits aux rôles donnés (groupes vides retirés). */
+export function groupRoles(roles: readonly Role[]): { key: RoleGroupKey; roles: Role[] }[] {
+  return ROLE_GROUPS.map((g) => ({ key: g.key, roles: g.roles.filter((r) => roles.includes(r)) as Role[] })).filter((g) => g.roles.length > 0);
+}
 
 /** Icône (tracé SVG) associée à chaque rôle — sert au sélecteur en tuiles. */
 export const ROLE_ICONS: Record<Role, string> = {
-  place_arme: UI_ICONS.shield,
-  wali: UI_ICONS.users,
-  opcom: KPI_ICONS.units,
   superadmin: UI_ICONS.shield,
   admin: NAV_ICONS.settings,
   strategic: NAV_ICONS.cmd,
-  tacom: NAV_ICONS.dispatch,
-  bluecell: FLUX_ICONS.activity,
-  greencell: NAV_ICONS.res,
-  orangecell: UI_ICONS.key,
+  place_arme: UI_ICONS.shield,
+  wali: UI_ICONS.users,
+  pco_secretariat: NAV_ICONS.reports,
+  pco_operations: KPI_ICONS.units,
+  pco_logistique: NAV_ICONS.res,
+  pco_technique: NAV_ICONS.analytics,
+  pco_communication: NAV_ICONS.comms,
+  pct_chef: NAV_ICONS.dispatch,
+  pct_securite: UI_ICONS.key,
+  pct_operations: FLUX_ICONS.activity,
+  pct_logistique: NAV_ICONS.res,
+  far_chef: UI_ICONS.flag,
+  far_planification: NAV_ICONS.plans,
+  far_operations: FLUX_ICONS.activity,
+  far_logistique: NAV_ICONS.res,
   resp_hospital: NAV_ICONS.hospitals,
+  resp_field_hospital: NAV_ICONS.triage,
   resp_shelter: NAV_ICONS.shelters,
-  resp_morgue: KPI_ICONS.beds,
+  resp_morgue: NAV_ICONS.morgue,
+  resp_mobile_morgue: NAV_ICONS.morgue,
   resp_unit: NAV_ICONS.units,
   resp_equipment: NAV_ICONS.dis,
 };
@@ -95,45 +130,6 @@ export function isSuperAdmin(role: Role): boolean {
 }
 
 /**
- * Rôles autorisés à DÉCLARER un incident — miroir de la permission serveur
- * `incidents:create` (l'API reste l'autorité ; ceci ne fait que masquer un
- * bouton qui serait refusé).
- */
-export function canReportIncident(role: Role): boolean {
-  return role === "superadmin" || role === "admin" || role === "opcom";
-}
-
-/** Rôles autorisés à MODIFIER un incident (statut, fiche) — miroir de `incidents:update`. */
-export function canEditIncident(role: Role): boolean {
-  return canReportIncident(role) || role === "tacom";
-}
-
-/** Rôles autorisés à ARCHIVER ou désarchiver un incident — miroir de `incidents:archive`. */
-export function canArchiveIncident(role: Role): boolean {
-  return role === "superadmin" || role === "admin" || role === "opcom";
-}
-
-/** Rôles autorisés à créer et modifier les SOUS-INCIDENTS — miroir de `subincidents:create` et `subincidents:update`. */
-export function canManageSubIncidents(role: Role): boolean {
-  return canEditIncident(role) || role === "bluecell";
-}
-
-/** Rôles autorisés à RETIRER un sous-incident — miroir de `subincidents:archive` : la cellule bleue en ajoute, elle n'en retire pas. */
-export function canRemoveSubIncident(role: Role): boolean {
-  return role === "superadmin" || role === "admin" || role === "opcom" || role === "tacom";
-}
-
-/**
- * Rôles autorisés à DÉPLOYER un poste sur une opération — miroir de la
- * permission serveur `incidents:update`. L'API reste l'autorité : elle vérifie
- * en plus que l'incident est dans la portée de l'appelant. Ceci ne fait que
- * masquer un geste qui serait de toute façon refusé.
- */
-export function canDeployPosts(role: Role): boolean {
-  return role === "superadmin" || role === "admin" || role === "opcom" || role === "tacom";
-}
-
-/**
  * Mode édition de la carte (poser, déplacer, retirer les postes d'une
  * opération) — miroir de `map_edit`, que la matrice serveur n'accorde à
  * personne : seul le joker du Super Administrateur le détient.
@@ -148,7 +144,7 @@ export function canEditMap(role: Role): boolean {
 // est appliqué par l'API (ScopeGuard) — jamais par le frontend.
 // ---------------------------------------------------------------------------
 
-export const RESPONSIBILITY_KINDS = ["hospital", "unit", "shelter", "morgue", "equipment"] as const;
+export const RESPONSIBILITY_KINDS = ["hospital", "field_hospital", "unit", "shelter", "morgue", "equipment"] as const;
 
 export type ResponsibilityKind = (typeof RESPONSIBILITY_KINDS)[number];
 
@@ -158,10 +154,18 @@ export type Assignments = Partial<Record<ResponsibilityKind, string>>;
 /** Rôle → nature d'entité dont il répond. Absent = rôle non rattaché. */
 export const RESPONSIBILITY_OF_ROLE: Partial<Record<Role, ResponsibilityKind>> = {
   resp_hospital: "hospital",
+  resp_field_hospital: "field_hospital",
   resp_unit: "unit",
   resp_shelter: "shelter",
   resp_morgue: "morgue",
+  resp_mobile_morgue: "morgue",
   resp_equipment: "equipment",
+};
+
+/** Un site mortuaire revient au responsable de son type : fixe ou mobile. */
+export const MORGUE_TYPE_OF_ROLE: Partial<Record<Role, "fixed" | "mobile">> = {
+  resp_morgue: "fixed",
+  resp_mobile_morgue: "mobile",
 };
 
 // ---------------------------------------------------------------------------
@@ -176,15 +180,27 @@ export const SCOPE_KEYS = ["region", "incident"] as const;
 
 export type ScopeKey = (typeof SCOPE_KEYS)[number];
 
-/** Rôle → périmètre qu'il porte. Absent = aucun périmètre à saisir. */
+/**
+ * Rôle → périmètre qu'il porte : la région pour les autorités régionales et le
+ * PC opérationnel, une opération pour le PC tactique, le PC FAR et les
+ * responsables qu'on déploie. Absent = aucun périmètre à saisir.
+ */
 export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
   wali: "region",
   place_arme: "region",
-  opcom: "incident",
-  tacom: "incident",
-  bluecell: "incident",
-  greencell: "incident",
-  orangecell: "incident",
+  pco_secretariat: "region",
+  pco_operations: "region",
+  pco_logistique: "region",
+  pco_technique: "region",
+  pco_communication: "region",
+  pct_chef: "incident",
+  pct_securite: "incident",
+  pct_operations: "incident",
+  pct_logistique: "incident",
+  far_chef: "incident",
+  far_planification: "incident",
+  far_operations: "incident",
+  far_logistique: "incident",
   resp_shelter: "incident",
   resp_equipment: "incident",
 };

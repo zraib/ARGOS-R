@@ -75,16 +75,16 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
   });
 
   it("le réseau : les hôpitaux ouverts de la démonstration, sans historique ni marqueur", async () => {
-    for (const role of ["opcom", "tacom", "bluecell", "orangecell", "strategic", "wali", "place_arme"]) {
+    for (const role of ["pco_operations", "pct_chef", "pct_operations", "pct_securite", "strategic", "wali", "place_arme"]) {
       const list = await network(await auth(role));
       expect(list.map((f) => f.nom)).toEqual(["HCC Asni", "HCC Ouirgane", "HMC Amizmiz", "HMC Talat N'Yaaqoub", "HMC Taroudant"]);
       expect(list.some((f) => "history" in f || "seeded" in f)).toBe(false);
     }
   });
 
-  it("la fiche d'un établissement dit qui peut quoi : la cellule verte partout, le directeur chez lui, l'administration retire", async () => {
-    expect(await board(await auth("opcom"), "H4")).toMatchObject({ hospitalName: "Hôpital Militaire Avicenne", defaultKind: "mil_field", canDeploy: false, canEdit: false, canRemove: false });
-    expect(await board(await auth("greencell"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
+  it("la fiche d'un établissement dit qui peut quoi : l'équipe logistique partout, le directeur chez lui, l'administration retire", async () => {
+    expect(await board(await auth("pco_operations"), "H4")).toMatchObject({ hospitalName: "Hôpital Militaire Avicenne", defaultKind: "mil_field", canDeploy: false, canEdit: false, canRemove: false });
+    expect(await board(await auth("pct_logistique"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
     expect(await board(await directeur(), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
     // Le directeur lit la fiche d'un autre établissement, sans pouvoir y agir.
     expect(await board(await directeur(), "HC072")).toMatchObject({ defaultKind: "civ_field", canDeploy: false, canEdit: false });
@@ -107,7 +107,7 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     const imlil = created.fieldHospitals.find((f) => f.nom === "HMC Imlil")!;
     expect(imlil).toMatchObject({ kind: "mil_field", statut: "partial", occ: 0, reportedByName: "Sabri" });
     expect(imlil.history).toEqual([expect.objectContaining({ kind: "deployed", by: "resp.hopital.h4" })]);
-    expect((await network(await auth("opcom"))).some((f) => f.nom === "HMC Imlil")).toBe(true);
+    expect((await network(await auth("pco_operations"))).some((f) => f.nom === "HMC Imlil")).toBe(true);
 
     // Occupation déclarée, puis repli refusé tant qu'il reste des patients.
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 12 }).expect(200);
@@ -115,29 +115,29 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ statut: "closed" }).expect(409);
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({}).expect(400);
     // Par le chemin d'un autre établissement, la fiche n'existe pas.
-    await base().patch(`/api/hospitals/HC072/field-hospitals/${imlil.id}`).set(await auth("greencell")).send({ occ: 1 }).expect(404);
+    await base().patch(`/api/hospitals/HC072/field-hospitals/${imlil.id}`).set(await auth("pct_logistique")).send({ occ: 1 }).expect(404);
     const closed = (await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 0, statut: "closed" }).expect(200)).body as Board;
     expect(closed.fieldHospitals.find((f) => f.id === imlil.id)).toMatchObject({ statut: "closed" });
-    expect((await network(await auth("opcom"))).some((f) => f.nom === "HMC Imlil")).toBe(false);
+    expect((await network(await auth("pco_operations"))).some((f) => f.nom === "HMC Imlil")).toBe(false);
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 2 }).expect(409);
 
     // Retirer est réservé à hospinet:archive.
     await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).expect(403);
-    await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(await auth("greencell")).expect(403);
+    await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(await auth("pct_logistique")).expect(403);
     const after = (await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(await auth("admin")).expect(200)).body as Board;
     expect(after.fieldHospitals.some((f) => f.id === imlil.id)).toBe(false);
   });
 
   it("lecteurs seuls : ni déploiement ni modification", async () => {
-    for (const role of ["opcom", "tacom", "bluecell", "strategic"]) {
+    for (const role of ["pco_operations", "pct_chef", "pct_operations", "strategic"]) {
       const who = await auth(role);
       await base().post("/api/hospitals/H4/field-hospitals").set(who).send({ nom: "Y", cap: 10, ll: [-8, 31] }).expect(403);
       await base().patch("/api/hospitals/H4/field-hospitals/FH-1").set(who).send({ occ: 1 }).expect(403);
     }
   });
 
-  it("autonome : déployé sans établissement par la Cellule Verte, lu par le réseau, jamais par un Responsable Hôpital", async () => {
-    const vert = await auth("greencell", "cv.autonome");
+  it("autonome : déployé sans établissement par l'équipe logistique, lu par le réseau, jamais par un Responsable Hôpital", async () => {
+    const vert = await auth("pct_logistique", "cv.autonome");
     const vide = (await base().get("/api/field-hospitals/standalone").set(vert).expect(200)).body as Board;
     expect(vide).toMatchObject({ hospitalId: "", hospitalName: "", defaultKind: "mil_field", canDeploy: true, canEdit: true });
     const deployed = (await base()
@@ -149,24 +149,50 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     expect(ighil).toMatchObject({ hid: "", kind: "civ_field", cap: 40, occ: 0, statut: "op" });
     expect(ighil.history?.[0]).toMatchObject({ kind: "deployed", by: "cv.autonome" });
     // Il est dans le réseau ouvert, comme les autres, sans établissement.
-    expect((await network(await auth("opcom"))).find((f) => f.id === ighil.id)).toMatchObject({ hid: "" });
+    expect((await network(await auth("pco_operations"))).find((f) => f.id === ighil.id)).toMatchObject({ hid: "" });
     // Le Responsable Hôpital le lit mais n'y écrit pas : il n'est pas le sien.
     const dir = await directeur();
     expect((await base().get("/api/field-hospitals/standalone").set(dir).expect(200)).body).toMatchObject({ canDeploy: false, canEdit: false, canRemove: false });
     await base().post("/api/field-hospitals").set(dir).send({ nom: "HCC Autre", cap: 10, ll: [-8, 31] }).expect(403);
     await base().patch(`/api/field-hospitals/${ighil.id}`).set(dir).send({ occ: 3 }).expect(403);
-    // L'OPCOM lit, n'écrit pas.
-    await base().post("/api/field-hospitals").set(await auth("opcom")).send({ nom: "HCC Autre", cap: 10, ll: [-8, 31] }).expect(403);
+    // La Cellule opérations lit, n'écrit pas.
+    await base().post("/api/field-hospitals").set(await auth("pco_operations")).send({ nom: "HCC Autre", cap: 10, ll: [-8, 31] }).expect(403);
     // Déclarer l'occupation, puis un nom déjà porté : 409 ; un rattaché par ce chemin : 404.
     const reported = (await base().patch(`/api/field-hospitals/${ighil.id}`).set(vert).send({ occ: 12 }).expect(200)).body as Board;
     expect(reported.fieldHospitals.find((f) => f.id === ighil.id)).toMatchObject({ occ: 12 });
     await base().post("/api/field-hospitals").set(vert).send({ nom: "hcc ighil", cap: 10, ll: [-8, 31] }).expect(409);
     const rattache = (await network(vert)).find((f) => f.hid === "H4")!;
     await base().patch(`/api/field-hospitals/${rattache.id}`).set(vert).send({ occ: 1 }).expect(404);
-    // Retirer : l'Administration (`hospinet:archive`), pas la Cellule Verte.
+    // Retirer : l'Administration (`hospinet:archive`), pas l'équipe logistique.
     await base().delete(`/api/field-hospitals/${ighil.id}`).set(vert).expect(403);
     const left = (await base().delete(`/api/field-hospitals/${ighil.id}`).set(await auth("admin")).expect(200)).body as Board;
     expect(left.fieldHospitals.some((f) => f.id === ighil.id)).toBe(false);
   });
-});
 
+  it("ADR 0040 : le Responsable d'un hôpital de campagne tient LE SIEN, rattaché ou autonome, et aucun autre", async () => {
+    const reseau = await network(await auth("admin"));
+    const [sien, autre] = reseau.filter((f) => f.hid);
+    app.get(UsersService).create("superadmin", "test", { matricule: "resp.campagne", nom: "Zerouali", roles: ["resp_field_hospital"], assignments: { field_hospital: sien.id } });
+    const lui = await auth("resp_field_hospital", "resp.campagne");
+    const fiche = (await base().get(`/api/field-hospitals/${sien.id}/record`).set(lui).expect(200)).body as { field: Field; hospitalName: string; canEdit: boolean };
+    expect(fiche).toMatchObject({ canEdit: true, field: { id: sien.id, hid: sien.hid } });
+    expect(fiche.hospitalName).not.toBe("");
+    const apres = (await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ occ: 1 }).expect(200)).body as { field: Field };
+    expect(apres.field).toMatchObject({ occ: 1 });
+    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(lui).send({ occ: 99_999 }).expect(400);
+
+    // Un autre : il le lit, comme tout le réseau, il n'y écrit pas.
+    expect((await base().get(`/api/field-hospitals/${autre.id}/record`).set(lui).expect(200)).body).toMatchObject({ canEdit: false });
+    await base().patch(`/api/field-hospitals/${autre.id}/record`).set(lui).send({ occ: 1 }).expect(403);
+    // Ni l'établissement de rattachement, ni sa liste, ni un déploiement.
+    await base().patch(`/api/hospitals/${sien.hid}/field-hospitals/${sien.id}`).set(lui).send({ occ: 2 }).expect(403);
+    await base().patch(`/api/hospitals/${sien.hid}`).set(lui).send({ occ: 2 }).expect(403);
+    await base().post("/api/field-hospitals").set(lui).send({ nom: "HMC Second", cap: 10, ll: [-8, 31] }).expect(403);
+    expect(await board(lui, sien.hid)).toMatchObject({ canDeploy: false, canEdit: false });
+
+    // Les cellules logistiques tiennent les deux ; un Responsable Hôpital, par sa route seulement.
+    await base().patch(`/api/field-hospitals/${autre.id}/record`).set(await auth("far_logistique", "far.log")).send({ occ: 2 }).expect(200);
+    await base().patch(`/api/field-hospitals/${sien.id}/record`).set(await directeur()).send({ occ: 2 }).expect(403);
+    await base().get("/api/field-hospitals/FH-999/record").set(lui).expect(404);
+  });
+});

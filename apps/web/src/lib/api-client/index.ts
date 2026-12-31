@@ -635,6 +635,10 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // Autonomes : sans établissement de rattachement (ADR 0034).
     getStandaloneFieldBoard: () => client.GET("/api/field-hospitals/standalone"),
     deployStandaloneField: (body: NewFieldHospitalBody) => client.POST("/api/field-hospitals", { body }),
+    /** Un seul hôpital de campagne, rattaché ou autonome : la fiche que tient son responsable (ADR 0040). */
+    getFieldRecord: (fid: string) => client.GET("/api/field-hospitals/{fid}/record", { params: { path: { fid } } }),
+    updateFieldRecord: (fid: string, body: FieldHospitalChangeBody) =>
+      client.PATCH("/api/field-hospitals/{fid}/record", { params: { path: { fid } }, body }),
     updateStandaloneField: (fid: string, body: FieldHospitalChangeBody) =>
       client.PATCH("/api/field-hospitals/{fid}", { params: { path: { fid } }, body }),
     removeStandaloneField: (fid: string) => client.DELETE("/api/field-hospitals/{fid}", { params: { path: { fid } } }),

@@ -16,7 +16,7 @@ export interface ScopeRequirement {
  * S'applique uniquement aux rôles rattachés à cette nature d'entité
  * (`ROLE_RESPONSIBILITY`) : un Responsable Hôpital sur une route
  * `@RequireScope("hospital")` ne peut agir que sur SON hôpital. Les autres
- * rôles (superadmin, admin, TACOM…) ne sont pas rattachés et restent gouvernés
+ * rôles (superadmin, admin, cellules…) ne sont pas rattachés et restent gouvernés
  * par le seul RBAC.
  *
  * ```ts

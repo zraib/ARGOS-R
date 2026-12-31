@@ -9,7 +9,7 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { nearestSites } from "@/lib/morgue";
-import { canEditIncident } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import { TOLL_KEYS, primaryKey, tollOf, type TollKey } from "@/lib/casualties";
 import { fromLocalInput, isAnonymous, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
 import { EMPTY_IDENTITY, IdentityFields, identityBody, identityDraftOf, inputCls, labelCls, type IdentityDraft } from "@/components/morgue/IdentityFields";
@@ -31,7 +31,6 @@ const EMPTY_DRAFT: Draft = { ...EMPTY_IDENTITY, kind: "dead", note: "", deathAt:
 
 export function VictimsModal({ incident, onClose }: { incident: Incident; onClose: () => void }) {
   const m = useModules();
-  const role = useArgos((s) => s.role);
   const hospitals = useArgos((s) => s.hospitals);
   const morgues = useArgos((s) => s.morgues);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -56,9 +55,9 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
   const uid = useId();
 
   // Qui affine : l'API le dit (matrice `victims`) ; l'écran masque ce qu'elle refuserait.
-  const canWrite = ["superadmin", "admin", "opcom", "tacom", "bluecell", "greencell", "resp_unit", "resp_hospital"].includes(role);
+  const canWrite = useCan("victims:create");
   // Les trois compteurs appartiennent à la fiche de l'incident : seul qui peut la modifier les enregistre.
-  const canCount = canEditIncident(role);
+  const canCount = useCan("incidents:update");
 
   const load = useCallback(async () => {
     const [v, r] = await Promise.all([api.getVictims(incident.id), api.getMortuaryRegistry(incident.id)]);

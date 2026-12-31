@@ -20,6 +20,8 @@ import { DeploymentService } from "@/modules/domain/deployment.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { UsersService } from "@/modules/iam/users.service";
+import { isDeployableRole } from "@/shared/responsibilities";
+import type { Role } from "@/shared/permissions";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
@@ -42,7 +44,7 @@ export class PostsController {
   @RequirePermission("map:view")
   @ApiOperation({
     summary: "Postes posés sur la carte — ceux des opérations visibles par le compte",
-    description: "Même portée que la liste des incidents : un wali voit les postes de sa région, un OPCOM ceux de son opération.",
+    description: "Même portée que la liste des incidents : un wali voit les postes de sa région, un PC tactique ceux de son opération.",
   })
   list(@CurrentUser() user: AuthUser) {
     const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
@@ -56,7 +58,7 @@ export class PostsController {
   @ApiOperation({
     summary: "Poser un poste sur la carte d'une opération — Super Administrateur (audité)",
     description:
-      "Un poste désigne une instance : LE compte OPCOM/TACOM/cellule qui le tient — déployé sur l'opération dans le même " +
+      "Un poste désigne une instance : LE compte (chef de PC ou équipe) qui le tient — déployé sur l'opération dans le même " +
       "geste, retiré de celle qu'il servait — ou L'abri / LE parc représenté. Une instance déjà posée est refusée (409).",
   })
   @ApiResponse({ status: 400, description: "Instance manquante ou invalide (compte sans le rôle, abri ou unité inconnus)." })
@@ -66,7 +68,9 @@ export class PostsController {
     // Trancher AVANT de déployer : un poste refusé ne doit pas laisser un
     // déploiement derrière lui.
     const ids = this.domain.assertPostAllowed({ incidentId: id, ...dto }, this.accountHasRole);
-    const change = ids.matricule ? this.deployment.deploy(id, ids.matricule, user.username) : null;
+    // Le PC opérationnel tient toute la région : le poser sur la carte dit où
+    // il siège, sans le cantonner à cette opération.
+    const change = ids.matricule && isDeployableRole(dto.kind as Role) ? this.deployment.deploy(id, ids.matricule, user.username) : null;
     const post = this.domain.createPost({ incidentId: id, ...dto }, user.username, this.accountHasRole);
     audit({ post: post.id, kind: post.kind, onto: id, entity: post.entityId, deployed: change?.matricule, withdrawnFrom: change?.previousIncidentId ?? undefined });
     this.realtime.emit({ kind: "posts", incidentId: id });

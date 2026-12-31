@@ -4,10 +4,10 @@ import type { PresenceUser, Responsible } from "@/lib/types";
 
 const list: Responsible[] = [
   { kind: "unit", entityId: "U2", role: "resp_unit", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant" },
-  { kind: "incident", entityId: "INC-2616", role: "tacom", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant" },
+  { kind: "incident", entityId: "INC-2616", role: "pct_chef", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant" },
   { kind: "hospital", entityId: "H2", role: "resp_hospital", matricule: "s.moutaouakil", nom: "Salma Moutaouakil" },
 ];
-const online: PresenceUser[] = [{ matricule: "S.Bennani", role: "tacom", sessions: 2, since: "2026-09-10T08:00:00Z" }];
+const online: PresenceUser[] = [{ matricule: "S.Bennani", role: "pct_chef", sessions: 2, since: "2026-09-10T08:00:00Z" }];
 
 describe("qui tient quoi", () => {
   it("retrouve le titulaire d'une entité par nature et identifiant, sinon rien", () => {
@@ -16,16 +16,16 @@ describe("qui tient quoi", () => {
     expect(responsibleOf(list, "shelter", "A1")).toBeUndefined();
   });
   it("liste les postes déployés sur un incident", () => {
-    expect(deployedOn(list, "INC-2616").map((r) => r.role)).toEqual(["tacom"]);
+    expect(deployedOn(list, "INC-2616").map((r) => r.role)).toEqual(["pct_chef"]);
     expect(deployedOn(list, "INC-0000")).toEqual([]);
   });
   it("la présence se lit sur le matricule, sans égard à la casse", () => {
     expect(isOnline(online, "s.bennani")).toBe(true);
     expect(isOnline(online, "s.moutaouakil")).toBe(false);
   });
-  it("connecté comme TACOM, un compte n'est pas en ligne comme cellule bleue", () => {
-    expect(isOnlineAs(online, "s.bennani", "tacom")).toBe(true);
-    expect(isOnlineAs(online, "s.bennani", "bluecell")).toBe(false);
+  it("connecté comme chef du PCT, un compte n'est pas en ligne comme équipe opérations", () => {
+    expect(isOnlineAs(online, "s.bennani", "pct_chef")).toBe(true);
+    expect(isOnlineAs(online, "s.bennani", "pct_operations")).toBe(false);
     expect(isOnlineAs(online, "s.bennani", "resp_unit")).toBe(false);
   });
   it("le canal d'un incident suit la convention du serveur", () => {

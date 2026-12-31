@@ -44,22 +44,22 @@ describe("COMMS — gardes, présence, pièces jointes", () => {
   // --- les gardes -----------------------------------------------------------
 
   describe("les routes sont GARDÉES", () => {
-    it("un rôle sans `comms:view` ne lit pas le centre", async () => {
-      // `resp_equipment` n'a pas la ligne `comms` : sans garde sur la route,
-      // il lisait toutes les conversations du poste de commandement.
-      const t = await jeton("k.idrissi", "resp_equipment");
-      await base().get("/api/comms").set(bearer(t)).expect(403);
+    it("sans session, personne ne lit le centre ; chaque rôle, lui, y a sa place", async () => {
+      await base().get("/api/comms").expect(401);
+      // Le Responsable Équipement en était privé : il ne pouvait répondre à
+      // aucune demande de matériel (ADR 0040).
+      await base().get("/api/comms").set(bearer(await jeton("k.idrissi", "resp_equipment"))).expect(200);
     });
 
     it("PARTICIPER : un rôle opérationnel peut prendre la parole", async () => {
       // La parole n'est pas de l'administration. Un centre où l'on peut lire
       // sans répondre n'est pas un centre de communication.
-      const t = await jeton("y.tazi", "tacom");
+      const t = await jeton("y.tazi", "pct_chef");
       await base().post("/api/comms/messages").set(bearer(t)).send({ channelId: "c1", txt: "Reçu." }).expect(201);
     });
 
     it("ADMINISTRER : ce même rôle ne CRÉE pas de canal", async () => {
-      const t = await jeton("y.tazi", "tacom");
+      const t = await jeton("y.tazi", "pct_chef");
       await base()
         .post("/api/comms/channels")
         .set(bearer(t))
@@ -71,7 +71,7 @@ describe("COMMS — gardes, présence, pièces jointes", () => {
     it("ADMINISTRER : ce même rôle ne RENOMME ni ne SUPPRIME un canal", async () => {
       // Un canal renommé sous les pieds d'une conduite en cours, ou supprimé
       // avec sa conversation, ne se rattrape pas.
-      const t = await jeton("y.tazi", "tacom");
+      const t = await jeton("y.tazi", "pct_chef");
       await base().patch("/api/comms/channels/c1").set(bearer(t)).send({ name: "détourné" }).expect(403);
       await base().delete("/api/comms/channels/c1").set(bearer(t)).expect(403);
     });
@@ -102,7 +102,7 @@ describe("COMMS — gardes, présence, pièces jointes", () => {
       // Un rôle opérationnel n'a PAS `users:view` : si cette permission était
       // exigée pour désigner un correspondant, composer un canal deviendrait
       // un geste d'administration.
-      const conduite = await jeton("y.tazi", "tacom");
+      const conduite = await jeton("y.tazi", "pct_chef");
       await base().get("/api/comms/directory").set(bearer(conduite)).expect(200);
       await base().get("/api/iam/users").set(bearer(conduite)).expect(403);
     });
@@ -141,8 +141,8 @@ describe("COMMS — gardes, présence, pièces jointes", () => {
       // Compter les flux ferait gonfler l'effectif apparent du poste de
       // commandement — un chef verrait douze officiers là où six travaillent.
       const rt = app.get(RealtimeService);
-      const a = rt.open("y.tazi", "tacom");
-      const b = rt.open("y.tazi", "tacom");
+      const a = rt.open("y.tazi", "pct_chef");
+      const b = rt.open("y.tazi", "pct_chef");
       const c = rt.open("h.alami", "admin");
 
       const en = rt.online();
@@ -163,7 +163,7 @@ describe("COMMS — gardes, présence, pièces jointes", () => {
       // l'on croirait joignable quelqu'un qui est parti.
       const rt = app.get(RealtimeService);
       const reste = rt.open("h.alami", "admin");
-      const part = rt.open("y.tazi", "tacom");
+      const part = rt.open("y.tazi", "pct_chef");
 
       const vus: string[][] = [];
       const sub = reste.events.subscribe((e) => {
@@ -278,13 +278,13 @@ describe("COMMS — gardes, présence, pièces jointes", () => {
       // Un canal de conduite n'a pas de coches.
       expect((await base().post("/api/comms/channels/c1/receipts").set(bearer(admin)).send({ state: "read", upToId: Number.MAX_SAFE_INTEGER }).expect(200)).body.applied).toBe(false);
       // Un tiers n'accuse rien dans une conversation qui ne le concerne pas.
-      const tiers = await jeton("y.tazi", "tacom");
+      const tiers = await jeton("y.tazi", "pct_chef");
       await base().post(`/api/comms/channels/${dm}/receipts`).set(bearer(tiers)).send({ state: "read", upToId: 1 }).expect(403);
     });
 
     it("la frappe n'atteint que le correspondant et n'entre pas au journal d'audit", async () => {
       const alami = flux("h.alami", "admin");
-      const tiers = flux("y.tazi", "tacom");
+      const tiers = flux("y.tazi", "pct_chef");
       const avant = compte((await base().get("/api/audit").set(bearer(admin)).expect(200)).body);
       expect((await base().post(`/api/comms/channels/${dm}/typing`).set(bearer(admin)).expect(200)).body.applied).toBe(true);
       expect((await base().post("/api/comms/channels/c1/typing").set(bearer(admin)).expect(200)).body.applied).toBe(false);

@@ -29,12 +29,12 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     }
     return { Authorization: `Bearer ${tokens.get(key)}` };
   };
-  // Données du seed (les tests n'héritent pas du dev-store) : la cellule bleue
+  // Données du seed (les tests n'héritent pas du dev-store) : l'équipe opérations
   // `y.tazi` est un poste déployable, qu'on déploie sur le séisme d'Al Haouz ;
   // `s.bennani` répond pour l'unité U2.
   const SEISME = "INC-2616";
   const CRUES = "INC-2617";
-  const bleue = () => auth("bluecell", "y.tazi");
+  const bleue = () => auth("pct_operations", "y.tazi");
   const unite = () => auth("resp_unit", "s.bennani");
   const board = async (who: Record<string, string>) => (await base().get("/api/dispatch/needs").set(who).expect(200)).body as { needs: Need[] };
   const need = async (id: string) => (await board(await auth("superadmin"))).needs.find((n) => n.id === id) as Need;
@@ -42,7 +42,7 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     const res = await base().post("/api/dispatch/needs").set(await bleue()).send({ kind: "logistics", urgency: "high", label, incidentId: SEISME }).expect(201);
     return (res.body.needs as (Need & { label: string })[]).find((n) => n.label === label) as Need & { label: string; target: number[] };
   };
-  /** En-tête de la cellule bleue déployée, lu une fois au démarrage. */
+  /** En-tête de l'équipe opérations déployée, lu une fois au démarrage. */
   let bleu: Record<string, string> = {};
   const servir = (id: string, unitId = "U2", reason = "Unité la plus proche") =>
     base().post(`/api/dispatch/needs/${id}/serve`).set(bleu).send({ unitId, reason, etaMin: 35 });
@@ -68,12 +68,12 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     await base().get("/api/dispatch/queue").set(await auth("admin")).expect(404);
   });
 
-  it("lecture : administration, OPCOM, TACOM, cellules bleue et verte ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "opcom", "tacom", "bluecell", "greencell"]) {
+  it("lecture : ceux qui conduisent et ceux qui soutiennent ; les autres reçoivent 403", async () => {
+    for (const role of ["admin", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
       const res = await base().get("/api/dispatch/needs").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.needs)).toBe(true);
     }
-    for (const role of ["strategic", "orangecell", "resp_unit", "resp_hospital", "wali"]) {
+    for (const role of ["strategic", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital", "wali"]) {
       await base().get("/api/dispatch/needs").set(await auth(role)).expect(403);
     }
   });
@@ -94,7 +94,7 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     const deploye = await board(await bleue());
     expect(deploye.needs.length).toBeGreaterThan(0);
     expect(deploye.needs.every((n) => n.incidentId === SEISME)).toBe(true);
-    expect((await board(await auth("bluecell", "t-non-deploye"))).needs).toEqual([]);
+    expect((await board(await auth("pct_operations", "t-non-deploye"))).needs).toEqual([]);
     // Hors de portée, le besoin et l'incident sont « introuvables ».
     await servir("REQ-5007").expect(404);
     await base().post("/api/dispatch/needs/REQ-5007/cancel").set(await bleue()).send({ reason: "x" }).expect(404);

@@ -1,9 +1,9 @@
 "use client";
 
-import { useArgos, useDict } from "@/lib/store";
+import { useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { canManageSubIncidents } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import type { Incident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
 import { MICRO } from "@/app/operations/incidents/_parts/shared";
@@ -11,9 +11,7 @@ import { MICRO } from "@/app/operations/incidents/_parts/shared";
 /** Section « sous-incidents » de la modale de détails : liste en lecture seule + bouton d'ajout (ouvre une modale SÉPARÉE). */
 export function SubIncidentSection({ incident, onAdd }: { incident: Incident; onAdd: () => void }) {
   const t = useDict();
-  const role = useArgos((s) => s.role);
-  // Ajouter un sous-incident : administrateurs, OPCOM, TACOM et cellule bleue (`subincidents:create`).
-  const canAdd = canManageSubIncidents(role);
+  const canAdd = useCan("subincidents:create");
   const subs = incident.subIncidents ?? [];
 
   return (

@@ -40,11 +40,11 @@ describe("Mouvements de transport — droits, portée et gestes via HTTP", () =>
     }
     return { Authorization: `Bearer ${tokens.get(key)}` };
   };
-  // Données du seed : la cellule bleue `y.tazi` est déployée sur le séisme
+  // Données du seed : l'équipe opérations `y.tazi` est déployée sur le séisme
   // d'Al Haouz, où roulent les cinq mouvements de démonstration.
   const SEISME = "INC-2616";
   const CRUES = "INC-2617";
-  const bleue = () => auth("bluecell", "y.tazi");
+  const bleue = () => auth("pct_operations", "y.tazi");
   const board = async (who: Record<string, string>) => (await base().get("/api/transport/movements").set(who).expect(200)).body as Board;
   const RABAT = { label: "Rabat", ll: [-6.84, 34.02] };
   const MARRAKECH = { label: "Marrakech", ll: [-8.01, 31.63] };
@@ -70,12 +70,12 @@ describe("Mouvements de transport — droits, portée et gestes via HTTP", () =>
     await base().get("/api/dispatch/movements").set(await auth("admin")).expect(404);
   });
 
-  it("lecture : administration, OPCOM, TACOM, cellules bleue et verte ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "opcom", "tacom", "bluecell", "greencell"]) {
+  it("lecture : ceux qui conduisent et ceux qui soutiennent ; les autres reçoivent 403", async () => {
+    for (const role of ["admin", "pco_secretariat", "pco_operations", "pco_logistique", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "far_operations", "far_logistique"]) {
       const res = await base().get("/api/transport/movements").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.movements)).toBe(true);
     }
-    for (const role of ["strategic", "orangecell", "resp_unit", "resp_hospital", "wali"]) {
+    for (const role of ["strategic", "pco_technique", "pco_communication", "far_planification", "resp_unit", "resp_hospital", "wali"]) {
       await base().get("/api/transport/movements").set(await auth(role)).expect(403);
     }
   });
@@ -99,7 +99,7 @@ describe("Mouvements de transport — droits, portée et gestes via HTTP", () =>
     const deploye = await board(await bleue());
     expect(deploye.movements.length).toBeGreaterThan(0);
     expect(deploye.movements.every((m) => m.incidentId === SEISME)).toBe(true);
-    expect((await board(await auth("bluecell", "t-non-deploye"))).movements).toEqual([]);
+    expect((await board(await auth("pct_operations", "t-non-deploye"))).movements).toEqual([]);
     // Hors de portée, le mouvement et l'incident sont « introuvables ».
     await base().post(`/api/transport/movements/${id}/depart`).set(await bleue()).expect(404);
     await base().patch(`/api/transport/movements/${id}`).set(await bleue()).send({ note: "x" }).expect(404);

@@ -12,8 +12,9 @@ import type { AuthUser } from "@/common/types/auth-user";
  * modifier un hôpital » ; cette garde dit « mais seulement CELUI-CI ».
  *
  * Elle ne s'applique qu'aux rôles rattachés à la nature d'entité visée. Un
- * administrateur ou un TACOM n'est responsable d'aucun établissement en
- * particulier : son accès reste gouverné par le seul RBAC.
+ * administrateur ou un chef de PC tactique n'est responsable d'aucun établissement
+ * en particulier : son accès reste gouverné par le seul RBAC. Un responsable
+ * d'une autre nature, lui, est refusé.
  *
  * Un responsable SANS entité affectée est refusé (default-deny) : un compte mal
  * configuré ne doit jamais valoir passe-partout.
@@ -33,9 +34,16 @@ export class ScopeGuard implements CanActivate {
     const user = req.user;
     if (!user) throw new ForbiddenException("Non authentifié");
 
-    // Ce rôle n'est pas responsable de cette nature d'entité : le cantonnement
-    // ne le concerne pas, le RBAC a déjà tranché.
-    if (responsibilityOfRole(user.role) !== required.kind) return true;
+    // Ce rôle ne répond d'aucune entité (commandement, cellules) : le
+    // cantonnement ne le concerne pas, le RBAC a déjà tranché.
+    const kind = responsibilityOfRole(user.role);
+    if (!kind) return true;
+    // Responsable d'une AUTRE nature : le droit du module lui sert à tenir la
+    // sienne, pas celle-ci — celui d'un hôpital de campagne détient
+    // `hospinet:update` sans pouvoir écrire sur un hôpital.
+    if (kind !== required.kind) {
+      throw new ForbiddenException("Hors périmètre : cette entité n'est pas de celles dont vous avez la responsabilité.");
+    }
 
     const owned = user.scope?.[required.kind];
     if (!owned) {

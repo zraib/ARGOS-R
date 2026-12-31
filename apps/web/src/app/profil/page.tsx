@@ -9,6 +9,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS } from "@/lib/roles";
+import { titreOf } from "@/lib/organisation";
 import { playMessageTone, playNotificationTone } from "@/lib/sound";
 import type { SoundPrefs } from "@/lib/store/shared";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
@@ -273,7 +274,10 @@ export default function ProfilPage() {
                 <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${r === role ? "bg-accent-fill text-accent-on" : "bg-surface-3 text-fg-2"}`}>
                   <Icon path={ROLE_ICONS[r]} size={15} />
                 </span>
-                <span className="min-w-0 flex-1 text-sm font-medium text-fg">{m.roles[r]}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-fg">{m.roles[r]}</span>
+                  {titreOf(m, r, sessionUser?.fonction) !== m.roles[r] && <span className="block text-xs text-fg-2">{titreOf(m, r, sessionUser?.fonction)}</span>}
+                </span>
                 {r === role && (
                   <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
                     <Icon path={UI_ICONS.check} size={12} strokeWidth={3} />

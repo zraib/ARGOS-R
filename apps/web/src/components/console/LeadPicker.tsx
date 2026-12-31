@@ -1,5 +1,6 @@
 "use client";
 
+import { titresOf } from "@/lib/organisation";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
@@ -8,7 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { COMPOSE_INPUT } from "@/components/console/Composer";
 import {
-  LEAD_ROLE,
+  LEAD_ROLES,
   leadInitials,
   leadText,
   ledBy,
@@ -105,7 +106,6 @@ export function LeadPicker({
 }) {
   const m = useModules();
   const l = m.console.lead;
-  const roleName = (r: string) => (m.roles as Record<string, string>)[r] ?? r;
   const { status, list } = useLeadCandidates();
   const heldBy = useLedBy(except);
   const uid = useId();
@@ -163,7 +163,7 @@ export function LeadPicker({
 
   const listId = `${uid}-list`;
   const optId = (i: number) => `${uid}-opt-${i}`;
-  const fit = LEAD_ROLE[kind];
+  const fit = LEAD_ROLES[kind];
   const leadsLine = (held: LedEntity[]) => (held.length ? tpl(l.leads, { list: held.map((h) => h.nom).join(", ") }) : "");
 
   // --- choisi : la carte du responsable, avec « changer » et « retirer » ---
@@ -181,7 +181,7 @@ export function LeadPicker({
             <p className="truncate text-sm font-semibold text-fg">{leadText(value)}</p>
             <p className="truncate text-[11px] text-fg-3">
               <span className="font-mono">{value.matricule}</span>
-              {cand?.roles.length ? <> · {cand.roles.map(roleName).join(", ")}</> : null}
+              {cand?.roles.length ? <> · {titresOf(m, cand.roles, cand.fonction).join(", ")}</> : null}
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
@@ -281,11 +281,11 @@ export function LeadPicker({
                       <span className="font-mono text-[11px] text-fg-3">{c.matricule}</span>
                     </span>
                     <span className="block truncate text-[11px] text-fg-3">
-                      {c.roles.map(roleName).join(", ")}
+                      {titresOf(m, c.roles, c.fonction).join(", ")}
                       {held.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {leadsLine(held)}</span>}
                     </span>
                   </span>
-                  {(c.roles as readonly string[]).includes(fit) && (
+                  {c.roles.some((r) => fit.includes(r)) && (
                     <span className="shrink-0 rounded-md border border-sec/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sec">{l.fit}</span>
                   )}
                 </li>

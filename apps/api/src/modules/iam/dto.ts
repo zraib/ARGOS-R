@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import { Type } from "class-transformer";
 import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
+import { FONCTIONS } from "@/shared/orsec-organisation";
 import { MODULE_FEATURES, ROLES, type Role } from "@/shared/permissions";
 
 /**
@@ -11,20 +12,21 @@ import { MODULE_FEATURES, ROLES, type Role } from "@/shared/permissions";
  */
 export class AssignmentsDto {
   // --- Rattachements NON-ENTITÉ (lot V-1) -----------------------------------
-  // Tous les rôles ne répondent pas d'un établissement : le wali et la place
-  // d'armes répondent d'un territoire, la conduite d'une opération.
+  // Tous les rôles ne répondent pas d'un établissement : le wali, la place
+  // d'armes et le PC opérationnel répondent d'un territoire, la conduite
+  // déployée d'une opération.
 
   @ApiPropertyOptional({
     example: "Casablanca-Settat",
     enum: REGIONS_MA,
-    description: "Région administrative (Wali, Place d'Armes) — doit appartenir au référentiel des 12 régions. Un seul titulaire de chaque rôle par région.",
+    description: "Région administrative (Wali, Place d'Armes, PC opérationnel) — doit appartenir au référentiel des 12 régions. Un seul Wali et une seule Place d'Armes par région.",
   })
   @IsOptional() @IsIn(REGIONS_MA)
   region?: string;
 
   @ApiPropertyOptional({
     example: "INC-2607",
-    description: "Incident de déploiement (OPCOM, TACOM, cellules, resp. abri et équipement). UN SEUL à la fois.",
+    description: "Incident de déploiement (PC tactique, PC FAR, resp. abri et équipement). UN SEUL à la fois.",
   })
   @IsOptional() @IsString()
   incident?: string;
@@ -32,6 +34,10 @@ export class AssignmentsDto {
   @ApiPropertyOptional({ example: "H4", description: "Hôpital militaire (Responsable Hôpital)" })
   @IsOptional() @IsString()
   hospital?: string;
+
+  @ApiPropertyOptional({ example: "FH-1", description: "Hôpital de campagne (Responsable Hôpital de campagne)" })
+  @IsOptional() @IsString()
+  field_hospital?: string;
 
   @ApiPropertyOptional({ example: "U2", description: "Unité (Responsable Unité)" })
   @IsOptional() @IsString()
@@ -41,7 +47,7 @@ export class AssignmentsDto {
   @IsOptional() @IsString()
   shelter?: string;
 
-  @ApiPropertyOptional({ example: "M1", description: "Site mortuaire (Responsable Morgue)" })
+  @ApiPropertyOptional({ example: "M1", description: "Site mortuaire : fixe pour un Responsable Morgue, mobile pour un Responsable Morgue mobile" })
   @IsOptional() @IsString()
   morgue?: string;
 
@@ -149,11 +155,16 @@ export class CreateUserDto {
   @IsString()
   grade?: string;
 
-  @ApiProperty({ enum: ROLES, isArray: true, example: ["tacom", "bluecell"] })
+  @ApiProperty({ enum: ROLES, isArray: true, example: ["pct_chef", "pct_operations"] })
   @IsArray()
   @ArrayMinSize(1)
   @IsIn(ROLES as unknown as string[], { each: true })
   roles!: Role[];
+
+  @ApiPropertyOptional({ enum: ["", ...FONCTIONS], description: "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune." })
+  @IsOptional()
+  @IsIn(["", ...FONCTIONS])
+  fonction?: string;
 
   @ApiPropertyOptional({
     type: AssignmentsDto,
@@ -200,6 +211,11 @@ export class UpdateUserDto {
   @ArrayMinSize(1)
   @IsIn(ROLES as unknown as string[], { each: true })
   roles?: Role[];
+
+  @ApiPropertyOptional({ enum: ["", ...FONCTIONS], description: "Sous-cellule ORSEC occupée (ADR 0040) : elle donne un titre, pas de droit. Doit relever d'un rôle du compte ; vide = aucune." })
+  @IsOptional()
+  @IsIn(["", ...FONCTIONS])
+  fonction?: string;
 
   @ApiPropertyOptional({ type: AssignmentsDto, description: "Entité affectée par nature de responsabilité (portée ABAC)." })
   @IsOptional()

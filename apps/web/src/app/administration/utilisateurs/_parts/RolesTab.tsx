@@ -9,7 +9,9 @@ import { Panel } from "@/components/ui/Panel";
 import { UI_ICONS } from "@/lib/icons";
 import { navLabel } from "@/lib/nav";
 import { tpl } from "@/lib/i18n/format";
-import { ROLES, ROLE_ICONS, type Role } from "@/lib/roles";
+import { ROLE_GROUPS, ROLE_ICONS, type Role } from "@/lib/roles";
+import { celluleOf } from "@/lib/organisation";
+import { RoleOptions } from "@/components/roles/RoleOptions";
 import { MODULE_FEATURES, DEFAULT_ROLE_FEATURES } from "@/lib/data/users";
 import { FIELD, LABEL, Notice, Toggle } from "@/app/administration/_parts/AdminUI";
 import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
@@ -123,6 +125,12 @@ export function RolesTab() {
     </button>
   );
 
+  /** Sous le titre de son poste de commandement, une cellule porte son nom court. */
+  const court = (r: Role) => {
+    const c = celluleOf(r);
+    return c ? m.organisation.cells[c.role] : m.roles[r];
+  };
+
   const selVerrouille = verrouille(selected);
 
   return (
@@ -177,8 +185,16 @@ export function RolesTab() {
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {ROLES.map((r) => {
+            {ROLE_GROUPS.map((g) => (
+              <tbody key={g.key}>
+                {/* Une ligne de titre par groupe de l'organigramme. */}
+                <tr>
+                  <th scope="rowgroup" className="surtitre sticky start-0 z-10 border-b border-e border-line bg-surface-2 px-4 py-1.5 text-start">
+                    {m.organisation.groups[g.key]}
+                  </th>
+                  <td colSpan={MODULE_FEATURES.length} className="border-b border-line bg-surface-2" />
+                </tr>
+              {g.roles.map((r) => {
                 const locked = verrouille(r);
                 const nbModifies = modifies(r);
                 return (
@@ -186,7 +202,7 @@ export function RolesTab() {
                     <th scope="row" className="sticky start-0 z-10 border-b border-e border-line bg-surface px-4 py-2 text-start font-normal group-last:border-b-0 group-hover:bg-surface-2">
                       <div className="flex items-center gap-2">
                         <Icon path={ROLE_ICONS[r]} size={15} className="shrink-0 text-fg-3" />
-                        <span className="min-w-0 truncate font-medium text-fg">{m.roles[r]}</span>
+                        <span className="min-w-0 truncate font-medium text-fg" title={m.roles[r]}>{court(r)}</span>
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 ps-[23px] text-[11px] text-fg-3">
                         {locked ? (
@@ -231,7 +247,8 @@ export function RolesTab() {
                   </tr>
                 );
               })}
-            </tbody>
+              </tbody>
+            ))}
           </table>
         </div>
       </div>
@@ -243,11 +260,7 @@ export function RolesTab() {
             {m.users.select_role}
           </label>
           <select id={`${uid}-role`} className={FIELD} value={selected} onChange={(e) => setSelected(e.target.value as Role)}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {m.roles[r]} ({ouverts(r)})
-              </option>
-            ))}
+            <RoleOptions suffix={(r) => ` (${ouverts(r)})`} />
           </select>
         </div>
         <Panel

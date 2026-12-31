@@ -17,7 +17,7 @@
 // RÈGLE D'ACTEUR — distincte du RBAC
 // Le RBAC dit qui a le droit de toucher aux missions ; le domaine dit qui a le
 // droit de faire CE geste sur CETTE mission : seul le destinataire accepte ou
-// refuse, seul l'émetteur annule. Un OPCOM habilité ne peut pas accepter à la
+// refuse, seul l'émetteur annule. Un compte habilité ne peut pas accepter à la
 // place de l'unité destinataire — sinon la « poignée de main » ne prouve plus
 // rien.
 // ============================================================================
@@ -76,7 +76,7 @@ const MAX_REASON = 400;
  * permet de dire « cette mission est pour VOUS » sans interroger l'annuaire.
  */
 export interface Party {
-  /** Rôle attendu du côté concerné (ex. « resp_unit », « tacom »). */
+  /** Rôle attendu du côté concerné (ex. « resp_unit », « pct_chef »). */
   role: string;
   /** Matricule, quand la partie est une personne nommée. */
   userId?: string;

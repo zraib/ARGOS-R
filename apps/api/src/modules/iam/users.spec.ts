@@ -49,7 +49,7 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
 
   it("un Admin ne peut attribuer qu'UN SEUL rôle (400 si plusieurs)", async () => {
     const t = await token("h.alami", "admin");
-    await base().post("/api/iam/users").set(auth(t)).send({ matricule: "multi.by.admin", nom: "Multi", roles: ["tacom", "bluecell"] }).expect(400);
+    await base().post("/api/iam/users").set(auth(t)).send({ matricule: "multi.by.admin", nom: "Multi", roles: ["pct_chef", "pct_operations"] }).expect(400);
   });
 
   it("un Admin peut créer un rôle non privilégié → code temporaire généré (201)", async () => {
@@ -61,8 +61,8 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
 
   it("un Super Admin peut créer un compte MULTI-RÔLES (201)", async () => {
     const t = await token("k.benjelloun", "superadmin");
-    const res = await base().post("/api/iam/users").set(auth(t)).send({ matricule: "s.multi", nom: "S Multi", roles: ["tacom", "bluecell", "resp_unit"], assignments: { unit: "U2" } }).expect(201);
-    expect(res.body.user.roles).toEqual(["tacom", "bluecell", "resp_unit"]);
+    const res = await base().post("/api/iam/users").set(auth(t)).send({ matricule: "s.multi", nom: "S Multi", roles: ["pct_chef", "pct_operations", "resp_unit"], assignments: { unit: "U2" } }).expect(201);
+    expect(res.body.user.roles).toEqual(["pct_chef", "pct_operations", "resp_unit"]);
   });
 
   it("activation forcée : Admin et Super Admin (matrice : A-M-Ar-V sur Utilisateurs)", async () => {
@@ -79,10 +79,10 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
 
   it("matrice rôle→fonctionnalités : Admin et Super Admin (matrice : M sur Utilisateurs)", async () => {
     const adminTok = await token("h.alami", "admin");
-    await base().patch("/api/iam/role-features/tacom").set(auth(adminTok)).send({ feature: "triage", enabled: true }).expect(200);
+    await base().patch("/api/iam/role-features/pct_chef").set(auth(adminTok)).send({ feature: "triage", enabled: true }).expect(200);
 
     const su = await token("k.benjelloun", "superadmin");
-    const res = await base().patch("/api/iam/role-features/tacom").set(auth(su)).send({ feature: "triage", enabled: true }).expect(200);
+    const res = await base().patch("/api/iam/role-features/pct_chef").set(auth(su)).send({ feature: "triage", enabled: true }).expect(200);
     expect(res.body.triage).toBe(true);
   });
 
@@ -118,8 +118,8 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
     // Rôle non attribué → refusé.
     await base().post("/api/auth/select-role").set(auth(login.body.access_token)).send({ role: "superadmin" }).expect(403);
     // Rôle attribué → nouveau jeton.
-    const sel = await base().post("/api/auth/select-role").set(auth(login.body.access_token)).send({ role: "bluecell" }).expect(201);
-    expect(sel.body.role).toBe("bluecell");
+    const sel = await base().post("/api/auth/select-role").set(auth(login.body.access_token)).send({ role: "pct_operations" }).expect(201);
+    expect(sel.body.role).toBe("pct_operations");
   });
 
   it("un Administrateur ne voit AUCUN Super Administrateur dans le registre", async () => {
@@ -155,7 +155,7 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
     const created = await base()
       .post("/api/iam/users")
       .set(auth(adminTok))
-      .send({ matricule: "u.desactive", nom: "À désactiver", roles: ["bluecell"] })
+      .send({ matricule: "u.desactive", nom: "À désactiver", roles: ["pct_operations"] })
       .expect(201);
     const id = created.body.user.id as string;
 
@@ -196,28 +196,49 @@ describe("IAM users — RBAC + règles d'attribution (Phase 2)", () => {
       .expect(400);
   });
 
-  it("V-1 : un OPCOM ne peut pas se voir affecter une RÉGION (portée orpheline)", async () => {
+  it("ADR 0040 : un chef de PC tactique ne peut pas se voir affecter une RÉGION (portée orpheline)", async () => {
     const t = await token("m.zraib", "superadmin");
-    const res = await base()
-      .post("/api/iam/users")
-      .set(auth(t))
-      .send({
-        matricule: `o.faux.${Date.now()}`,
-        nom: "OPCOM",
-        roles: ["opcom"],
-        assignments: { region: "Casablanca-Settat" },
-      })
+    const res = await base().post("/api/iam/users").set(auth(t))
+      .send({ matricule: `pct.faux.${Date.now()}`, nom: "Chef", roles: ["pct_chef"], assignments: { region: "Casablanca-Settat" } })
       .expect(400);
     expect(String(res.body.message)).toContain("aucun rôle du compte n'en relève");
   });
 
-  it("V-1 : un OPCOM est créé SANS incident — le déploiement est un acte distinct", async () => {
+  it("ADR 0040 : un chef de PC tactique est créé SANS incident ; une cellule du PC opérationnel exige sa région", async () => {
     const t = await token("m.zraib", "superadmin");
-    await base()
-      .post("/api/iam/users")
-      .set(auth(t))
-      .send({ matricule: `o.libre.${Date.now()}`, nom: "OPCOM", roles: ["opcom"] })
-      .expect(201);
+    await base().post("/api/iam/users").set(auth(t)).send({ matricule: `pct.libre.${Date.now()}`, nom: "Chef", roles: ["pct_chef"] }).expect(201);
+    await base().post("/api/iam/users").set(auth(t)).send({ matricule: `pco.aveugle.${Date.now()}`, nom: "Cellule", roles: ["pco_operations"] }).expect(400);
+    // Une région a plusieurs comptes dans son PC opérationnel : les collègues se relèvent.
+    for (const n of [1, 2]) {
+      await base().post("/api/iam/users").set(auth(t))
+        .send({ matricule: `pco.${n}.${Date.now()}`, nom: "Cellule", roles: ["pco_operations"], assignments: { region: "Souss-Massa" } })
+        .expect(201);
+    }
+  });
+
+  it("ADR 0040 : la fonction (sous-cellule) relève d'un rôle du compte, et s'en va avec lui", async () => {
+    const t = await token("m.zraib", "superadmin");
+    const compte = { matricule: `fonction.${Date.now()}`, nom: "Fonction", roles: ["pct_operations"] };
+    await base().post("/api/iam/users").set(auth(t)).send({ ...compte, fonction: "pco_medias" }).expect(400);
+    const cree = await base().post("/api/iam/users").set(auth(t)).send({ ...compte, fonction: "pct_medical" }).expect(201);
+    expect(cree.body.user.fonction).toBe("pct_medical");
+    const id = cree.body.user.id as string;
+    const change = await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ roles: ["pct_securite"] }).expect(200);
+    expect(change.body.fonction).toBeUndefined();
+    await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ fonction: "pct_medical" }).expect(400);
+    expect((await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ fonction: "pct_securisation" }).expect(200)).body.fonction).toBe("pct_securisation");
+    expect((await base().patch(`/api/iam/users/${id}`).set(auth(t)).send({ fonction: "" }).expect(200)).body.fonction).toBeUndefined();
+  });
+
+  it("ADR 0040 : l'entité affectée doit exister, et une morgue revient au responsable de son type", async () => {
+    const t = await token("m.zraib", "superadmin");
+    const cree = (roles: string[], assignments: Record<string, string>) =>
+      base().post("/api/iam/users").set(auth(t)).send({ matricule: `ent.${Math.random()}`, nom: "Entité", roles, assignments });
+    await cree(["resp_field_hospital"], { field_hospital: "FH-999" }).expect(400);
+    await cree(["resp_field_hospital"], { field_hospital: "FH-1" }).expect(201);
+    await cree(["resp_hospital"], { hospital: "H999" }).expect(400);
+    const refus = await cree(["resp_mobile_morgue"], { morgue: "M3" }).expect(400);
+    expect(String(refus.body.message)).toContain("morgue fixe");
   });
 
   it("V-1 : modifier un compte n'EFFACE PAS sa portée (le piège du normalisateur)", async () => {

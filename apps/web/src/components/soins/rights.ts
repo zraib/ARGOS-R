@@ -23,7 +23,8 @@ export function useCanEditEntity(kind: "hospital" | "morgue", id: string | null 
   const permissions = useArgos((s) => s.permissions);
   const mine = useResponsibility();
   if (!id || !hasPermission(permissions, UPDATE[kind])) return false;
-  if (mine.kind === kind) return mine.entityId === id;
+  // Un responsable ne tient que SON entité : ni une autre du même type, ni une d'une autre nature.
+  if (mine.kind) return mine.kind === kind && mine.entityId === id;
   return true;
 }
 
@@ -36,6 +37,7 @@ export function useCanReadRoster(kind: "hospital" | "morgue", id: string | null 
   const permissions = useArgos((s) => s.permissions);
   const mine = useResponsibility();
   if (!id || !mayRead(permissions, VIEW[kind])) return false;
-  if (mine.kind === kind) return mine.entityId === id;
+  // Un responsable ne tient que SON entité : ni une autre du même type, ni une d'une autre nature.
+  if (mine.kind) return mine.kind === kind && mine.entityId === id;
   return true;
 }

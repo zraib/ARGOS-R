@@ -25,7 +25,7 @@ import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, ty
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
-import { canEditIncident } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import { mayRead } from "@/lib/permissions";
 import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
@@ -34,7 +34,7 @@ import { EventTime } from "@/components/ui/EventTime";
 // Tableau de bord d'UNE opération (lot V-3)
 //
 // Le tableau de bord national répond à « comment va le pays ? ». Sur une
-// opération en cours, ce n'est pas la question. Un OPCOM qui prend son poste
+// opération en cours, ce n'est pas la question. Un compte de la Cellule opérations qui prend son poste
 // veut savoir : quel est le bilan, qui est engagé, qu'est-ce qui est en vol,
 // et que s'est-il passé depuis.
 //
@@ -84,7 +84,7 @@ export default function IncidentDashboardPage() {
   const d = op.incident;
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
-  const role = useArgos((s) => s.role);
+  const canEdit = useCan("incidents:update");
   const permissions = useArgos((s) => s.permissions);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   // Les SOUS-types ont leur propre catalogue, distinct de celui des incidents.
@@ -274,7 +274,7 @@ export default function IncidentDashboardPage() {
                 {t.nrbc_see_plume}
               </button>
             )}
-            {stored && canEditIncident(role) && (
+            {stored && canEdit && (
               <button type="button" className="btn-discret cible-tactile whitespace-nowrap text-sm" onClick={() => openWizardEdit(stored)}>
                 <Icon path={UI_ICONS.edit} size={15} />
                 {t.act_edit}

@@ -13,7 +13,7 @@ import type {
 import { api, getStoredToken, loadMyPermissions, loadSessionContext } from "@/lib/api";
 import type { Permissions } from "@/lib/permissions";
 import { DEFAULT_FLAGS } from "@/lib/nav";
-import type { Role } from "@/lib/roles";
+import { isRole, type Role } from "@/lib/roles";
 import { defaultRoleFeatures } from "@/lib/data/users";
 import { loadLangResources } from "@/lib/i18n/loader";
 import {
@@ -304,7 +304,10 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     // sinon elle s'afficherait d'abord en français, de gauche à droite.
     const langueACharger = storedLang === "en" || storedLang === "ar" ? storedLang : null;
     // La session survit au rafraîchissement/navigation dans l'onglet (porte de démo ; pas un jeton).
-    const authed = sessionStorage.getItem(AUTH_KEY) === "1";
+    // Un onglet resté ouvert depuis avant l'organisation ORSEC (ADR 0040) porte
+    // un rôle qui n'existe plus : son jeton n'ouvre plus rien, on redemande la connexion.
+    const rawRole = sessionStorage.getItem(SESSION_ROLE_KEY);
+    const authed = sessionStorage.getItem(AUTH_KEY) === "1" && (rawRole === null || isRole(rawRole));
     // Modèle préféré du compte pour le Copilot. Les réglages de l'ancien
     // emplacement (adresse du runtime, consigne) sont effacés : ce sont
     // désormais ceux de la station, tenus par l'API.
@@ -334,11 +337,11 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     // Restaure l'identité de session depuis sessionStorage (jeton + profil).
     // Les fonctionnalités par rôle et les flags sont relus à l'API en fin de
     // fonction, si l'onglet porte un jeton.
-    const storedRole = sessionStorage.getItem(SESSION_ROLE_KEY) as Role | null;
+    const storedRole = isRole(rawRole) ? rawRole : null;
     let sessionUser: SessionUser | null = null;
     try {
       const raw = sessionStorage.getItem(SESSION_USER_KEY);
-      if (raw) sessionUser = JSON.parse(raw) as SessionUser;
+      if (raw && authed) sessionUser = JSON.parse(raw) as SessionUser;
     } catch {
       /* profil illisible → sera rechargé via /iam/me */
     }

@@ -38,20 +38,22 @@ export interface LeadCandidate {
   nom: string;
   grade?: string;
   roles: Role[];
+  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
+  fonction?: string;
 }
 
 /**
  * Le rôle qui, d'ordinaire, tient la charge : il classe les comptes proposés
  * (ceux qui le tiennent d'abord) et nomme la charge sur la fiche quand le
- * compte le tient. Un hôpital de campagne est dirigé, comme un hôpital, par
- * un Responsable Hôpital.
+ * compte le tient. Une morgue est tenue par le responsable de son type : fixe
+ * ou mobile.
  */
-export const LEAD_ROLE: Record<LeadKind, Role> = {
-  unit: "resp_unit",
-  hospital: "resp_hospital",
-  field_hospital: "resp_hospital",
-  shelter: "resp_shelter",
-  morgue: "resp_morgue",
+export const LEAD_ROLES: Record<LeadKind, readonly Role[]> = {
+  unit: ["resp_unit"],
+  hospital: ["resp_hospital"],
+  field_hospital: ["resp_field_hospital", "resp_hospital"],
+  shelter: ["resp_shelter"],
+  morgue: ["resp_morgue", "resp_mobile_morgue"],
 };
 
 /** Le nom tel qu'il se lit sur une fiche : « Commandant S. Bennani ». */
@@ -69,5 +71,5 @@ const GRADE_PREFIX = /^[A-Za-zÀ-ÿ-]{2,8}\.\s/;
 
 /** Le rôle qui nomme la charge pour CE compte : celui de la charge s'il le tient, sinon son premier rôle. */
 export function leadRoleOf(kind: LeadKind, roles: readonly Role[]): Role | undefined {
-  return roles.includes(LEAD_ROLE[kind]) ? LEAD_ROLE[kind] : roles[0];
+  return LEAD_ROLES[kind].find((r) => roles.includes(r)) ?? roles[0];
 }

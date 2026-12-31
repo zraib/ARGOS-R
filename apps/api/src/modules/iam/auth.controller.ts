@@ -32,6 +32,8 @@ export interface LoginSession extends AccessToken {
   roles: Role[];
   /** Entités affectées : orientent l'interface vers SA page de gestion (le cantonnement reste appliqué par l'API). */
   assignments?: Assignments;
+  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
+  fonction?: string;
   /** Nom affiché (« Prénom Nom »). */
   nom: string;
   matricule: string;
@@ -148,6 +150,7 @@ export class AuthController {
       // Entités affectées : permettent au frontend d'orienter le responsable
       // vers SA page de gestion. Le cantonnement réel reste appliqué par l'API.
       assignments: res.user.assignments,
+      fonction: res.user.fonction,
       nom: displayName(res.user),
       matricule: res.user.matricule,
       photo: res.user.photo,

@@ -30,6 +30,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { SupervisionProvider } from "@/components/responsibility/Shared";
 import { HospitalDashboard } from "@/components/responsibility/HospitalViews";
+import { FieldHospitalDashboard } from "@/components/responsibility/FieldHospitalViews";
 import { UnitDashboard } from "@/components/responsibility/UnitViews";
 import { ShelterDashboard, type Shelter } from "@/components/responsibility/ShelterViews";
 import { MorgueDashboard, type MorgueSite } from "@/components/responsibility/MorgueViews";
@@ -46,13 +47,14 @@ interface Entity {
 
 const KIND_ICONS: Record<ResponsibilityKind, string> = {
   hospital: NAV_ICONS.hospitals,
+  field_hospital: NAV_ICONS.triage,
   unit: NAV_ICONS.units,
   shelter: NAV_ICONS.shelters,
   morgue: NAV_ICONS.morgue,
   equipment: NAV_ICONS.res,
 };
 
-const KINDS: ResponsibilityKind[] = ["hospital", "unit", "shelter", "morgue", "equipment"];
+const KINDS: ResponsibilityKind[] = ["hospital", "field_hospital", "unit", "shelter", "morgue", "equipment"];
 
 /** Entités muettes montrées d'emblée ; le reste se déplie à la demande. */
 const LATE_SHOWN = 5;
@@ -64,6 +66,7 @@ export default function SupervisionPage() {
   const { n, pct } = useFormat();
   const role = useArgos((st) => st.role);
   const hospitals = useArgos((st) => st.hospitals);
+  const fieldHosps = useArgos((st) => st.fieldHosps);
   const units = useArgos((st) => st.units);
   // Ce qui manque à l'état-major : les entités muettes, et qui les tient.
   const missing = useArgos((st) => st.sitrepMissing);
@@ -101,13 +104,19 @@ export default function SupervisionPage() {
             sub: `${h.ville} · ${libres === null ? tpl(s.sv_beds_unreported, { t: n(h.lits) }) : tpl(s.sv_beds_free, { f: n(libres), t: n(h.lits) })}`,
           };
         }),
+      // Ouverts seulement : un hôpital replié n'a plus de responsable en poste.
+      field_hospital: fieldHosps.map((x) => ({
+        id: x.id,
+        nom: x.nom,
+        sub: `${m.capacite.fieldHosp.kind[x.kind]} · ${tpl(s.sv_beds_free, { f: n(Math.max(0, x.cap - x.occ)), t: n(x.cap) })}`,
+      })),
       unit: units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${tpl(s.sv_unit_line, { e: n(u.eff), r: pct(u.readiness) })}` })),
       shelter: shelters.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_shelter_line, { o: n(x.occupants), c: n(x.capacity) })}` })),
       morgue: morgues.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_morgue_line, { c: n(x.capacity) })}` })),
       // Un parc par unité détentrice.
       equipment: units.map((u) => ({ id: u.id, nom: `${m.resp.e_park} — ${u.nom}`, sub: u.ville })),
     }),
-    [hospitals, units, shelters, morgues, m, s, n, pct],
+    [hospitals, fieldHosps, units, shelters, morgues, m, s, n, pct],
   );
 
   // Le serveur signale toute entité muette, y compris celles qui n'ont pas de
@@ -168,7 +177,7 @@ export default function SupervisionPage() {
   const holders = responsables.filter((r) => r.kind !== "incident");
   const holdersOnline = holders.filter((r) => isOnlineAs(online, r.matricule, r.role)).length;
   // Le parc n'est pas une entité de plus : c'est celui d'une unité déjà comptée.
-  const total = byKind.hospital.length + byKind.unit.length + byKind.shelter.length + byKind.morgue.length;
+  const total = byKind.hospital.length + byKind.field_hospital.length + byKind.unit.length + byKind.shelter.length + byKind.morgue.length;
   const lateness = (overdueMin: number, never: boolean) => (never ? t.sit_never : tpl(s.sv_late_by, { h: Math.max(1, Math.round(overdueMin / 60)) }));
 
   return (
@@ -311,6 +320,7 @@ export default function SupervisionPage() {
 function Selected({ kind, id }: { kind: ResponsibilityKind; id: string }) {
   switch (kind) {
     case "hospital": return <HospitalDashboard hid={id} />;
+    case "field_hospital": return <FieldHospitalDashboard fid={id} />;
     case "unit": return <UnitDashboard uid={id} />;
     case "shelter": return <ShelterDashboard sid={id} />;
     case "morgue": return <MorgueDashboard mid={id} />;

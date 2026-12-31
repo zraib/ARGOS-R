@@ -86,14 +86,14 @@ describe("Authentification Keycloak (RS256 / JWKS)", () => {
   });
 
   it("un jeton Keycloak valide passe, et son rôle ARGOS est résolu", async () => {
-    const t = await jeton(["opcom"]);
+    const t = await jeton(["pco_operations"]);
     const res = await base().get("/api/iam/me").set("Authorization", `Bearer ${t}`).expect(200);
-    expect(res.body.role).toBe("opcom");
+    expect(res.body.role).toBe("pco_operations");
     expect(res.body.username ?? res.body.matricule ?? res.body.sub).toBeDefined();
   });
 
   it("plusieurs rôles ARGOS : le plus élevé dans l'ordre de la matrice l'emporte", async () => {
-    const t = await jeton(["opcom", "superadmin", "wali"]);
+    const t = await jeton(["pco_operations", "superadmin", "wali"]);
     const res = await base().get("/api/iam/me").set("Authorization", `Bearer ${t}`).expect(200);
     expect(res.body.role).toBe("superadmin");
   });
@@ -104,22 +104,22 @@ describe("Authentification Keycloak (RS256 / JWKS)", () => {
   });
 
   it("mauvaise audience : refusé", async () => {
-    await base().get("/api/iam/me").set("Authorization", `Bearer ${await jeton(["opcom"], { audience: "autre-api" })}`).expect(401);
+    await base().get("/api/iam/me").set("Authorization", `Bearer ${await jeton(["pco_operations"], { audience: "autre-api" })}`).expect(401);
   });
 
   it("mauvais émetteur : refusé", async () => {
     await base()
       .get("/api/iam/me")
-      .set("Authorization", `Bearer ${await jeton(["opcom"], { issuer: "http://keycloak.pirate/realms/argos" })}`)
+      .set("Authorization", `Bearer ${await jeton(["pco_operations"], { issuer: "http://keycloak.pirate/realms/argos" })}`)
       .expect(401);
   });
 
   it("jeton expiré : refusé", async () => {
-    await base().get("/api/iam/me").set("Authorization", `Bearer ${await jeton(["opcom"], { exp: "-1m" })}`).expect(401);
+    await base().get("/api/iam/me").set("Authorization", `Bearer ${await jeton(["pco_operations"], { exp: "-1m" })}`).expect(401);
   });
 
   it("signé par une autre clé, même kid : refusé", async () => {
-    await base().get("/api/iam/me").set("Authorization", `Bearer ${await jeton(["opcom"], { key: otherKey })}`).expect(401);
+    await base().get("/api/iam/me").set("Authorization", `Bearer ${await jeton(["pco_operations"], { key: otherKey })}`).expect(401);
   });
 
   it("un jeton HS256 du mode dev ne vaut rien en mode keycloak", async () => {

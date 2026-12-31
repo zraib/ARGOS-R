@@ -132,7 +132,7 @@ describe("N-2 — traceurs FMC920", () => {
     });
 
     it("la suppression définitive est réservée au Super Administrateur", async () => {
-      const t = await jeton("y.tazi", "tacom");
+      const t = await jeton("y.tazi", "pct_chef");
       await base().delete(`/api/tracking/trackers/trk-${IMEI}`).set({ Authorization: `Bearer ${t}` }).expect(403);
     });
   });

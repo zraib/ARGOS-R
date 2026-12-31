@@ -44,10 +44,9 @@ export const DISPO_SIGNAL: Record<Unit["dispo"], Signal> = { ready: "ok", standb
 /** Le compte peut-il modifier cette unité ? Le droit, et pour un responsable la sienne seulement. */
 export function useCanEditUnit(unitId: string): boolean {
   const permissions = useArgos((s) => s.permissions);
-  const role = useArgos((s) => s.role);
   const { kind, entityId } = useResponsibility();
   if (!hasPermission(permissions, "units:update")) return false;
-  return role !== "resp_unit" || (kind === "unit" && entityId === unitId);
+  return !kind || (kind === "unit" && entityId === unitId);
 }
 
 export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void }) {

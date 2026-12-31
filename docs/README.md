@@ -10,7 +10,8 @@ Index de la documentation technique. Point d'entrée du dépôt :
 | 1 | [Architecture](01-architecture.md) | comprendre les composants, les flux et les frontières |
 | 2 | [SOLID et architecture hexagonale](02-solid-hexagonal.md) | **le processus appliqué** au module `orders` + playbook pour les modules suivants |
 | 3 | [Référence API](03-api.md) | **générée depuis le code** (`npm run docs:api`) : tous les endpoints et leurs permissions |
-| 4 | [Sécurité](04-securite.md) | RBAC, 15 rôles, permissions, ABAC, audit chaîné, couverture des gardes, souveraineté |
+| 4 | [Sécurité](04-securite.md) | RBAC, 25 rôles, permissions, ABAC, audit chaîné, couverture des gardes, souveraineté |
+| 4b | [Rôles et droits](roles-et-droits.md) | **qui fait quoi** : le dispositif ORSEC, un tableau de droits par poste de commandement |
 | 5 | [Application web](05-frontend.md) | écrans, store en tranches, i18n, carte, assistant IA, tests |
 | 6 | [Guide de développement](06-developpement.md) | commandes, variables, tests, dépannage |
 | 7 | [Performance](07-performance.md) | la campagne d'optimisation : méthode de mesure, leviers, avant/après |
@@ -37,9 +38,9 @@ conséquences et alternatives écartées.
 
 ## Ressources
 
-- `matrice-roles-fonctionnalites.xlsx` — matrice 12 rôles × 22 fonctionnalités
-  (cellules OUI/NON), **à remplir** puis à reporter dans `ROLE_PERMISSIONS` et
-  dans l'onglet « Rôles & fonctionnalités » de l'application.
+- `archive/MATRICE ROLES.xlsx` et `archive/matrice-roles-fonctionnalites.xlsx` :
+  les tableurs d'avant l'ADR 0040. Ils ne décrivent plus les droits, voir
+  [Rôles et droits](roles-et-droits.md).
 - `../references/design-handoff/` — référence de design haute-fidélité, à lire comme
   une spécification (son runtime de prototype n'est pas réutilisé).
 - `archive/PERF_AUDIT.md` — journal brut de l'audit de performance d'origine.
@@ -49,7 +50,7 @@ conséquences et alternatives écartées.
 | Si vous modifiez… | Mettez à jour… |
 | --- | --- |
 | un endpoint, un DTO | [03-api.md](03-api.md) **et** le client généré |
-| une permission, un rôle | [04-securite.md](04-securite.md) |
+| une permission, un rôle | `npm run docs:roles`, puis [roles-et-droits.md](roles-et-droits.md) |
 | mesurer/optimiser la performance | [07-performance.md](07-performance.md) |
 | un écran, une route web | [05-frontend.md](05-frontend.md) |
 | une commande, une variable d'environnement | [06-developpement.md](06-developpement.md) |

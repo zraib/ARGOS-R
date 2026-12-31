@@ -20,15 +20,15 @@ interface Person {
   byName: string;
 }
 
-const CELLULE_VERTE: Person = { by: "demo-cellule-verte", byName: "Cdt. H. Alaoui" };
+const LOGISTIQUE: Person = { by: "demo-cellule-verte", byName: "Cdt. H. Alaoui" };
 const SANTE: Person = { by: "demo-sante", byName: "Dr. L. Benjelloun" };
 
 type DemoField = [hid: string, nom: string, cap: number, occ: number, statut: FieldStatus, kind: FieldKind, ll: [number, number], hoursAfter: number, who: Person, specialties: CareSpecialty[]];
 
 const FIELDS: DemoField[] = [
-  ["H4", "HMC Amizmiz", 60, 48, "op", "mil_field", [-8.25, 31.22], 5, CELLULE_VERTE, ["urgences", "rea", "chirurgie", "orthopedie"]],
-  ["H4", "HMC Talat N'Yaaqoub", 40, 37, "op", "mil_field", [-8.26, 30.98], 6, CELLULE_VERTE, ["urgences", "chirurgie", "orthopedie"]],
-  ["H5", "HMC Taroudant", 40, 22, "partial", "mil_field", [-8.88, 30.47], 8, CELLULE_VERTE, ["urgences", "medecine"]],
+  ["H4", "HMC Amizmiz", 60, 48, "op", "mil_field", [-8.25, 31.22], 5, LOGISTIQUE, ["urgences", "rea", "chirurgie", "orthopedie"]],
+  ["H4", "HMC Talat N'Yaaqoub", 40, 37, "op", "mil_field", [-8.26, 30.98], 6, LOGISTIQUE, ["urgences", "chirurgie", "orthopedie"]],
+  ["H5", "HMC Taroudant", 40, 22, "partial", "mil_field", [-8.88, 30.47], 8, LOGISTIQUE, ["urgences", "medecine"]],
   ["HC072", "HCC Asni", 50, 41, "op", "civ_field", [-7.98, 31.25], 4, SANTE, ["urgences", "medecine", "pediatrie", "maternite"]],
   ["HC076", "HCC Ouirgane", 30, 14, "partial", "civ_field", [-8.09, 31.17], 7, SANTE, ["urgences", "medecine"]],
 ];

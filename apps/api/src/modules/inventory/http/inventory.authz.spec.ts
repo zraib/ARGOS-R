@@ -91,11 +91,11 @@ describe("Journal des mouvements de stock — droits, parc et stock via HTTP", (
   });
 
   it("lecture : les rôles qui voient l'inventaire ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "opcom", "tacom", "bluecell", "greencell", "orangecell", "resp_unit", "resp_equipment"]) {
+    for (const role of ["admin", "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "pct_securite", "wali", "resp_unit", "resp_equipment"]) {
       const res = await base().get("/api/inventory/movements").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.movements)).toBe(true);
     }
-    for (const role of ["strategic", "wali", "resp_hospital", "resp_shelter", "resp_morgue"]) {
+    for (const role of ["strategic", "resp_hospital", "resp_shelter", "resp_morgue"]) {
       await base().get("/api/inventory/movements").set(await auth(role)).expect(403);
     }
   });
@@ -110,11 +110,11 @@ describe("Journal des mouvements de stock — droits, parc et stock via HTTP", (
     expect(b.total).toBe(b.movements.length);
   });
 
-  it("les droits sont dits à l'écran : l'administration inscrit partout, le parc chez lui, les autres lisent", async () => {
-    expect(await board(await auth("admin"))).toMatchObject({ canRecord: true, park: null });
+  it("les droits sont dits à l'écran : l'administration et la logistique inscrivent partout, le parc chez lui, les autres lisent", async () => {
+    for (const role of ["admin", "pct_logistique"]) expect(await board(await auth(role))).toMatchObject({ canRecord: true, park: null });
     expect(await board(await parc())).toMatchObject({ canRecord: true, park: "U2" });
     expect((await board(await parc())).parks).toContainEqual({ unitId: "U2", name: "3e Bataillon du Génie" });
-    for (const role of ["opcom", "resp_unit", "greencell"]) {
+    for (const role of ["pco_operations", "resp_unit", "pct_securite"]) {
       expect(await board(await auth(role))).toMatchObject({ canRecord: false, park: null });
       await inscrire(await auth(role), { type: "in", itemId: "EQ-1094", qty: 1, place: "Base" }, 403);
     }

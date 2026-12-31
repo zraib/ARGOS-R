@@ -28,6 +28,8 @@ export interface PersonnelRow {
   grade: string;
   nom: string;
   roles: string[];
+  /** Sous-cellule ORSEC tenue : son titre. */
+  fonction: string | null;
   /** Incident sur lequel le compte est déployé, ou `null`. */
   deployedOn: string | null;
   /** Entités dont le compte est titulaire. */
@@ -40,7 +42,7 @@ export interface PersonnelRow {
   active: boolean | null;
 }
 
-const KINDS = ["unit", "hospital", "shelter", "morgue", "equipment"] as const satisfies readonly HeldEntity["kind"][];
+const KINDS = ["unit", "hospital", "field_hospital", "shelter", "morgue", "equipment"] as const satisfies readonly HeldEntity["kind"][];
 
 /** Index matricule → incident de déploiement et entités tenues, depuis les titulaires. */
 function indexResponsables(responsables: Responsible[]) {
@@ -74,6 +76,7 @@ export function personnelFromUsers(users: ManagedUser[], responsables: Responsib
         grade: u.grade?.trim() || "—",
         nom: [u.nom, u.prenom].filter(Boolean).join(" ").trim() || u.matricule,
         roles: u.roles,
+        fonction: u.fonction ?? null,
         deployedOn: a.incident ?? idx.deployed.get(u.matricule) ?? null,
         holds,
         region: a.region ?? null,
@@ -97,6 +100,7 @@ export function personnelFromDirectory(
       grade: d.grade?.trim() || "—",
       nom: d.nom.trim() || d.matricule,
       roles: d.roles,
+      fonction: d.fonction ?? null,
       deployedOn: idx.deployed.get(d.matricule) ?? null,
       holds: idx.holds.get(d.matricule) ?? [],
       region: null,

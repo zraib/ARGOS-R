@@ -25,13 +25,13 @@ export interface LeadChoice {
   grade?: string;
 }
 
-/** Le profil qui tient d'ordinaire chaque nature de capacité : il passe en tête des propositions. */
-export const LEAD_ROLE: Record<LeadKind, string> = {
-  unit: "resp_unit",
-  hospital: "resp_hospital",
-  field_hospital: "resp_hospital",
-  shelter: "resp_shelter",
-  morgue: "resp_morgue",
+/** Les profils qui tiennent d'ordinaire chaque nature de capacité : ils passent en tête des propositions. */
+export const LEAD_ROLES: Record<LeadKind, readonly string[]> = {
+  unit: ["resp_unit"],
+  hospital: ["resp_hospital"],
+  field_hospital: ["resp_field_hospital"],
+  shelter: ["resp_shelter"],
+  morgue: ["resp_morgue", "resp_mobile_morgue"],
 };
 
 /** Sans accents, en minuscules : « Équipe » se trouve en tapant « equipe ». */
@@ -67,13 +67,13 @@ export function leadInitials(nom: string): string {
  */
 export function rankCandidates(list: readonly LeadCandidate[], query: string, kind: LeadKind, limit = 8): LeadCandidate[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
-  const role = LEAD_ROLE[kind];
+  const usual = LEAD_ROLES[kind];
   const first = words[0] ?? "";
   const scored: { c: LeadCandidate; fit: number; starts: number }[] = [];
   for (const c of list) {
     const hay = fold(`${c.grade ?? ""} ${c.nom} ${c.matricule}`);
     if (!words.every((w) => hay.includes(w))) continue;
-    const fit = (c.roles as readonly string[]).includes(role) ? 0 : 1;
+    const fit = c.roles.some((r) => usual.includes(r)) ? 0 : 1;
     const starts = first && (fold(c.nom).startsWith(first) || fold(c.matricule).startsWith(first)) ? 0 : 1;
     scored.push({ c, fit, starts });
   }

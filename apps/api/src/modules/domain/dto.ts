@@ -1062,7 +1062,7 @@ export class DeployPostDto {
   @ApiProperty({
     example: "o.ziani",
     description:
-      "Matricule du compte à déployer. Il doit occuper un poste déployable (OPCOM, TACOM, cellules, " +
+      "Matricule du compte à déployer. Il doit occuper un poste déployable (PC tactique, PC FAR, " +
       "responsable abri ou équipement). Le déploiement REMPLACE l'opération qu'il servait.",
   })
   @IsString()
@@ -1073,7 +1073,7 @@ export class DeployPostDto {
 // --- postes d'opération sur la carte (lot #12) ---------------------------------
 
 export class CreatePostDto {
-  @ApiProperty({ enum: POST_KINDS, description: "Nature du poste : PC (opcom, tacom), cellule, abri ou parc d'équipement." })
+  @ApiProperty({ enum: POST_KINDS, description: "Nature du poste : PC opérationnel, PC tactique ou une de ses équipes, PC FAR, abri ou parc d'équipement." })
   @IsIn(POST_KINDS as unknown as string[])
   kind!: (typeof POST_KINDS)[number];
 
@@ -1089,7 +1089,7 @@ export class CreatePostDto {
   @IsOptional() @IsString() @MaxLength(40)
   entityId?: string;
 
-  @ApiPropertyOptional({ description: "Compte qui tient un PC ou une cellule (opcom, tacom, cellules) — déployé sur l'opération à la pose." })
+  @ApiPropertyOptional({ description: "Compte qui tient un PC ou une équipe — déployé sur l'opération à la pose, sauf celui du PC opérationnel." })
   @IsOptional() @IsString() @MaxLength(60)
   matricule?: string;
 }

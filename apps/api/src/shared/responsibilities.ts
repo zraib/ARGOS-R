@@ -16,13 +16,14 @@
 import type { Role } from "@/shared/permissions";
 
 /** Natures d'entité qu'un responsable peut piloter. */
-export const RESPONSIBILITY_KINDS = ["hospital", "unit", "shelter", "morgue", "equipment"] as const;
+export const RESPONSIBILITY_KINDS = ["hospital", "field_hospital", "unit", "shelter", "morgue", "equipment"] as const;
 
 export type ResponsibilityKind = (typeof RESPONSIBILITY_KINDS)[number];
 
 /** Libellés français (interface d'administration). */
 export const RESPONSIBILITY_LABELS: Record<ResponsibilityKind, string> = {
   hospital: "Hôpital militaire",
+  field_hospital: "Hôpital de campagne",
   unit: "Unité",
   shelter: "Abri",
   morgue: "Morgue",
@@ -31,15 +32,25 @@ export const RESPONSIBILITY_LABELS: Record<ResponsibilityKind, string> = {
 
 /**
  * Rôle → nature d'entité dont il est responsable. Un rôle absent de cette
- * table (superadmin, admin, TACOM, cellules…) n'est rattaché à rien : son accès
+ * table (superadmin, admin, cellules des trois PC…) n'est rattaché à rien : son accès
  * est gouverné par le seul RBAC, sans restriction de périmètre.
  */
 export const ROLE_RESPONSIBILITY: Partial<Record<Role, ResponsibilityKind>> = {
   resp_hospital: "hospital",
+  resp_field_hospital: "field_hospital",
   resp_unit: "unit",
   resp_shelter: "shelter",
+  // Une morgue mobile est un site mortuaire : même nature, même portée. Le type
+  // du site (fixe ou mobile) est vérifié à l'affectation (`MORGUE_TYPE_OF_ROLE`).
   resp_morgue: "morgue",
+  resp_mobile_morgue: "morgue",
   resp_equipment: "equipment",
+};
+
+/** Le type de site mortuaire que ce rôle tient : l'un est un bâtiment, l'autre se déplace. */
+export const MORGUE_TYPE_OF_ROLE: Partial<Record<Role, "fixed" | "mobile">> = {
+  resp_morgue: "fixed",
+  resp_mobile_morgue: "mobile",
 };
 
 /**
@@ -50,13 +61,14 @@ export const ROLE_RESPONSIBILITY: Partial<Record<Role, ResponsibilityKind>> = {
  * DEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les
  * rôles ne répondent pas d'une entité :
  *
- *  • `region`   — le wali ET le commandant de place d'armes répondent d'un
- *                 TERRITOIRE, pas d'un établissement. La place d'armes était
+ *  • `region`   — le wali, le commandant de place d'armes et les cellules du
+ *                 PC opérationnel répondent d'un TERRITOIRE, pas d'un
+ *                 établissement. La place d'armes était
  *                 rattachée à une ville avec un rayon de 40 km ; l'état-major a
  *                 tranché pour la région, comme le wali — un seul rattachement,
  *                 un seul titulaire par région, et une visibilité qui suit le
  *                 découpage administratif plutôt qu'un cercle sur la carte ;
- *  • `incident` — la conduite déployée (OPCOM, TACOM, cellules) répond d'UNE
+ *  • `incident` — le PC tactique et le PC FAR répondent d'UNE
  *                 OPÉRATION. Un seul incident à la fois : réaffecter remplace.
  *
  * Ils vivent ici et non dans une table à part parce qu'ils répondent à la même
@@ -64,9 +76,9 @@ export const ROLE_RESPONSIBILITY: Partial<Record<Role, ResponsibilityKind>> = {
  * résolus par le même chemin (`resolveScope`), à chaque requête.
  */
 export type Assignments = Partial<Record<ResponsibilityKind, string>> & {
-  /** Région administrative (wali, place d'armes) — valeur canonique de `REGIONS_MA`. */
+  /** Région administrative (wali, place d'armes, PC opérationnel) — valeur canonique de `REGIONS_MA`. */
   region?: string;
-  /** Incident sur lequel le compte est déployé (conduite). Un seul. */
+  /** Incident sur lequel le compte est déployé (PC tactique, PC FAR). Un seul. */
   incident?: string;
 };
 
@@ -77,7 +89,8 @@ export type Assignments = Partial<Record<ResponsibilityKind, string>> & {
  */
 /**
  * Les autorités d'une région : le wali et le commandant de place d'armes.
- * Prévenues à la déclaration de tout incident sur leur territoire.
+ * Prévenues, avec le PC opérationnel, à la déclaration de tout incident sur
+ * leur territoire.
  */
 export const REGIONAL_AUTHORITY_ROLES: readonly Role[] = ["wali", "place_arme"];
 export const UNIQUE_PER_REGION_ROLES: readonly Role[] = REGIONAL_AUTHORITY_ROLES;
@@ -120,11 +133,21 @@ export const SCOPE_LABELS: Record<ScopeKey, string> = {
 export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
   wali: "region",
   place_arme: "region",
-  opcom: "incident",
-  tacom: "incident",
-  bluecell: "incident",
-  greencell: "incident",
-  orangecell: "incident",
+  // Le PC opérationnel siège à la wilaya : il suit toutes les opérations de la
+  // région, et garde donc sous les yeux l'incident qu'il vient de déclarer.
+  pco_secretariat: "region",
+  pco_operations: "region",
+  pco_logistique: "region",
+  pco_technique: "region",
+  pco_communication: "region",
+  pct_chef: "incident",
+  pct_securite: "incident",
+  pct_operations: "incident",
+  pct_logistique: "incident",
+  far_chef: "incident",
+  far_planification: "incident",
+  far_operations: "incident",
+  far_logistique: "incident",
   resp_shelter: "incident",
   resp_equipment: "incident",
 };
@@ -132,12 +155,13 @@ export const ROLE_SCOPE_KEY: Partial<Record<Role, ScopeKey>> = {
 /**
  * Périmètres EXIGÉS dès la création du compte.
  *
- * La région en fait partie : un wali ou une place d'armes sans région ne voit
+ * La région en fait partie : un wali, une place d'armes ou une cellule du PC
+ * opérationnel sans région ne voit
  * RIEN (règle du default-deny), ce qui se lit comme une panne plutôt que comme
  * un oubli d'administration. Mieux vaut refuser le compte que livrer un écran
  * vide.
  *
- * L'incident n'en fait PAS partie : on crée un OPCOM bien avant de le déployer,
+ * L'incident n'en fait PAS partie : on crée un chef de PC tactique bien avant de le déployer,
  * et le déploiement est un acte distinct, tracé (lot V-2).
  */
 const MANDATORY_SCOPE_KEYS: readonly ScopeKey[] = ["region"];
@@ -168,6 +192,11 @@ export function mandatoryScopeKeysOf(roles: readonly Role[]): ScopeKey[] {
  */
 export const DEPLOYABLE_ROLES: readonly Role[] = (Object.keys(ROLE_SCOPE_KEY) as Role[]).filter(
   (r) => ROLE_SCOPE_KEY[r] === "incident",
+);
+
+/** Rôles qui répondent d'une région — dérivée de la même table, pour la même raison. */
+export const REGIONAL_ROLES: readonly Role[] = (Object.keys(ROLE_SCOPE_KEY) as Role[]).filter(
+  (r) => ROLE_SCOPE_KEY[r] === "region",
 );
 
 /** Ce rôle occupe-t-il un poste qu'on déploie sur une opération ? */
@@ -214,11 +243,12 @@ export function isResponsibilityKind(v: unknown): v is ResponsibilityKind {
  * vient du flux de présence, jamais d'ici.
  */
 export interface Responsible {
-  /** `field_hospital` : le directeur désigné d'un hôpital de campagne (ADR 0035), qui n'a pas de rattachement de compte. */
-  kind: ResponsibilityKind | "field_hospital" | "incident";
+  kind: ResponsibilityKind | "incident";
   entityId: string;
   role: Role;
   matricule: string;
   nom: string;
   grade?: string;
+  /** Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit. */
+  fonction?: string;
 }

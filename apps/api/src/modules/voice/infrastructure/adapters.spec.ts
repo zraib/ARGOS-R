@@ -21,7 +21,7 @@ describe("Salles vocales — adaptateurs", () => {
     const dir = new CommsDirectory(users);
     expect(dir.identityOf("o.chraibi")).toEqual({ name: "Colonel Chraibi Nabil", initials: "CN" });
     expect(dir.identityOf("w.casa")).toEqual({ name: "Bennani Karim", initials: "BK" });
-    expect(dir.identityOf("t-opcom")).toEqual({ name: "t-opcom", initials: "TO" });
+    expect(dir.identityOf("t-poste")).toEqual({ name: "t-poste", initials: "TP" });
   });
 
   it("lit les réglages de l'environnement et signale ce qui est illisible", () => {
@@ -40,10 +40,10 @@ describe("Salles vocales — adaptateurs", () => {
     const presence = new RealtimeVoicePresence(realtime);
     const closed: string[] = [];
     presence.onTabClosed((tab) => closed.push(tab));
-    const first = realtime.open("a.alami", "opcom", "tabA0001");
-    const second = realtime.open("a.alami", "opcom", "tabA0001");
-    const other = realtime.open("a.alami", "opcom", "tabA0002");
-    const untagged = realtime.open("a.alami", "opcom");
+    const first = realtime.open("a.alami", "pco_operations", "tabA0001");
+    const second = realtime.open("a.alami", "pco_operations", "tabA0001");
+    const other = realtime.open("a.alami", "pco_operations", "tabA0002");
+    const untagged = realtime.open("a.alami", "pco_operations");
     expect(presence.isTabOpen("tabA0001")).toBe(true);
     first.close();
     expect(closed).toEqual([]);

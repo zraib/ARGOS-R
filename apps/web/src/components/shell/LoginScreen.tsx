@@ -278,7 +278,7 @@ export function LoginScreen() {
       beginSession({
         token: d.access_token,
         role: d.role,
-        sessionUser: { matricule: d.matricule, nom: d.nom, roles: d.roles, photo: d.photo, assignments: d.assignments },
+        sessionUser: { matricule: d.matricule, nom: d.nom, roles: d.roles, photo: d.photo, assignments: d.assignments, fonction: d.fonction },
         mustChangePassword: d.mustChangePassword,
         mustChooseRole: d.mustChooseRole,
       });

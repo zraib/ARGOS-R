@@ -15,7 +15,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Table, TD, TD_MONO, TD_MUTED, TR } from "@/components/ui/Table";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
-import { canArchiveIncident, canEditIncident, canReportIncident, isSuperAdmin } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import { compareIncidentDate, formatIncidentWhen, isActiveIncident } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -52,7 +52,6 @@ export default function IncidentsPage() {
   const dashStats = useArgos((s) => s.dashStats);
   const domainLoaded = useArgos((s) => s.domainLoaded);
   const lang = useArgos((s) => s.lang);
-  const role = useArgos((s) => s.role);
   const sessionUser = useArgos((s) => s.sessionUser);
   const openWizard = useArgos((s) => s.openWizard);
   const openWizardEdit = useArgos((s) => s.openWizardEdit);
@@ -176,13 +175,13 @@ export default function IncidentsPage() {
   const sortOptions: [SortKey, string][] = [["time", t.sort_time], ["sev", t.sort_sev], ["type", t.flt_type]];
   // Trois gestes, trois droits, miroirs de la matrice serveur : déclarer
   // (`incidents:create`), modifier la fiche ou le statut (`incidents:update`),
-  // archiver ou désarchiver (`incidents:archive`, mêmes rôles que la déclaration).
-  const canDeclare = canReportIncident(role);
-  const canEdit = canEditIncident(role);
-  const canArchive = canArchiveIncident(role);
+  // archiver ou désarchiver (`incidents:archive`).
+  const canDeclare = useCan("incidents:create");
+  const canEdit = useCan("incidents:update");
+  const canArchive = useCan("incidents:archive");
   // `incidents:delete` n'est accordé à personne dans la matrice : seul le
   // joker du Super Administrateur la détient.
-  const canDelete = isSuperAdmin(role);
+  const canDelete = useCan("incidents:delete");
   // Filtres décrits une seule fois : rendus dans l'en-tête du tableau (≥ md) et
   // dans le bandeau de puces au-dessus des cartes (< md).
   const filterSpecs: FilterSpec[] = [

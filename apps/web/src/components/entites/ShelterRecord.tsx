@@ -50,10 +50,9 @@ import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 
 export function useCanEditShelter(shelterId: string): boolean {
   const permissions = useArgos((s) => s.permissions);
-  const role = useArgos((s) => s.role);
   const { kind, entityId } = useResponsibility();
   if (!hasPermission(permissions, "shelters:update")) return false;
-  return role !== "resp_shelter" || (kind === "shelter" && entityId === shelterId);
+  return !kind || (kind === "shelter" && entityId === shelterId);
 }
 
 type Volet = "sit" | "3d" | "pers" | "veh" | "eng";

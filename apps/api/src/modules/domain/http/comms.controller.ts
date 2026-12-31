@@ -182,6 +182,7 @@ export class CommsController {
         nom: u.prenom ? `${u.nom} ${u.prenom}` : u.nom,
         grade: u.grade,
         roles: u.roles,
+        ...(u.fonction ? { fonction: u.fonction } : {}),
       }));
   }
 

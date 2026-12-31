@@ -23,19 +23,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
-          "bluecell",
-          "greencell",
-          "opcom",
-          "orangecell",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
           "place_arme",
           "resp_equipment",
+          "resp_field_hospital",
           "resp_hospital",
+          "resp_mobile_morgue",
           "resp_morgue",
           "resp_shelter",
           "resp_unit",
           "strategic",
           "superadmin",
-          "tacom",
           "wali"
         ],
         "description": "Rôle actif porté par le jeton."
@@ -1050,7 +1060,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Assignments": {
-    "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali ET le commandant de place d'armes répondent d'un\n                TERRITOIRE, pas d'un établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — la conduite déployée (OPCOM, TACOM, cellules) répond d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
+    "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali, le commandant de place d'armes et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC tactique et le PC FAR répondent d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
     "allOf": [
       {
         "type": "object",
@@ -1062,6 +1072,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string"
           },
           "hospital": {
+            "type": "string"
+          },
+          "field_hospital": {
             "type": "string"
           },
           "unit": {
@@ -1077,11 +1090,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "properties": {
           "region": {
             "type": "string",
-            "description": "Région administrative (wali, place d'armes) — valeur canonique de `REGIONS_MA`."
+            "description": "Région administrative (wali, place d'armes, PC opérationnel) — valeur canonique de `REGIONS_MA`."
           },
           "incident": {
             "type": "string",
-            "description": "Incident sur lequel le compte est déployé (conduite). Un seul."
+            "description": "Incident sur lequel le compte est déployé (PC tactique, PC FAR). Un seul."
           }
         }
       }
@@ -1548,19 +1561,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
-          "bluecell",
-          "greencell",
-          "opcom",
-          "orangecell",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
           "place_arme",
           "resp_equipment",
+          "resp_field_hospital",
           "resp_hospital",
+          "resp_mobile_morgue",
           "resp_morgue",
           "resp_shelter",
           "resp_unit",
           "strategic",
           "superadmin",
-          "tacom",
           "wali"
         ],
         "description": "Rôle actif porté par le jeton."
@@ -2789,6 +2812,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string"
         }
       },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
+      },
       "online": {
         "type": "boolean"
       }
@@ -2819,6 +2846,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "type": "string"
         }
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       },
       "online": {
         "type": "boolean"
@@ -2878,22 +2909,36 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
-            "bluecell",
-            "greencell",
-            "opcom",
-            "orangecell",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
             "place_arme",
             "resp_equipment",
+            "resp_field_hospital",
             "resp_hospital",
+            "resp_mobile_morgue",
             "resp_morgue",
             "resp_shelter",
             "resp_unit",
             "strategic",
             "superadmin",
-            "tacom",
             "wali"
           ]
         }
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       }
     },
     "required": [
@@ -3632,6 +3677,27 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "matricule",
       "nom",
       "at"
+    ]
+  },
+  "FieldRecordView": {
+    "description": "UN hôpital de campagne, rattaché ou autonome : ce qu'ouvre son responsable\n(ADR 0040), sans la liste des autres hôpitaux de campagne de l'établissement.",
+    "type": "object",
+    "properties": {
+      "field": {
+        "$ref": "#/components/schemas/FieldHospitalView"
+      },
+      "hospitalName": {
+        "type": "string",
+        "description": "Nom de l'établissement de rattachement ; vide pour un autonome."
+      },
+      "canEdit": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "field",
+      "hospitalName",
+      "canEdit"
     ]
   },
   "FleetVehicle": {
@@ -5077,7 +5143,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "IncidentPost": {
-    "description": "Un poste posé sur la carte d'une opération : un PC (OPCOM, TACOM), une\ncellule, un abri ou un parc d'équipement, à un point précis.\n\nUn poste désigne une INSTANCE, jamais une nature : ce compte-ci (un OPCOM,\nun TACOM, une cellule — plusieurs par opération, déployés à la pose) ou\ncette entité-ci (un abri, un parc). Une instance n'est posée qu'une fois.",
+    "description": "Un poste posé sur la carte d'une opération : un PC (opérationnel, tactique,\nFAR), une équipe du PC tactique, un abri ou un parc d'équipement, à un point\nprécis.\n\nUn poste désigne une INSTANCE, jamais une nature : ce compte-ci (déployé à la\npose, sauf celui du PC opérationnel, qui tient toute la région) ou cette\nentité-ci (un abri, un parc). Une instance n'est posée qu'une fois.",
     "type": "object",
     "properties": {
       "id": {
@@ -5089,13 +5155,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind": {
         "type": "string",
         "enum": [
-          "bluecell",
           "equipment",
-          "greencell",
-          "opcom",
-          "orangecell",
-          "shelter",
-          "tacom"
+          "far_chef",
+          "pco_operations",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
+          "shelter"
         ]
       },
       "ll": {
@@ -5116,7 +5183,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "matricule": {
         "type": "string",
-        "description": "Compte qui tient un PC ou une cellule — déployé sur l'opération à la pose du poste."
+        "description": "Compte qui tient un PC ou une équipe."
       },
       "createdBy": {
         "type": "string"
@@ -5318,22 +5385,36 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
-            "bluecell",
-            "greencell",
-            "opcom",
-            "orangecell",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
             "place_arme",
             "resp_equipment",
+            "resp_field_hospital",
             "resp_hospital",
+            "resp_mobile_morgue",
             "resp_morgue",
             "resp_shelter",
             "resp_unit",
             "strategic",
             "superadmin",
-            "tacom",
             "wali"
           ]
         }
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       }
     },
     "required": [
@@ -5368,19 +5449,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
-            "bluecell",
-            "greencell",
-            "opcom",
-            "orangecell",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
             "place_arme",
             "resp_equipment",
+            "resp_field_hospital",
             "resp_hospital",
+            "resp_mobile_morgue",
             "resp_morgue",
             "resp_shelter",
             "resp_unit",
             "strategic",
             "superadmin",
-            "tacom",
             "wali"
           ]
         },
@@ -5388,6 +5479,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "assignments": {
         "$ref": "#/components/schemas/Assignments"
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       },
       "nom": {
         "type": "string",
@@ -5424,19 +5519,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
-          "bluecell",
-          "greencell",
-          "opcom",
-          "orangecell",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
           "place_arme",
           "resp_equipment",
+          "resp_field_hospital",
           "resp_hospital",
+          "resp_mobile_morgue",
           "resp_morgue",
           "resp_shelter",
           "resp_unit",
           "strategic",
           "superadmin",
-          "tacom",
           "wali"
         ],
         "description": "Rôle actif porté par le jeton."
@@ -5482,25 +5587,39 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
-            "bluecell",
-            "greencell",
-            "opcom",
-            "orangecell",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
             "place_arme",
             "resp_equipment",
+            "resp_field_hospital",
             "resp_hospital",
+            "resp_mobile_morgue",
             "resp_morgue",
             "resp_shelter",
             "resp_unit",
             "strategic",
             "superadmin",
-            "tacom",
             "wali"
           ]
         }
       },
       "assignments": {
         "$ref": "#/components/schemas/Assignments"
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040)."
       },
       "status": {
         "type": "string",
@@ -7238,22 +7357,36 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string",
           "enum": [
             "admin",
-            "bluecell",
-            "greencell",
-            "opcom",
-            "orangecell",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
             "place_arme",
             "resp_equipment",
+            "resp_field_hospital",
             "resp_hospital",
+            "resp_mobile_morgue",
             "resp_morgue",
             "resp_shelter",
             "resp_unit",
             "strategic",
             "superadmin",
-            "tacom",
             "wali"
           ]
         }
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040)."
       },
       "photo": {
         "type": "string"
@@ -7287,7 +7420,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "properties": {
       "role": {
         "type": "string",
-        "description": "Rôle attendu du côté concerné (ex. « resp_unit », « tacom »)."
+        "description": "Rôle attendu du côté concerné (ex. « resp_unit », « pct_chef »)."
       },
       "userId": {
         "type": "string",
@@ -7988,7 +8121,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canEdit": {
         "type": "boolean",
-        "description": "Le compte peut modifier, faire changer d'état, déclencher et lever un plan (`plans:update`)."
+        "description": "Le compte peut rédiger un plan et le soumettre à révision (`plans:update`)."
+      },
+      "canCommand": {
+        "type": "boolean",
+        "description": "Le compte peut mettre un plan en vigueur, le déclencher et le lever (`orsec:update`)."
       },
       "canDelete": {
         "type": "boolean",
@@ -7999,6 +8136,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "plans",
       "canCreate",
       "canEdit",
+      "canCommand",
       "canDelete"
     ]
   },
@@ -8495,8 +8633,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "morgue",
           "shelter",
           "unit"
-        ],
-        "description": "`field_hospital` : le directeur désigné d'un hôpital de campagne (ADR 0035), qui n'a pas de rattachement de compte."
+        ]
       },
       "entityId": {
         "type": "string"
@@ -8505,19 +8642,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
-          "bluecell",
-          "greencell",
-          "opcom",
-          "orangecell",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
           "place_arme",
           "resp_equipment",
+          "resp_field_hospital",
           "resp_hospital",
+          "resp_mobile_morgue",
           "resp_morgue",
           "resp_shelter",
           "resp_unit",
           "strategic",
           "superadmin",
-          "tacom",
           "wali"
         ]
       },
@@ -8529,6 +8676,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "grade": {
         "type": "string"
+      },
+      "fonction": {
+        "type": "string",
+        "description": "Sous-cellule ORSEC occupée (ADR 0040) : le titre à afficher, pas un droit."
       }
     },
     "required": [
@@ -8836,19 +8987,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "admin",
-          "bluecell",
-          "greencell",
-          "opcom",
-          "orangecell",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
           "place_arme",
           "resp_equipment",
+          "resp_field_hospital",
           "resp_hospital",
+          "resp_mobile_morgue",
           "resp_morgue",
           "resp_shelter",
           "resp_unit",
           "strategic",
           "superadmin",
-          "tacom",
           "wali"
         ]
       },
@@ -8897,28 +9058,58 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "wali": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
-      "opcom": {
+      "pco_secretariat": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
-      "tacom": {
+      "pco_operations": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
-      "bluecell": {
+      "pco_logistique": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
-      "greencell": {
+      "pco_technique": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
-      "orangecell": {
+      "pco_communication": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_chef": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_securite": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_operations": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "pct_logistique": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_chef": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_planification": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_operations": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "far_logistique": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_hospital": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "resp_field_hospital": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_shelter": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_morgue": {
+        "$ref": "#/components/schemas/RoleFeatureSet"
+      },
+      "resp_mobile_morgue": {
         "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_unit": {
@@ -8934,14 +9125,24 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "strategic",
       "place_arme",
       "wali",
-      "opcom",
-      "tacom",
-      "bluecell",
-      "greencell",
-      "orangecell",
+      "pco_secretariat",
+      "pco_operations",
+      "pco_logistique",
+      "pco_technique",
+      "pco_communication",
+      "pct_chef",
+      "pct_securite",
+      "pct_operations",
+      "pct_logistique",
+      "far_chef",
+      "far_planification",
+      "far_operations",
+      "far_logistique",
       "resp_hospital",
+      "resp_field_hospital",
       "resp_shelter",
       "resp_morgue",
+      "resp_mobile_morgue",
       "resp_unit",
       "resp_equipment"
     ]

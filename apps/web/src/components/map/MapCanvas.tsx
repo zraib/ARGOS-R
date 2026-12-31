@@ -7,7 +7,7 @@ import "@/components/map/globe.css";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, parsePostPick } from "@/lib/posts";
 import { FLUX } from "@/lib/i18n/flux";
-import { canReportIncident } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import { mayRead } from "@/lib/permissions";
 import { GLOBE_MAP_STYLE } from "@/lib/map/style";
 import { GLOBE_SPACE, MARKERS_MIN_ZOOM, NATIONAL_VIEW, NO_INSET } from "@/lib/map/globe";
@@ -102,7 +102,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // --- menu contextuel (Maj + clic droit) + pop-up météo du point ---
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; ll: [number, number] } | null>(null);
   const [wxPopup, setWxPopup] = useState<{ ll: [number, number]; place: string | null } | null>(null);
-  const role = useArgos((s) => s.role);
+  const canDeclare = useCan("incidents:create");
   const openWizard = useArgos((s) => s.openWizard);
   // Accueil, fenêtre des sections ouverte — et pendant la descente qui suit
   // sa fermeture : l'habillage de la carte s'efface, il revient avec le pays.
@@ -899,7 +899,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
               top: Math.min(ctxMenu.y, (containerRef.current?.clientHeight ?? 9999) - 150),
             }}
           >
-            {canReportIncident(role) && (
+            {canDeclare && (
               <button type="button" role="menuitem" className={menuItem} onClick={() => { openWizard(ctxMenu.ll); setCtxMenu(null); }}>
                 <Icon path={UI_ICONS.plus} size={16} className="shrink-0 text-accent" />
                 {t.report}

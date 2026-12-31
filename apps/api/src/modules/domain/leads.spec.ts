@@ -40,8 +40,8 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
     await app.init();
     const users = app.get(UsersService);
     // Un futur commandant, sans rôle de responsable : la désignation ne lui en donne aucun.
-    users.create("superadmin", "test", { matricule: "c.lead", nom: "Lahlou", prenom: "Omar", grade: "Colonel", roles: ["tacom"] });
-    users.create("superadmin", "test", { matricule: "c.suspendu", nom: "Absent", roles: ["tacom"] });
+    users.create("superadmin", "test", { matricule: "c.lead", nom: "Lahlou", prenom: "Omar", grade: "Colonel", roles: ["pct_chef"] });
+    users.create("superadmin", "test", { matricule: "c.suspendu", nom: "Absent", roles: ["pct_chef"] });
     const suspendu = users.list().find((u) => u.matricule === "c.suspendu");
     if (suspendu) users.setActive("superadmin", suspendu.id, false);
   });
@@ -57,7 +57,7 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
   });
 
   it("les comptes proposés : tous les comptes actifs, ceux qui n'ont pas encore ouvert leur session compris, jamais un suspendu", async () => {
-    const list = (await base().get("/api/leads/candidates").set(await auth("greencell")).expect(200)).body as { matricule: string; roles: string[] }[];
+    const list = (await base().get("/api/leads/candidates").set(await auth("pct_logistique")).expect(200)).body as { matricule: string; roles: string[] }[];
     const ids = list.map((c) => c.matricule);
     expect(ids).toContain("c.lead");
     expect(ids).toContain("n.fassi"); // jamais connecté
@@ -75,12 +75,12 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
     expect(res.body.lead).toMatchObject({ matricule: "c.lead", nom: "Omar Lahlou", grade: "Colonel" });
     expect(res.body.cmdt).toBe("Colonel Omar Lahlou");
     const compte = app.get(UsersService).list().find((u) => u.matricule === "c.lead");
-    expect(compte?.roles).toEqual(["tacom"]);
+    expect(compte?.roles).toEqual(["pct_chef"]);
     expect(compte?.assignments?.unit).toBeUndefined();
 
     // « Qui tient quoi » le nomme, sous son rôle (il ne tient pas celui de responsable d'unité).
     const row = (await responsables()).find((r) => r.kind === "unit" && r.entityId === res.body.id);
-    expect(row).toMatchObject({ matricule: "c.lead", role: "tacom" });
+    expect(row).toMatchObject({ matricule: "c.lead", role: "pct_chef" });
   });
 
   it("sans commandant : un tiret ; un matricule inconnu ou suspendu est refusé, et rien n'est créé", async () => {
@@ -175,7 +175,7 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
   });
 
   it("un hôpital de campagne : ses spécialités et son directeur, au déploiement puis par la mise à jour ; refusés hors du référentiel", async () => {
-    const who = await auth("greencell");
+    const who = await auth("pct_logistique");
     const board = await base()
       .post("/api/field-hospitals")
       .set(who)
@@ -198,7 +198,7 @@ describe("Responsables désignés, besoins et spécialités (ADR 0035)", () => {
   });
 
   it("le directeur d'un hôpital de campagne figure dans « qui tient quoi »", async () => {
-    const who = await auth("greencell");
+    const who = await auth("pct_logistique");
     const board = await base().post("/api/field-hospitals").set(who).send({ nom: "HC test directeur", cap: 20, ll: [-8.2, 31.2], lead: "s.moutaouakil" }).expect(201);
     const fh = (board.body.fieldHospitals as { id: string; nom: string }[]).find((f) => f.nom === "HC test directeur");
     const row = (await responsables()).find((r) => r.kind === "field_hospital" && r.entityId === fh?.id);

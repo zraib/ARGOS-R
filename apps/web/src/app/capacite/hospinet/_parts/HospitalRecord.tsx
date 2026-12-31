@@ -60,7 +60,6 @@ export function HospitalRecord({ hospital: hosp, onBack, initialTab }: { hospita
   const so = m.soins;
   const net = so.net;
   const { n, pct, when } = useFormat();
-  const role = useArgos((st) => st.role);
   const fieldHosps = useArgos((st) => st.fieldHosps);
   const membres = useArgos((st) => st.holderMembers);
   const vehicules = useArgos((st) => st.holderVehicles);
@@ -75,7 +74,7 @@ export function HospitalRecord({ hospital: hosp, onBack, initialTab }: { hospita
   const canErase = useCanErase("hospital");
   const canReadEngagements = useCanReadEngagements();
   // Qui peut écrire sur Hospinet déclare un décès en établissement.
-  const canDeclare = role === "superadmin" || role === "admin" || role === "greencell" || role === "resp_hospital";
+  const canDeclare = canEdit;
 
   const [tab, setTab] = useState<HospitalTab>(initialTab ?? "staff");
   const [editing, setEditing] = useState(false);

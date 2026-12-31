@@ -19,7 +19,7 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { SectionEmblem } from "@/components/emblems/SectionEmblem";
 import { isResponsibleRole } from "@/lib/responsibility";
-import { canReportIncident } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import { LAUNCHER_ID } from "@/lib/launcher";
 import {
   HREF,
@@ -139,7 +139,8 @@ function LauncherPanel() {
   const sortie = useRef<Animation | null>(null);
 
   const admin = areaDef("admin");
-  const canDeclare = moduleEnabled("incidents", ctx) && canReportIncident(role);
+  const mayDeclare = useCan("incidents:create");
+  const canDeclare = moduleEnabled("incidents", ctx) && mayDeclare;
 
   // À l'ouverture, le clavier arrive sur la fenêtre elle-même : le lecteur
   // d'écran annonce « Sections, boîte de dialogue », et aucune ligne ne paraît
