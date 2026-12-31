@@ -311,6 +311,21 @@ export interface TracingNotice extends NoticeBase {
   note?: string;
 }
 
+/** La route d'un convoi se ferme devant lui : un barrage ou une zone la coupe, ou son itinéraire est levé (ADR 0073). */
+export interface ConvoyNotice extends NoticeBase {
+  kind: "convoy";
+  step: "barred" | "road_closed";
+  movementId: string;
+  label: string;
+  incidentId: string;
+  /** L'itinéraire suivi. */
+  road: string;
+  /** Ce qui coupe la route, ou l'itinéraire fermé. */
+  tracingId: string;
+  bar?: string;
+  byName: string;
+}
+
 /** La nature du danger NRBC est identifiée ou corrigée : les distances changent pour tous (ADR 0065). */
 export interface HazardNotice extends NoticeBase {
   kind: "hazard";
@@ -391,7 +406,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | HazardNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

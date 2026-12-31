@@ -3449,6 +3449,74 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "side"
     ]
   },
+  "ConvoyNotice": {
+    "description": "La route d'un convoi se ferme devant lui : un barrage ou une zone la coupe, ou son itinéraire est levé (ADR 0073).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "convoy"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "barred",
+          "road_closed"
+        ]
+      },
+      "movementId": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "road": {
+        "type": "string",
+        "description": "L'itinéraire suivi."
+      },
+      "tracingId": {
+        "type": "string",
+        "description": "Ce qui coupe la route, ou l'itinéraire fermé."
+      },
+      "bar": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "movementId",
+      "label",
+      "incidentId",
+      "road",
+      "tracingId",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
   "CopilotBlocks": {
     "description": "Les champs structurés d'un message du Copilot, tels que le journal les stocke.",
     "type": "object",
@@ -9392,7 +9460,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "report",
           "tracker"
         ],
-        "description": "`tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure."
+        "description": "`tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée à l'heure, le long de l'itinéraire suivi ou en ligne droite."
       }
     },
     "required": [
@@ -10191,6 +10259,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/TracingNotice"
+      },
+      {
+        "$ref": "#/components/schemas/ConvoyNotice"
       },
       {
         "$ref": "#/components/schemas/HazardNotice"
@@ -13089,6 +13160,39 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "stable"
     ]
   },
+  "RoadBar": {
+    "description": "Un barrage fermé ou une zone interdite sur la route d'un convoi.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "perimeter",
+          "roadblock"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "active",
+          "planned"
+        ],
+        "description": "Prévu, il barrera la route ; en place, il la barre."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "kind",
+      "state"
+    ]
+  },
   "RoleDef": {
     "description": "Un rôle du catalogue : son libellé et les permissions qu'il accorde.",
     "type": "object",
@@ -15657,6 +15761,31 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
+  "TracedRoad": {
+    "description": "Un itinéraire tracé sur la carte de l'opération (ADR 0057), tel qu'un convoi le suit.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "active",
+          "lifted",
+          "planned"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "state"
+    ]
+  },
   "TracingHolder": {
     "description": "L'unité qui tient le tracé, telle que le lecteur a le droit de la connaître.",
     "type": "object",
@@ -16395,6 +16524,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "destination": {
             "$ref": "#/components/schemas/TransportPlace"
           },
+          "routeId": {
+            "type": "string",
+            "description": "L'itinéraire suivi (`TRC-n`), quand il est connu."
+          },
           "cargo": {
             "type": "string"
           },
@@ -16474,11 +16607,35 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "items": {
               "$ref": "#/components/schemas/MovementVehicle"
             }
+          },
+          "route": {
+            "$ref": "#/components/schemas/TracedRoad"
+          },
+          "road": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Le chemin à dessiner, du départ à la destination par cet itinéraire ; vide sans itinéraire ouvert."
+          },
+          "bars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoadBar"
+            },
+            "description": "Ce qui barre la route devant lui, en place d'abord (ADR 0073)."
           }
         },
         "required": [
           "incidentTitle",
-          "vehicles"
+          "vehicles",
+          "road",
+          "bars"
         ]
       }
     ]

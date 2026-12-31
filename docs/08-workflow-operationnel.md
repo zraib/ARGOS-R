@@ -635,6 +635,12 @@ on nomme, puis on choisit : prévu, ou en place tout de suite.
 | Effacer | celui qui le tient, tant qu'il n'est que prévu |
 | Lire | tous ceux qui lisent l'opération ; les responsables d'entité ne voient pas ce qui n'est que prévu |
 
+Un convoi peut suivre un de ces itinéraires ([ADR 0073](adr/0073-un-convoi-sait-ce-qui-barre-sa-route.md)).
+Un barrage fermé ou une zone interdite qui se met en place devant lui, ou son itinéraire levé,
+s'annonce à ceux qui tiennent sa fiche, aux responsables de ses véhicules et aux cellules
+opérations et logistique de son côté. IRIS prévient ; il ne détourne ni n'arrête le convoi.
+Sans itinéraire inscrit, il ne sait pas par où le convoi passe et ne dit rien.
+
 ## 12. Les endpoints
 
 | Méthode | Route | Permission | Qui, en pratique |

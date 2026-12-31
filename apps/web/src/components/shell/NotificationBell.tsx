@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, morgueHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, morgueHref, movementHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
@@ -58,6 +58,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   relative: { icon: UI_ICONS.search, urgent: false },
   release: { icon: UI_ICONS.megaphone, urgent: false },
   tracing: { icon: UI_ICONS.outline, urgent: false },
+  convoy: { icon: NAV_ICONS.dispatch, urgent: true },
   hazard: { icon: UI_ICONS.nrbc, urgent: true },
   means: { icon: UI_ICONS.tent, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
@@ -186,6 +187,13 @@ export function NotificationBell() {
       onMap(n.incidentId);
       return;
     }
+    if (n.kind === "convoy") {
+      // Ceux qui conduisent les convois ouvrent le leur ; le responsable d'un véhicule voit le barrage sur la carte.
+      if (opens(HREF.dispatch)) return router.push(movementHref(n.movementId));
+      select("trace", n.tracingId);
+      onMap(n.incidentId);
+      return;
+    }
     if (n.kind === "exercise") {
       router.push(exerciseHref(n.exerciseId));
       return;
@@ -240,6 +248,7 @@ export function NotificationBell() {
     relative: avis.open,
     release: m.points.notice.open,
     tracing: carte,
+    convoy: opens(HREF.dispatch) ? m.conduite.transport.notice.open : carte,
     hazard: dispositif.open_incident,
     means: avis.open_site,
     channel_invite: m.comms.invitation.open,

@@ -397,6 +397,17 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/transport/movements/{id}/depart` | `dispatch:update` | Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu |
 | `POST` | `/api/transport/movements/{id}/report` | `dispatch:update` | Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route |
 
+## tracings
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/tracings` | `tracings:view` | Les périmètres, barrages et itinéraires des opérations que ce compte voit |
+| `POST` | `/api/tracings` | `tracings:create` | Tracer un périmètre, un barrage ou un itinéraire |
+| `DELETE` | `/api/tracings/{id}` | `tracings:update` | Effacer un tracé seulement prévu |
+| `PATCH` | `/api/tracings/{id}` | `tracings:update` | Modifier un tracé, ou le déplacer |
+| `POST` | `/api/tracings/{id}/lift` | `tracings:update` | Lever un tracé en place |
+| `POST` | `/api/tracings/{id}/place` | `tracings:update` | Dire qu'un tracé prévu est en place sur le terrain |
+
 ## orsec
 
 | Méthode | Route | Accès | Rôle |
@@ -453,17 +464,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/releases/{id}/recall` | `releases:create` | Reprendre un communiqué parti et non diffusé : il refera tout le chemin |
 | `POST` | `/api/releases/{id}/return` | `releases:update` | Renvoyer à la Cellule communication, avec ce qu'il faut changer |
 | `POST` | `/api/releases/{id}/send` | `releases:create` | Envoyer un brouillon : aux militaires si le texte en parle ou si la Cellule le demande, sinon au Wali |
-
-## tracings
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/tracings` | `tracings:view` | Les périmètres, barrages et itinéraires des opérations que ce compte voit |
-| `POST` | `/api/tracings` | `tracings:create` | Tracer un périmètre, un barrage ou un itinéraire |
-| `DELETE` | `/api/tracings/{id}` | `tracings:update` | Effacer un tracé seulement prévu |
-| `PATCH` | `/api/tracings/{id}` | `tracings:update` | Modifier un tracé, ou le déplacer |
-| `POST` | `/api/tracings/{id}/lift` | `tracings:update` | Lever un tracé en place |
-| `POST` | `/api/tracings/{id}/place` | `tracings:update` | Dire qu'un tracé prévu est en place sur le terrain |
 
 ## exercises
 

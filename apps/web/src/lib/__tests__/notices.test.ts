@@ -69,6 +69,12 @@ describe("alertes adressées", () => {
     expect(dit({ ...base, kind: "point", pointId: "PS-0003", titre: "Séisme", audience: "civil", state: "strained" }).what).toBe("Point de situation du PC FAR · Tendue · Cdt B. Haddad");
     expect(dit({ ...base, kind: "point", pointId: "PS-0004", titre: "Séisme", audience: "coia", state: "strained", desk: "pco" }).what).toBe("Synthèse du PC opérationnel · Tendue · Cdt B. Haddad");
   });
+  it("une route qui se ferme devant un convoi dit ce qui la coupe, et l'itinéraire", () => {
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "convoy" as const, movementId: "TR-4", label: "Ravitaillement LOG-3", incidentId: "INC-1", road: "Accès par Asni", tracingId: "TRC-8", byName: "Cdt H. Amrani" };
+    const dit = (x: Notice) => noticeText(x, FR_DICT, "fr", AREAS);
+    expect(dit({ ...base, step: "barred", bar: "Pont d'Ijoukak" })).toEqual({ title: "Ravitaillement LOG-3", what: "Route coupée par Pont d'Ijoukak · itinéraire Accès par Asni · Cdt H. Amrani", detail: "INC-1" });
+    expect(dit({ ...base, step: "road_closed" }).what).toBe("Son itinéraire est fermé · itinéraire Accès par Asni · Cdt H. Amrani");
+  });
   it("un corps annoncé dit d'où il vient et quelle morgue l'attend, sans nom", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "body" as const, recordId: "MR-7", reference: "MR-0007", morgueId: "M3", morgue: "IML Marrakech", from: "HMC d'Amizmiz", byName: "Méd. Cdt N. Zerouali", incidentId: "INC-1" };
     const dit = (x: Notice) => noticeText(x, FR_DICT, "fr", AREAS);

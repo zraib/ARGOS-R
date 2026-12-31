@@ -30,6 +30,9 @@ const TALAT: TransportPlace = { label: "Talat N'Yaaqoub", ll: [-8.26, 30.98] };
 const FES: TransportPlace = { label: "Fès", ll: [-5.0, 34.03] };
 const CASABLANCA: TransportPlace = { label: "Casablanca", ll: [-7.59, 33.57] };
 
+/** « Accès des secours par Asni » (`tracings/infrastructure/demo-tracings.ts`). */
+const ACCES_ASNI = "TRC-3";
+
 interface DemoMovement {
   kind: TransportKind;
   label: string;
@@ -37,6 +40,8 @@ interface DemoMovement {
   vehicleIds: string[];
   origin: TransportPlace;
   destination: TransportPlace;
+  /** L'itinéraire tracé qu'il suit. */
+  routeId?: string;
   cargo: string;
   durationMin: number;
   /** Minutes avant maintenant ; `null` : pas encore parti. */
@@ -92,6 +97,7 @@ const MOVEMENTS: DemoMovement[] = [
     vehicleIds: ["VH-10"],
     origin: FES,
     destination: TALAT,
+    routeId: ACCES_ASNI,
     cargo: "12 tentes et vivres",
     durationMin: 480,
     departedAgo: 120,
@@ -133,6 +139,7 @@ export function demoTransportState(now: Date): TransportState {
       vehicleIds: d.vehicleIds,
       origin: d.origin,
       destination: d.destination,
+      ...(d.routeId ? { routeId: d.routeId } : {}),
       cargo: d.cargo,
       note: "",
       durationMin: d.durationMin,

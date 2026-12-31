@@ -11233,6 +11233,255 @@
         ]
       }
     },
+    "/api/tracings": {
+      "get": {
+        "description": "Avec ce qu'il peut faire de chacun. Un responsable d'entité ne lit pas ce qui n'est que prévu.",
+        "operationId": "TracingsController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "TracingsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracingsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les périmètres, barrages et itinéraires des opérations que ce compte voit",
+        "tags": [
+          "tracings"
+        ]
+      },
+      "post": {
+        "description": "Prévu, ou déjà en place avec `active`.",
+        "operationId": "TracingsController_draw",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTracingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TracingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracingView"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tracer un périmètre, un barrage ou un itinéraire",
+        "tags": [
+          "tracings"
+        ]
+      }
+    },
+    "/api/tracings/{id}": {
+      "patch": {
+        "description": "La forme se donne en entier. Un texte vide efface la remarque ou l'unité.",
+        "operationId": "TracingsController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditTracingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TracingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce tracé appartient à un autre PC."
+          },
+          "409": {
+            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un tracé, ou le déplacer",
+        "tags": [
+          "tracings"
+        ]
+      },
+      "delete": {
+        "operationId": "TracingsController_erase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Ce tracé appartient à un autre PC."
+          },
+          "409": {
+            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Effacer un tracé seulement prévu",
+        "tags": [
+          "tracings"
+        ]
+      }
+    },
+    "/api/tracings/{id}/place": {
+      "post": {
+        "description": "Le PC qui l'a tracé, ou le PC tactique s'il vient du PC FAR.",
+        "operationId": "TracingsController_place",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TracingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce tracé appartient à un autre PC."
+          },
+          "409": {
+            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dire qu'un tracé prévu est en place sur le terrain",
+        "tags": [
+          "tracings"
+        ]
+      }
+    },
+    "/api/tracings/{id}/lift": {
+      "post": {
+        "description": "Il quitte la carte et reste au registre, avec qui l'a levé.",
+        "operationId": "TracingsController_lift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiftTracingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TracingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce tracé appartient à un autre PC."
+          },
+          "409": {
+            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lever un tracé en place",
+        "tags": [
+          "tracings"
+        ]
+      }
+    },
     "/api/orsec": {
       "get": {
         "operationId": "OrsecController_board",
@@ -12319,255 +12568,6 @@
         "summary": "Abandonner un brouillon ; il reste au registre",
         "tags": [
           "releases"
-        ]
-      }
-    },
-    "/api/tracings": {
-      "get": {
-        "description": "Avec ce qu'il peut faire de chacun. Un responsable d'entité ne lit pas ce qui n'est que prévu.",
-        "operationId": "TracingsController_board",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "TracingsBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TracingsBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Les périmètres, barrages et itinéraires des opérations que ce compte voit",
-        "tags": [
-          "tracings"
-        ]
-      },
-      "post": {
-        "description": "Prévu, ou déjà en place avec `active`.",
-        "operationId": "TracingsController_draw",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewTracingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "TracingView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TracingView"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tracer un périmètre, un barrage ou un itinéraire",
-        "tags": [
-          "tracings"
-        ]
-      }
-    },
-    "/api/tracings/{id}": {
-      "patch": {
-        "description": "La forme se donne en entier. Un texte vide efface la remarque ou l'unité.",
-        "operationId": "TracingsController_edit",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EditTracingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TracingView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TracingView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Ce tracé appartient à un autre PC."
-          },
-          "409": {
-            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un tracé, ou le déplacer",
-        "tags": [
-          "tracings"
-        ]
-      },
-      "delete": {
-        "operationId": "TracingsController_erase",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "403": {
-            "description": "Ce tracé appartient à un autre PC."
-          },
-          "409": {
-            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Effacer un tracé seulement prévu",
-        "tags": [
-          "tracings"
-        ]
-      }
-    },
-    "/api/tracings/{id}/place": {
-      "post": {
-        "description": "Le PC qui l'a tracé, ou le PC tactique s'il vient du PC FAR.",
-        "operationId": "TracingsController_place",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "TracingView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TracingView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Ce tracé appartient à un autre PC."
-          },
-          "409": {
-            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Dire qu'un tracé prévu est en place sur le terrain",
-        "tags": [
-          "tracings"
-        ]
-      }
-    },
-    "/api/tracings/{id}/lift": {
-      "post": {
-        "description": "Il quitte la carte et reste au registre, avec qui l'a levé.",
-        "operationId": "TracingsController_lift",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LiftTracingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TracingView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TracingView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Ce tracé appartient à un autre PC."
-          },
-          "409": {
-            "description": "Le tracé n'en est plus là, ou son nom est déjà pris."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Lever un tracé en place",
-        "tags": [
-          "tracings"
         ]
       }
     },
@@ -19384,6 +19384,12 @@
               "type": "string"
             }
           },
+          "routeId": {
+            "type": "string",
+            "example": "TRC-3",
+            "maxLength": 40,
+            "description": "Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun."
+          },
           "cargo": {
             "type": "string",
             "maxLength": 160,
@@ -19466,6 +19472,12 @@
               "type": "string"
             }
           },
+          "routeId": {
+            "type": "string",
+            "example": "TRC-3",
+            "maxLength": 40,
+            "description": "Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun."
+          },
           "cargo": {
             "type": "string",
             "maxLength": 160,
@@ -19542,6 +19554,174 @@
         "required": [
           "reason"
         ]
+      },
+      "NewTracingDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2616"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "perimeter",
+              "roadblock",
+              "route"
+            ],
+            "description": "Périmètre, barrage ou itinéraire"
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "forbidden",
+              "rescue",
+              "evacuate",
+              "closed",
+              "evacuation",
+              "detour"
+            ],
+            "description": "La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Barrage de Ouirgane"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage",
+            "example": [
+              [
+                -8.0823,
+                31.1701
+              ]
+            ]
+          },
+          "radiusM": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 50000,
+            "description": "Le rayon d'un périmètre tracé en cercle, en mètres"
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "La route suivie entre les points de passage, quand elle est connue"
+          },
+          "unitId": {
+            "type": "string",
+            "description": "L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne",
+            "example": "U3"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Il est déjà en place sur le terrain"
+          }
+        },
+        "required": [
+          "incidentId",
+          "kind",
+          "rule",
+          "name",
+          "points"
+        ]
+      },
+      "EditTracingDto": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "forbidden",
+              "rescue",
+              "evacuate",
+              "closed",
+              "evacuation",
+              "detour"
+            ],
+            "description": "La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "example": "Barrage de Ouirgane"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage",
+            "example": [
+              [
+                -8.0823,
+                31.1701
+              ]
+            ]
+          },
+          "radiusM": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 50000,
+            "description": "Le rayon d'un périmètre tracé en cercle, en mètres"
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "La route suivie entre les points de passage, quand elle est connue"
+          },
+          "unitId": {
+            "type": "string",
+            "description": "L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne",
+            "example": "U3"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "LiftTracingDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Pourquoi il est levé"
+          }
+        }
       },
       "ActivationDto": {
         "type": "object",
@@ -19966,174 +20146,6 @@
           "note": {
             "type": "string",
             "maxLength": 500
-          }
-        }
-      },
-      "NewTracingDto": {
-        "type": "object",
-        "properties": {
-          "incidentId": {
-            "type": "string",
-            "example": "INC-2616"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "perimeter",
-              "roadblock",
-              "route"
-            ],
-            "description": "Périmètre, barrage ou itinéraire"
-          },
-          "rule": {
-            "type": "string",
-            "enum": [
-              "forbidden",
-              "rescue",
-              "evacuate",
-              "closed",
-              "evacuation",
-              "detour"
-            ],
-            "description": "La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`."
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 80,
-            "example": "Barrage de Ouirgane"
-          },
-          "points": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 2,
-              "maxItems": 2
-            },
-            "description": "Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage",
-            "example": [
-              [
-                -8.0823,
-                31.1701
-              ]
-            ]
-          },
-          "radiusM": {
-            "type": "number",
-            "minimum": 20,
-            "maximum": 50000,
-            "description": "Le rayon d'un périmètre tracé en cercle, en mètres"
-          },
-          "line": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 2,
-              "maxItems": 2
-            },
-            "description": "La route suivie entre les points de passage, quand elle est connue"
-          },
-          "unitId": {
-            "type": "string",
-            "description": "L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne",
-            "example": "U3"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "active": {
-            "type": "boolean",
-            "description": "Il est déjà en place sur le terrain"
-          }
-        },
-        "required": [
-          "incidentId",
-          "kind",
-          "rule",
-          "name",
-          "points"
-        ]
-      },
-      "EditTracingDto": {
-        "type": "object",
-        "properties": {
-          "rule": {
-            "type": "string",
-            "enum": [
-              "forbidden",
-              "rescue",
-              "evacuate",
-              "closed",
-              "evacuation",
-              "detour"
-            ],
-            "description": "La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`."
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 80,
-            "example": "Barrage de Ouirgane"
-          },
-          "points": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 2,
-              "maxItems": 2
-            },
-            "description": "Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage",
-            "example": [
-              [
-                -8.0823,
-                31.1701
-              ]
-            ]
-          },
-          "radiusM": {
-            "type": "number",
-            "minimum": 20,
-            "maximum": 50000,
-            "description": "Le rayon d'un périmètre tracé en cercle, en mètres"
-          },
-          "line": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 2,
-              "maxItems": 2
-            },
-            "description": "La route suivie entre les points de passage, quand elle est connue"
-          },
-          "unitId": {
-            "type": "string",
-            "description": "L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne",
-            "example": "U3"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300
-          }
-        }
-      },
-      "LiftTracingDto": {
-        "type": "object",
-        "properties": {
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Pourquoi il est levé"
           }
         }
       },
@@ -24709,6 +24721,74 @@
           "initials",
           "role",
           "side"
+        ]
+      },
+      "ConvoyNotice": {
+        "description": "La route d'un convoi se ferme devant lui : un barrage ou une zone la coupe, ou son itinéraire est levé (ADR 0073).",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "convoy"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "barred",
+              "road_closed"
+            ]
+          },
+          "movementId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "road": {
+            "type": "string",
+            "description": "L'itinéraire suivi."
+          },
+          "tracingId": {
+            "type": "string",
+            "description": "Ce qui coupe la route, ou l'itinéraire fermé."
+          },
+          "bar": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "movementId",
+          "label",
+          "incidentId",
+          "road",
+          "tracingId",
+          "byName",
+          "id",
+          "at"
         ]
       },
       "CopilotBlocks": {
@@ -30654,7 +30734,7 @@
               "report",
               "tracker"
             ],
-            "description": "`tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure."
+            "description": "`tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée à l'heure, le long de l'itinéraire suivi ou en ligne droite."
           }
         },
         "required": [
@@ -31453,6 +31533,9 @@
           },
           {
             "$ref": "#/components/schemas/TracingNotice"
+          },
+          {
+            "$ref": "#/components/schemas/ConvoyNotice"
           },
           {
             "$ref": "#/components/schemas/HazardNotice"
@@ -34351,6 +34434,39 @@
           "stable"
         ]
       },
+      "RoadBar": {
+        "description": "Un barrage fermé ou une zone interdite sur la route d'un convoi.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "perimeter",
+              "roadblock"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "planned"
+            ],
+            "description": "Prévu, il barrera la route ; en place, il la barre."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "state"
+        ]
+      },
       "RoleDef": {
         "description": "Un rôle du catalogue : son libellé et les permissions qu'il accorde.",
         "type": "object",
@@ -36919,6 +37035,31 @@
           "at"
         ]
       },
+      "TracedRoad": {
+        "description": "Un itinéraire tracé sur la carte de l'opération (ADR 0057), tel qu'un convoi le suit.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "lifted",
+              "planned"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state"
+        ]
+      },
       "TracingHolder": {
         "description": "L'unité qui tient le tracé, telle que le lecteur a le droit de la connaître.",
         "type": "object",
@@ -37657,6 +37798,10 @@
               "destination": {
                 "$ref": "#/components/schemas/TransportPlace"
               },
+              "routeId": {
+                "type": "string",
+                "description": "L'itinéraire suivi (`TRC-n`), quand il est connu."
+              },
               "cargo": {
                 "type": "string"
               },
@@ -37736,11 +37881,35 @@
                 "items": {
                   "$ref": "#/components/schemas/MovementVehicle"
                 }
+              },
+              "route": {
+                "$ref": "#/components/schemas/TracedRoad"
+              },
+              "road": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "description": "Le chemin à dessiner, du départ à la destination par cet itinéraire ; vide sans itinéraire ouvert."
+              },
+              "bars": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RoadBar"
+                },
+                "description": "Ce qui barre la route devant lui, en place d'abord (ADR 0073)."
               }
             },
             "required": [
               "incidentTitle",
-              "vehicles"
+              "vehicles",
+              "road",
+              "bars"
             ]
           }
         ]

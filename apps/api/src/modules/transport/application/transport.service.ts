@@ -13,14 +13,15 @@
 //
 // À la lecture, chaque mouvement en route reçoit sa position du moment : la
 // plus récente entre le dernier point de situation et le traceur GPS posé sur
-// l'un de ses véhicules ; à défaut, celle que l'heure donne sur la ligne
-// droite du départ à la destination (et l'écran le dit).
+// l'un de ses véhicules ; à défaut, celle que l'heure donne sur l'itinéraire
+// suivi, ou sur la ligne droite s'il n'est pas indiqué (et l'écran le dit).
 // ============================================================================
 
 import { Inject, Injectable } from "@nestjs/common";
 import {
   TRANSPORT_LIMITS,
   TransportNotFoundError,
+  TransportValidationError,
   arriveMovement,
   cancelMovement,
   compareMovements,
@@ -47,15 +48,20 @@ import {
   TRANSPORT_EVENTS,
   TRANSPORT_FLEET,
   TRANSPORT_INCIDENTS,
+  TRANSPORT_ROADS,
   TRANSPORT_STORE,
   TRANSPORT_TRACKERS,
   type FleetHolderKind,
   type FleetVehicle,
+  type RoadBar,
+  type RoadChange,
+  type TracedRoad,
   type TransportClock,
   type TransportDirectory,
   type TransportEvents,
   type TransportFleet,
   type TransportIncidents,
+  type TransportRoads,
   type TransportStore,
   type TransportTrackers,
 } from "@/modules/transport/ports/transport.ports";
@@ -76,6 +82,12 @@ export type TransportMovement = Omit<TransportRecord, "seeded"> &
     /** Titre de l'incident. */
     incidentTitle: string;
     vehicles: MovementVehicle[];
+    /** L'itinéraire suivi ; absent quand personne ne l'a indiqué, ou qu'il a été effacé. */
+    route?: TracedRoad;
+    /** Le chemin à dessiner, du départ à la destination par cet itinéraire ; vide sans itinéraire ouvert. */
+    road: [number, number][];
+    /** Ce qui barre la route devant lui, en place d'abord (ADR 0073). */
+    bars: RoadBar[];
   };
 
 /** Ce que l'écran reçoit. */
@@ -105,6 +117,13 @@ export interface TransportReader {
   seesHolder(kind: FleetHolderKind, id: string): boolean;
 }
 
+/** Points d'un chemin rendu à l'écran, au plus : assez pour le dessiner. */
+const DRAWN_POINTS = 200;
+const drawn = (path: [number, number][]): [number, number][] => {
+  const step = Math.ceil(path.length / DRAWN_POINTS);
+  return step <= 1 ? path : path.filter((_, i) => i % step === 0 || i === path.length - 1);
+};
+
 const strip = ({ seeded: _seeded, ...m }: TransportRecord): Omit<TransportRecord, "seeded"> => m;
 
 @Injectable()
@@ -117,6 +136,7 @@ export class TransportService {
     @Inject(TRANSPORT_INCIDENTS) private readonly incidents: TransportIncidents,
     @Inject(TRANSPORT_FLEET) private readonly fleet: TransportFleet,
     @Inject(TRANSPORT_TRACKERS) private readonly trackers: TransportTrackers,
+    @Inject(TRANSPORT_ROADS) private readonly roads: TransportRoads,
     @Inject(TRANSPORT_EVENTS) private readonly events: TransportEvents,
     @Inject(TRANSPORT_CLOCK) private readonly clock: TransportClock,
   ) {
@@ -141,6 +161,7 @@ export class TransportService {
     const fields = readTransportInput(input);
     if (fields.incidentId !== undefined) this.incident(fields.incidentId, reader);
     this.checkVehicles(fields, reader);
+    if (fields.incidentId !== undefined) this.checkRoute(fields.routeId, fields.incidentId);
     const { state } = createMovement(this.state, fields, { ...this.context(reader), departNow: input.depart === true, side: reader.side });
     this.commit(state);
     return this.view(reader);
@@ -150,6 +171,7 @@ export class TransportService {
     const before = this.movement(id, reader);
     const fields = readTransportInput(input);
     this.checkVehicles(fields, reader);
+    if (fields.routeId !== before.routeId) this.checkRoute(fields.routeId, before.incidentId);
     // La liste envoyée remplace l'ancienne : les véhicules que le compte ne voit pas y restent.
     if (fields.vehicleIds) fields.vehicleIds = [...new Set([...fields.vehicleIds, ...before.vehicleIds.filter((v) => !this.seesVehicle(v, reader))])];
     const { state } = updateMovement(this.state, id, fields, this.context(reader));
@@ -185,7 +207,11 @@ export class TransportService {
   pending(incidentId: string): { movement: TransportRecord; holders: { kind: FleetHolderKind; id: string }[] }[] {
     return this.state.movements
       .filter((m) => m.incidentId === incidentId && (m.status === "planned" || m.status === "en_route"))
-      .map((movement) => ({ movement, holders: movement.vehicleIds.flatMap((id) => this.fleet.find(id) ?? []).map((v) => ({ kind: v.holderKind, id: v.unitId })) }));
+      .map((movement) => ({ movement, holders: this.holdersOf(movement) }));
+  }
+
+  private holdersOf(m: TransportRecord): { kind: FleetHolderKind; id: string }[] {
+    return m.vehicleIds.flatMap((id) => this.fleet.find(id) ?? []).map((v) => ({ kind: v.holderKind, id: v.unitId }));
   }
 
   /** L'opération est close : ce qui n'est pas parti ne partira pas ; ce qui roule arrive (ADR 0061). Rend combien. */
@@ -195,6 +221,24 @@ export class TransportService {
     const ctx = { at: this.clock.now().toISOString(), actor: { username: by, name: this.directory.nameOf(by) } };
     this.commit(planned.reduce((state, p) => cancelMovement(state, p.movement.id, reason, ctx).state, this.state));
     return planned.length;
+  }
+
+  /**
+   * Un tracé a changé : les convois de l'opération qui suivent un itinéraire se
+   * relisent, et ceux qui les conduisent l'apprennent si leur route vient de se
+   * fermer devant eux.
+   */
+  async roadChanged(change: RoadChange): Promise<void> {
+    const following = this.state.movements.filter((m) => m.incidentId === change.incidentId && m.routeId !== undefined && (m.status === "planned" || m.status === "en_route"));
+    if (following.length === 0) return;
+    this.events.changed();
+    for (const m of following) {
+      const road = this.roads.find(m.incidentId, m.routeId!);
+      if (!road) continue;
+      const lost = change.closed?.id === road.id;
+      const barred = !lost && road.state !== "lifted" && change.bar !== undefined && change.cuts?.(await this.ahead(m, road)) === true;
+      if (lost || barred) this.events.roadClosed({ movement: m, holders: this.holdersOf(m), road, ...(barred ? { bar: change.bar } : {}), by: change.by });
+    }
   }
 
   /** Un incident supprimé emporte ses mouvements ; rend combien. */
@@ -216,17 +260,47 @@ export class TransportService {
 
   private async present(m: TransportRecord, now: Date, reader: TransportReader): Promise<TransportMovement> {
     const vehicleIds = m.vehicleIds.filter((id) => this.seesVehicle(id, reader));
-    const fix = m.status === "en_route" && m.vehicleIds.length > 0 ? await this.trackers.lastFix(m.vehicleIds) : null;
+    const fix = await this.fixOf(m);
+    const route = m.routeId ? this.roads.find(m.incidentId, m.routeId) : undefined;
+    const open = route !== undefined && route.state !== "lifted" && (m.status === "planned" || m.status === "en_route");
+    const whole = open ? this.roads.between(route.id, m.origin.ll, m.destination.ll) : [];
+    const reading = observeMovement(m, now, fix, whole);
     return {
       ...strip(m),
       vehicleIds,
-      ...observeMovement(m, now, fix),
+      ...reading,
+      ...(route ? { route } : {}),
+      road: open ? drawn([m.origin.ll, ...whole, m.destination.ll]) : [],
+      bars: open ? this.roads.barring(m.incidentId, this.rest(m, route, reading, whole)) : [],
       incidentTitle: this.incidents.titleOf(m.incidentId) ?? m.incidentId,
       vehicles: vehicleIds.map((id) => {
         const v = this.fleet.find(id);
         return v ? { id, plate: v.plate, kind: v.kind, unitName: v.unitName, found: true } : { id, plate: id, kind: "other", unitName: "", found: false };
       }),
     };
+  }
+
+  private async fixOf(m: TransportRecord) {
+    return m.status === "en_route" && m.vehicleIds.length > 0 ? this.trackers.lastFix(m.vehicleIds) : null;
+  }
+
+  /** Ce qui lui reste à faire de l'itinéraire. Une position estimée ne prouve pas qu'il a dépassé un barrage : tout le trajet compte. */
+  private rest(m: TransportRecord, road: TracedRoad, reading: MovementReading, whole: [number, number][]): [number, number][] {
+    const at = reading.position;
+    return at && at.source !== "estimate" ? this.roads.between(road.id, at.ll, m.destination.ll) : whole;
+  }
+
+  private async ahead(m: TransportRecord, road: TracedRoad): Promise<[number, number][]> {
+    const whole = this.roads.between(road.id, m.origin.ll, m.destination.ll);
+    return this.rest(m, road, observeMovement(m, this.clock.now(), await this.fixOf(m), whole), whole);
+  }
+
+  /** L'itinéraire est tracé pour cette opération, et il est ouvert ou prévu. */
+  private checkRoute(routeId: string | undefined, incidentId: string): void {
+    if (!routeId) return;
+    const road = this.roads.find(incidentId, routeId);
+    if (!road) throw new TransportValidationError("Cet itinéraire n'est pas tracé pour cette opération.");
+    if (road.state === "lifted") throw new TransportValidationError(`« ${road.name} » est fermé : choisissez un autre itinéraire.`);
   }
 
   /** L'incident doit exister ET être dans la portée du compte : sinon, pour lui, il n'existe pas. */

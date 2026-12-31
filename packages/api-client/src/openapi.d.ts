@@ -3981,6 +3981,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tracings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les périmètres, barrages et itinéraires des opérations que ce compte voit
+         * @description Avec ce qu'il peut faire de chacun. Un responsable d'entité ne lit pas ce qui n'est que prévu.
+         */
+        get: operations["TracingsController_board"];
+        put?: never;
+        /**
+         * Tracer un périmètre, un barrage ou un itinéraire
+         * @description Prévu, ou déjà en place avec `active`.
+         */
+        post: operations["TracingsController_draw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Effacer un tracé seulement prévu */
+        delete: operations["TracingsController_erase"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un tracé, ou le déplacer
+         * @description La forme se donne en entier. Un texte vide efface la remarque ou l'unité.
+         */
+        patch: operations["TracingsController_edit"];
+        trace?: never;
+    };
+    "/api/tracings/{id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dire qu'un tracé prévu est en place sur le terrain
+         * @description Le PC qui l'a tracé, ou le PC tactique s'il vient du PC FAR.
+         */
+        post: operations["TracingsController_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracings/{id}/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lever un tracé en place
+         * @description Il quitte la carte et reste au registre, avec qui l'a levé.
+         */
+        post: operations["TracingsController_lift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orsec": {
         parameters: {
             query?: never;
@@ -4375,91 +4460,6 @@ export interface paths {
         put?: never;
         /** Abandonner un brouillon ; il reste au registre */
         post: operations["ReleasesController_drop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tracings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Les périmètres, barrages et itinéraires des opérations que ce compte voit
-         * @description Avec ce qu'il peut faire de chacun. Un responsable d'entité ne lit pas ce qui n'est que prévu.
-         */
-        get: operations["TracingsController_board"];
-        put?: never;
-        /**
-         * Tracer un périmètre, un barrage ou un itinéraire
-         * @description Prévu, ou déjà en place avec `active`.
-         */
-        post: operations["TracingsController_draw"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tracings/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Effacer un tracé seulement prévu */
-        delete: operations["TracingsController_erase"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un tracé, ou le déplacer
-         * @description La forme se donne en entier. Un texte vide efface la remarque ou l'unité.
-         */
-        patch: operations["TracingsController_edit"];
-        trace?: never;
-    };
-    "/api/tracings/{id}/place": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dire qu'un tracé prévu est en place sur le terrain
-         * @description Le PC qui l'a tracé, ou le PC tactique s'il vient du PC FAR.
-         */
-        post: operations["TracingsController_place"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tracings/{id}/lift": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Lever un tracé en place
-         * @description Il quitte la carte et reste au registre, avec qui l'a levé.
-         */
-        post: operations["TracingsController_lift"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7073,6 +7073,11 @@ export interface components {
             means?: string;
             /** @description Véhicules nommés du parc des unités (VH-…). */
             vehicleIds?: string[];
+            /**
+             * @description Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun.
+             * @example TRC-3
+             */
+            routeId?: string;
             /** @description Ce qui est transporté. */
             cargo?: string;
             /** @description Observation libre. */
@@ -7100,6 +7105,11 @@ export interface components {
             means?: string;
             /** @description Véhicules nommés du parc des unités (VH-…). */
             vehicleIds?: string[];
+            /**
+             * @description Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun.
+             * @example TRC-3
+             */
+            routeId?: string;
             /** @description Ce qui est transporté. */
             cargo?: string;
             /** @description Observation libre. */
@@ -7127,6 +7137,89 @@ export interface components {
         CancelTransportDto: {
             /** @description Pourquoi le mouvement est annulé. */
             reason: string;
+        };
+        NewTracingDto: {
+            /** @example INC-2616 */
+            incidentId: string;
+            /**
+             * @description Périmètre, barrage ou itinéraire
+             * @enum {string}
+             */
+            kind: "perimeter" | "roadblock" | "route";
+            /**
+             * @description La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`.
+             * @enum {string}
+             */
+            rule: "forbidden" | "rescue" | "evacuate" | "closed" | "evacuation" | "detour";
+            /** @example Barrage de Ouirgane */
+            name: string;
+            /**
+             * @description Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage
+             * @example [
+             *       [
+             *         -8.0823,
+             *         31.1701
+             *       ]
+             *     ]
+             */
+            points: [
+                number,
+                number
+            ][];
+            /** @description Le rayon d'un périmètre tracé en cercle, en mètres */
+            radiusM?: number;
+            /** @description La route suivie entre les points de passage, quand elle est connue */
+            line?: [
+                number,
+                number
+            ][];
+            /**
+             * @description L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne
+             * @example U3
+             */
+            unitId?: string;
+            note?: string;
+            /** @description Il est déjà en place sur le terrain */
+            active?: boolean;
+        };
+        EditTracingDto: {
+            /**
+             * @description La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`.
+             * @enum {string}
+             */
+            rule?: "forbidden" | "rescue" | "evacuate" | "closed" | "evacuation" | "detour";
+            /** @example Barrage de Ouirgane */
+            name?: string;
+            /**
+             * @description Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage
+             * @example [
+             *       [
+             *         -8.0823,
+             *         31.1701
+             *       ]
+             *     ]
+             */
+            points?: [
+                number,
+                number
+            ][];
+            /** @description Le rayon d'un périmètre tracé en cercle, en mètres */
+            radiusM?: number;
+            /** @description La route suivie entre les points de passage, quand elle est connue */
+            line?: [
+                number,
+                number
+            ][];
+            /**
+             * @description L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne
+             * @example U3
+             */
+            unitId?: string;
+            note?: string;
+        };
+        LiftTracingDto: {
+            /** @description Pourquoi il est levé */
+            note?: string;
         };
         ActivationDto: {
             /** @description true : déclencher le plan ; false : le lever. */
@@ -7270,89 +7363,6 @@ export interface components {
             outlets: ("agency" | "broadcast" | "online" | "local")[];
         };
         DropReleaseDto: {
-            note?: string;
-        };
-        NewTracingDto: {
-            /** @example INC-2616 */
-            incidentId: string;
-            /**
-             * @description Périmètre, barrage ou itinéraire
-             * @enum {string}
-             */
-            kind: "perimeter" | "roadblock" | "route";
-            /**
-             * @description La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`.
-             * @enum {string}
-             */
-            rule: "forbidden" | "rescue" | "evacuate" | "closed" | "evacuation" | "detour";
-            /** @example Barrage de Ouirgane */
-            name: string;
-            /**
-             * @description Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage
-             * @example [
-             *       [
-             *         -8.0823,
-             *         31.1701
-             *       ]
-             *     ]
-             */
-            points: [
-                number,
-                number
-            ][];
-            /** @description Le rayon d'un périmètre tracé en cercle, en mètres */
-            radiusM?: number;
-            /** @description La route suivie entre les points de passage, quand elle est connue */
-            line?: [
-                number,
-                number
-            ][];
-            /**
-             * @description L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne
-             * @example U3
-             */
-            unitId?: string;
-            note?: string;
-            /** @description Il est déjà en place sur le terrain */
-            active?: boolean;
-        };
-        EditTracingDto: {
-            /**
-             * @description La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`.
-             * @enum {string}
-             */
-            rule?: "forbidden" | "rescue" | "evacuate" | "closed" | "evacuation" | "detour";
-            /** @example Barrage de Ouirgane */
-            name?: string;
-            /**
-             * @description Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage
-             * @example [
-             *       [
-             *         -8.0823,
-             *         31.1701
-             *       ]
-             *     ]
-             */
-            points?: [
-                number,
-                number
-            ][];
-            /** @description Le rayon d'un périmètre tracé en cercle, en mètres */
-            radiusM?: number;
-            /** @description La route suivie entre les points de passage, quand elle est connue */
-            line?: [
-                number,
-                number
-            ][];
-            /**
-             * @description L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne
-             * @example U3
-             */
-            unitId?: string;
-            note?: string;
-        };
-        LiftTracingDto: {
-            /** @description Pourquoi il est levé */
             note?: string;
         };
         NewExerciseDto: {
@@ -8831,6 +8841,30 @@ export interface components {
             role: string;
             /** @enum {string} */
             side: "civil" | "military";
+        };
+        /** @description La route d'un convoi se ferme devant lui : un barrage ou une zone la coupe, ou son itinéraire est levé (ADR 0073). */
+        ConvoyNotice: {
+            /** @enum {string} */
+            kind: "convoy";
+            /** @enum {string} */
+            step: "barred" | "road_closed";
+            movementId: string;
+            label: string;
+            incidentId: string;
+            /** @description L'itinéraire suivi. */
+            road: string;
+            /** @description Ce qui coupe la route, ou l'itinéraire fermé. */
+            tracingId: string;
+            bar?: string;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Les champs structurés d'un message du Copilot, tels que le journal les stocke. */
         CopilotBlocks: {
@@ -10751,7 +10785,7 @@ export interface components {
             ];
             at: string;
             /**
-             * @description `tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure.
+             * @description `tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée à l'heure, le long de l'itinéraire suivi ou en ligne droite.
              * @enum {string}
              */
             source: "estimate" | "report" | "tracker";
@@ -11011,7 +11045,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -11858,6 +11892,18 @@ export interface components {
          * @enum {string}
          */
         RiskTrend: "aggravation" | "amelioration" | "stable";
+        /** @description Un barrage fermé ou une zone interdite sur la route d'un convoi. */
+        RoadBar: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "perimeter" | "roadblock";
+            /**
+             * @description Prévu, il barrera la route ; en place, il la barre.
+             * @enum {string}
+             */
+            state: "active" | "planned";
+        };
         /** @description Un rôle du catalogue : son libellé et les permissions qu'il accorde. */
         RoleDef: {
             /** @enum {string} */
@@ -12726,6 +12772,13 @@ export interface components {
             /** @description Dernier changement (ISO 8601). */
             at: string;
         };
+        /** @description Un itinéraire tracé sur la carte de l'opération (ADR 0057), tel qu'un convoi le suit. */
+        TracedRoad: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            state: "active" | "lifted" | "planned";
+        };
         /** @description L'unité qui tient le tracé, telle que le lecteur a le droit de la connaître. */
         TracingHolder: {
             /** @description Absent quand c'est une unité militaire que ce compte ne voit pas. */
@@ -12990,6 +13043,8 @@ export interface components {
             /** @description Véhicules nommés (`VH-n`) du parc des unités. */
             vehicleIds: string[];
             destination: components["schemas"]["TransportPlace"];
+            /** @description L'itinéraire suivi (`TRC-n`), quand il est connu. */
+            routeId?: string;
             cargo: string;
             /** @description Durée de trajet prévue, en minutes. */
             durationMin: number;
@@ -13006,6 +13061,14 @@ export interface components {
             /** @description Titre de l'incident. */
             incidentTitle: string;
             vehicles: components["schemas"]["MovementVehicle"][];
+            route?: components["schemas"]["TracedRoad"];
+            /** @description Le chemin à dessiner, du départ à la destination par cet itinéraire ; vide sans itinéraire ouvert. */
+            road: [
+                number,
+                number
+            ][];
+            /** @description Ce qui barre la route devant lui, en place d'abord (ADR 0073). */
+            bars: components["schemas"]["RoadBar"][];
         };
         /** @description Un lieu nommé et sa position [longitude, latitude]. */
         TransportPlace: {
@@ -20610,6 +20673,206 @@ export interface operations {
             };
         };
     };
+    TracingsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TracingsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingsBoardView"];
+                };
+            };
+        };
+    };
+    TracingsController_draw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTracingDto"];
+            };
+        };
+        responses: {
+            /** @description TracingView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_erase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditTracingDto"];
+            };
+        };
+        responses: {
+            /** @description TracingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TracingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_lift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiftTracingDto"];
+            };
+        };
+        responses: {
+            /** @description TracingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     OrsecController_board: {
         parameters: {
             query?: never;
@@ -21394,206 +21657,6 @@ export interface operations {
                 content?: never;
             };
             /** @description Le communiqué n'en est plus là, ou son texte a changé. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    TracingsController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TracingsBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TracingsBoardView"];
-                };
-            };
-        };
-    };
-    TracingsController_draw: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewTracingDto"];
-            };
-        };
-        responses: {
-            /** @description TracingView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TracingView"];
-                };
-            };
-            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    TracingsController_erase: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Ce tracé appartient à un autre PC. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    TracingsController_edit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditTracingDto"];
-            };
-        };
-        responses: {
-            /** @description TracingView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TracingView"];
-                };
-            };
-            /** @description Ce tracé appartient à un autre PC. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    TracingsController_place: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TracingView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TracingView"];
-                };
-            };
-            /** @description Ce tracé appartient à un autre PC. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    TracingsController_lift: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LiftTracingDto"];
-            };
-        };
-        responses: {
-            /** @description TracingView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TracingView"];
-                };
-            };
-            /** @description Ce tracé appartient à un autre PC. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
             409: {
                 headers: {
                     [name: string]: unknown;

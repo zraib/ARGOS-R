@@ -85,6 +85,8 @@ export const TRACES_EN: TracesDict = {
     inside_morgues: "Morgues",
     blocked: "Cut by {names}",
     blocks: "Cuts {names}",
+    convoys: "Followed by: {names}",
+    convoys_stopped: "Stops: {names}",
     history: "History",
     steps: { drawn: "Drawn", active: "Put in place", moved: "Moved", lifted: "Lifted" },
   },

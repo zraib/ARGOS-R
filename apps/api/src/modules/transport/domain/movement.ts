@@ -10,6 +10,10 @@
 // Il vit en quatre états : prévu → en route → arrivé, ou annulé (motif à
 // l'appui) tant qu'il n'est pas arrivé.
 //
+// Il peut suivre un ITINÉRAIRE tracé sur la carte (`routeId`, ADR 0073) : IRIS
+// sait alors par où il passe, et ce qui barre sa route. Sans itinéraire, il ne
+// le sait pas et ne le prétend pas.
+//
 // Règles :
 //   - au départ, le serveur fixe l'heure de départ et l'heure d'arrivée
 //     PRÉVUE (départ + durée) : elle ne bouge plus, c'est contre elle que se
@@ -107,6 +111,8 @@ export interface TransportRecord {
   vehicleIds: string[];
   origin: TransportPlace;
   destination: TransportPlace;
+  /** L'itinéraire suivi (`TRC-n`), quand il est connu. */
+  routeId?: string;
   cargo: string;
   note: string;
   /** Durée de trajet prévue, en minutes. */
@@ -152,6 +158,7 @@ export interface TransportInput {
   vehicleIds?: unknown;
   origin?: unknown;
   destination?: unknown;
+  routeId?: unknown;
   cargo?: unknown;
   note?: unknown;
   durationMin?: unknown;
@@ -166,6 +173,8 @@ export type TransportFields = Partial<{
   vehicleIds: string[];
   origin: TransportPlace;
   destination: TransportPlace;
+  /** Vide : le convoi ne suit plus d'itinéraire tracé. */
+  routeId: string;
   cargo: string;
   note: string;
   durationMin: number;
@@ -235,6 +244,7 @@ export function readTransportInput(input: TransportInput): TransportFields {
   if (input.vehicleIds !== undefined) out.vehicleIds = vehicleIds(input.vehicleIds);
   if (input.origin !== undefined) out.origin = place(input.origin, "Départ");
   if (input.destination !== undefined) out.destination = place(input.destination, "Destination");
+  if (input.routeId !== undefined) out.routeId = text(input.routeId, "Itinéraire", 40, false);
   if (input.cargo !== undefined) out.cargo = text(input.cargo, "Chargement", TRANSPORT_LIMITS.cargoChars, false);
   if (input.note !== undefined) out.note = text(input.note, "Observation", TRANSPORT_LIMITS.noteChars, false);
   if (input.durationMin !== undefined) out.durationMin = minutes(input.durationMin, "Durée prévue", 1);
@@ -315,6 +325,7 @@ export function createMovement(
     vehicleIds: fields.vehicleIds ?? [],
     origin: fields.origin,
     destination: fields.destination,
+    ...(fields.routeId ? { routeId: fields.routeId } : {}),
     cargo: fields.cargo ?? "",
     note: fields.note ?? "",
     durationMin: fields.durationMin,
@@ -334,7 +345,7 @@ export function createMovement(
   return { state: { movements: [...state.movements, movement], seq }, movement };
 }
 
-const CHANGEABLE = ["kind", "label", "means", "vehicleIds", "origin", "destination", "cargo", "note", "durationMin"] as const;
+const CHANGEABLE = ["kind", "label", "means", "vehicleIds", "origin", "destination", "routeId", "cargo", "note", "durationMin"] as const;
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function open(m: TransportRecord): void {
@@ -358,7 +369,7 @@ export function updateMovement(
   const changed: string[] = [];
   for (const key of CHANGEABLE) {
     const value = fields[key];
-    if (value === undefined || equal(value, current[key])) continue;
+    if (value === undefined || equal(value, key === "routeId" ? (current.routeId ?? "") : current[key])) continue;
     (next as unknown as Record<string, unknown>)[key] = value;
     changed.push(key);
   }
@@ -366,6 +377,7 @@ export function updateMovement(
     throw new TransportStateError(`${current.label} est en route : revoyez son arrivée par un point de situation.`);
   }
   if (changed.length === 0) return { state, movement: current };
+  if (!next.routeId) delete next.routeId;
   next.updatedAt = ctx.at;
   next.history = withEvent(current.history, { kind: "changed", ...by(ctx), fields: changed });
   return { state: put(state, next), movement: next };
@@ -451,7 +463,7 @@ export interface TrackerFix {
 export interface MovementPosition {
   ll: [number, number];
   at: string;
-  /** `tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure. */
+  /** `tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée à l'heure, le long de l'itinéraire suivi ou en ligne droite. */
   source: "tracker" | "report" | "estimate";
 }
 
@@ -483,8 +495,26 @@ export function distanceKm(a: [number, number], b: [number, number]): number {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const round6 = (v: number) => Math.round(v * 1e6) / 1e6;
 
-/** Ce que l'écran lit d'un mouvement à l'heure `now` ; `fix` : la dernière position d'un traceur de ses véhicules. */
-export function observeMovement(m: TransportRecord, now: Date, fix: TrackerFix | null = null): MovementReading {
+/** Le point atteint après cette part du chemin (0 à 1), mesurée en distance. */
+export function pointAlong(path: readonly [number, number][], share: number): [number, number] {
+  const legs = path.slice(1).map((p, i) => distanceKm(path[i], p));
+  let left = legs.reduce((sum, km) => sum + km, 0) * clamp(share, 0, 1);
+  for (let i = 0; i < legs.length; i++) {
+    if (left <= legs[i] || i === legs.length - 1) {
+      const t = legs[i] === 0 ? 0 : clamp(left / legs[i], 0, 1);
+      return [round6(path[i][0] + (path[i + 1][0] - path[i][0]) * t), round6(path[i][1] + (path[i + 1][1] - path[i][1]) * t)];
+    }
+    left -= legs[i];
+  }
+  return path[0];
+}
+
+/**
+ * Ce que l'écran lit d'un mouvement à l'heure `now` ; `fix` : la dernière
+ * position d'un traceur de ses véhicules ; `road` : le morceau d'itinéraire
+ * qu'il suit entre son départ et sa destination, s'il est connu.
+ */
+export function observeMovement(m: TransportRecord, now: Date, fix: TrackerFix | null = null, road: readonly [number, number][] = []): MovementReading {
   const t = now.getTime();
   const minutesTo = (iso: string | null) => (iso ? Math.max(0, Math.ceil((Date.parse(iso) - t) / 60_000)) : 0);
   const delay = (endMs: number) => (m.plannedEtaAt ? Math.max(0, Math.round((endMs - Date.parse(m.plannedEtaAt)) / 60_000)) : 0);
@@ -522,14 +552,11 @@ export function observeMovement(m: TransportRecord, now: Date, fix: TrackerFix |
     basis = "position";
     position = known;
   } else {
-    // Sans position connue : l'heure dit où il devrait être, sur la ligne droite du départ à la destination.
+    // Sans position connue : l'heure dit où il devrait être, sur son itinéraire, sinon sur la ligne droite.
     progress = etaMs > departMs ? clamp((t - departMs) / (etaMs - departMs), 0, 1) : 1;
     basis = "time";
     position = known ?? {
-      ll: [
-        round6(m.origin.ll[0] + (m.destination.ll[0] - m.origin.ll[0]) * progress),
-        round6(m.origin.ll[1] + (m.destination.ll[1] - m.origin.ll[1]) * progress),
-      ],
+      ll: pointAlong([m.origin.ll, ...road, m.destination.ll], progress),
       at: now.toISOString(),
       source: "estimate",
     };
@@ -596,6 +623,7 @@ export function restoreTransportState(raw: unknown): TransportState {
       side: m.side === "civil" ? "civil" : "military",
       means: typeof m.means === "string" ? m.means : "",
       vehicleIds: Array.isArray(m.vehicleIds) ? m.vehicleIds.filter((x): x is string => typeof x === "string") : [],
+      routeId: typeof m.routeId === "string" && m.routeId ? m.routeId : undefined,
       cargo: typeof m.cargo === "string" ? m.cargo : "",
       note: typeof m.note === "string" ? m.note : "",
       departAt: str(m.departAt),

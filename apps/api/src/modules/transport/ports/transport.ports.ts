@@ -2,7 +2,7 @@
 // IRIS — ports des mouvements de transport : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { TrackerFix, TransportState } from "@/modules/transport/domain/movement";
+import type { TrackerFix, TransportRecord, TransportState } from "@/modules/transport/domain/movement";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface TransportStore {
@@ -56,9 +56,60 @@ export interface TransportTrackers {
 }
 export const TRANSPORT_TRACKERS = Symbol("TRANSPORT_TRACKERS");
 
-/** Prévient les postes ouverts que les mouvements ont changé. */
+/** Un itinéraire tracé sur la carte de l'opération (ADR 0057), tel qu'un convoi le suit. */
+export interface TracedRoad {
+  id: string;
+  name: string;
+  state: "planned" | "active" | "lifted";
+}
+
+/** Un barrage fermé ou une zone interdite sur la route d'un convoi. */
+export interface RoadBar {
+  id: string;
+  name: string;
+  kind: "perimeter" | "roadblock";
+  /** Prévu, il barrera la route ; en place, il la barre. */
+  state: "planned" | "active";
+}
+
+/** Les itinéraires tracés, et ce qui les barre. */
+export interface TransportRoads {
+  /** L'itinéraire, s'il est tracé pour cette opération. */
+  find(incidentId: string, routeId: string): TracedRoad | undefined;
+  /** Le morceau de cet itinéraire entre deux lieux, dans le sens du trajet ; vide s'il n'en reste rien. */
+  between(routeId: string, from: [number, number], to: [number, number]): [number, number][];
+  /** Ce qui barre cette route aux convois de l'opération, en place d'abord. */
+  barring(incidentId: string, road: readonly [number, number][]): RoadBar[];
+}
+export const TRANSPORT_ROADS = Symbol("TRANSPORT_ROADS");
+
+/** Un tracé a changé sur la carte d'une opération. */
+export interface RoadChange {
+  incidentId: string;
+  by: { username: string; name: string };
+  /** L'itinéraire qui vient d'être fermé. */
+  closed?: TracedRoad;
+  /** Le barrage ou la zone, et les routes qu'il vient de couper : celles qu'il laissait libres avant ce geste. */
+  bar?: RoadBar;
+  cuts?(road: readonly [number, number][]): boolean;
+}
+
+/** La route d'un convoi se ferme devant lui. */
+export interface RoadWarning {
+  movement: TransportRecord;
+  /** Les entités dont il emploie les véhicules. */
+  holders: { kind: FleetHolderKind; id: string }[];
+  road: TracedRoad;
+  /** Ce qui la barre ; absent quand l'itinéraire lui-même est fermé. */
+  bar?: RoadBar;
+  by: { username: string; name: string };
+}
+
 export interface TransportEvents {
+  /** Les postes ouverts relisent les mouvements. */
   changed(): void;
+  /** Ceux qui conduisent ce convoi l'apprennent. */
+  roadClosed(warning: RoadWarning): void;
 }
 export const TRANSPORT_EVENTS = Symbol("TRANSPORT_EVENTS");
 

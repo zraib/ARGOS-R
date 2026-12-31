@@ -47,7 +47,8 @@ Il a un nom, une forme, et une règle qui dit qui passe.
 - (+) Un contour croisé, un tracé hors du pays ou trop grand est refusé avant d'être enregistré.
 - (−) L'itinéraire suit la route quand le moteur de routage répond, une ligne droite sinon. L'écran le
   dit.
-- (−) Un convoi déjà en route n'est pas détourné : celui qui le conduit lit la carte et décide.
+- (−) Un convoi déjà en route n'est pas détourné : celui qui le conduit décide. Depuis
+  l'[ADR 0073](0073-un-convoi-sait-ce-qui-barre-sa-route.md), il est prévenu quand un tracé barre sa route.
 - (−) Les tracés ne s'exportent pas vers un autre système.
 
 ## Alternatives écartées

@@ -12,7 +12,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
-import { splitMinutes, type TransportMovement, type TransportStatus } from "@/lib/transport";
+import { roadTrouble, splitMinutes, type TransportMovement, type TransportStatus } from "@/lib/transport";
 import type { TransportFailure } from "@/lib/store/slices/transport";
 import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
 
@@ -34,6 +34,35 @@ export function Punctuality({ m }: { m: Pick<TransportMovement, "status" | "dela
   if (m.overdue) return <Pill tone="red" size="sm" label={tr.overdue} />;
   if (m.delayMin > 0) return <Pill tone="amber" size="sm" label={tpl(tr.late, { n: f.n(m.delayMin) })} />;
   return <Pill tone="green" size="sm" label={tr.on_time} />;
+}
+
+/** Sa route est coupée ou fermée : dit dans la liste, à côté de son état. */
+export function RoadPill({ m }: { m: Pick<TransportMovement, "status" | "route" | "bars"> }) {
+  const tr = useModules().conduite.transport;
+  const road = roadTrouble(m);
+  return road.lifted || road.now.length > 0 ? <Pill tone="red" size="sm" label={tr.barred} /> : null;
+}
+
+/** Ce qui arrête, ou arrêtera, le convoi sur sa route (ADR 0073). */
+export function RoadWarnings({ m }: { m: Pick<TransportMovement, "status" | "route" | "bars"> }) {
+  const tr = useModules().conduite.transport;
+  const road = roadTrouble(m);
+  const said = [
+    ...(road.lifted ? [tr.route_lifted] : []),
+    ...(road.now.length > 0 ? [tpl(tr.barred_by, { names: road.now.join(", ") })] : []),
+  ];
+  return (
+    <>
+      {said.map((text) => (
+        <p key={text} role="status" className="rounded-lg border border-danger-500/40 bg-danger-500/10 px-3 py-2 text-[13px] font-medium leading-snug text-red-700 dark:text-danger-400">{text}</p>
+      ))}
+      {road.soon.length > 0 && (
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[13px] leading-snug text-amber-800 dark:text-amber-400">
+          {tpl(road.soon.length > 1 ? tr.barred_soon_many : tr.barred_soon, { names: road.soon.join(", ") })}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** Départ → destination. La flèche est une icône : elle se retourne en arabe, un caractère « → » non. */

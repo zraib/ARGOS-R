@@ -8,6 +8,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { MAP_WELL } from "@/lib/map/overlay";
 import { useArgos, useModules } from "@/lib/store";
+import { convoysOn } from "@/lib/transport";
 import { draftOf, obstaclesOf, routesCutBy, within, type TracingAct, type TracingView } from "@/lib/tracings";
 
 const useTracing = (id: string) => useArgos((s) => s.tracingsBoard?.tracings.find((t) => t.id === id));
@@ -19,7 +20,9 @@ export function TracingCard({ id }: { id: string }) {
   const { when } = useFormat();
   const t = useTracing(id);
   const all = useArgos((s) => s.tracingsBoard?.tracings);
+  const movements = useArgos((s) => s.movements);
   if (!t || !all) return null;
+  const convoys = convoysOn(t.id, movements).map((v) => v.label);
   const cut = t.state === "lifted" ? [] : obstaclesOf(t, all);
   const routes = routesCutBy(t, all);
   return (
@@ -27,6 +30,7 @@ export function TracingCard({ id }: { id: string }) {
       {t.unit?.gone && <Warning>{tpl(c.card.holder_gone, { name: t.unit.name ?? c.card.holder_hidden })}</Warning>}
       {cut.length > 0 && <Warning>{tpl(c.card.blocked, { names: w.names(cut) })}</Warning>}
       {routes.length > 0 && <Warning>{tpl(c.card.blocks, { names: w.names(routes) })}</Warning>}
+      {convoys.length > 0 && (t.kind === "route" ? <p className="text-fg-2">{tpl(c.card.convoys, { names: convoys.join(", ") })}</p> : <Warning>{tpl(c.card.convoys_stopped, { names: convoys.join(", ") })}</Warning>)}
       {t.note && <p dir="auto" className="leading-relaxed text-fg-2 [text-align:match-parent]">{t.note}</p>}
       {t.kind === "perimeter" && t.state !== "lifted" && <Inside tracing={t} />}
       <div>

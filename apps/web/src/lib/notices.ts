@@ -94,6 +94,11 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const rule = (c.rules[n.shape] as Record<string, string>)[n.rule];
       return { title: n.name, what: [tpl(c.notice[n.step], { kind: c.kinds[n.shape], name: n.byName }), rule, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
     }
+    case "convoy": {
+      const c = m.conduite.transport.notice;
+      const cut = n.step === "barred" ? tpl(c.barred, { bar: n.bar ?? "" }) : c.road_closed;
+      return { title: n.label, what: [cut, tpl(c.on, { road: n.road }), n.byName].join(" · "), detail: n.incidentId };
+    }
     case "hazard": {
       const h = m.operations.hazard.notice;
       const what = tpl(h.what, { name: n.substance?.[lang] ?? nrbcFamilyLabel(n.family, t) });

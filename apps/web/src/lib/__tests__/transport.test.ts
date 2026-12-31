@@ -28,7 +28,9 @@ import {
   createdMovementId,
   knownPlaces,
   matchPlace,
+  convoysOn,
   movementChanges,
+  roadTrouble,
   movementDraftOf,
   movementProblem,
   newMovementBody,
@@ -80,6 +82,8 @@ function mouvement(over: Partial<TransportMovement> = {}): TransportMovement {
     delayMin: 0,
     overdue: false,
     position: null,
+    road: [],
+    bars: [],
     ...over,
   };
 }
@@ -144,6 +148,30 @@ describe("mouvements de transport — lectures pures", () => {
     expect(movementChanges(d, mouvement({ status: "en_route" }))).toEqual({ cargo: "Eau, 20 000 L", vehicleIds: [] });
     const ailleurs = { ...movementDraftOf(m), destination: { label: "Amizmiz", lat: "31.22", lon: "-8.25" } };
     expect(movementChanges(ailleurs, m)).toEqual({ destination: { label: "Amizmiz", ll: [-8.25, 31.22] } });
+  });
+
+  it("l'itinéraire suivi part avec la saisie ; effacé depuis, il ne se renvoie pas (ADR 0073)", () => {
+    const m = mouvement({ routeId: "TRC-3", route: { id: "TRC-3", name: "Accès par Asni", state: "active" } });
+    expect(movementChanges(movementDraftOf(m), m)).toEqual({});
+    expect(movementChanges({ ...movementDraftOf(m), routeId: "" }, m)).toEqual({ routeId: "" });
+    expect(movementChanges({ ...movementDraftOf(mouvement()), routeId: "TRC-3" }, mouvement())).toEqual({ routeId: "TRC-3" });
+    const efface = mouvement({ routeId: "TRC-3" });
+    expect(movementDraftOf(efface).routeId).toBe("");
+    expect(movementChanges(movementDraftOf(efface), efface)).toEqual({});
+  });
+
+  it("une route barrée se distingue de celle qui le sera, et de l'itinéraire fermé ; arrivé, il n'a plus rien devant lui", () => {
+    const pont = { id: "TRC-8", name: "Pont", kind: "roadblock" as const, state: "active" as const };
+    const versant = { id: "TRC-9", name: "Versant", kind: "perimeter" as const, state: "planned" as const };
+    const route = { id: "TRC-3", name: "Accès par Asni", state: "active" as const };
+    const m = mouvement({ status: "en_route", route, bars: [pont, versant] });
+    expect(roadTrouble(m)).toEqual({ lifted: false, now: ["Pont"], soon: ["Versant"] });
+    expect(roadTrouble(mouvement({ route: { ...route, state: "lifted" } }))).toEqual({ lifted: true, now: [], soon: [] });
+    const arrive = mouvement({ id: "TR-2", status: "arrived", route, bars: [pont] });
+    expect(roadTrouble(arrive)).toEqual({ lifted: false, now: [], soon: [] });
+    expect(convoysOn("TRC-3", [m, arrive]).map((x) => x.id)).toEqual(["TR-1"]);
+    expect(convoysOn("TRC-8", [m, arrive]).map((x) => x.id)).toEqual(["TR-1"]);
+    expect(convoysOn("TRC-7", [m, arrive])).toEqual([]);
   });
 
   it("un point de situation part de la position du moment et du temps restant ; il exige au moins une chose", () => {

@@ -119,6 +119,8 @@ export interface MovementDraft {
   vehicleIds: string[];
   origin: PlaceDraft;
   destination: PlaceDraft;
+  /** L'itinéraire tracé qu'il suit ; vide : aucun. */
+  routeId: string;
   hours: string;
   minutes: string;
   cargo: string;
@@ -139,6 +141,8 @@ export function movementDraftOf(m?: TransportMovement, incidentId = ""): Movemen
     vehicleIds: m ? [...m.vehicleIds] : [],
     origin: placeDraft(m?.origin),
     destination: placeDraft(m?.destination),
+    // Un itinéraire effacé depuis ne se choisit plus : la saisie repart sans lui.
+    routeId: m?.route ? (m.routeId ?? "") : "",
     hours: m ? String(d.h) : "",
     minutes: m ? String(d.m) : "",
     cargo: m?.cargo ?? "",
@@ -186,6 +190,7 @@ export function newMovementBody(d: MovementDraft, depart: boolean): NewTransport
     vehicleIds: d.vehicleIds,
     origin: readPlace(d.origin)!,
     destination: readPlace(d.destination)!,
+    ...(d.routeId ? { routeId: d.routeId } : {}),
     durationMin: readDuration(d.hours, d.minutes)!,
     cargo: clean(d.cargo),
     note: clean(d.note),
@@ -211,11 +216,29 @@ export function movementChanges(d: MovementDraft, m: TransportMovement): Transpo
   if (origin && !samePlace(origin, m.origin)) out.origin = origin;
   const destination = readPlace(d.destination);
   if (destination && !samePlace(destination, m.destination)) out.destination = destination;
+  if (d.routeId !== (m.route ? (m.routeId ?? "") : "")) out.routeId = d.routeId;
   if (clean(d.cargo) !== m.cargo) out.cargo = clean(d.cargo);
   if (clean(d.note) !== m.note) out.note = clean(d.note);
   const duration = readDuration(d.hours, d.minutes);
   if (m.status === "planned" && duration !== null && duration !== m.durationMin) out.durationMin = duration;
   return out;
+}
+
+// --- itinéraire suivi (ADR 0073) ------------------------------------------------
+
+/** Ce que la route d'un convoi a devant elle : barrée, bientôt barrée, fermée, ou rien à dire. */
+export function roadTrouble(m: Pick<TransportMovement, "status" | "route" | "bars">): { lifted: boolean; now: string[]; soon: string[] } {
+  const bars = isOpen(m) ? m.bars : [];
+  return {
+    lifted: isOpen(m) && m.route?.state === "lifted",
+    now: bars.filter((b) => b.state === "active").map((b) => b.name),
+    soon: bars.filter((b) => b.state === "planned").map((b) => b.name),
+  };
+}
+
+/** Les convois encore à faire qui suivent cet itinéraire, ou que ce barrage arrête. */
+export function convoysOn(tracingId: string, movements: readonly TransportMovement[]): TransportMovement[] {
+  return movements.filter((m) => isOpen(m) && (m.route?.id === tracingId || m.bars.some((b) => b.id === tracingId)));
 }
 
 // --- point de situation ---------------------------------------------------------

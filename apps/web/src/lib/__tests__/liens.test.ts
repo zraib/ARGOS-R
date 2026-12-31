@@ -14,6 +14,7 @@ const ECRAN = /HREF\b|Href\(|"\/(capacite|operations|anticipation|simulation|adm
 /** Ceux qui mènent à un écran sans demander : la page d'où l'on part dit déjà que l'autre est ouverte. */
 const SANS_DEMANDER: Record<string, string> = {
   "app/operations/rapports/page.tsx": "le poste, montré au seul responsable",
+  "app/operations/repartition/_parts/MovesView.tsx": "le même écran, une fois la fiche fermée",
   "components/dashboards/RegisterMap.tsx": "les registres que le tableau de bord a déjà filtrés",
   "components/dashboards/ShelterPlans.tsx": "un abri, depuis le registre des abris",
   "components/home/SectionLauncher.tsx": "le poste, montré au seul responsable",

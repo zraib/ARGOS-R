@@ -21,6 +21,12 @@ const ON_THE_GROUND = RESPONSIBILITY_KINDS.filter((k) => k !== "equipment");
 const seated = (users: Seats, incidentId: string, roles: readonly Role[]): string[] =>
   users.listDeployedOn(incidentId).filter((u) => u.roles.some((r) => roles.includes(r as Role))).map((u) => u.matricule);
 
+/** Ceux qui tiennent l'une de ces fonctions au PC tactique ou au PC FAR de l'opération. */
+export function seatedOn(users: Seats, inc: Incident, roles: readonly Role[]): string[] {
+  const on = (seats: readonly Role[]) => seats.filter((r) => roles.includes(r));
+  return [...seated(users, inc.id, on(PCT_ROLES)), ...seated(users, farBase(inc), on(FAR_ROLES))];
+}
+
 /** Les quatre fonctions du PC tactique installé sur l'opération. */
 export function tacticalOn(users: Seats, incidentId: string): string[] {
   return seated(users, incidentId, PCT_ROLES);

@@ -78,6 +78,7 @@ dépendance runtime.
 | [0070](0070-un-mort-a-un-chemin.md) | Un mort a un chemin, d'où qu'il parte : hôpital, hôpital de campagne ou point de tri le confient à une morgue, qui est prévenue ; il compte une fois au bilan, et un corps qui attend empêche de clore |
 | [0071](0071-cocher-une-unite-c-est-donner-l-ordre.md) | Cocher une unité sur la fiche, c'est lui donner l'ordre : la fiche nomme exactement les unités que l'opération tient, et une unité ne sert qu'un incident |
 | [0072](0072-qui-deploie-un-hopital-de-campagne-le-suit.md) | Qui déploie un hôpital de campagne le suit : il le replie, le rouvre, le rattache à une autre opération, sans en écrire les lits ; le passage d'un réseau à l'autre revient à l'Administration |
+| [0073](0073-un-convoi-sait-ce-qui-barre-sa-route.md) | Un convoi suit un itinéraire tracé : un barrage fermé, une zone interdite ou un itinéraire levé devant lui s'annoncent à ceux qui le conduisent |
 
 ## Écrire un ADR
 

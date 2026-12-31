@@ -17,7 +17,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ComposerSummary, FactList, RecordAction, RecordModal, RecordSection } from "@/components/console";
 import type { TransportEvent, TransportMovement } from "@/lib/transport";
-import { MovementStatusPill, Punctuality, Route, meansText, transportFailureText, useDuration, type TransportDict } from "./MovementParts";
+import { MovementStatusPill, Punctuality, RoadPill, RoadWarnings, Route, meansText, transportFailureText, useDuration, type TransportDict } from "./MovementParts";
 
 export type MovementGesture = "edit" | "report" | "cancel";
 
@@ -94,6 +94,7 @@ export function MovementDetailModal({
             <>
               <MovementStatusPill status={m.status} />
               <Punctuality m={m} />
+              <RoadPill m={m} />
             </>
           }
           facts={[
@@ -120,6 +121,7 @@ export function MovementDetailModal({
         )
       }
     >
+      <RoadWarnings m={m} />
       <RecordSection title={tr.col_route} side={<span dir="auto">{m.incidentTitle}</span>}>
         <p className="text-sm text-fg"><Route from={m.origin.label} to={m.destination.label} /></p>
         {(m.status === "en_route" || m.status === "arrived") && (
@@ -131,6 +133,7 @@ export function MovementDetailModal({
         )}
         <FactList
           facts={[
+            { label: tr.f_route, value: <span dir="auto">{m.route?.name ?? tr.route_unknown}</span> },
             { label: tr.col_means, value: <span dir="auto">{meansText(m, tr)}</span> },
             ...(m.cargo ? [{ label: tr.f_cargo, value: <span dir="auto">{m.cargo}</span> }] : []),
             ...(m.departAt ? [{ label: tr.depart, value: f.dayTime(m.departAt) }] : []),
