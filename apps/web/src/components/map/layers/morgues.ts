@@ -59,7 +59,7 @@ export function setupMorgueLayers(map: maplibregl.Map): void {
 }
 
 /** Les sites à montrer : ceux de la couche, mobiles repliées exclues. */
-export function applyMorgues(map: maplibregl.Map | null, morgues: readonly MorgueSite[], on: boolean): void {
+export function applyMorgues(map: maplibregl.Map | null, morgues: readonly MorgueSite[], on: boolean, side: (m: MorgueSite) => string): void {
   const src = map?.getSource("morgues") as maplibregl.GeoJSONSource | undefined;
   if (!map || !src) return;
   src.setData({
@@ -71,7 +71,7 @@ export function applyMorgues(map: maplibregl.Map | null, morgues: readonly Morgu
             type: "Feature",
             geometry: { type: "Point", coordinates: m.ll },
             // Ambre : mobile ; ardoise foncée : régionale ; ardoise claire : de ville ; rouge sombre : plein.
-            properties: { id: m.id, label: m.nom, color: m.statut === "full" ? MORGUE_COLOR.full : m.kind === "mobile" ? MORGUE_COLOR.mobile : m.level === "regional" ? MORGUE_COLOR.regional : MORGUE_COLOR.city },
+            properties: { id: m.id, label: `${m.nom} · ${side(m)}`, color: m.statut === "full" ? MORGUE_COLOR.full : m.kind === "mobile" ? MORGUE_COLOR.mobile : m.level === "regional" ? MORGUE_COLOR.regional : MORGUE_COLOR.city },
           }))
       : [],
   });

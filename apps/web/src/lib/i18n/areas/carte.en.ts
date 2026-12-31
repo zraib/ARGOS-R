@@ -37,7 +37,9 @@ export const CARTE_EN: CarteDict = {
   situation_open: "Go down to the country map",
 
   mk_incident: "{nom} — incident, severity {sev}, {etat}",
-  mk_unit: "{nom} — unit, {etat}",
+  lg_units_military: "Military units",
+  lg_units_civil: "Civilian units",
+  mk_unit: "{nom} — unit, {side}, {etat}",
   mk_health: "{nom} — {type}",
   mk_post: "{nom} — operation post",
   mk_vehicle: "{nom} — convoy",

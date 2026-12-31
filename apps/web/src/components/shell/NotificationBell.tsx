@@ -3,12 +3,12 @@
 import { useMemo, useRef, useState } from "react";
 import { usePopover } from "@/components/shell/usePopover";
 import { useRouter } from "next/navigation";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
-import { UI_ICONS } from "@/lib/icons";
-import { noticeTime, unseenNotices } from "@/lib/notices";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
-import { HREF } from "@/lib/nav";
+import { HREF, needHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -21,7 +21,8 @@ import { HREF } from "@/lib/nav";
 // LES ALERTES ADRESSÉES Y SONT AUSSI. L'incident déclaré dans la région d'un
 // wali ou d'une place d'armes arrive ici, en tête, et son ouverture centre la
 // carte sur l'incident ; la demande d'un compte qui a oublié son mot de passe
-// mène à la gestion des utilisateurs : la cloche ne dit pas seulement qu'il
+// mène à la gestion des utilisateurs ; une demande de moyens, ou sa réponse,
+// ouvre la demande sur le bureau de répartition : la cloche ne dit pas seulement qu'il
 // s'est passé quelque chose, elle y mène.
 //
 // L'ÉTAT DE LA LIAISON EST DIT. Un écran de commandement qui a cessé de
@@ -32,6 +33,7 @@ import { HREF } from "@/lib/nav";
 
 export function NotificationBell() {
   const t = useDict();
+  const avis = useModules().moyens.notice;
   const router = useRouter();
   const unread = useArgos((s) => s.rtUnread);
   const status = useArgos((s) => s.rtStatus);
@@ -77,12 +79,16 @@ export function NotificationBell() {
     router.push(HREF.comms);
   };
 
-  /** Ouvre une alerte : la carte se centre sur l'incident, ou la gestion des comptes s'ouvre. */
+  /** Ouvre une alerte : la carte se centre sur l'incident, la gestion des comptes ou la demande de moyens s'ouvre. */
   const ouvrirAlerte = (n: Notice) => {
     markSeen(n.id);
     setOuvert(false);
     if (n.kind === "password_reset_requested") {
       router.push(HREF.users);
+      return;
+    }
+    if (n.kind !== "incident_declared") {
+      router.push(needHref(n.needId));
       return;
     }
     const inc = incidents.find((i) => i.id === n.incidentId);
@@ -170,26 +176,28 @@ export function NotificationBell() {
               {notices.map((n) => {
                 const fraiche = !seen.includes(n.id);
                 const reset = n.kind === "password_reset_requested";
+                const moyen = n.kind === "means_requested" || n.kind === "means_answered";
+                const dit = noticeText(n, t, avis);
                 return (
                   <li key={n.id}>
-                    <button onClick={() => ouvrirAlerte(n)} title={reset ? t.notif_reset_open : t.notif_open_map} className={`${ligne} items-start`}>
+                    <button onClick={() => ouvrirAlerte(n)} title={reset ? t.notif_reset_open : moyen ? avis.open : t.notif_open_map} className={`${ligne} items-start`}>
                       <span
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                           !fraiche
                             ? "bg-surface-2 text-fg-3"
-                            : reset
+                            : reset || moyen
                               ? "bg-amber-500/15 text-amber-800 dark:text-amber-400"
                               : "bg-danger-500/15 text-red-700 dark:text-danger-400"
                         }`}
                       >
-                        <Icon path={reset ? UI_ICONS.key : UI_ICONS.alert} size={14} />
+                        <Icon path={reset ? UI_ICONS.key : moyen ? NAV_ICONS.dispatch : UI_ICONS.alert} size={14} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className={`block truncate text-[13px] ${fraiche ? "font-semibold text-fg" : "font-medium text-fg-2"}`}>
-                          {reset ? n.nom : n.titre}
+                          <bdi>{dit.title}</bdi>
                         </span>
                         <span className="block truncate text-xs text-fg-3">
-                          {reset ? `${t.notif_reset_requested} · ${n.matricule}` : `${t.notif_incident_declared} · ${n.region}`}
+                          {dit.detail ? `${dit.what} · ${dit.detail}` : dit.what}
                         </span>
                       </span>
                       <span className="mt-0.5 shrink-0 font-mono text-[11px] tabular-nums text-fg-3">{noticeTime(n.at)}</span>

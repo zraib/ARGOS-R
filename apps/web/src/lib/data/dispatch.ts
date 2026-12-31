@@ -8,6 +8,7 @@
 
 import type { components } from "@/lib/api-client/openapi";
 import type { Mission } from "@/lib/types";
+import type { Side } from "@/lib/sides";
 
 type Schemas = components["schemas"];
 
@@ -42,6 +43,9 @@ export interface QueueItem {
   /** Nature de l'incident, d'où la recommandation tire les capacités attendues. */
   type: string;
   urgency: Urgency;
+  /** Qui demande, et à qui : absents d'une demande du terrain (une mission entre militaires ou entre civils). */
+  from?: Side;
+  to?: Side;
 }
 
 /** Un incident tel que la file en a besoin : son point et sa nature. */
@@ -86,6 +90,8 @@ export function queueOf(needs: readonly DispatchNeed[], requests: readonly Missi
       target: n.target,
       type: n.incidentType || incidents.find((i) => i.id === n.incidentId)?.type || "industrial",
       urgency: n.urgency,
+      from: n.from,
+      to: n.to,
     }));
   return [...fromField, ...open];
 }
@@ -109,4 +115,19 @@ export function lastReopen(need: DispatchNeed): NeedEvent | null {
     if (e.kind === "reopened") return e;
   }
   return null;
+}
+
+/** Une demande passe d'un côté à l'autre (du PC opérationnel au PC FAR, ou l'inverse). */
+export function crossesSides(n: { from?: Side; to?: Side }): boolean {
+  return n.from !== undefined && n.to !== undefined && n.from !== n.to;
+}
+
+/**
+ * Ce compte peut-il retirer ou refuser ce besoin ? Le sien toujours ; celui
+ * d'un autre avec le droit de modifier la file, s'il vient de son côté ou lui
+ * est adressé (la règle du serveur).
+ */
+export function mayAnswer(n: { by: string; from: Side; to: Side }, me: { matricule?: string; side: Side; canEdit: boolean }): boolean {
+  if (n.by === me.matricule) return true;
+  return me.canEdit && (n.from === me.side || n.to === me.side);
 }

@@ -1,13 +1,16 @@
 "use client";
 
 import { useId } from "react";
+import { SideMark } from "@/components/console";
 import { useDict, useModules } from "@/lib/store";
 import { casualtySecondary, needsMorgue, type WizardForm } from "@/lib/incidents/wizard";
+import { sideOfHospital, sideOfUnit, type Side } from "@/lib/sides";
 import { ResponderRow } from "./ResponderRow";
 import { fieldCls, hintCls, labelCls, sectionCls } from "./styles";
 import type { WizardActions } from "./useWizardForm";
 
 type Ranked = { id: string; nom: string; ville: string; km: number | null };
+type RankedUnit = Ranked & { corps?: string };
 
 /** Étape 3 — bilan humain et premiers intervenants suggérés par proximité. */
 export function StepCasualties({
@@ -16,15 +19,15 @@ export function StepCasualties({
   nearUnits,
   nearHosps,
   nearMorgues,
-  mayAssign,
+  sides,
 }: {
   form: WizardForm;
   actions: WizardActions;
-  nearUnits: Ranked[];
-  nearHosps: Ranked[];
+  nearUnits: RankedUnit[];
+  nearHosps: (Ranked & { kind?: string })[];
   nearMorgues: Ranked[];
-  /** Affecter une unité revient au COIA et au PC FAR ; les autres lisent celles qui le sont déjà. */
-  mayAssign: boolean;
+  /** Les côtés dont ce compte affecte les unités (aucun : il lit celles qui le sont déjà). */
+  sides: readonly Side[];
 }) {
   const t = useDict();
   const m = useModules();
@@ -48,6 +51,8 @@ export function StepCasualties({
   );
   const picked = (n: number) => (n > 0 ? <span className="ms-1 tabular-nums text-accent">({n})</span> : null);
   // Hauteur bornée en dvh : la barre d'adresse mobile rétracte `vh`.
+  const proposed = nearUnits.filter((u) => sides.includes(sideOfUnit(u)));
+  const readOnly = nearUnits.filter((u) => form.units.includes(u.id) && !sides.includes(sideOfUnit(u)));
   const list = "flex max-h-[34dvh] flex-col gap-2 overflow-y-auto p-0.5 pe-1";
   return (
     <div className="flex flex-col gap-5">
@@ -67,23 +72,31 @@ export function StepCasualties({
             {t.wz_units_near}
             {picked(form.units.length)}
           </legend>
-          {mayAssign ? (
+          {proposed.length > 0 && (
             <div className={list}>
-              {nearUnits.map((u, i) => (
-                <ResponderRow key={u.id} item={u} selected={form.units.includes(u.id)} suggested={form.pt !== null && i === 0} onToggle={actions.toggleUnit} />
+              {proposed.map((u, i) => (
+                <ResponderRow
+                  key={u.id}
+                  item={u}
+                  selected={form.units.includes(u.id)}
+                  suggested={form.pt !== null && i === 0}
+                  marks={sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined}
+                  onToggle={actions.toggleUnit}
+                />
               ))}
             </div>
-          ) : (
-            <>
-              <p className={hintCls}>{wz.units_by_command}</p>
-              {form.units.length > 0 && (
-                <ul className="mt-2 flex flex-col gap-1.5">
-                  {nearUnits.filter((u) => form.units.includes(u.id)).map((u) => (
-                    <li key={u.id} dir="auto" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg [text-align:match-parent]">{u.nom}</li>
-                  ))}
-                </ul>
-              )}
-            </>
+          )}
+          {/* Celles de l'autre côté : déjà affectées, elles se lisent ; les affecter ne revient pas à ce compte. */}
+          {sides.length < 2 && <p className={`${hintCls} ${proposed.length > 0 ? "mt-2" : ""}`}>{wz.units_by_command}</p>}
+          {readOnly.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {readOnly.map((u) => (
+                <li key={u.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-fg">
+                  <span dir="auto" className="min-w-0 truncate">{u.nom}</span>
+                  <SideMark side={sideOfUnit(u)} size="xs" />
+                </li>
+              ))}
+            </ul>
           )}
         </fieldset>
         <fieldset className="min-w-0">
@@ -93,7 +106,7 @@ export function StepCasualties({
           </legend>
           <div className={list}>
             {nearHosps.map((h, i) => (
-              <ResponderRow key={h.id} item={h} selected={form.hospitals.includes(h.id)} suggested={form.pt !== null && i === 0} onToggle={actions.toggleHosp} />
+              <ResponderRow key={h.id} item={h} selected={form.hospitals.includes(h.id)} suggested={form.pt !== null && i === 0} marks={<SideMark side={sideOfHospital(h)} size="xs" />} onToggle={actions.toggleHosp} />
             ))}
           </div>
         </fieldset>

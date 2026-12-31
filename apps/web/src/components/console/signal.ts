@@ -10,6 +10,8 @@
 // porté par la couleur seule (un libellé l'accompagne toujours).
 // ============================================================================
 
+import type { Unit } from "@/lib/types";
+
 export type Signal = "ok" | "info" | "warn" | "high" | "crit" | "idle";
 
 /** Texte d'un état (libellé, chiffre). */
@@ -70,3 +72,6 @@ export function readinessSignal(pct: number | null | undefined): Signal {
   if (pct >= 60) return "warn";
   return "crit";
 }
+
+/** La posture d'une unité : prête, en attente, déjà engagée. */
+export const DISPO_SIGNAL: Record<Unit["dispo"], Signal> = { ready: "ok", standby: "warn", deployed: "info" };

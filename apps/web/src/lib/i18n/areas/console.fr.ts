@@ -79,6 +79,9 @@ export const CONSOLE_FR = {
     unnamed_hospital: "Établissement sans nom",
     unnamed_shelter: "Abri sans nom",
     place_pending: "Implantation à choisir",
+    preview_record: "Aperçu",
+    preview_record_hint: "Ce qui sera enregistré.",
+    checks_save: "Avant d'enregistrer",
     checks: "Avant la création",
     checks_count: "{n} sur {total}",
     check_name: "Un nom",
@@ -335,10 +338,11 @@ export const CONSOLE_FR = {
     gr: { short: "GR", long: "Gendarmerie Royale" },
     dgsn: { short: "DGSN", long: "Sûreté nationale" },
     pc: { short: "PC", long: "Protection Civile" },
+    fa: { short: "FA", long: "Forces auxiliaires" },
     none: { short: "—", long: "Corps non déclaré" },
   },
   corps_label: "Corps",
-  corps_hint: "Le corps d'appartenance range l'unité dans OPSnet ; il ne change aucun droit.",
+  corps_hint: "Le corps range l'unité dans OPSnet et dit qui l'affecte : le COIA et le PC FAR pour les militaires, le PC opérationnel pour les civils.",
   corps_choose: "Choisir un corps…",
 };
 

@@ -17,7 +17,7 @@ import { SIGNAL_STROKE } from "@/components/dashboards/parts";
 import { LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { NIVEAU_SIGNAL } from "@/components/abris/signals";
 import { MORGUE_LOAD_SIGNAL, morgueLoad } from "@/components/morgue/morgueConsole";
-import { DISPO_SIGNAL } from "@/components/entites/UnitRecord";
+import { DISPO_SIGNAL } from "@/components/console";
 import { dispoLabel } from "@/lib/helpers";
 import { assignableBeds, freeIcu, hospitalLoad } from "@/lib/soins";
 import { shelterReading } from "@/lib/entites";

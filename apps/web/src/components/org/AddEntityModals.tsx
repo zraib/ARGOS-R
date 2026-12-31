@@ -25,15 +25,16 @@ import {
   Composer,
   ComposerPreview,
   ComposerStep,
+  DISPO_SIGNAL,
   Insignia,
   NodeCard,
   PointPicker,
   Preflight,
   RangeMeter,
+  SidePicker,
   Stepper,
   readinessSignal,
   type PreflightItem,
-  type Signal,
 } from "@/components/console";
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { loadOfOccupancy } from "@/lib/soins";
@@ -44,6 +45,7 @@ import { SHELTER_NEAR, SHELTER_RINGS_KM, incidentChoices } from "@/lib/shelter-i
 import { ChipPicker, LeadPicker } from "@/components/console";
 import type { LeadChoice } from "@/lib/leads";
 import { SHELTER_NEEDS, shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
+import { sideOfHospital, sideOfUnit, type Side } from "@/lib/sides";
 
 // ============================================================================
 // IRIS — création des entités du réseau (unité, hôpital, abri)
@@ -63,7 +65,6 @@ const labelCls = COMPOSE_LABEL;
 const inputCls = COMPOSE_INPUT;
 const aideCls = "mt-1 text-xs leading-snug text-fg-3";
 
-const DISPO_SIGNAL: Record<UnitReadiness, Signal> = { ready: "ok", standby: "warn", deployed: "info" };
 const DISPOS: UnitReadiness[] = ["ready", "standby", "deployed"];
 
 /**
@@ -248,6 +249,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
                 place={lieu || kc.place_pending}
                 status={{ label: dispoLabel(dispo, t), signal: DISPO_SIGNAL[dispo] }}
                 insignia={corps ? <Insignia size="xs" code={k.corps[corps].short} title={k.corps[corps].long} /> : undefined}
+                side={corps ? sideOfUnit({ corps }) : undefined}
                 meter={{ label: o.card_readiness, value: readiness, signal: sig, display: pct(readiness) }}
                 stats={[
                   { label: o.stat_eff, value: n(eff) },
@@ -268,7 +270,8 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
           </Field>
           <ChoiceTiles
             label={k.corps_label}
-            tiles={CORPS.map((v) => ({ value: v, code: k.corps[v].short, icon: CORPS_ICONS[v], title: k.corps[v].long }))}
+            columns="grid-cols-2 sm:grid-cols-3"
+            tiles={CORPS.map((v) => ({ value: v, code: k.corps[v].short, icon: CORPS_ICONS[v], title: k.corps[v].long, sub: mods.moyens.side[sideOfUnit({ corps: v })] }))}
             value={corps}
             onChange={setCorps}
           />
@@ -442,6 +445,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
                 place={lieu || kc.place_pending}
                 status={{ label: net.load[charge], signal: sig }}
                 insignia={kind ? <Insignia size="xs" code={net.kinds[kind].code} title={net.kinds[kind].name} /> : undefined}
+                side={kind ? sideOfHospital({ kind }) : undefined}
                 meter={{ label: net.card_occupancy, value: occupation, signal: sig, display: occupation === null ? undefined : pct(occupation) }}
                 stats={[
                   { label: net.stat_free_beds, value: n(Math.max(0, lits - occ)), sub: sur(lits), signal: lits > 0 && lits - occ <= 0 ? "crit" : undefined },
@@ -549,6 +553,8 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   // tente) ; un bâtiment en dur la saisit et dit sa nature. Deux chiffres pour
   // la même chose se contrediraient au premier ravitaillement.
   const [kind, setKind] = useState<ShelterKind>("dur");
+  // Tenu par des civils sauf mention contraire (réponse du commandement) : c'est écrit sur la fiche.
+  const [side, setSide] = useState<Side>("civil");
   const [building, setBuilding] = useState<ShelterBuilding>("dedie");
   const [tents, setTents] = useState(20);
   const [perTent, setPerTent] = useState(6);
@@ -589,6 +595,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
         nom: nom.trim(),
         ville: ville.trim(),
         kind,
+        side,
         ...(kind === "tentes" ? { tents, perTent } : { building, capacity }),
         ...(loc.region ? { region: loc.region as never } : {}),
         ...(loc.province ? { province: loc.province } : {}),
@@ -607,7 +614,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); lieuState.reset();
+      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); setSide("civil"); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -650,6 +657,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
                 place={lieu || kc.place_pending}
                 status={{ label: a.saturation.ok, signal: "ok" }}
                 insignia={<Insignia size="xs" code={fam.code} title={fam.long} />}
+                side={side}
                 meter={{ label: a.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
                 stats={[
                   { label: a.stat_free, value: n(places), sub: tpl(k.of, { t: n(places) }) },
@@ -682,6 +690,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
             value={kind}
             onChange={setKind}
           />
+          <SidePicker value={side} onChange={setSide} />
         </ComposerStep>
         <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!ville.trim()}>
           {/* Sans opération à montrer (un responsable d'abri ne lit pas les

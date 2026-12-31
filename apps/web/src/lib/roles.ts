@@ -245,3 +245,6 @@ export function requiredAssignments(roles: readonly Role[]): ResponsibilityKind[
   }
   return kinds;
 }
+
+/** Les collaborateurs civils : le Ministère de l'Intérieur, le Wali et le PC opérationnel (miroir de l'API). */
+export const COLLABORATEURS_CIVILS: readonly Role[] = ROLE_GROUPS.filter((g) => g.key === "interieur" || g.key === "pco").flatMap((g) => [...g.roles]);

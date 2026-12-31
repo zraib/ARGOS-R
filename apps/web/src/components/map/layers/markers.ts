@@ -90,7 +90,7 @@ export function nameMarker(mk: maplibregl.Marker, nom: string): void {
 /** Les dictionnaires courants, pour nommer les repères dans la langue de l'écran. */
 export function markerWording(): MarkerWording {
   const st = useArgos.getState();
-  return { t: st.dict, c: st.modulesDict.carte, sante: st.modulesDict.sante };
+  return { t: st.dict, c: st.modulesDict.carte, sante: st.modulesDict.sante, moyens: st.modulesDict.moyens };
 }
 
 export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {

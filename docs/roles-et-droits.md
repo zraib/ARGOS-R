@@ -25,17 +25,21 @@ et `apps/api/src/shared/orsec-organisation.ts` (les cellules et leurs attributio
 | **PC FAR** | conduit l'opération pour laquelle il est activé et affecte les moyens ; la planification rédige les plans, la logistique soutient |
 | **PC tactique**, sur le terrain | met en œuvre les unités qu'on lui a affectées, demande ce qui manque, secourt, trie, tient la zone |
 | **Ministère de l'Intérieur** (civil) | déclare un incident, ce qui prévient le COIA ; suit le pays |
-| **Wali / Gouverneur** (civil) | dirige le PC opérationnel ; déclenche et lève l'ORSEC dans sa région, valide les rapports |
-| **PC opérationnel** (civil) | déclare, demande un concours, tient le bilan de la population et l'expertise des bâtiments ; son Secrétariat valide la clôture |
+| **Wali** (civil) | dirige le PC opérationnel ; déclenche et lève l'ORSEC dans sa région, valide les rapports |
+| **PC opérationnel** (civil) | déclare, engage les unités civiles, demande un moyen militaire au PC FAR, tient le bilan de la population et l'expertise des bâtiments ; son Secrétariat valide la clôture |
 | **Responsables d'entité** | tiennent leur hôpital, hôpital de campagne, abri, morgue, morgue mobile, unité ou parc, et lui seul |
 
-Quatre règles qui surprennent parfois :
+Cinq règles qui surprennent parfois :
 
-- **Affecter n'est pas mettre en œuvre.** Affecter une unité à un incident revient
-  au COIA et au PC FAR. Le PC tactique lui donne ensuite sa zone et sa consigne ;
+- **Affecter n'est pas mettre en œuvre.** Affecter une unité militaire à un incident
+  revient au COIA et au PC FAR. Le PC tactique lui donne ensuite sa zone et sa consigne ;
   il ne peut pas prendre une unité qu'on ne lui a pas affectée.
-- **Un civil demande, il n'ordonne pas.** Sa demande de concours entre dans la même
-  file que les besoins du terrain.
+- **Chaque côté affecte ses unités.** La Protection civile, la Sûreté nationale et
+  les Forces auxiliaires relèvent du PC opérationnel ; les unités militaires, du
+  COIA et du PC FAR. L'un demande à l'autre, dans la même file. À la Gendarmerie
+  Royale, on adresse une demande.
+- **Un civil ne voit pas les moyens militaires**, sauf ceux que le PC FAR partage
+  avec lui sur un incident ([ADR 0041](adr/0041-moyens-militaires-et-civils.md)).
 - **Mettre un plan en vigueur** revient au COIA et au chef du PC FAR. La
   planification du PC FAR et la Cellule technique rédigent.
 - **Personne ne supprime**, sauf le Super Administrateur. Les autres archivent.
@@ -65,7 +69,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | PC tactique · Équipe opérations | `pct_operations` | l'opération où il est déployé | Secours et sauvetage, Médical, Actions sociales |
 | PC tactique · Équipe logistique | `pct_logistique` | l'opération où il est déployé | Maintien en condition, Soutien intendance, Soutien médical |
 | Ministère de l'Intérieur | `interieur` | tout le pays | — |
-| Wali / Gouverneur | `wali` | sa région | — |
+| Wali | `wali` | sa région | — |
 | PC opérationnel · Secrétariat et synthèse | `pco_secretariat` | sa région | Secrétariat Général |
 | PC opérationnel · Cellule opérations | `pco_operations` | sa région | Coordination, Secours et Interventions, Actions médicales, Ordre Public et Appui Opérationnel |
 | PC opérationnel · Cellule logistique | `pco_logistique` | sa région | Ravitaillement et Infrastructures, Soutien logistique, Soutien médical |
@@ -201,7 +205,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 
 ### Collaborateurs civils
 
-| Fonctionnalité | Ministère de l'Intérieur | Wali / Gouverneur | Secrétariat et synthèse | Cellule opérations | Cellule logistique | Cellule technique | Cellule communication et information |
+| Fonctionnalité | Ministère de l'Intérieur | Wali | Secrétariat et synthèse | Cellule opérations | Cellule logistique | Cellule technique | Cellule communication et information |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Tableau de bord Incident | L | L | L | L | L | L | L |
 | Tableau de bord Hôpital | L | L | L | L | L | L | L |

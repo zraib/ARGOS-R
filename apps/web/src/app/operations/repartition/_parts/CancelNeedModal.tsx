@@ -1,92 +1,102 @@
 "use client";
 
 // ============================================================================
-// IRIS — annuler un besoin de la file
+// IRIS — sortir un besoin de la file sans l'avoir servi
 //
-// Le besoin quitte la file sans engagement (doublon, couvert autrement, sans
-// objet). Le motif est obligatoire : l'historique du besoin le garde, avec
-// l'auteur et l'heure du serveur.
+// Deux gestes, une fenêtre : retirer son propre besoin (doublon, couvert
+// autrement, sans objet), ou refuser celui d'un autre. Le motif est
+// obligatoire : l'historique le garde avec l'auteur et l'heure du serveur, et
+// celui qui avait demandé le reçoit aussitôt.
 // ============================================================================
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import { ComposerModal, ComposerStep, ComposerSummary, COMPOSE_INPUT } from "@/components/console";
+import { Pill } from "@/components/ui/Pill";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
+import { UI_ICONS } from "@/lib/icons";
 import { NEED_LIMITS, type DispatchNeed } from "@/lib/data/dispatch";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
 import { failureText } from "./failure";
+import { URGENCY_TONE } from "./NewNeedModal";
 
 export function CancelNeedModal({ need, onClose }: { need: DispatchNeed | null; onClose: () => void }) {
   const m = useModules();
   const c = m.conduite.dispatch;
-  const uid = useId();
+  const r = m.moyens.request;
+  const me = useArgos((s) => s.sessionUser?.matricule);
   const cancelNeed = useArgos((s) => s.cancelNeed);
   const showToast = useArgos((s) => s.showToast);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const motif = reason.trim();
-  const ok = motif.length > 0 && motif.length <= NEED_LIMITS.note;
+  // Le besoin d'un autre : on lui refuse, il en est prévenu.
+  const refus = need !== null && need.by !== me;
 
   const fermer = () => {
-    if (busy) return;
     setErreur(null);
     setReason("");
     onClose();
   };
 
-  const annuler = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
-    if (!need || !ok || busy) return;
+  const annuler = async () => {
+    if (!need) return;
     setBusy(true);
     setErreur(null);
-    const r = await cancelNeed(need.id, motif);
+    const res = await cancelNeed(need.id, motif);
     setBusy(false);
-    if (!r.ok) {
-      setErreur(failureText(r.reason, c));
+    if (!res.ok) {
+      setErreur(failureText(res.reason, c));
       return;
     }
-    showToast(tpl(c.need_cancelled, { id: need.id }));
+    showToast(tpl(refus ? r.refused : c.need_cancelled, { id: need.id }));
     setReason("");
     onClose();
   };
 
+  if (!need) return null;
   return (
-    <Modal open={need !== null} title={need ? tpl(c.cancel_title, { id: need.id }) : ""} onClose={fermer} size="sm">
-      {need && (
-        <form className="flex flex-col gap-4" onSubmit={(e) => void annuler(e)} noValidate>
-          <div className="rounded-xl border border-line bg-surface-2 p-3">
-            <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{need.label}</div>
-            <div className="mt-1 font-mono text-xs text-fg-2">{need.incidentId}</div>
-          </div>
-          <p className="text-xs text-fg-3">{c.cancel_hint}</p>
-          <div>
-            <label htmlFor={`${uid}-reason`} className={LABEL}>{c.cancel_reason}</label>
-            {/* 16 px sur mobile : sous ce seuil iOS zoome au focus et décale la page. */}
-            <textarea
-              id={`${uid}-reason`}
-              dir="auto"
-              className={FIELD}
-              rows={3}
-              value={reason}
-              maxLength={NEED_LIMITS.note}
-              placeholder={c.cancel_reason_ph}
-              onChange={(e) => setReason(e.target.value)}
-              autoFocus
-            />
-            <p className={HINT}>{`${motif.length} / ${NEED_LIMITS.note}`}</p>
-          </div>
-          {erreur && <FieldError>{erreur}</FieldError>}
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-              {c.keep_queue}
-            </button>
-            <button type="submit" className="btn-danger text-sm max-lg:min-h-[44px]" disabled={!ok || busy} aria-busy={busy}>
-              {c.cancel_need}
-            </button>
-          </div>
-        </form>
-      )}
-    </Modal>
+    <ComposerModal
+      title={tpl(refus ? r.refuse_title : c.cancel_title, { id: need.id })}
+      eyebrow={c.need_eyebrow}
+      onClose={fermer}
+      onSubmit={() => void annuler()}
+      submitLabel={refus ? r.refuse : c.cancel_need}
+      submitIcon={UI_ICONS.close}
+      cancelLabel={c.keep_queue}
+      danger
+      busy={busy}
+      error={erreur}
+      checks={[{ key: "reason", label: refus ? r.refuse_reason : c.cancel_reason, ok: motif.length > 0 && motif.length <= NEED_LIMITS.note }]}
+      previewHint={refus ? r.refuse_hint : c.cancel_hint}
+      preview={
+        <ComposerSummary
+          code={need.id}
+          title={need.label}
+          marks={<Pill tone={URGENCY_TONE[need.urgency]} label={m.dispatch[`urg_${need.urgency}` as const]} />}
+          facts={[
+            { label: c.need_incident, value: need.incidentId },
+            { label: m.common.author, value: <span dir="auto">{need.byName || need.by}</span> },
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} last title={refus ? r.refuse_reason : c.cancel_reason} hint={refus ? r.refuse_hint : c.cancel_hint} done={motif.length > 0}>
+        <div>
+          <textarea
+            aria-label={refus ? r.refuse_reason : c.cancel_reason}
+            dir="auto"
+            className={COMPOSE_INPUT}
+            rows={4}
+            value={reason}
+            maxLength={NEED_LIMITS.note}
+            placeholder={refus ? r.refuse_reason_ph : c.cancel_reason_ph}
+            onChange={(e) => setReason(e.target.value)}
+            autoFocus
+          />
+          <p className="mt-1 text-xs text-fg-3">{`${motif.length} / ${NEED_LIMITS.note}`}</p>
+        </div>
+      </ComposerStep>
+    </ComposerModal>
   );
 }

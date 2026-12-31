@@ -65,6 +65,8 @@ import {
   tickWeather,
   weatherAnimating,
 } from "@/components/map/layers/weather";
+import { sideOfMorgue, sideOfShelter } from "@/lib/sides";
+import type { MorgueSite } from "@/lib/types";
 
 /**
  * La carte opérationnelle (MapLibre).
@@ -214,12 +216,15 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const lang = useArgos((s) => s.lang);
   const permissions = useArgos((s) => s.permissions);
   const t = useDict();
-  const c = useModules().carte;
+  const m = useModules();
+  const c = m.carte;
   const f = useFormat();
   // Le libellé d'un abri au survol (« 120 places libres sur 300 »), dans la
   // langue de l'écran ; tenu par référence pour la mise en place de la carte.
   const placesLabelRef = useRef<(s: Shelter) => string>(() => "");
-  placesLabelRef.current = (s: Shelter) => tpl(c.lg_shelter_places, { n: f.n(Math.max(0, s.capacity - s.occupants)), c: f.n(s.capacity) });
+  placesLabelRef.current = (s: Shelter) => `${m.moyens.side[sideOfShelter(s)]} · ${tpl(c.lg_shelter_places, { n: f.n(Math.max(0, s.capacity - s.occupants)), c: f.n(s.capacity) })}`;
+  const morgueSideRef = useRef<(s: MorgueSite) => string>(() => "");
+  morgueSideRef.current = (s: MorgueSite) => m.moyens.side[sideOfMorgue(s, useArgos.getState().hospitals)];
   // Le bouton « recentrer » est créé hors de React (contrôle MapLibre) : on
   // garde sa référence pour que son nom suive la langue.
   const centerBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -469,7 +474,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       const st = useArgos.getState();
       applySituationLevel(map, st.alertLevel);
       applySituationIncidents(map, st.incidents, st.layers.incidents);
-      applyMorgues(map, st.morgues, st.layers.morgues);
+      applyMorgues(map, st.morgues, st.layers.morgues, morgueSideRef.current);
       applyShelters(map, st.shelters, st.layers.shelters, placesLabelRef.current);
       applyFireSeed(map, st.fireSeed);
       applyFireSim(fireRt.current, map, st.fireSim, st.fireProgress, st.firePlaying);
@@ -720,7 +725,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
 
   // --- sites mortuaires : une couche, un interrupteur ---
   useEffect(() => {
-    if (readyRef.current) applyMorgues(mapRef.current, morgues, layers.morgues);
+    if (readyRef.current) applyMorgues(mapRef.current, morgues, layers.morgues, morgueSideRef.current);
   }, [morgues, layers.morgues]);
 
   // --- abris du registre : une couche, un interrupteur ---

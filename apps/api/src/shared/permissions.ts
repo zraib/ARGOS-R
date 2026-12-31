@@ -210,7 +210,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   pct_operations: "PC tactique · Équipe opérations",
   pct_logistique: "PC tactique · Équipe logistique",
   interieur: "Ministère de l'Intérieur",
-  wali: "Wali / Gouverneur",
+  wali: "Wali",
   pco_secretariat: "PC opérationnel · Secrétariat et synthèse",
   pco_operations: "PC opérationnel · Cellule opérations",
   pco_logistique: "PC opérationnel · Cellule logistique",

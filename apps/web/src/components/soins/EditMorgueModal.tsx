@@ -21,6 +21,8 @@ import { morgueChangeBody, morgueDraftOf, morgueProblem, type MorgueDeclaredStat
 import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
 import { MORGUE_TYPES, type MorgueSite } from "@/lib/types";
+import { SidePicker } from "@/components/console";
+import { sideOfMorgue } from "@/lib/sides";
 
 const STATUSES: readonly MorgueDeclaredStatus[] = ["op", "partial", "closed"];
 
@@ -31,6 +33,7 @@ export function EditMorgueModal({ site, onClose, onSaved }: { site: MorgueSite; 
   const uid = useId();
   const showToast = useArgos((st) => st.showToast);
   const reloadMorgues = useArgos((st) => st.reloadMorgues);
+  const hospitals = useArgos((st) => st.hospitals);
   const [d, setD] = useState<MorgueDraft>(() => morgueDraftOf(site));
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export function EditMorgueModal({ site, onClose, onSaved }: { site: MorgueSite; 
   };
 
   return (
-    <Modal open title={s.edit_morgue} onClose={fermer} size="md">
+    <Modal open title={s.edit_morgue} onClose={fermer} size="lg">
       <form className="flex flex-col gap-4" onSubmit={(e) => void enregistrer(e)} noValidate>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -113,6 +116,7 @@ export function EditMorgueModal({ site, onClose, onSaved }: { site: MorgueSite; 
             <input id={`${uid}-staff`} className={`${FIELD} tabular-nums`} type="number" min={0} inputMode="numeric" dir="ltr" value={d.staff} onChange={(e) => edit({ staff: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
           </div>
         </div>
+        <SidePicker value={d.side ?? sideOfMorgue(site, hospitals)} onChange={(side) => edit({ side })} />
         {indice && <p className={`${HINT} mt-0`} role={problem ? "alert" : undefined}>{indice}</p>}
         {erreur && <FieldError>{erreur}</FieldError>}
         <div className="flex flex-wrap items-center justify-end gap-2">

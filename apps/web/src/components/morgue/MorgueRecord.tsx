@@ -35,6 +35,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
 import { MORGUE_LEVEL_ICONS, MORGUE_LOAD_SIGNAL, morgueLoad, morgueOccupancy } from "@/components/morgue/morgueConsole";
 import { coordsLabel } from "@/components/console/PointPicker";
+import { sideOfMorgue } from "@/lib/sides";
 
 // ============================================================================
 // La fiche complète d'une morgue, en pleine page comme celle d'une unité,
@@ -201,6 +202,7 @@ export function MorgueRecord({
                 )}
               </>
             }
+            side={sideOfMorgue(site, hospitals)}
             status={{ label: `${km.load[charge]} · ${statutLabel}`, signal }}
             gauge={
               <ArcGauge

@@ -128,6 +128,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/incidents/{id}/posts` | `map_edit:create` | Poser un poste sur la carte d'une opération — Super Administrateur (audité) |
 | `DELETE` | `/api/incidents/{id}/posts/{postId}` | `map_edit:delete` | Retirer un poste de la carte — Super Administrateur (audité) |
 | `PATCH` | `/api/incidents/{id}/posts/{postId}` | `map_edit:update` | Déplacer ou renommer un poste — Super Administrateur (audité) |
+| `POST` | `/api/incidents/{id}/shares` | `assignments:create` | Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
+| `DELETE` | `/api/incidents/{id}/shares/{kind}/{means}` | `assignments:update` | Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
 | `POST` | `/api/incidents/{id}/sub-incidents` | `subincidents:create` | Rattacher un sous-incident (aléa secondaire) à un incident (audité) |
 | `DELETE` | `/api/incidents/{id}/sub-incidents/{subId}` | `subincidents:archive` | Détacher un sous-incident (audité) |
 | `GET` | `/api/incidents/{id}/victims` | `victims:view` | Victimes nommées d'un incident — dans son périmètre de visibilité |
@@ -181,8 +183,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/missions` | `missions:view` | Missions filtrées (incident, nature, état, boucles ouvertes). |
-| `POST` | `/api/missions` | `missions:create` | Émettre une mission (ordre, demande de moyen, transfert). |
+| `GET` | `/api/missions` | `missions:view` | Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes). |
+| `POST` | `/api/missions` | `missions:create` | Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert). |
 | `GET` | `/api/missions/{id}` | `missions:view` | Une mission par son identifiant. |
 | `POST` | `/api/missions/{id}/accept` | `missions:update` | Accuser réception — réservé au destinataire. |
 | `POST` | `/api/missions/{id}/cancel` | `missions:update` | Annuler avec motif — réservé à l'émetteur. |
@@ -334,12 +336,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
 
-## capacity
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/capacity/history` | authentifié (soi-même) | Relevés de capacité de la station sur une durée (`hours`, de 1 à 336 ; 168 par défaut) : lits, réanimation, hôpitaux de campagne, abris, morgues, unités, personnel, véhicules. Chaque série suit le droit de lecture de son registre ; une série fermée est absente. Le dernier relevé est l'état du moment (ADR 0037) |
-
 ## triage
 
 | Méthode | Route | Accès | Rôle |
@@ -370,7 +366,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) |
 | `DELETE` | `/api/plans/{id}` | `plans:delete` | Retirer un plan (inscription en double) — Super Administrateur seulement |
 | `PATCH` | `/api/plans/{id}` | `plans:update` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
-| `POST` | `/api/plans/{id}/activation` | `plans:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
+| `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
 | `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
 
 ## ics
@@ -389,8 +385,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/dispatch/needs` | `dispatch:view` | Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis |
 | `POST` | `/api/dispatch/needs` | `dispatch:create` | Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée |
-| `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:update` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
-| `POST` | `/api/dispatch/needs/{id}/serve` | `dispatch:update` | Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file |
+| `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:create` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
+| `POST` | `/api/dispatch/needs/{id}/serve` | `assignments:create` | Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file |
 
 ## inventory
 
@@ -407,6 +403,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
 | `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
 | `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
+| `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
+| `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
 | `GET` | `/api/field-hospitals/standalone` | `hospinet:view` | Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire |
 | `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
 | `POST` | `/api/hospitals/{id}/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
@@ -426,9 +424,15 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/engagements` | `dispatch:view` | Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos |
-| `POST` | `/api/engagements` | `dispatch:create` | Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien |
-| `POST` | `/api/engagements/release` | `dispatch:update` | Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc |
+| `GET` | `/api/engagements` | `assignments:view` | Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos |
+| `POST` | `/api/engagements` | `assignments:create` | Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien |
+| `POST` | `/api/engagements/release` | `assignments:update` | Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc |
+
+## capacity
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/capacity/history` | authentifié (soi-même) | Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils |
 
 ## Exemple de bout en bout
 
@@ -443,7 +447,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-199 chemins · 266 opérations · 27 groupes.
+203 chemins · 271 opérations · 28 groupes.
 
 ## Modifier le contrat
 

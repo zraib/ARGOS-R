@@ -24,6 +24,7 @@ import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
 import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
 import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
+import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 
 export interface ModulesDict {
@@ -886,6 +887,7 @@ export interface ModulesDict {
   conduite: ConduiteDict;
   /** Carte opérationnelle et simulateurs posés dessus. */
   carte: CarteDict;
+  moyens: MoyensDict;
   /** Capacité, registres (ADR 0032) : textes partagés, puis un fichier par écran. */
   registres: RegistresDict;
   /** Console de réseau (OPSnet, Hospinet, Abris) : textes partagés et corps des unités. */

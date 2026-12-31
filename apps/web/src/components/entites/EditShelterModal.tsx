@@ -25,15 +25,16 @@ import type { Shelter } from "@/lib/data/modules";
 import { shelterFormProblem } from "@/lib/entites";
 import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
-import { ChipPicker } from "@/components/console";
+import { ChipPicker, SidePicker } from "@/components/console";
 import { SHELTER_NEEDS, needsRemark, orderedNeeds, type ShelterNeed } from "@/lib/shelter-needs";
 import { incidentChoices, incidentPatch } from "@/lib/shelter-incident";
 import { distKmExact } from "@/lib/geo";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { sideOfShelter, type Side } from "@/lib/sides";
 
 const NUMBERS = ["capacity", "occupants", "staff", "adults", "children", "elderly", "tents", "perTent"] as const;
 type Num = (typeof NUMBERS)[number];
-type Form = Record<Num, number> & { supplies: Shelter["supplies"]; needs: string; needItems: ShelterNeed[]; incidentId: string };
+type Form = Record<Num, number> & { supplies: Shelter["supplies"]; needs: string; needItems: ShelterNeed[]; incidentId: string; side: Side };
 
 const formOf = (s: Shelter): Form => ({
   capacity: s.capacity,
@@ -48,6 +49,7 @@ const formOf = (s: Shelter): Form => ({
   needs: needsRemark(s.needs),
   needItems: orderedNeeds(s.needItems),
   incidentId: s.incidentId ?? "",
+  side: sideOfShelter(s),
 });
 
 /** Les seuls champs changés ; un camp de tentes envoie ses tentes, jamais sa capacité. */
@@ -60,6 +62,7 @@ export function shelterChange(s: Shelter, f: Form): UpdateShelterBody | null {
     if (f[k] !== before[k]) body[k] = f[k];
   }
   if (f.supplies !== s.supplies) body.supplies = f.supplies;
+  if (f.side !== before.side) body.side = f.side;
   if (f.needs.trim() !== before.needs) body.needs = f.needs.trim();
   const items = orderedNeeds(f.needItems);
   if (items.join() !== before.needItems.join()) body.needItems = items;
@@ -150,6 +153,8 @@ export function EditShelterModal({ shelter, onClose }: { shelter: Shelter; onClo
     <Modal open title={`${e.edit_shelter} — ${shelter.nom}`} onClose={fermer} size="lg">
       <form className="flex flex-col gap-5" onSubmit={(ev) => void enregistrer(ev)} noValidate>
         <p className={`${HINT} mt-0`}>{e.edit_shelter_hint}</p>
+
+        <SidePicker value={form.side} onChange={(side) => edit({ side })} />
 
         <fieldset className="min-w-0">
           <legend className="surtitre mb-2">{m.resp.s_capacity_block}</legend>

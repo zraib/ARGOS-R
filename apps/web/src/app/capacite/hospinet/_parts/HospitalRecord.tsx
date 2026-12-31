@@ -47,6 +47,7 @@ import { HolderEngagements, useCanReadEngagements } from "@/components/soins/Hol
 import { EditHospitalModal } from "@/components/soins/EditHospitalModal";
 import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
+import { sideOfHospital } from "@/lib/sides";
 
 export type HospitalTab = "staff" | "beds" | "veh" | "field" | "eng" | "morgue";
 
@@ -177,6 +178,7 @@ export function HospitalRecord({ hospital: hosp, onBack, initialTab }: { hospita
             code={hosp.id}
             title={hosp.nom}
             place={lieu}
+            side={sideOfHospital(hosp)}
             status={{ label: net.load[load], signal }}
             gauge={
               <ArcGauge

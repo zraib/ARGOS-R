@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { assignableSides } from "@/lib/sides";
 import { useCan } from "@/lib/usePermissions";
 import { Modal } from "@/components/ui/Modal";
 import type { DescriptionProposalInput } from "@/lib/ai/draft";
@@ -55,7 +56,9 @@ export function IncidentWizard() {
   const nrbcSubstances = useArgos((s) => s.nrbcSubstances);
   const ensureNrbcSubstances = useArgos((s) => s.ensureNrbcSubstances);
 
+  const role = useArgos((s) => s.role);
   const mayAssign = useCan("assignments:create");
+  const sides = useMemo(() => (mayAssign ? assignableSides(role) : []), [mayAssign, role]);
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
   // Le référentiel géographique tel que les gestes de localisation le lisent.
@@ -196,7 +199,7 @@ export function IncidentWizard() {
         <StepRegion step={step} label={tpl(wz.step_named, { n: step, total: stepLabels.length, label: stepLabels[step - 1] })}>
           {step === 1 && <StepType types={incidentTypes} lang={lang} value={form.type} onSelect={(id) => actions.patch({ type: id })} />}
           {step === 2 && <StepLocation form={form} cities={cities} loc={loc} />}
-          {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} mayAssign={mayAssign} />}
+          {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} sides={sides} />}
           {step === 4 && <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />}
         </StepRegion>
 

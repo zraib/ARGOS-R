@@ -15,8 +15,9 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Segmented } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_MUTED } from "@/components/ui/Table";
 import { ETAT_TEXTE, EtatUnite, etatSaturation } from "@/components/opsnet/OpsnetParts";
-import { Insignia } from "@/components/console";
+import { Insignia, SideMark } from "@/components/console";
 import { corpsOf } from "@/lib/corps";
+import { sideOfUnit } from "@/lib/sides";
 import type { Unit } from "@/lib/types";
 
 export type Presentation = "cards" | "table";
@@ -71,7 +72,10 @@ export function UnitsTable({ units, onOpen }: { units: readonly Unit[]; onOpen: 
               {corps === "none" ? (
                 <span className="text-xs text-fg-3">{k.corps.none.long}</span>
               ) : (
-                <Insignia size="xs" code={k.corps[corps].short} title={k.corps[corps].long} />
+                <span className="flex items-center gap-2">
+                  <Insignia size="xs" code={k.corps[corps].short} title={k.corps[corps].long} />
+                  <SideMark side={sideOfUnit(u)} size="xs" />
+                </span>
               )}
             </td>
             <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{u.ville}</td>

@@ -42,7 +42,9 @@ export const CARTE_FR = {
 
   // --- noms des repères, lus par les lecteurs d'écran ----------------------------
   mk_incident: "{nom} — incident, gravité {sev}, {etat}",
-  mk_unit: "{nom} — unité, {etat}",
+  lg_units_military: "Unités militaires",
+  lg_units_civil: "Unités civiles",
+  mk_unit: "{nom} — unité, {side}, {etat}",
   mk_health: "{nom} — {type}",
   mk_post: "{nom} — poste d'opération",
   mk_vehicle: "{nom} — convoi",
