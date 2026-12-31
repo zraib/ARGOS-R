@@ -1,4 +1,6 @@
 import type {
+  CommandAct,
+  CommandSeat,
   FeedItem,
   Hospital,
   HospitalWard,
@@ -131,6 +133,28 @@ export const SEED_UNITS: Unit[] = [
 // Opérations — chacune avec de quoi être conduite
 // ---------------------------------------------------------------------------
 
+/** Un geste de commandement de la démonstration, `minutes` après `at`. */
+function seedAct(by: string, byName: string, at: string, minutes: number, note?: string): CommandAct {
+  return { by, byName, at: later(at, minutes), ...(note ? { note } : {}) };
+}
+
+// Le PC FAR de Marrakech-Safi, activé pour le séisme, conduit aussi les crues
+// de l'Ourika ; à Chefchaouen, le Ministère de l'Intérieur a demandé le
+// dispositif et le COIA doit encore le composer. Les trois états se voient.
+const COIA_ACT = ["a.berrami", "Colonel-major Adil Berrami"] as const;
+const FAR_SEATS_DEMO: CommandSeat[] = [
+  { matricule: "t.mansouri", name: "Colonel Tarik Mansouri", role: "far_chef" },
+  { matricule: "d.rami", name: "Commandant Driss Rami", role: "far_planification" },
+  { matricule: "b.haddad", name: "Commandant Bilal Haddad", role: "far_operations" },
+  { matricule: "f.alaoui", name: "Commandant Fouad Alaoui", role: "far_logistique" },
+];
+const PCT_SEATS_DEMO: CommandSeat[] = [
+  { matricule: "m.kettani", name: "Lt-Colonel Mehdi Kettani", role: "pct_chef" },
+  { matricule: "h.amrani", name: "Commandant Hassan Amrani", role: "pct_securite" },
+  { matricule: "z.lahlou", name: "Capitaine Zineb Lahlou", role: "pct_operations" },
+  { matricule: "y.sabri", name: "Capitaine Youssef Sabri", role: "pct_logistique" },
+];
+
 export const SEED_INCIDENTS: Incident[] = [
   // === CASABLANCA-SETTAT (4) — la région du wali de démonstration ==========
 
@@ -256,6 +280,11 @@ export const SEED_INCIDENTS: Incident[] = [
       { id: "SUB-2", type: "road_cut", sev: "medium", note: "Route de vallée coupée au PK 12", time: "08:20" },
       { id: "SUB-3", type: "isolated_population", sev: "high", note: "Quatre douars sans accès routier", time: "09:15" },
     ],
+    command: {
+      requested: seedAct("s.guerraoui", "Samir Guerraoui", demoAt(0, "06:42"), 24, "Dégâts étendus sur trois communes de montagne."),
+      far: { activated: seedAct(...COIA_ACT, demoAt(0, "06:42"), 41), seats: FAR_SEATS_DEMO },
+      tactical: [{ id: "PCT-1", zone: "", installed: seedAct(...COIA_ACT, demoAt(0, "06:42"), 41), seats: PCT_SEATS_DEMO }],
+    },
     seeded: true,
   },
   {
@@ -276,6 +305,9 @@ export const SEED_INCIDENTS: Incident[] = [
     ll: [-7.79, 31.32],
     casualties: { dead: 4, injured: 22, missing: 7 },
     responders: { units: ["U2"], hospitals: ["H4"] },
+    command: {
+      far: { activated: seedAct(...COIA_ACT, demoAt(0, "05:10"), 160, "Même région, mêmes axes que le séisme."), leadId: "INC-2616", seats: FAR_SEATS_DEMO },
+    },
     seeded: true,
   },
 
@@ -298,6 +330,9 @@ export const SEED_INCIDENTS: Incident[] = [
     ll: [-5.27, 35.17],
     casualties: { dead: 0, injured: 9, missing: 0 },
     responders: { units: ["U11", "U12"], hospitals: ["H1"] },
+    command: {
+      requested: seedAct("s.guerraoui", "Samir Guerraoui", demoAt(1, "13:05"), 190, "Deux douars menacés : les moyens civils ne suffisent plus."),
+    },
     seeded: true,
   },
   {
@@ -386,6 +421,9 @@ export const SEED_INCIDENTS: Incident[] = [
     ll: [-9.6, 30.42],
     casualties: { dead: 0, injured: 11, missing: 0 },
     responders: { units: ["U3"], hospitals: ["H5"] },
+    closure: {
+      validated: seedAct("s.guerraoui", "Samir Guerraoui", demoAt(3, "12:45"), 0, "Fuite colmatée, site ventilé et rendu à l'exploitant."),
+    },
     seeded: true,
   },
 ];

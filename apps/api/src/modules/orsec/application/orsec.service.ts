@@ -47,8 +47,10 @@ export interface OrsecBoardView {
   journalTotal: number;
   /** Le compte peut consigner une décision (`orsec:create`). */
   canRecord: boolean;
-  /** Le compte peut déclencher ou lever le plan (`orsec:update`) ; avec `canRecord`, tenir aussi l'organisation. */
+  /** Le compte peut déclencher ou lever le plan (`orsec:update`). */
   canManage: boolean;
+  /** Le compte peut tenir l'organigramme et la permanence (`orsec_roster:update`). */
+  canOrganise: boolean;
 }
 
 /** Une ligne d'organigramme ou de permanence telle que l'écran l'envoie. */
@@ -62,6 +64,7 @@ export interface PostInput {
 export interface OrsecRights {
   canRecord: boolean;
   canManage: boolean;
+  canOrganise: boolean;
 }
 
 @Injectable()

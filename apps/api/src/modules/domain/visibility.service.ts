@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DEPLOYABLE_ROLES, REGIONAL_ROLES, RESPONSIBILITY_KINDS, ROLE_RESPONSIBILITY, isDeployableRole, type Assignments, type ResponsibilityKind } from "@/shared/responsibilities";
+import { DEPLOYABLE_ROLES, REGIONAL_ROLES, RESPONSIBILITY_KINDS, ROLE_RESPONSIBILITY, isDeployableRole, isFarRole, type Assignments, type ResponsibilityKind } from "@/shared/responsibilities";
 import type { Role } from "@/shared/permissions";
 import type { Incident } from "@/modules/domain/domain.service";
 
@@ -23,7 +23,8 @@ import type { Incident } from "@/modules/domain/domain.service";
 //               extérieurs (`MeansViewService` y tait les moyens militaires
 //               aux comptes civils).
 //   incident  — PC FAR et PC tactique : l'opération pour laquelle le COIA a
-//               activé le PC, et elle seule. Un seul incident à la fois.
+//               activé le PC, et elle seule. Un seul incident à la fois ; un PC
+//               FAR voit aussi ceux que le COIA lui confie en plus (ADR 0042).
 //   entity    — les responsables d'entité : ils servent PLUSIEURS incidents à
 //               la fois. Leur périmètre est l'ensemble des incidents où leur
 //               entité est engagée, ceux de sa région, et celui où le compte
@@ -39,7 +40,12 @@ import type { Incident } from "@/modules/domain/domain.service";
 export type VisibilityScope =
   | { kind: "global" }
   | { kind: "region"; region: string }
-  | { kind: "incident"; incidentId: string | null }
+  | {
+      kind: "incident";
+      incidentId: string | null;
+      /** Un PC FAR : il voit aussi les incidents que le COIA lui a confiés en plus (ADR 0042). */
+      leads?: boolean;
+    }
   | {
       kind: "entity";
       entities: string[];
@@ -106,7 +112,7 @@ export class VisibilityService {
     }
 
     if (DEPLOYED_ROLES.includes(role)) {
-      return { kind: "incident", incidentId: assignments?.incident ?? null };
+      return { kind: "incident", incidentId: assignments?.incident ?? null, ...(isFarRole(role) ? { leads: true } : {}) };
     }
 
     // Rôle inconnu de la doctrine : rien. Ajouter un rôle sans le classer ici
@@ -138,7 +144,9 @@ export class VisibilityService {
       case "region":
         return scope.region ? incidents.filter((i) => i.region === scope.region) : [];
       case "incident":
-        return scope.incidentId ? incidents.filter((i) => i.id === scope.incidentId) : [];
+        return scope.incidentId
+          ? incidents.filter((i) => i.id === scope.incidentId || (scope.leads && i.command?.far?.leadId === scope.incidentId && !i.command.far.ended))
+          : [];
       case "entity": {
         // Ce qui le concerne : les opérations où son entité sert, celles de
         // la région de son entité, et celle où il est déployé. Rien de tout

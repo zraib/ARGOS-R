@@ -31,8 +31,72 @@ export interface Casualties {
   contaminated?: number;
 }
 
+/** Un geste de commandement : qui, quand, et pourquoi. */
+export interface CommandAct {
+  /** Matricule. */
+  by: string;
+  /** Grade et nom, tels qu'ils se lisent au moment du geste. */
+  byName: string;
+  /** ISO 8601. */
+  at: string;
+  note?: string;
+}
+
+/** Un officier désigné à un poste de commandement, tel qu'il l'était à sa désignation. */
+export interface CommandSeat {
+  matricule: string;
+  name: string;
+  /** Rôle tenu (`far_chef`, `pct_operations`…). */
+  role: string;
+}
+
+/** Le PC FAR activé pour un incident ou une mission. */
+export interface FarPost {
+  activated: CommandAct;
+  /**
+   * L'incident pour lequel ce PC FAR a été activé, quand il conduit celui-ci EN
+   * PLUS. Absent : il a été activé pour celui-ci.
+   */
+  leadId?: string;
+  seats: CommandSeat[];
+  /** Son chef juge l'opération terminée ; le COIA décide. */
+  endProposed?: CommandAct;
+  ended?: CommandAct;
+}
+
+/** Un PC tactique : un par zone, quand le chef du PC FAR le décide. */
+export interface TacticalPost {
+  /** « PCT-1 », dans l'incident. */
+  id: string;
+  /** Sa zone d'action ; vide : tout l'incident. */
+  zone: string;
+  installed: CommandAct;
+  seats: CommandSeat[];
+}
+
+/** Le dispositif militaire d'un incident : demandé, activé, terminé. */
+export interface IncidentCommand {
+  /** Le Ministère de l'Intérieur déclenche l'intervention ; le COIA compose. */
+  requested?: CommandAct;
+  far?: FarPost;
+  tactical?: TacticalPost[];
+}
+
+/** La clôture d'un incident se fait à deux : le PC tactique propose, l'autorité valide. */
+export interface IncidentClosure {
+  proposed?: CommandAct;
+  /** La dernière proposition a été renvoyée, avec sa raison. */
+  refused?: CommandAct;
+  validated?: CommandAct;
+}
+
 export interface Incident {
   id: string;
+  /**
+   * `mission` : une intervention que le COIA ouvre sans incident déclaré (aide
+   * humanitaire, concours, recherche). Elle vit comme un incident.
+   */
+  nature?: "mission";
   /** Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
   type: string;
   titre: string;
@@ -72,6 +136,10 @@ export interface Incident {
    * pas la liste des partages (`MeansViewService`).
    */
   shares?: MeansShare[];
+  /** Le dispositif militaire : PC FAR et PC tactique (ADR 0042). */
+  command?: IncidentCommand;
+  /** Où en est la clôture (ADR 0042). */
+  closure?: IncidentClosure;
   /** Volet NRBC (famille, substance, ampleur) — incidents de type `nrbc`. */
   nrbc?: NrbcDetails;
   /** Incident archivé (masqué de la liste active). */
@@ -191,6 +259,12 @@ export interface MissingSitreps {
 /** Niveau d'alerte national : 1 routine, 2 vigilance, 3 vigilance renforcée, 4 urgence nationale. */
 export interface AlertLevel {
   level: 1 | 2 | 3 | 4;
+  /** La dernière décision : d'où l'on venait, qui l'a prise et pourquoi. Absente sur une station neuve. */
+  change?: AlertLevelChange;
+}
+
+export interface AlertLevelChange extends CommandAct {
+  from: 1 | 2 | 3 | 4;
 }
 
 export interface Hospital {

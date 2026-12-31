@@ -63,6 +63,8 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
   };
   const SEISME = "INC-2616";
   const CRUES = "INC-2617";
+  /** Feu de Chefchaouen : hors de portée du PC FAR du séisme, qui conduit aussi les crues. */
+  const AILLEURS = "INC-2618";
   // Affecter revient au COIA et au PC FAR : la Cellule opérations `b.haddad`
   // (seed) tient le séisme, une Cellule logistique est déployée sur les crues.
   // Le PC tactique (`y.tazi`) lit, et met en œuvre ce qu'on lui a affecté.
@@ -137,8 +139,8 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
     const truck = means.vehicles.find((v) => v.status === "available" && !v.engagement && military(v))!;
     const item = means.stock.find((s) => s.stock >= 5 && military({ holderId: s.unitId }))!;
 
-    // Hors de portée (les crues) : inconnu. Inconnu : 404. Lot invalide : 400.
-    await base().post("/api/engagements").set(b).send({ incidentId: CRUES, items: [{ kind: "person", id: free[0].id }] }).expect(404);
+    // Hors de portée : inconnu. Inconnu : 404. Lot invalide : 400.
+    await base().post("/api/engagements").set(b).send({ incidentId: AILLEURS, items: [{ kind: "person", id: free[0].id }] }).expect(404);
     await base().post("/api/engagements").set(b).send({ incidentId: "INC-0000", items: [{ kind: "person", id: free[0].id }] }).expect(404);
     await base().post("/api/engagements").set(b).send({ incidentId: SEISME, items: [] }).expect(400);
     await base().post("/api/engagements").set(b).send({ incidentId: SEISME, items: [{ kind: "drone", id: "X" }] }).expect(400);

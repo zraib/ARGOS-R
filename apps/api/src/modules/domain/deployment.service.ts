@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { UsersService } from "@/modules/iam/users.service";
-import { isDeployableRole, mayDeploy } from "@/shared/responsibilities";
+import { isDeployableRole, isFarRole, mayDeploy } from "@/shared/responsibilities";
 import { ROLE_LABELS, type Role } from "@/shared/permissions";
 import type { ManagedUserPublic } from "@/modules/iam/users.service";
 
@@ -58,6 +58,18 @@ export interface DeploymentChange {
   changed: boolean;
 }
 
+/** Un déploiement ou un retrait, dit à ceux qui tiennent la composition des postes. */
+export interface DeploymentMove extends DeploymentChange {
+  withdrawn: boolean;
+  /** La composition de l'opération d'arrivée est inscrite par celui qui déploie : seul le départ est à suivre. */
+  composed: boolean;
+}
+
+/** `silent` : pas de ligne au fil, celui qui déploie écrit la sienne. */
+export interface DeployOptions {
+  silent?: boolean;
+}
+
 function toPost(u: ManagedUserPublic): DeployedPost {
   return {
     matricule: u.matricule,
@@ -70,6 +82,11 @@ function toPost(u: ManagedUserPublic): DeployedPost {
 
 @Injectable()
 export class DeploymentService implements OnApplicationBootstrap {
+  /** Le dispositif militaire s'inscrit ici : même inversion que les cascades du domaine. */
+  private follower: (move: DeploymentMove, actor: string) => void = () => undefined;
+  /** Refuse, AVANT tout changement, un compte que le dispositif ne peut pas recevoir. */
+  private admission: (incidentId: string, roles: readonly string[]) => void = () => undefined;
+
   constructor(
     private readonly domain: DomainService,
     private readonly users: UsersService,
@@ -107,10 +124,19 @@ export class DeploymentService implements OnApplicationBootstrap {
     this.users.registerEntityCheck((kind, id, morgueKind) => this.domain.missingEntity(kind, id, morgueKind));
   }
 
+  follow(fn: (move: DeploymentMove, actor: string) => void, admission: (incidentId: string, roles: readonly string[]) => void): void {
+    this.follower = fn;
+    this.admission = admission;
+  }
+
   /** Postes actuellement déployés sur cette opération, tels que `viewer` peut les voir. */
   listDeployed(incidentId: string, viewer: Role): DeployedPost[] {
-    this.requireIncident(incidentId);
-    return this.users.listDeployedOn(incidentId, viewer).map(toPost);
+    const inc = this.requireIncident(incidentId);
+    const here = this.users.listDeployedOn(incidentId, viewer);
+    // Un PC FAR qui conduit cet incident EN PLUS du sien y commande sans y être déployé.
+    const far = inc.command?.far;
+    const lead = far?.leadId && !far.ended ? this.users.listDeployedOn(far.leadId, viewer).filter((u) => u.roles.some((r) => isFarRole(r as Role))) : [];
+    return [...lead, ...here].map(toPost);
   }
 
   /**
@@ -130,7 +156,7 @@ export class DeploymentService implements OnApplicationBootstrap {
    * déclarant qui prend la tête de l'incident qu'il vient d'ouvrir, un poste
    * posé sur la carte par le Super Administrateur).
    */
-  deploy(incidentId: string, matricule: string, actor: string, by?: Role): DeploymentChange {
+  deploy(incidentId: string, matricule: string, actor: string, by?: Role, options: DeployOptions = {}): DeploymentChange {
     const inc = this.requireIncident(incidentId);
     if (inc.archived || inc.st === "closed") {
       throw new ConflictException(
@@ -158,21 +184,26 @@ export class DeploymentService implements OnApplicationBootstrap {
       return { matricule, incidentId, previousIncidentId: incidentId, changed: false };
     }
 
+    if (!options.silent) this.admission(incidentId, target.roles);
     const { previous } = this.users.setDeployment(matricule, incidentId);
     const who = toPost(target).nom;
     const roles = target.roles.map((r) => ROLE_LABELS[r as Role] ?? r).join(", ");
-    this.domain.pushFeed(
-      previous
-        ? `${who} (${roles}) redéployé de ${previous} vers ${incidentId} — par ${actor}`
-        : `${who} (${roles}) déployé sur ${incidentId} — par ${actor}`,
-      "bg-or-500",
-      incidentId,
-    );
-    return { matricule, incidentId, previousIncidentId: previous, changed: true };
+    if (!options.silent) {
+      this.domain.pushFeed(
+        previous
+          ? `${who} (${roles}) redéployé de ${previous} vers ${incidentId} — par ${actor}`
+          : `${who} (${roles}) déployé sur ${incidentId} — par ${actor}`,
+        "bg-or-500",
+        incidentId,
+      );
+    }
+    const change: DeploymentChange = { matricule, incidentId, previousIncidentId: previous, changed: true };
+    this.follower({ ...change, withdrawn: false, composed: !!options.silent }, actor);
+    return change;
   }
 
   /** Retire un compte de l'opération. */
-  withdraw(incidentId: string, matricule: string, actor: string, by?: Role): DeploymentChange {
+  withdraw(incidentId: string, matricule: string, actor: string, by?: Role, options: DeployOptions = {}): DeploymentChange {
     this.requireIncident(incidentId);
     const target = this.users.list("superadmin").find((u) => u.matricule === matricule);
     if (!target) throw new NotFoundException(`Compte inconnu : ${matricule}`);
@@ -182,8 +213,10 @@ export class DeploymentService implements OnApplicationBootstrap {
     this.assertCommands(by, target.roles as Role[], matricule);
 
     this.users.setDeployment(matricule, null);
-    this.domain.pushFeed(`${toPost(target).nom} retiré de ${incidentId} — par ${actor}`, "bg-rdia-500", incidentId);
-    return { matricule, incidentId, previousIncidentId: incidentId, changed: true };
+    if (!options.silent) this.domain.pushFeed(`${toPost(target).nom} retiré de ${incidentId} — par ${actor}`, "bg-rdia-500", incidentId);
+    const change: DeploymentChange = { matricule, incidentId, previousIncidentId: incidentId, changed: true };
+    this.follower({ ...change, withdrawn: true, composed: !!options.silent }, actor);
+    return change;
   }
 
   /**
@@ -200,7 +233,7 @@ export class DeploymentService implements OnApplicationBootstrap {
   private assertCommands(by: Role | undefined, target: readonly Role[], matricule: string): void {
     if (!by || mayDeploy(by, target)) return;
     throw new ForbiddenException(
-      `${matricule} ne relève pas de votre désignation : le COIA compose le PC FAR et installe le PC tactique, le chef du PC tactique complète ses équipes.`,
+      `${matricule} ne relève pas de votre désignation : le COIA compose le PC FAR et installe le PC tactique, le chef du PC FAR en installe un par zone, le chef du PC tactique complète ses équipes.`,
     );
   }
 

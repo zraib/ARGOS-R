@@ -50,16 +50,18 @@ describe("ORSEC — droits et gestes via HTTP", () => {
   });
 
   it("le tableau dit ce que le compte peut faire", async () => {
-    expect((await base().get("/api/orsec").set(await auth("strategic"))).body).toMatchObject({ canRecord: false, canManage: true });
-    expect((await base().get("/api/orsec").set(await auth("place_arme"))).body).toMatchObject({ canRecord: false, canManage: false });
+    expect((await base().get("/api/orsec").set(await auth("strategic"))).body).toMatchObject({ canRecord: true, canManage: true, canOrganise: true });
+    expect((await base().get("/api/orsec").set(await auth("place_arme"))).body).toMatchObject({ canRecord: false, canManage: false, canOrganise: false });
     expect((await base().get("/api/orsec").set(await auth("pct_chef"))).body).toMatchObject({ canRecord: true, canManage: false });
-    for (const role of ["wali", "pco_secretariat", "far_chef"]) {
-      expect((await base().get("/api/orsec").set(await auth(role))).body).toMatchObject({ canRecord: true, canManage: true });
+    expect((await base().get("/api/orsec").set(await auth("wali"))).body).toMatchObject({ canRecord: true, canManage: true, canOrganise: true });
+    // Le Secrétariat Général et le chef du PC FAR tiennent les listes, sans déclencher le plan.
+    for (const role of ["pco_secretariat", "far_chef"]) {
+      expect((await base().get("/api/orsec").set(await auth(role))).body).toMatchObject({ canRecord: true, canManage: false, canOrganise: true });
     }
   });
 
   it("consigner une décision : pco_operations oui, lecture seule non ; l'auteur est le compte, pas le corps", async () => {
-    await base().post("/api/orsec/decisions").set(await auth("strategic")).send({ text: "Décision interdite." }).expect(403);
+    await base().post("/api/orsec/decisions").set(await auth("place_arme")).send({ text: "Décision interdite." }).expect(403);
     const res = await base()
       .post("/api/orsec/decisions")
       .set(await auth("pco_operations", "m.pco_operations-essai"))
@@ -76,7 +78,7 @@ describe("ORSEC — droits et gestes via HTTP", () => {
   });
 
   it("déclencher et lever le plan : orsec:update ; un état déjà atteint rend 409", async () => {
-    for (const role of ["admin", "pct_chef", "pco_operations"]) {
+    for (const role of ["far_chef", "pct_chef", "pco_secretariat", "pco_operations"]) {
       await base().post("/api/orsec/activation").set(await auth(role)).send({ active: false }).expect(403);
     }
     const now = (await base().get("/api/orsec").set(await auth("pct_chef"))).body.activation.active as boolean;
@@ -94,7 +96,7 @@ describe("ORSEC — droits et gestes via HTTP", () => {
       .expect(200);
     expect(res.body.organisation).toEqual([{ id: expect.stringMatching(/^O-\d+$/), role: "Directeur des opérations de secours", name: "Gén. A" }]);
     await base().put("/api/orsec/duty").set(await auth("pco_secretariat")).send({ posts: [{ role: "", name: "x" }] }).expect(400);
-    await base().put("/api/orsec/duty").set(await auth("strategic")).send({ posts: [] }).expect(403);
+    await base().put("/api/orsec/duty").set(await auth("pco_operations")).send({ posts: [] }).expect(403);
     expect((await base().put("/api/orsec/duty").set(await auth("pco_secretariat")).send({ posts: [] }).expect(200)).body.duty).toEqual([]);
   });
 

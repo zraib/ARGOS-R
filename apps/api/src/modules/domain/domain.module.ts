@@ -22,6 +22,9 @@ import { SeismicAlertsService } from "@/modules/domain/seismic-alerts.service";
 import { WeatherService } from "@/modules/domain/weather.service";
 import { FloodService } from "@/modules/domain/flood.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
+import { CommandService } from "@/modules/domain/command.service";
+import { DeclarationService } from "@/modules/domain/declaration.service";
+import { CommandController } from "@/modules/domain/http/command.controller";
 import { LeadsService } from "@/modules/domain/leads.service";
 import { IncidentsController } from "@/modules/domain/http/incidents.controller";
 import { CommsController } from "@/modules/domain/http/comms.controller";
@@ -37,7 +40,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
   // domaine), donc pas de cycle et pas de `forwardRef`.
   imports: [IamModule],
   controllers: [
-    PostsController,IncidentsController, CommsController, ResourcesController, HospitalsController, DashboardController, EnvironmentController],
+    PostsController, IncidentsController, CommandController, CommsController, ResourcesController, HospitalsController, DashboardController, EnvironmentController],
   providers: [
     // Les alertes adressées (`NoticesService`) viennent du module temps réel,
     // global : l'IAM les émet aussi, et il ne peut pas dépendre du domaine.
@@ -59,7 +62,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
       useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
         config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
-    DomainService, VisibilityService, MeansViewService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
-  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+    DomainService, VisibilityService, MeansViewService, DeploymentService, CommandService, DeclarationService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, CommandService, DeclarationService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
 })
 export class DomainModule {}

@@ -67,7 +67,7 @@ describe("Plans — droits et gestes via HTTP", () => {
   });
 
   it("inscrire : la planification du PC FAR oui, les lecteurs non ; l'auteur est le compte, pas le corps", async () => {
-    for (const role of ["admin", "strategic", "coia", "pct_chef", "pco_secretariat"]) {
+    for (const role of ["admin", "strategic", "coia", "far_chef", "pct_chef", "wali"]) {
       await base().post("/api/plans").set(await auth(role)).send(contenu).expect(403);
     }
     const res = await base().post("/api/plans").set(await auth("far_planification", "d.essai")).send(contenu).expect(201);
@@ -111,20 +111,21 @@ describe("Plans — droits et gestes via HTTP", () => {
 
   it("déclencher et lever : le plan en vigueur, et la main courante ORSEC l'inscrit", async () => {
     const brouillon = await inscrire();
-    await base().post(`/api/plans/${brouillon}/activation`).set(await auth("pco_secretariat")).send({ active: true }).expect(409);
+    await base().post(`/api/plans/${brouillon}/activation`).set(await auth("wali")).send({ active: true }).expect(409);
     const id = await inscrire("active");
     await base().post(`/api/plans/${id}/activation`).set(await auth("pct_chef")).send({ active: true }).expect(403);
-    const on = await base().post(`/api/plans/${id}/activation`).set(await auth("pco_secretariat", "m.dos-essai")).send({ active: true }).expect(200);
+    await base().post(`/api/plans/${id}/activation`).set(await auth("pco_secretariat")).send({ active: true }).expect(403);
+    const on = await base().post(`/api/plans/${id}/activation`).set(await auth("wali", "m.dos-essai")).send({ active: true }).expect(200);
     expect(on.body.plans.find((p: { id: string }) => p.id === id)).toMatchObject({ triggered: { by: "m.dos-essai" } });
-    await base().post(`/api/plans/${id}/activation`).set(await auth("pco_secretariat")).send({ active: true }).expect(409);
+    await base().post(`/api/plans/${id}/activation`).set(await auth("wali")).send({ active: true }).expect(409);
     const orsec = await base().get("/api/orsec").set(await auth("pct_chef")).expect(200);
     expect(orsec.body.journal[0]).toMatchObject({ kind: "plan_activation", author: "m.dos-essai", text: `${id} · ${contenu.name}` });
     // Un plan déclenché ne change pas d'état et ne se retire pas.
     await base().post(`/api/plans/${id}/status`).set(await auth("coia")).send({ status: "expired" }).expect(409);
     await base().delete(`/api/plans/${id}`).set(await auth("superadmin")).expect(409);
-    await base().post(`/api/plans/${id}/activation`).set(await auth("pco_secretariat")).send({ active: false }).expect(200);
+    await base().post(`/api/plans/${id}/activation`).set(await auth("wali")).send({ active: false }).expect(200);
     expect((await base().get("/api/orsec").set(await auth("pct_chef"))).body.journal[0]).toMatchObject({ kind: "plan_stand_down" });
-    await base().post(`/api/plans/${id}/activation`).set(await auth("pco_secretariat")).send({ active: "oui" }).expect(400);
+    await base().post(`/api/plans/${id}/activation`).set(await auth("wali")).send({ active: "oui" }).expect(400);
   });
 
   it("retirer un plan : le Super Administrateur seul", async () => {

@@ -491,8 +491,8 @@ export interface paths {
         get: operations["IncidentsController_incidents"];
         put?: never;
         /**
-         * Déclarer un incident (audité) — type validé contre le catalogue
-         * @description Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.
+         * Déclarer un incident, ou ouvrir une mission (audité) — type validé contre le catalogue
+         * @description Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.
          */
         post: operations["IncidentsController_createIncident"];
         delete?: never;
@@ -549,7 +549,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Niveau d'alerte national courant (1 à 4). */
+        /** Niveau d'alerte national courant (1 à 4), et la décision qui l'a fixé. */
         get: operations["IncidentsController_alertLevel"];
         put?: never;
         post?: never;
@@ -558,7 +558,7 @@ export interface paths {
         head?: never;
         /**
          * Changer le niveau d'alerte national — décision de commandement.
-         * @description Le niveau cadence les comptes rendus attendus (SITREP) : N1 quotidien, N2 8 h, N3 4 h, N4 horaire. Le changement est journalisé dans le fil et dans le journal d'audit.
+         * @description Le niveau cadence les comptes rendus attendus (SITREP) : N1 quotidien, N2 8 h, N3 4 h, N4 horaire. Le changement porte sa raison ; il est inscrit au fil et au journal d'audit, et chaque compte en est alerté.
          */
         patch: operations["IncidentsController_setAlertLevel"];
         trace?: never;
@@ -784,6 +784,171 @@ export interface paths {
          * @description Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé.
          */
         delete: operations["IncidentsController_withdrawPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/command/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander le dispositif militaire (Ministère de l'Intérieur)
+         * @description Le COIA est alerté aussitôt : lui seul compose le PC FAR et installe le PC tactique.
+         */
+        post: operations["CommandController_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/command": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activer un PC FAR pour cet incident (COIA)
+         * @description Compose le PC FAR — son chef au moins — ou confie l'incident au PC FAR déjà activé pour un autre. Le PC tactique s'installe dans le même geste. Chaque officier désigné est déployé sur l'incident et alerté.
+         */
+        post: operations["CommandController_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/command/tactical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Installer un PC tactique, avec son chef et sa zone (COIA, chef du PC FAR) */
+        post: operations["CommandController_tactical"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/command/end-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Proposer la fin du PC FAR (son chef) : le COIA décide */
+        post: operations["CommandController_proposeEnd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/command/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mettre fin au PC FAR (COIA)
+         * @description Ses officiers et ceux du PC tactique quittent l'opération, et celles qu'il conduisait en plus. Sans proposition de son chef, le motif est obligatoire.
+         */
+        post: operations["CommandController_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/closure/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain */
+        post: operations["CommandController_proposeClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/closure/refusal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renvoyer une clôture proposée, avec ce qui reste à faire */
+        post: operations["CommandController_refuseClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider la clôture (COIA, état-major général, Ministère de l'Intérieur)
+         * @description À deux : celui qui a proposé ne valide pas. Sans PC tactique installé, personne ne peut proposer : l'autorité clôt seule, avec un motif.
+         */
+        post: operations["CommandController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{id}/reopening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir un incident clos, avec un motif */
+        post: operations["CommandController_reopen"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3237,6 +3402,78 @@ export interface paths {
         patch: operations["DamageController_reassess"];
         trace?: never;
     };
+    "/api/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signalements du compte et de son territoire : ceux à trancher d'abord */
+        get: operations["SignalsController_board"];
+        put?: never;
+        /**
+         * Signaler un événement à confirmer
+         * @description Le COIA, l'état-major général, le Ministère de l'Intérieur, la Cellule opérations du PC opérationnel et le PC FAR de la région en sont alertés.
+         */
+        post: operations["SignalsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signals/{id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmer : le signalement devient un incident, avec son canal et ses alertes */
+        post: operations["SignalsController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signals/{id}/attachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rattacher à un incident déjà ouvert : c'est le même événement */
+        post: operations["SignalsController_attach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signals/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Écarter, avec la raison que lira celui qui a signalé */
+        post: operations["SignalsController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -3284,7 +3521,7 @@ export interface paths {
         put?: never;
         /**
          * Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché
-         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `orsec:update` en plus.
+         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (COIA, chef du PC FAR). Le déclencher : `orsec:update`.
          */
         post: operations["PlansController_setStatus"];
         delete?: never;
@@ -3934,7 +4171,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "triage" | "ics" | "damage" | "orsec" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "missions" | "tracking" | "comms_admin" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "comms_admin" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -4008,6 +4245,11 @@ export interface components {
         AlertLevelDto: {
             /** @description 1 routine · 2 vigilance · 3 vigilance renforcée · 4 urgence nationale */
             level: number;
+            /**
+             * @description Pourquoi le niveau change : lu par tous, sous le niveau.
+             * @example Répliques attendues sur le Haut Atlas
+             */
+            reason: string;
         };
         CasualtiesDto: {
             dead: number;
@@ -4075,6 +4317,11 @@ export interface components {
             region: "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Dakhla-Oued Ed-Dahab" | "Drâa-Tafilalet" | "Fès-Meknès" | "Guelmim-Oued Noun" | "L'Oriental" | "Laâyoune-Sakia El Hamra" | "Marrakech-Safi" | "Rabat-Salé-Kénitra" | "Souss-Massa" | "Tanger-Tétouan-Al Hoceïma";
             /** @enum {string} */
             sev: "high" | "medium" | "low";
+            /**
+             * @description Une intervention ouverte par le COIA sans incident déclaré
+             * @enum {string}
+             */
+            nature?: "mission";
             /** @enum {string} */
             st: "open" | "prog" | "closed";
             x: number;
@@ -4188,6 +4435,40 @@ export interface components {
              * @example o.ziani
              */
             matricule: string;
+        };
+        CommandNoteDto: {
+            note?: string;
+        };
+        FarTeamDto: {
+            /** @description Matricule du chef du PC FAR */
+            chef: string;
+            /** @description Cellule planification et renseignement */
+            planification?: string;
+            /** @description Cellule opérations et synthèse */
+            operations?: string;
+            /** @description Cellule logistique */
+            logistique?: string;
+        };
+        TacticalTeamDto: {
+            /** @description Zone d'action. Vide pour tout l'incident ; obligatoire pour un second PC tactique. */
+            zone?: string;
+            /** @description Matricule du chef du PC tactique */
+            chef: string;
+            securite?: string;
+            operations?: string;
+            logistique?: string;
+        };
+        ActivateCommandDto: {
+            note?: string;
+            /** @description Composer un PC FAR pour cet incident */
+            far?: components["schemas"]["FarTeamDto"];
+            /**
+             * @description Ou confier l'incident au PC FAR déjà activé pour celui-ci
+             * @example INC-2616
+             */
+            leadId?: string;
+            /** @description Installer le PC tactique en même temps */
+            tactical?: components["schemas"]["TacticalTeamDto"];
         };
         UpdateChannelDto: {
             /** @example coordination-nord */
@@ -5277,6 +5558,45 @@ export interface components {
             /** @description Observation libre. */
             note?: string;
         };
+        NewSignalDto: {
+            /**
+             * @description Un type du catalogue des incidents
+             * @example landslide
+             */
+            type: string;
+            title: string;
+            desc?: string;
+            /** @enum {string} */
+            sev: "high" | "medium" | "low";
+            /**
+             * @description seen : vu sur place · told : rapporté · partner : reçu d'un partenaire
+             * @enum {string}
+             */
+            source: "seen" | "told" | "partner";
+            /** @enum {string} */
+            region: "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Dakhla-Oued Ed-Dahab" | "Drâa-Tafilalet" | "Fès-Meknès" | "Guelmim-Oued Noun" | "L'Oriental" | "Laâyoune-Sakia El Hamra" | "Marrakech-Safi" | "Rabat-Salé-Kénitra" | "Souss-Massa" | "Tanger-Tétouan-Al Hoceïma";
+            /** @description Commune, douar, route… */
+            place?: string;
+            /** @description [lng, lat] */
+            ll: number[];
+        };
+        ConfirmSignalDto: {
+            /** @description Type retenu ; absent, celui du signalement */
+            type?: string;
+            title?: string;
+            /** @enum {string} */
+            sev?: "high" | "medium" | "low";
+            note?: string;
+        };
+        AttachSignalDto: {
+            /** @example INC-2616 */
+            incidentId: string;
+            note?: string;
+        };
+        RejectSignalDto: {
+            /** @description Lue par celui qui a signalé */
+            note: string;
+        };
         NewPlanDto: {
             /** @description Nom du plan. */
             name: string;
@@ -5811,6 +6131,30 @@ export interface components {
         AlertLevel: {
             /** @enum {number} */
             level: 2 | 1 | 3 | 4;
+            change?: components["schemas"]["AlertLevelChange"];
+        };
+        AlertLevelChange: {
+            /** @enum {number} */
+            from: 2 | 1 | 3 | 4;
+            /** @description Matricule. */
+            by: string;
+            /** @description Grade et nom, tels qu'ils se lisent au moment du geste. */
+            byName: string;
+            /** @description ISO 8601. */
+            at: string;
+            note?: string;
+        };
+        /** @description Le niveau d'alerte national a changé. */
+        AlertLevelNotice: {
+            /** @enum {string} */
+            kind: "alert_level";
+            level: number;
+            from: number;
+            byName: string;
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
         };
         /** @description Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur. */
         AnalyticsBar: {
@@ -6231,6 +6575,37 @@ export interface components {
             deliveredBy?: string[];
             readBy?: string[];
         };
+        /** @description Un geste de commandement : qui, quand, et pourquoi. */
+        CommandAct: {
+            /** @description Matricule. */
+            by: string;
+            /** @description Grade et nom, tels qu'ils se lisent au moment du geste. */
+            byName: string;
+            /** @description ISO 8601. */
+            at: string;
+            note?: string;
+        };
+        CommandNotice: {
+            /** @enum {string} */
+            kind: "command";
+            /** @enum {string} */
+            step: "activated" | "closed" | "closure_proposed" | "closure_refused" | "end_proposed" | "ended" | "reopened" | "requested" | "tactical_installed";
+            incidentId: string;
+            titre: string;
+            byName: string;
+            /** @description Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @description Un officier désigné à un poste de commandement, tel qu'il l'était à sa désignation. */
+        CommandSeat: {
+            matricule: string;
+            name: string;
+            /** @description Rôle tenu (`far_chef`, `pct_operations`…). */
+            role: string;
+        };
         /**
          * @description Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la
          *     présence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,
@@ -6599,6 +6974,18 @@ export interface components {
             protectDayKm: number;
             /** @description Distance d'action de protection sous le vent, en km — de nuit. */
             protectNightKm: number;
+        };
+        /** @description Le PC FAR activé pour un incident ou une mission. */
+        FarPost: {
+            activated: components["schemas"]["CommandAct"];
+            /**
+             * @description L'incident pour lequel ce PC FAR a été activé, quand il conduit celui-ci EN
+             *     PLUS. Absent : il a été activé pour celui-ci.
+             */
+            leadId?: string;
+            seats: components["schemas"]["CommandSeat"][];
+            endProposed?: components["schemas"]["CommandAct"];
+            ended?: components["schemas"]["CommandAct"];
         };
         /** @description Matrice des feature flags : module → activé globalement. */
         FeatureFlags: {
@@ -7077,6 +7464,12 @@ export interface components {
         IcsStatus: "approved" | "draft" | "review";
         Incident: {
             id: string;
+            /**
+             * @description `mission` : une intervention que le COIA ouvre sans incident déclaré (aide
+             *     humanitaire, concours, recherche). Elle vit comme un incident.
+             * @enum {string}
+             */
+            nature?: "mission";
             /** @description Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
             type: string;
             titre: string;
@@ -7128,6 +7521,8 @@ export interface components {
              *     pas la liste des partages (`MeansViewService`).
              */
             shares?: components["schemas"]["MeansShare"][];
+            command?: components["schemas"]["IncidentCommand"];
+            closure?: components["schemas"]["IncidentClosure"];
             nrbc?: components["schemas"]["NrbcDetails"];
             /** @description Incident archivé (masqué de la liste active). */
             archived?: boolean;
@@ -7148,6 +7543,18 @@ export interface components {
              *     un nouveau jeu de données n'aurait aucun effet là où il en faut un.
              */
             seeded?: boolean;
+        };
+        /** @description La clôture d'un incident se fait à deux : le PC tactique propose, l'autorité valide. */
+        IncidentClosure: {
+            proposed?: components["schemas"]["CommandAct"];
+            refused?: components["schemas"]["CommandAct"];
+            validated?: components["schemas"]["CommandAct"];
+        };
+        /** @description Le dispositif militaire d'un incident : demandé, activé, terminé. */
+        IncidentCommand: {
+            requested?: components["schemas"]["CommandAct"];
+            far?: components["schemas"]["FarPost"];
+            tactical?: components["schemas"]["TacticalPost"][];
         };
         /** @description Ce qu'un commandement doit voir en arrivant sur une opération. */
         IncidentDashboard: {
@@ -7916,7 +8323,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["AlertLevelNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -7997,8 +8404,10 @@ export interface components {
             journalTotal: number;
             /** @description Le compte peut consigner une décision (`orsec:create`). */
             canRecord: boolean;
-            /** @description Le compte peut déclencher ou lever le plan (`orsec:update`) ; avec `canRecord`, tenir aussi l'organisation. */
+            /** @description Le compte peut déclencher ou lever le plan (`orsec:update`). */
             canManage: boolean;
+            /** @description Le compte peut tenir l'organigramme et la permanence (`orsec_roster:update`). */
+            canOrganise: boolean;
         };
         /** @description Une entrée de la main courante. */
         OrsecEntry: {
@@ -8101,7 +8510,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -8215,7 +8624,9 @@ export interface components {
             canCreate: boolean;
             /** @description Le compte peut rédiger un plan et le soumettre à révision (`plans:update`). */
             canEdit: boolean;
-            /** @description Le compte peut mettre un plan en vigueur, le déclencher et le lever (`orsec:update`). */
+            /** @description Le compte peut mettre un plan en vigueur et l'en retirer (`plans:archive`). */
+            canEnforce: boolean;
+            /** @description Le compte peut déclencher un plan en vigueur et le lever (`orsec:update`). */
             canCommand: boolean;
             /** @description Le compte peut retirer un plan (`plans:delete`, Super Administrateur). */
             canDelete: boolean;
@@ -8730,6 +9141,67 @@ export interface components {
         SignalApplied: {
             applied: boolean;
         };
+        SignalDecision: {
+            by: string;
+            byName: string;
+            /** @description ISO 8601. */
+            at: string;
+            note?: string;
+        };
+        /** @description Un signalement à confirmer, ou la réponse à celui qu'on a envoyé. */
+        SignalNotice: {
+            /** @enum {string} */
+            kind: "signal";
+            /** @enum {string} */
+            step: "attached" | "confirmed" | "received" | "rejected";
+            signalId: string;
+            titre: string;
+            region: string;
+            byName: string;
+            /** @description L'incident ouvert, ou celui auquel il est rattaché. */
+            incidentId?: string;
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @description Un signalement tel que l'écran le reçoit (sans le marqueur de démonstration). */
+        SignalView: {
+            id: string;
+            at: string;
+            /** @description L'incident ouvert, ou celui auquel le signalement est rattaché. */
+            incidentId?: string;
+            by: string;
+            byName: string;
+            /** @description Identifiant d'un type du catalogue des incidents. */
+            type: string;
+            /** @description [lng, lat] */
+            ll: [
+                number,
+                number
+            ];
+            decision?: components["schemas"]["SignalDecision"];
+            /** @enum {string} */
+            state: "attached" | "confirmed" | "pending" | "rejected";
+            title: string;
+            desc: string;
+            /** @enum {string} */
+            sev: "high" | "low" | "medium";
+            /** @enum {string} */
+            source: "partner" | "seen" | "told";
+            region: string;
+            place: string;
+            /** @description Rôle tenu par celui qui signale. */
+            byRole: string;
+        };
+        SignalsBoardView: {
+            /** @description Ceux à trancher d'abord, puis les plus récents. */
+            signals: components["schemas"]["SignalView"][];
+            /** @description Le compte peut signaler (`signals:create`). */
+            canSend: boolean;
+            /** @description Le compte peut confirmer, rattacher ou écarter (`signals:update`). */
+            canDecide: boolean;
+        };
         /**
          * @description Compte rendu de situation d'une entité. Trois champs saisis, le reste
          *     photographié : un compte rendu long n'est pas rendu.
@@ -9045,17 +9517,17 @@ export interface components {
              *     l'affiche.
              */
             ergVerified: boolean;
+            /**
+             * @description État physique au rejet — pilote le symbole et le vocabulaire de l'UI.
+             * @enum {string}
+             */
+            state: "gas" | "liquid";
             /** @description Numéro CAS — clé de recherche dans les bases chimiques. */
             cas?: string;
             /** @description Synonymes et noms commerciaux — la recherche doit les trouver. */
             synonyms?: string[];
             /** @description Classe de danger ADR (pilote le pictogramme, lot N-1). */
             hazardClass?: string;
-            /**
-             * @description État physique au rejet — pilote le symbole et le vocabulaire de l'UI.
-             * @enum {string}
-             */
-            state: "gas" | "liquid";
             /**
              * @description La FICHE a-t-elle été confrontée à la fiche CAMEO Chemicals (NOAA) ?
              *
@@ -9065,6 +9537,15 @@ export interface components {
             sheetVerified?: boolean;
         } & {
             hasSheet: boolean;
+        };
+        /** @description Un PC tactique : un par zone, quand le chef du PC FAR le décide. */
+        TacticalPost: {
+            /** @description « PCT-1 », dans l'incident. */
+            id: string;
+            /** @description Sa zone d'action ; vide : tout l'incident. */
+            zone: string;
+            installed: components["schemas"]["CommandAct"];
+            seats: components["schemas"]["CommandSeat"][];
         };
         /** @description Code provisoire d'un compte : `null` une fois le mot de passe choisi. */
         TempCode: {
@@ -10445,15 +10926,15 @@ export interface operations {
                     "application/json": components["schemas"]["Incident"];
                 };
             };
-            /** @description PC opérationnel : l'incident est hors de sa région ; ou des unités sont nommées sans le droit d'affecter. */
-            403: {
+            /** @description Type inconnu, ou incident déclaré déjà clos. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Chef de PC déjà déployé sur une opération ouverte. */
-            409: {
+            /** @description Des unités sont nommées sans le droit d'affecter, ou une mission est ouverte par un autre que le COIA. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11035,6 +11516,289 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CommandController_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Déjà demandé, déjà activé, ou incident clos. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandController_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateCommandDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Ni chef ni PC FAR désigné, un compte qui ne tient pas ce poste, ou le même à deux postes. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Un collaborateur civil demande le dispositif, il ne le compose pas. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Un PC FAR conduit déjà cet incident, ou il est clos. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandController_tactical: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TacticalTeamDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Aucun PC FAR actif, ou zone déjà tenue. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandController_proposeEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+        };
+    };
+    CommandController_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Un collaborateur civil ne met pas fin à un PC FAR. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandController_proposeClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+        };
+    };
+    CommandController_refuseClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+        };
+    };
+    CommandController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            /** @description Clôture non proposée alors qu'un PC tactique tient le terrain, ou incident déjà clos. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommandController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandNoteDto"];
+            };
+        };
+        responses: {
+            /** @description Incident */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
             };
         };
     };
@@ -15367,6 +16131,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    SignalsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SignalsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalsBoardView"];
+                };
+            };
+        };
+    };
+    SignalsController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSignalDto"];
+            };
+        };
+        responses: {
+            /** @description SignalView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalView"];
+                };
+            };
+            /** @description Compte régional : le lieu est hors de sa région. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SignalsController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmSignalDto"];
+            };
+        };
+        responses: {
+            /** @description SignalView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalView"];
+                };
+            };
+            /** @description Déjà tranché, ou signalé par ce même compte. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SignalsController_attach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachSignalDto"];
+            };
+        };
+        responses: {
+            /** @description SignalView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalView"];
+                };
+            };
+            /** @description Déjà tranché, ou l'incident n'est pas ouvert. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SignalsController_reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectSignalDto"];
+            };
+        };
+        responses: {
+            /** @description SignalView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalView"];
                 };
             };
         };

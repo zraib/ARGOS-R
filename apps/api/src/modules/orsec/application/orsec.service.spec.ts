@@ -17,7 +17,7 @@ class MemoryStore implements OrsecStore {
   }
 }
 
-const rights = { canRecord: true, canManage: true };
+const rights = { canRecord: true, canManage: true, canOrganise: true };
 
 function setup(initial?: OrsecState) {
   const store = new MemoryStore(initial);
@@ -82,6 +82,6 @@ describe("OrsecService", () => {
 
   it("dit au poste ce que le compte peut faire", () => {
     const { service } = setup();
-    expect(service.view({ canRecord: false, canManage: false })).toMatchObject({ canRecord: false, canManage: false });
+    expect(service.view({ canRecord: false, canManage: false, canOrganise: false })).toMatchObject({ canRecord: false, canManage: false, canOrganise: false });
   });
 });

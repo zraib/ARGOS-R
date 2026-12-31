@@ -51,7 +51,9 @@ export interface PlansRegisterView {
   canCreate: boolean;
   /** Le compte peut rédiger un plan et le soumettre à révision (`plans:update`). */
   canEdit: boolean;
-  /** Le compte peut mettre un plan en vigueur, le déclencher et le lever (`orsec:update`). */
+  /** Le compte peut mettre un plan en vigueur et l'en retirer (`plans:archive`). */
+  canEnforce: boolean;
+  /** Le compte peut déclencher un plan en vigueur et le lever (`orsec:update`). */
   canCommand: boolean;
   /** Le compte peut retirer un plan (`plans:delete`, Super Administrateur). */
   canDelete: boolean;
@@ -61,6 +63,7 @@ export interface PlansRegisterView {
 export interface PlansRights {
   canCreate: boolean;
   canEdit: boolean;
+  canEnforce: boolean;
   canCommand: boolean;
   canDelete: boolean;
 }

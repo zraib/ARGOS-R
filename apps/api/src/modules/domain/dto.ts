@@ -103,6 +103,11 @@ export class CreateIncidentDto {
   @IsIn(SEV as unknown as string[])
   sev!: (typeof SEV)[number];
 
+  @ApiPropertyOptional({ enum: ["mission"], description: "Une intervention ouverte par le COIA sans incident déclaré" })
+  @IsOptional()
+  @IsIn(["mission"])
+  nature?: "mission";
+
   @ApiProperty({ enum: ST })
   @IsIn(ST as unknown as string[])
   st!: (typeof ST)[number];
@@ -268,6 +273,54 @@ export class AlertLevelDto {
   @ApiProperty({ minimum: 1, maximum: 4, description: "1 routine · 2 vigilance · 3 vigilance renforcée · 4 urgence nationale" })
   @IsInt() @Min(1) @Max(4)
   level!: 1 | 2 | 3 | 4;
+
+  @ApiProperty({ example: "Répliques attendues sur le Haut Atlas", description: "Pourquoi le niveau change : lu par tous, sous le niveau." })
+  @IsString() @MinLength(3) @MaxLength(400)
+  reason!: string;
+}
+
+// --- dispositif militaire et clôture (ADR 0042) --------------------------------
+
+/** Une note ou un motif. Obligatoire quand la règle le demande (clôture proposée, renvoi, réouverture…). */
+export class CommandNoteDto {
+  @ApiPropertyOptional({ maxLength: 400 })
+  @IsOptional() @IsString() @MaxLength(400)
+  note?: string;
+}
+
+export class FarTeamDto {
+  @ApiProperty({ description: "Matricule du chef du PC FAR" })
+  @IsString() @MinLength(1) @MaxLength(80)
+  chef!: string;
+  @ApiPropertyOptional({ description: "Cellule planification et renseignement" })
+  @IsOptional() @IsString() @MaxLength(80) planification?: string;
+  @ApiPropertyOptional({ description: "Cellule opérations et synthèse" })
+  @IsOptional() @IsString() @MaxLength(80) operations?: string;
+  @ApiPropertyOptional({ description: "Cellule logistique" })
+  @IsOptional() @IsString() @MaxLength(80) logistique?: string;
+}
+
+export class TacticalTeamDto {
+  @ApiPropertyOptional({ maxLength: 80, description: "Zone d'action. Vide pour tout l'incident ; obligatoire pour un second PC tactique." })
+  @IsOptional() @IsString() @MaxLength(80) zone?: string;
+  @ApiProperty({ description: "Matricule du chef du PC tactique" })
+  @IsString() @MinLength(1) @MaxLength(80)
+  chef!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) securite?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) operations?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) logistique?: string;
+}
+
+export class ActivateCommandDto extends CommandNoteDto {
+  @ApiPropertyOptional({ type: FarTeamDto, description: "Composer un PC FAR pour cet incident" })
+  @IsOptional() @ValidateNested() @Type(() => FarTeamDto)
+  far?: FarTeamDto;
+  @ApiPropertyOptional({ example: "INC-2616", description: "Ou confier l'incident au PC FAR déjà activé pour celui-ci" })
+  @IsOptional() @IsString() @MaxLength(40)
+  leadId?: string;
+  @ApiPropertyOptional({ type: TacticalTeamDto, description: "Installer le PC tactique en même temps" })
+  @IsOptional() @ValidateNested() @Type(() => TacticalTeamDto)
+  tactical?: TacticalTeamDto;
 }
 
 /** Renommage / changement de sujet d'un canal. */

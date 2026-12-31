@@ -100,8 +100,10 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     expect(deploye.needs.length).toBeGreaterThan(0);
     expect(deploye.needs.every((n) => n.incidentId === SEISME)).toBe(true);
     expect((await board(await auth("pct_operations", "t-non-deploye"))).needs).toEqual([]);
+    // Le PC FAR du séisme conduit aussi les crues (ADR 0042) : il en voit les besoins.
+    expect(new Set((await board(far)).needs.map((n) => n.incidentId))).toEqual(new Set([SEISME, CRUES]));
     // Hors de portée, le besoin et l'incident sont « introuvables ».
-    await servir("REQ-5007").expect(404);
+    await base().post("/api/dispatch/needs/REQ-5007/serve").set(await auth("far_operations", "t-non-deploye")).send({ unitId: "U2", reason: "x", etaMin: 35 }).expect(404);
     await base().post("/api/dispatch/needs/REQ-5007/cancel").set(await bleue()).send({ reason: "x" }).expect(404);
     await base().post("/api/dispatch/needs").set(await bleue()).send({ kind: "evac", urgency: "urgent", label: "x", incidentId: CRUES }).expect(404);
   });

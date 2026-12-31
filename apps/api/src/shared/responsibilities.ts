@@ -98,6 +98,11 @@ export const COLLABORATEURS_CIVILS: readonly Role[] = [
   "interieur", "wali", "pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication",
 ];
 
+/** Ce rôle siège-t-il au PC FAR ? */
+export function isFarRole(role: Role): boolean {
+  return FAR_ROLES.includes(role);
+}
+
 /** Ce rôle est-il celui d'un collaborateur civil ? */
 export function isCollaborateurCivil(role: Role): boolean {
   return COLLABORATEURS_CIVILS.includes(role);
@@ -107,12 +112,12 @@ export function isCollaborateurCivil(role: Role): boolean {
  * Qui envoie QUI sur une opération (doctrine et réponses du commandement, 31
  * décembre 2026). Le COIA désigne tout le monde au PC FAR et installe en même
  * temps le PC tactique, avec son chef. Celui-ci complète ses équipes ; le chef
- * du PC FAR et lui appellent l'abri et le parc dont l'opération a besoin. Aucun
- * civil n'y figure. L'administration garde la main sur tous les comptes.
+ * du PC FAR installe un PC tactique de plus quand une zone le demande. Tous deux
+ * appellent l'abri et le parc dont l'opération a besoin. Aucun civil n'y figure. L'administration garde la main sur tous les comptes.
  */
 const DEPLOIE: Partial<Record<Role, readonly Role[]>> = {
   coia: [...FAR_ROLES, ...PCT_ROLES, "resp_shelter", "resp_equipment"],
-  far_chef: ["resp_shelter", "resp_equipment"],
+  far_chef: [...PCT_ROLES, "resp_shelter", "resp_equipment"],
   pct_chef: ["pct_securite", "pct_operations", "pct_logistique", "resp_shelter", "resp_equipment"],
 };
 

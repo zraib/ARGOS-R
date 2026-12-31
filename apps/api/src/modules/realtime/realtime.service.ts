@@ -46,6 +46,8 @@ export type RealtimeEvent =
   | { kind: "triage" }
   /** Les formulaires ICS ont changé (ouverts, modifiés, approuvés, retirés) : les écrans qui les montrent relisent ceux qu'ils voient. */
   | { kind: "ics" }
+  /** Le registre des signalements a changé : chaque poste relit ceux qu'il voit. */
+  | { kind: "signals" }
   /** La file du répartiteur a changé (besoin inscrit, servi, annulé, revenu dans la file) : les écrans qui la montrent relisent ce qu'ils voient. */
   | { kind: "dispatch" }
   /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
@@ -127,8 +129,47 @@ export interface MeansAnsweredNotice extends NoticeBase {
   detail: string;
 }
 
+/** Un pas du dispositif militaire ou de la clôture d'un incident (ADR 0042). */
+export const COMMAND_STEPS = [
+  "requested", "activated", "tactical_installed", "end_proposed", "ended",
+  "closure_proposed", "closure_refused", "closed", "reopened",
+] as const;
+export type CommandStep = (typeof COMMAND_STEPS)[number];
+
+export interface CommandNotice extends NoticeBase {
+  kind: "command";
+  step: CommandStep;
+  incidentId: string;
+  titre: string;
+  byName: string;
+  /** Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique. */
+  note?: string;
+}
+
+/** Un signalement à confirmer, ou la réponse à celui qu'on a envoyé. */
+export interface SignalNotice extends NoticeBase {
+  kind: "signal";
+  step: "received" | "confirmed" | "attached" | "rejected";
+  signalId: string;
+  titre: string;
+  region: string;
+  byName: string;
+  /** L'incident ouvert, ou celui auquel il est rattaché. */
+  incidentId?: string;
+  note?: string;
+}
+
+/** Le niveau d'alerte national a changé. */
+export interface AlertLevelNotice extends NoticeBase {
+  kind: "alert_level";
+  level: number;
+  from: number;
+  byName: string;
+  note?: string;
+}
+
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | CommandNotice | SignalNotice | AlertLevelNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

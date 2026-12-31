@@ -84,6 +84,7 @@ import type {
 } from "@/modules/assistant/domain/views";
 import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
+import type { SignalView, SignalsBoardView } from "@/modules/signals/application/signals.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
@@ -197,6 +198,8 @@ export interface ContractTypes {
   Shelter: Shelter;
   SignalApplied: SignalApplied;
   SituationForecast: SituationForecast;
+  SignalView: SignalView;
+  SignalsBoardView: SignalsBoardView;
   Sitrep: Sitrep;
   SitrepList: SitrepList;
   SubIncidentCatalog: SubIncidentCatalog;
