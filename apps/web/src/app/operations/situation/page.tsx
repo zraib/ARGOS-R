@@ -6,7 +6,6 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Panel } from "@/components/ui/Panel";
-import { Pill, type Tone } from "@/components/ui/Pill";
 import { Segmented } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
@@ -24,7 +23,10 @@ import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { HospitalKind, Incident, Lang, UnitReadiness } from "@/lib/types";
 import { feedDot } from "@/lib/feed";
-import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
+import { useVigilance } from "@/components/anticipation/parts";
+import { OperationsAhead } from "@/components/anticipation/OperationsAhead";
+import { useWatch } from "@/components/anticipation/useWatch";
+import { operationsAhead, threatened, worstOf } from "@/lib/anticipation/ahead";
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
 import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
@@ -73,21 +75,16 @@ export default function DashboardPage() {
   const fieldHosps = useArgos((s) => s.fieldHosps);
   const feed = useArgos((s) => s.feed);
   const dashStats = useArgos((s) => s.dashStats);
-  const situational = useArgos((s) => s.situationalAwareness);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const lang = useArgos((s) => s.lang) as Lang;
 
   const [expanded, setExpanded] = useState<TileId | null>(null);
   const [selIncident, setSelIncident] = useState<Incident | null>(null);
   const [filterType, setFilterType] = useState<string | null>(null);
-  /**
-   * Onglet actif : vue opérationnelle (tuiles) ou analyse IA (conscience
-   * situationnelle). Le panneau IA mérite son propre onglet, pas une case de
-   * grille de 920 px.
-   */
-  const [view, setView] = useState<"ops" | "ia">("ops");
+  /** La situation du moment, ou ce que la semaine lui prépare (ADR 0086). */
+  const [view, setView] = useState<"ops" | "ahead">("ops");
 
-  const activeInc = filterActiveIncidents(incidents).length;
+  const ongoing = useMemo(() => filterActiveIncidents(incidents), [incidents]);
   // Lits libres : seulement ceux que les établissements ont DÉCLARÉS — un
   // établissement sans déclaration n'a pas « tous ses lits libres ».
   const reported = hospitals.filter(isReported);
@@ -101,23 +98,17 @@ export default function DashboardPage() {
   const byDispo = DISPOS.map((d) => ({ d, n: units.filter((u) => u.dispo === d).length }));
   const fmtInt = f.n;
 
-  // 5e KPI : niveau global de conscience situationnelle (IA + repli).
-  const kpiSA = useMemo(() => {
-    if (!situational) return null;
-    const levelMap: Record<Lowercase<typeof situational.niveauGlobal>, { tint: "danger" | "amber" | "green" | "blue"; tone: Tone; text: string; label: string }> = {
-      alerte_rouge: { tint: "danger", tone: "red", text: "text-red-700 dark:text-danger-400", label: m.situational.level_alerte_rouge },
-      vigilance: { tint: "amber", tone: "amber", text: "text-amber-800 dark:text-amber-400", label: m.situational.level_vigilance },
-      surveillance: { tint: "blue", tone: "blue", text: "text-blue-700 dark:text-blue-400", label: m.situational.level_surveillance },
-      calme: { tint: "green", tone: "green", text: "text-emerald-700 dark:text-emerald-400", label: m.situational.level_calme },
-    };
-    const meta = levelMap[situational.niveauGlobal];
-    const nHot = situational.pointsChauds.length;
-    const context = [
-      nHot > 0 ? tpl(si.hotspots, { n: nHot }) : "",
-      tpl(m.situational.ongoing_incidents, { n: situational.totalIncidents }),
-    ].filter(Boolean).join(" · ");
-    return { score: situational.scoreGlobal, context, ...meta } as const;
-  }, [situational, m, si]);
+  // Cinquième chiffre : les opérations qu'un aléa orange ou rouge va rattraper.
+  const ops = m.veille.ops;
+  const w = useVigilance();
+  const { watch, status: watchStatus } = useWatch();
+  const hot = useMemo(() => (watch ? threatened(operationsAhead(ongoing, watch)) : null), [ongoing, watch]);
+  const hotWorst = hot?.[0] ? worstOf(hot[0].ahead) : null;
+  const hotDetail = hotWorst && watch
+    ? tpl(ops.tile_worst, { op: hot![0].op.id, hazard: w.low(w.hazard(hotWorst.hazard)), day: w.dayLong(watch.days[hotWorst.from], watch.days[0]) })
+    : ops.tile_calm;
+  const red = hotWorst?.level === 4;
+  const readsWatch = watchStatus !== "denied";
 
   // Chaque chiffre vient de l'API (incidents, unités, hôpitaux déclarés) ;
   // sans source, « — ». Pas de variation « +N · 24h » : rien ne la mesure.
@@ -468,7 +459,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-4">
       {/* 1. Chiffres clés : deux de front sur téléphone, trois ensuite, cinq sur grand écran. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <StatTile label={t.kpi_inc} value={fmtInt(activeInc)} icon={KPI_ICONS.incidents} tint="gray" />
+        <StatTile label={t.kpi_inc} value={fmtInt(ongoing.length)} icon={KPI_ICONS.incidents} tint="gray" />
         <StatTile
           label={t.kpi_pers}
           value={units.length > 0 ? withDetail(fmtInt(effDeployed), tpl(si.of_total, { n: fmtInt(effTotal) })) : "—"}
@@ -488,46 +479,39 @@ export default function DashboardPage() {
           tint="gray"
         />
         {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}
-        <div className="col-span-2 grid xl:col-span-1">
-          {kpiSA ? (
+        {readsWatch && (
+          <div className="col-span-2 grid xl:col-span-1">
             <StatTile
-              label={t.dash_tab_ai}
-              value={withDetail(tpl(si.score_short, { n: fmtInt(kpiSA.score) }), kpiSA.label, kpiSA.text)}
+              label={ops.tile}
+              value={hot ? withDetail(fmtInt(hot.length), hotDetail, red ? "text-red-700 dark:text-danger-400" : undefined) : withDetail("—", watchStatus === "error" ? m.veille.unknown : m.veille.loading)}
               icon={UI_ICONS.activity}
-              tint={kpiSA.tint}
+              tint={hot === null ? "gray" : hot.length === 0 ? "green" : red ? "danger" : "amber"}
             />
-          ) : (
-            <StatTile label={t.dash_tab_ai} value={withDetail("—", t.sa_init)} icon={UI_ICONS.activity} tint="gray" />
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 2. Barre d'outils : la vue à gauche, la date de la situation à droite */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented<"ops" | "ia">
-          label={t.nav_dash}
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "ops", label: t.dash_tab_ops },
-            { value: "ia", label: t.dash_tab_ai },
-          ]}
-        />
+        {readsWatch ? (
+          <Segmented<"ops" | "ahead">
+            label={t.nav_dash}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "ops", label: t.dash_tab_ops },
+              { value: "ahead", label: ops.tab },
+            ]}
+          />
+        ) : <span />}
         <time dateTime={today.toISOString().slice(0, 10)} className="text-xs tabular-nums text-fg-3">
           {tpl(si.as_of, { date: f.dateLong(today) })}
         </time>
       </div>
 
       {/* 3. Contenu */}
-      {view === "ia" ? (
-        <Panel
-          title={t.dash_ai_title}
-          subtitle={kpiSA ? `${kpiSA.label} · ${kpiSA.context}` : undefined}
-          // Sur téléphone, le score est déjà dans la tuile au-dessus : la place revient au titre.
-          actions={kpiSA ? <span className="max-sm:hidden"><Pill tone={kpiSA.tone} label={tpl(si.score, { n: fmtInt(kpiSA.score) })} /></span> : undefined}
-        >
-          <SituationalAwarenessPanel />
-        </Panel>
+      {view === "ahead" && readsWatch ? (
+        <OperationsAhead operations={ongoing} />
       ) : (
         /* Grille des tuiles, à hauteur naturelle :
            - téléphone : 1 colonne ;

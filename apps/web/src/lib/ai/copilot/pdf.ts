@@ -1010,9 +1010,9 @@ const INTENT_LABELS: Partial<Record<NonNullable<AiMessage["intent"]>, string>> =
   unusual_evolution: "Évolutions inhabituelles",
   touched_zones: "Zones les plus touchées",
   critical_concentration: "Concentrations critiques",
-  riskiest_zone: "Zones à plus haut risque",
-  risks_prediction: "Prédictions IA de risques",
-  risks_zone: "Risques par zone",
+  riskiest_zone: "Zone la plus exposée",
+  outlook: "Vigilance sur sept jours",
+  outlook_region: "Vigilance d'une région",
   incidents_list: "Liste des incidents",
   hospitals_status: "État du réseau de santé",
   units_status: "Posture des unités FAR",
@@ -1037,8 +1037,8 @@ export function isReportableMessage(msg: AiMessage): boolean {
     if ([
       "casualties_summary", "trends", "trend_incidents", "today_incidents",
       "last24h_summary", "today_vs_yesterday", "activity_peaks", "unusual_evolution",
-      "touched_zones", "critical_concentration", "riskiest_zone", "risks_prediction",
-      "risks_zone", "incidents_list", "hospitals_status", "units_status",
+      "touched_zones", "critical_concentration", "riskiest_zone", "outlook",
+      "outlook_region", "incidents_list", "hospitals_status", "units_status",
       "incidents_near_city", "equipment_critical_status", "mobilizable_potential",
       "cross_analysis",
     ].includes(msg.intent)) return true;
@@ -1093,8 +1093,8 @@ export function buildBlocksFromMessage(msg: AiMessage): Block[] {
     case "touched_zones":
     case "critical_concentration":
     case "riskiest_zone":
-    case "risks_prediction":
-    case "risks_zone":
+    case "outlook":
+    case "outlook_region":
     case "cross_analysis":
     case "incidents_near_city":
       want.incidents = true;

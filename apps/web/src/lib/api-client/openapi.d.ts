@@ -1517,26 +1517,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dashboard/risk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Prédictions de risques (moteur déterministe, calculé côté serveur)
-         * @description Le moteur tourne UNE fois sur les données faisant foi de l'API (mémo 5 s) au lieu de N fois dans N navigateurs. L'enveloppe expose computeMs et cached pour rendre le coût observable.
-         */
-        get: operations["DashboardController_dashboardRisk"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/feed": {
         parameters: {
             query?: never;
@@ -3847,60 +3827,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/forecasts/risk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Prédictions de risques : modèle de langage si son résultat est à jour, sinon moteur de règles
-         * @description Calculées une fois pour tous les postes, par état des données. `pending` : le modèle calcule, relire après l'événement temps réel `forecasts`.
-         */
-        get: operations["ForecastsController_risk"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/forecasts/situation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Conscience situationnelle : synthèse, menaces, tensions sur les moyens, recommandations */
-        get: operations["ForecastsController_situation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/forecasts/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Demande au modèle de recalculer les prévisions, même si les données n'ont pas changé */
-        post: operations["ForecastsController_refresh"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/transport/movements": {
         parameters: {
             query?: never;
@@ -4183,6 +4109,204 @@ export interface paths {
         };
         /** Retour d'expérience sur treize mois : ce qui revient par région et par nature, les mois et les heures, le délai de chaque étape, la durée des opérations, et chaque opération que le compte voit, avec ce qu'on en a retenu */
         get: operations["AnalyticsController_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau de vigilance : sept aléas, douze régions, sept jours — le niveau, la mesure qui le donne, les moyens et les plans de la région (selon les droits du compte), ce qui manque et ce qui a changé */
+        get: operations["AnticipationController_watch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prévision d'une région, province par province et oued par oued, avec les seuils */
+        get: operations["AnticipationController_forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/projections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Où vont les lits, la réanimation, les abris et les morgues au rythme des douze dernières heures — chaque série selon les droits du compte */
+        get: operations["AnticipationController_projections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/quakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Séismes du Maroc et de ses abords sur trente jours, avec le chef-lieu le plus proche et l'intensité qui y est estimée */
+        get: operations["AnticipationController_quakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/quakes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ce qu'un séisme a pu toucher (provinces, moyens lisibles par le compte, opérations proches) et la probabilité de répliques */
+        get: operations["AnticipationController_impact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registre des plans : les déclenchés d'abord, puis par état et par nom */
+        get: operations["PlansController_register"];
+        put?: never;
+        /** Inscrire un plan (brouillon par défaut) — une action au moins pour l'inscrire en vigueur */
+        post: operations["PlansController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un plan (inscription en double) — Super Administrateur seulement */
+        delete: operations["PlansController_remove"];
+        options?: never;
+        head?: never;
+        /** Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré */
+        patch: operations["PlansController_edit"];
+        trace?: never;
+    };
+    "/api/plans/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Faire changer un plan d'état — 409 si le passage n'est pas permis, si le plan est déclenché, ou s'il n'a ni action ni territoire
+         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général), dans sa région pour un compte de région. Le déclencher : `orsec:update`.
+         */
+        post: operations["PlansController_setStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Déclencher un plan en vigueur, pour une opération ou à titre préventif, ou le lever — 409 si déjà dans cet état
+         * @description Ceux à qui le plan confie une action sont prévenus ; la main courante ORSEC et le fil de l'opération l'inscrivent. Un compte de région déclenche les plans de sa région.
+         */
+        post: operations["PlansController_setActivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cocher une action d'un plan déclenché, ou la décocher — 403 si elle revient à une autre fonction
+         * @description La fonction qui s'en charge, ou un compte qui tient la main courante (`orsec:create`), dans sa région et sur une opération qu'il voit.
+         */
+        post: operations["PlansController_setDone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/capacity/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils */
+        get: operations["CapacityHistoryController_view"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4579,102 +4703,6 @@ export interface paths {
         post?: never;
         /** Effacer un exercice fermé, avec tout ce qui s'y est passé */
         delete: operations["ExercisesController_erase"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Registre des plans : les déclenchés d'abord, puis par état et par nom */
-        get: operations["PlansController_register"];
-        put?: never;
-        /** Inscrire un plan (brouillon par défaut) — une action au moins pour l'inscrire en vigueur */
-        post: operations["PlansController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plans/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer un plan (inscription en double) — Super Administrateur seulement */
-        delete: operations["PlansController_remove"];
-        options?: never;
-        head?: never;
-        /** Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré */
-        patch: operations["PlansController_edit"];
-        trace?: never;
-    };
-    "/api/plans/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Faire changer un plan d'état — 409 si le passage n'est pas permis, si le plan est déclenché, ou s'il n'a ni action ni territoire
-         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général), dans sa région pour un compte de région. Le déclencher : `orsec:update`.
-         */
-        post: operations["PlansController_setStatus"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plans/{id}/activation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Déclencher un plan en vigueur, pour une opération ou à titre préventif, ou le lever — 409 si déjà dans cet état
-         * @description Ceux à qui le plan confie une action sont prévenus ; la main courante ORSEC et le fil de l'opération l'inscrivent. Un compte de région déclenche les plans de sa région.
-         */
-        post: operations["PlansController_setActivation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plans/{id}/actions/{actionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cocher une action d'un plan déclenché, ou la décocher — 403 si elle revient à une autre fonction
-         * @description La fonction qui s'en charge, ou un compte qui tient la main courante (`orsec:create`), dans sa région et sur une opération qu'il voit.
-         */
-        post: operations["PlansController_setDone"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5387,108 +5415,6 @@ export interface paths {
          * @description Tout le lot, ou rien. 409 si un engagement est déjà libéré ; 404 s'il est inconnu ou sur un incident hors de portée.
          */
         post: operations["EngagementsController_release"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/capacity/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils */
-        get: operations["CapacityHistoryController_view"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/anticipation/watch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Tableau de vigilance : sept aléas, douze régions, sept jours — le niveau, la mesure qui le donne, les moyens et les plans de la région (selon les droits du compte), ce qui manque et ce qui a changé */
-        get: operations["AnticipationController_watch"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/anticipation/forecast": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Prévision d'une région, province par province et oued par oued, avec les seuils */
-        get: operations["AnticipationController_forecast"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/anticipation/projections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Où vont les lits, la réanimation, les abris et les morgues au rythme des douze dernières heures — chaque série selon les droits du compte */
-        get: operations["AnticipationController_projections"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/anticipation/quakes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Séismes du Maroc et de ses abords sur trente jours, avec le chef-lieu le plus proche et l'intensité qui y est estimée */
-        get: operations["AnticipationController_quakes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/anticipation/quakes/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ce qu'un séisme a pu toucher (provinces, moyens lisibles par le compte, opérations proches) et la probabilité de répliques */
-        get: operations["AnticipationController_impact"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7395,6 +7321,81 @@ export interface components {
             /** @description La décision, telle qu'elle est consignée. */
             text: string;
         };
+        PlanActionDto: {
+            /** @description Référence d'une action déjà au plan (« A-3 ») ; absente pour une nouvelle. */
+            id?: string;
+            /** @description Ce qu'il faut faire. */
+            text: string;
+            /**
+             * @description La fonction qui s'en charge.
+             * @enum {string}
+             */
+            owner: "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication";
+            /** @description Minutes après le déclenchement ; 0 : tout de suite. */
+            delay: number;
+        };
+        NewPlanDto: {
+            /** @description Nom du plan. */
+            name: string;
+            /** @description Aléas couverts ; vide : un plan de soutien (évacuation, transport). */
+            hazards: ("quake" | "flood" | "rain" | "wind" | "cold" | "heat" | "fire" | "nrbc" | "epidemic")[];
+            /** @description true : le plan vaut pour tout le pays. */
+            national: boolean;
+            /** @description Régions couvertes, une au moins si le plan n'est pas national. */
+            regions: ("Tanger-Tétouan-Al Hoceïma" | "L'Oriental" | "Fès-Meknès" | "Rabat-Salé-Kénitra" | "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Marrakech-Safi" | "Drâa-Tafilalet" | "Souss-Massa" | "Guelmim-Oued Noun" | "Laâyoune-Sakia El Hamra" | "Dakhla-Oued Ed-Dahab")[];
+            /** @description Lieu visé, plus précis qu'une région (« Bassin de l'Ourika »). */
+            place?: string;
+            /** @description Version du document (« v4.2 »). */
+            version: string;
+            /** @description Note libre : objet, référence du document, service pilote. */
+            note?: string;
+            /** @description Jour où le plan doit avoir été revu (AAAA-MM-JJ). */
+            reviewBy?: string;
+            /** @description Ce que le plan fait faire ; une action au moins pour entrer en vigueur. */
+            actions: components["schemas"]["PlanActionDto"][];
+            /**
+             * @description État de départ : brouillon (par défaut), en révision ou en vigueur.
+             * @enum {string}
+             */
+            status?: "draft" | "review" | "active";
+        };
+        PlanContentDto: {
+            /** @description Nom du plan. */
+            name: string;
+            /** @description Aléas couverts ; vide : un plan de soutien (évacuation, transport). */
+            hazards: ("quake" | "flood" | "rain" | "wind" | "cold" | "heat" | "fire" | "nrbc" | "epidemic")[];
+            /** @description true : le plan vaut pour tout le pays. */
+            national: boolean;
+            /** @description Régions couvertes, une au moins si le plan n'est pas national. */
+            regions: ("Tanger-Tétouan-Al Hoceïma" | "L'Oriental" | "Fès-Meknès" | "Rabat-Salé-Kénitra" | "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Marrakech-Safi" | "Drâa-Tafilalet" | "Souss-Massa" | "Guelmim-Oued Noun" | "Laâyoune-Sakia El Hamra" | "Dakhla-Oued Ed-Dahab")[];
+            /** @description Lieu visé, plus précis qu'une région (« Bassin de l'Ourika »). */
+            place?: string;
+            /** @description Version du document (« v4.2 »). */
+            version: string;
+            /** @description Note libre : objet, référence du document, service pilote. */
+            note?: string;
+            /** @description Jour où le plan doit avoir été revu (AAAA-MM-JJ). */
+            reviewBy?: string;
+            /** @description Ce que le plan fait faire ; une action au moins pour entrer en vigueur. */
+            actions: components["schemas"]["PlanActionDto"][];
+        };
+        PlanStatusDto: {
+            /**
+             * @description Nouvel état. Passages permis : draft → review ; review → active | draft ; active → review | expired ; expired → draft.
+             * @enum {string}
+             */
+            status: "draft" | "review" | "active" | "expired";
+        };
+        PlanActivationDto: {
+            /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
+            active: boolean;
+            /** @description L'opération visée, au déclenchement ; absente : à titre préventif. */
+            incidentId?: string;
+        };
+        PlanActionDoneDto: {
+            /** @description true : l'action est faite ; false : elle avait été cochée par erreur. */
+            done: boolean;
+        };
         NewAssessmentDto: {
             /** @description Grade de dommage EMS-98 : 1 négligeable … 5 destruction. */
             grade: number;
@@ -7533,81 +7534,6 @@ export interface components {
         CloseExerciseDto: {
             /** @description Ce qu'on en retient */
             lesson?: string;
-        };
-        PlanActionDto: {
-            /** @description Référence d'une action déjà au plan (« A-3 ») ; absente pour une nouvelle. */
-            id?: string;
-            /** @description Ce qu'il faut faire. */
-            text: string;
-            /**
-             * @description La fonction qui s'en charge.
-             * @enum {string}
-             */
-            owner: "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication";
-            /** @description Minutes après le déclenchement ; 0 : tout de suite. */
-            delay: number;
-        };
-        NewPlanDto: {
-            /** @description Nom du plan. */
-            name: string;
-            /** @description Aléas couverts ; vide : un plan de soutien (évacuation, transport). */
-            hazards: ("quake" | "flood" | "rain" | "wind" | "cold" | "heat" | "fire" | "nrbc" | "epidemic")[];
-            /** @description true : le plan vaut pour tout le pays. */
-            national: boolean;
-            /** @description Régions couvertes, une au moins si le plan n'est pas national. */
-            regions: ("Tanger-Tétouan-Al Hoceïma" | "L'Oriental" | "Fès-Meknès" | "Rabat-Salé-Kénitra" | "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Marrakech-Safi" | "Drâa-Tafilalet" | "Souss-Massa" | "Guelmim-Oued Noun" | "Laâyoune-Sakia El Hamra" | "Dakhla-Oued Ed-Dahab")[];
-            /** @description Lieu visé, plus précis qu'une région (« Bassin de l'Ourika »). */
-            place?: string;
-            /** @description Version du document (« v4.2 »). */
-            version: string;
-            /** @description Note libre : objet, référence du document, service pilote. */
-            note?: string;
-            /** @description Jour où le plan doit avoir été revu (AAAA-MM-JJ). */
-            reviewBy?: string;
-            /** @description Ce que le plan fait faire ; une action au moins pour entrer en vigueur. */
-            actions: components["schemas"]["PlanActionDto"][];
-            /**
-             * @description État de départ : brouillon (par défaut), en révision ou en vigueur.
-             * @enum {string}
-             */
-            status?: "draft" | "review" | "active";
-        };
-        PlanContentDto: {
-            /** @description Nom du plan. */
-            name: string;
-            /** @description Aléas couverts ; vide : un plan de soutien (évacuation, transport). */
-            hazards: ("quake" | "flood" | "rain" | "wind" | "cold" | "heat" | "fire" | "nrbc" | "epidemic")[];
-            /** @description true : le plan vaut pour tout le pays. */
-            national: boolean;
-            /** @description Régions couvertes, une au moins si le plan n'est pas national. */
-            regions: ("Tanger-Tétouan-Al Hoceïma" | "L'Oriental" | "Fès-Meknès" | "Rabat-Salé-Kénitra" | "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Marrakech-Safi" | "Drâa-Tafilalet" | "Souss-Massa" | "Guelmim-Oued Noun" | "Laâyoune-Sakia El Hamra" | "Dakhla-Oued Ed-Dahab")[];
-            /** @description Lieu visé, plus précis qu'une région (« Bassin de l'Ourika »). */
-            place?: string;
-            /** @description Version du document (« v4.2 »). */
-            version: string;
-            /** @description Note libre : objet, référence du document, service pilote. */
-            note?: string;
-            /** @description Jour où le plan doit avoir été revu (AAAA-MM-JJ). */
-            reviewBy?: string;
-            /** @description Ce que le plan fait faire ; une action au moins pour entrer en vigueur. */
-            actions: components["schemas"]["PlanActionDto"][];
-        };
-        PlanStatusDto: {
-            /**
-             * @description Nouvel état. Passages permis : draft → review ; review → active | draft ; active → review | expired ; expired → draft.
-             * @enum {string}
-             */
-            status: "draft" | "review" | "active" | "expired";
-        };
-        PlanActivationDto: {
-            /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
-            active: boolean;
-            /** @description L'opération visée, au déclenchement ; absente : à titre préventif. */
-            incidentId?: string;
-        };
-        PlanActionDoneDto: {
-            /** @description true : l'action est faite ; false : elle avait été cochée par erreur. */
-            done: boolean;
         };
         NewHouseholdDto: {
             /** @description Nom du chef de famille */
@@ -8157,7 +8083,7 @@ export interface components {
             declared?: string;
         };
         /** @enum {string} */
-        AiIntent: "activity_peaks" | "anomaly" | "casualties_summary" | "critical_concentration" | "cross_analysis" | "equipment_critical_status" | "equipment_search" | "global_overview" | "greeting" | "help" | "hospitals_by_city" | "hospitals_nearest" | "hospitals_status" | "incident_details" | "incidents_list" | "incidents_near_city" | "last24h_summary" | "mobilizable_potential" | "orsec_summary" | "reachability" | "riskiest_zone" | "risks_prediction" | "risks_zone" | "seismic_status" | "sitrep" | "social" | "today_incidents" | "today_vs_yesterday" | "touched_zones" | "trend_incidents" | "trends" | "units_status" | "unknown" | "unusual_evolution";
+        AiIntent: "activity_peaks" | "anomaly" | "casualties_summary" | "critical_concentration" | "cross_analysis" | "equipment_critical_status" | "equipment_search" | "global_overview" | "greeting" | "help" | "hospitals_by_city" | "hospitals_nearest" | "hospitals_status" | "incident_details" | "incidents_list" | "incidents_near_city" | "last24h_summary" | "mobilizable_potential" | "orsec_summary" | "outlook" | "outlook_region" | "reachability" | "riskiest_zone" | "seismic_status" | "sitrep" | "social" | "today_incidents" | "today_vs_yesterday" | "touched_zones" | "trend_incidents" | "trends" | "units_status" | "unknown" | "unusual_evolution";
         AiSuggestion: {
             label: string;
             query: string;
@@ -9139,24 +9065,6 @@ export interface components {
             user: components["schemas"]["ManagedUserPublic"];
             tempPassword: string;
         };
-        CriticalFactor: {
-            id: string;
-            label: components["schemas"]["SaText"];
-            /** @enum {string} */
-            type: "blocage" | "capacite" | "evenement" | "materiel" | "saturation";
-            /** @enum {string} */
-            impact: "faible" | "haut" | "moyen";
-            /** @description Valeur du facteur. Le moteur de règles rend un nombre, le modèle un nom (lieu, établissement, unité). */
-            value?: string | number;
-            /**
-             * @description Nature d'une valeur numérique : pourcentage en points (`pct`). Sans elle,
-             *     un nombre est un compte.
-             * @enum {string}
-             */
-            unit?: "pct";
-            linkedIncidentIds?: string[];
-            linkedHospitalIds?: string[];
-        };
         CustodyEvent: {
             at: string;
             /** @enum {string} */
@@ -9844,16 +9752,6 @@ export interface components {
         FloodTrend: "fall" | "no_change" | "rise" | "unknown";
         /** @enum {string} */
         FloodUnit: "m" | "m3/s" | "unknown";
-        /**
-         * @description Origine d'un résultat : le modèle de langage, ou le moteur de règles.
-         * @enum {string}
-         */
-        ForecastOrigin: "ai_model" | "deterministic";
-        /** @description Réponse à une demande de recalcul. */
-        ForecastRefresh: {
-            /** @description Le modèle va recalculer (faux si l'assistant est désactivé sur la station). */
-            pending: boolean;
-        };
         /** @description Un manque à traiter, dans une région menacée. */
         Gap: {
             /** @enum {string} */
@@ -9869,8 +9767,6 @@ export interface components {
             free?: number;
             total?: number;
         };
-        /** @enum {string} */
-        GlobalAlertLevel: "alerte_rouge" | "calme" | "surveillance" | "vigilance";
         /**
          * @description Habitabilité constatée : habitable, accès restreint, inhabitable.
          * @enum {string}
@@ -10074,22 +9970,6 @@ export interface components {
              *     ne la remplace plus.
              */
             seeded?: boolean;
-        };
-        Hotspot: {
-            id: string;
-            /** @description Libellé libre du modèle ; le moteur de règles y reporte la région. */
-            label: string;
-            /** @description Nom de la région, tel que saisi sur les incidents ; vide quand ils n'en portent pas. */
-            region: string;
-            typeInc: string;
-            /** @enum {string} */
-            sev: "high" | "low" | "medium";
-            ll: [
-                number,
-                number
-            ];
-            poids: number;
-            nIncidents: number;
         };
         /** @description Déclarations d'un jour de la semaine, dans une tranche de six heures. */
         HourFact: {
@@ -11340,15 +11220,6 @@ export interface components {
              */
             forwardTo: "coia" | "far" | "hospital" | "pco" | "pct" | null;
         };
-        NextRisk: {
-            /** @enum {string} */
-            horizon: "24h" | "2h" | "6h";
-            type: components["schemas"]["SaText"];
-            /** @enum {string} */
-            niveau: "critique" | "eleve" | "faible" | "modere";
-            probabilitePct: number;
-            zone: components["schemas"]["SaText"];
-        };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
         Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
@@ -12362,121 +12233,6 @@ export interface components {
             nom: string;
             grade?: string;
         };
-        /**
-         * @description Source de données utilisée (auditabilité / non-invention).
-         * @enum {string}
-         */
-        RiskDataSource: "dashstats.casualties" | "dashstats.evolution" | "dashstats.severity" | "dashstats.status" | "geo.concentration" | "geo.corridor" | "hospitals.rea" | "hospitals.saturation" | "incidents.actifs" | "incidents.historiques.24h" | "movements.flux" | "seismic.events" | "units.deploiement" | "units.readiness" | "weather.current" | "weather.forecast";
-        /** @description Enveloppe de réponse : les métriques rendent le gain VISIBLE (démo F-04). */
-        RiskEnvelope: {
-            /** @description Horodatage du calcul (ISO 8601). */
-            computedAt: string;
-            /** @description Durée du calcul serveur, en millisecondes. */
-            computeMs: number;
-            /** @description true si la réponse vient du mémo (aucun recalcul). */
-            cached: boolean;
-            predictions: components["schemas"]["RiskPrediction"][];
-        };
-        /** @description Facteur explicatif associé à un score (toujours fondé sur des données ARGOS). */
-        RiskFactor: {
-            /** @description Libellé factuel affiché à l'utilisateur. */
-            label: string;
-            /** @description Contribution relative 0..1 au score final. */
-            weight: number;
-            /** @description Sources utilisées pour ce facteur. */
-            sources: components["schemas"]["RiskDataSource"][];
-            /** @description Valeur brute observée (ex: occPct=0.96) pour traçabilité. */
-            rawValue?: string | number;
-        };
-        /** @description Prédictions de risques, telles qu'un écran les lit. */
-        RiskForecast: {
-            predictions: components["schemas"]["RiskPrediction"][];
-            origin: components["schemas"]["ForecastOrigin"];
-            /** @description Modèle qui a produit les prédictions (origine `ai_model`). */
-            model?: string;
-            /** @description Pourquoi le modèle n'a pas servi (runtime injoignable, réponse illisible…). */
-            error?: string;
-            /** @description Le modèle calcule pour l'état actuel des données : relire un peu plus tard. */
-            pending: boolean;
-            /** @description Horodatage du résultat (ISO 8601). */
-            computedAt: string;
-        };
-        /**
-         * @description Fenêtre temporelle associée à la prédiction.
-         * @enum {string}
-         */
-        RiskHorizon: "24h" | "2h" | "48h" | "6h";
-        /** @enum {string} */
-        RiskLevel: "critique" | "eleve" | "faible" | "modere";
-        RiskPrediction: {
-            /** @description ID déterministe (ex: `zone:rabat:24h`) pour déduplication. */
-            id: string;
-            /** @description Nom affiché (zone, établissement, corridor opérationnel). */
-            label: string;
-            /**
-             * @description Type d'entité prédite (catégorie technique d'objet lié).
-             * @enum {string}
-             */
-            kind: "corridor" | "hopital" | "incident.courant" | "zone";
-            /**
-             * @description Type de risque opérationnel HUMAN-READABLE : Inondation, Incendie,
-             *     Saturation hospitalière, Aggravation séisme, Glissement de terrain,
-             *     Évacuation massives, Affaissement, Tempête, Accident routier massif, etc.
-             */
-            riskType: string;
-            /**
-             * @description Libellé ZONE CONCERNÉE affiché en clair (ville, province, région,
-             *     corridor géographique, établissement).
-             */
-            zoneLabel: string;
-            /**
-             * @description Localisation géographique en clair (si plus détaillé que zoneLabel,
-             *     ex: "Al Haouz · Commune d'Asni · route RN9"). Peut être identique à zoneLabel.
-             */
-            locationLabel?: string;
-            trend: components["schemas"]["RiskTrend"];
-            /** @description Coordonnées [lng, lat] optionnelles pour flyTo carte. */
-            ll?: [
-                number,
-                number
-            ];
-            level: components["schemas"]["RiskLevel"];
-            /** @description Score ARGOS 0..100, 100 = dégradation certaine. */
-            score: number;
-            /** @description Probabilité estimée 0..1 (toujours factuelle, jamais inventée). */
-            probability: number;
-            horizon: components["schemas"]["RiskHorizon"];
-            /** @description Facteurs qui ont construit le score (transparence). */
-            factors: components["schemas"]["RiskFactor"][];
-            /** @description Incidents liés (dégradation possible). */
-            linkedIncidentIds?: string[];
-            /** @description Établissements liés (saturation). */
-            linkedHospitalIds?: string[];
-            /** @description Unités liées (readiness insuffisante). */
-            linkedUnitIds?: string[];
-            /** @description Timestamp calcul (nouveau calcul = nouvel id suffixé). */
-            computedAt: number;
-            /** @description Validation humaine (obligatoire). */
-            validatedByHuman?: boolean;
-            /** @description Validateur (optionnel : nom ou ID). */
-            validatedBy?: string;
-            /** @description Ignoré / écarté par un opérateur (n'apparait plus en vue principale). */
-            dismissed?: boolean;
-            /**
-             * @description Origine du calcul : moteur déterministe pondéré OU inférence modèle IA LLM local.
-             * @enum {string}
-             */
-            origin?: "ai_model" | "deterministic";
-            /** @description Modèle IA ayant généré la prédiction (si origin=ai_model). */
-            aiModelName?: string;
-            /** @description Timestamp de l'inférence IA (différent de computedAt si fallback). */
-            aiGeneratedAt?: number;
-        };
-        /**
-         * @description Une prédiction de risque (résultat du moteur déterministe ou IA LLM).
-         * @enum {string}
-         */
-        RiskTrend: "aggravation" | "amelioration" | "stable";
         /** @description Un oued de la région et ses seuils. */
         RiverForecast: {
             id: string;
@@ -12571,34 +12327,6 @@ export interface components {
             /** @description `engaged`, `released` : l'incident. */
             incidentId?: string;
             incidentLabel?: string;
-        };
-        /** @description Phrase du dictionnaire, désignée par sa clé, avec ses variables. */
-        SaPhrase: {
-            /** @enum {string} */
-            key: "fac_critical_many" | "fac_critical_one" | "fac_hospital_load" | "fac_hospital_load_high" | "fac_hospital_load_no_city" | "fac_hospital_tension" | "fac_improving" | "fac_none" | "fac_readiness_low" | "fac_worsening" | "risk_aftershocks" | "risk_hospital_sat" | "risk_hot_zone" | "risk_stable" | "stock_oos" | "stock_repair" | "syn_calm" | "syn_red" | "syn_red_bare" | "syn_red_no_hospital" | "syn_red_no_zone" | "syn_surveillance" | "syn_vigilance" | "zone_epicentre" | "zone_hospital_network" | "zone_national" | "zone_unknown";
-            vars?: components["schemas"]["SaVars"];
-        };
-        /**
-         * @description Texte montré à l'opérateur : une phrase du dictionnaire (moteur de règles)
-         *     ou un texte libre — rédigé par le modèle, ou repris d'une donnée.
-         */
-        SaText: string | components["schemas"]["SaPhrase"];
-        /**
-         * @description Variables d'une phrase. Un nombre reste un nombre : l'écran le met en forme
-         *     dans la langue de l'interface. Un nom (établissement, ville, région) est une
-         *     donnée : il s'écrit tel quel.
-         */
-        SaVars: {
-            /** @description Compte principal de la phrase (incidents critiques). */
-            n?: number;
-            /** @description Nombre d'incidents actifs. */
-            total?: number;
-            /** @description Pourcentage, en points : 93 s'écrit « 93 % ». */
-            p?: number;
-            nom?: string;
-            ville?: string;
-            /** @description Région ou zone. */
-            lieu?: string;
         };
         /** @description Configuration des alertes sismiques : seuils national et mondial, autorités notifiées. */
         SeismicAlertConfig: {
@@ -12933,85 +12661,6 @@ export interface components {
             /** @description Les opérations que l'entité servait en rendant compte. */
             incidentIds?: string[];
             publishedAt: string;
-        };
-        /** @description Conscience situationnelle, telle qu'un écran la lit. */
-        SituationForecast: {
-            awareness: components["schemas"]["SituationalAwareness"];
-            origin: components["schemas"]["ForecastOrigin"];
-            model?: string;
-            error?: string;
-            pending: boolean;
-            computedAt: string;
-        };
-        SituationalAwareness: {
-            niveauGlobal: components["schemas"]["GlobalAlertLevel"];
-            /** @description Score 0..100 — 0 = calme, 100 = crise majeure. */
-            scoreGlobal: number;
-            synthese: components["schemas"]["SaText"];
-            /** @description Nombre RÉEL d'incidents actifs (toutes régions, sans le tronquage des cinq points chauds). */
-            totalIncidents: number;
-            /** @description 3-5 points chauds géographiques les plus critiques. */
-            pointsChauds: components["schemas"]["Hotspot"][];
-            /** @description 4-6 facteurs critiques (impact haut / moyen / faible). */
-            facteursCritiques: components["schemas"]["CriticalFactor"][];
-            predictions: components["schemas"]["SituationalForecasts"];
-            /** @description 3 risques imminents (horizon 2h / 6h / 24h). */
-            risquesProchaines: components["schemas"]["NextRisk"][];
-            /** @description Modèle LLM ayant généré la conscience. */
-            modelName?: string;
-            /** @description Généré à. */
-            generatedAt: number;
-            /** @description true = IA inférée LLM, false = fallback déterministe. */
-            fromAI: boolean;
-            /** @description Meta pour affichage marge réseau (chip TTG « Réseau stable »). */
-            _debugLitsTot?: number;
-            _debugLitsOcc?: number;
-        };
-        SituationalForecasts: {
-            /** @description Heure du calcul de ces chiffres : les délais ci-dessous partent de là, même quand la synthèse du modèle est plus ancienne. */
-            computedAt: number;
-            /** @description ⏱️ Temps avant saturation globale estimée (minutes). Infini → MAX_SAFE + flag. */
-            ttgMinutes: number;
-            /** @description Drapeau si situation stable (temps infini → vrai). */
-            ttgStable: boolean;
-            /** @description 🚨 Prochain hôpital le plus proche de la saturation. */
-            nextSat?: {
-                id?: string;
-                nom: string;
-                ville?: string;
-                occPctNow: number;
-                minutesUntilSat: number;
-                alreadySat: boolean;
-            };
-            /** @description 🏕️ Besoin HMC prédictif d'ici 6h (nombre + lits). */
-            besoinHMC?: {
-                nombre: number;
-                litsParHMC: number;
-                litsTotal: number;
-            };
-            /** @description 🔀 Hôpitaux pouvant recevoir des patients sans saturer (<=70% + marge). */
-            redirection: {
-                nHopitaux: number;
-                litsRedirigeables: number;
-            };
-            /** @description 📈 Flux patients prédit 6 prochaines heures. */
-            flux6h: {
-                total: number;
-                /** @enum {string} */
-                tendance: "↗ en hausse" | "↗ stable" | "↘ en baisse";
-            };
-            /** @description 📦 Stock critique (issues de catalog.equipment : stock<threshold ou cond=oos). */
-            stockCritique: {
-                /** @enum {string} */
-                niveau: "alerte" | "attention" | "ok";
-                /** @description Articles en rupture : la désignation seule, ou suivie de son état (hors service, en réparation). */
-                ruptures: components["schemas"]["SaText"][];
-                meta?: {
-                    nRuptures: number;
-                    nHorsService: number;
-                    nSousSeuil: number;
-                };
-            };
         };
         Sought: {
             lastName: string;
@@ -16987,26 +16636,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashStats"];
-                };
-            };
-        };
-    };
-    DashboardController_dashboardRisk: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description RiskEnvelope */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RiskEnvelope"];
                 };
             };
         };
@@ -21220,66 +20849,6 @@ export interface operations {
             };
         };
     };
-    ForecastsController_risk: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description RiskForecast */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RiskForecast"];
-                };
-            };
-        };
-    };
-    ForecastsController_situation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description SituationForecast */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SituationForecast"];
-                };
-            };
-        };
-    };
-    ForecastsController_refresh: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ForecastRefresh */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ForecastRefresh"];
-                };
-            };
-        };
-    };
     TransportController_board: {
         parameters: {
             query?: never;
@@ -21778,6 +21347,319 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsView"];
+                };
+            };
+        };
+    };
+    AnticipationController_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WatchView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchView"];
+                };
+            };
+        };
+    };
+    AnticipationController_forecast: {
+        parameters: {
+            query: {
+                /** @description Nom exact de la région (« Souss-Massa ») */
+                region: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RegionForecastView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionForecastView"];
+                };
+            };
+        };
+    };
+    AnticipationController_projections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProjectionsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectionsView"];
+                };
+            };
+        };
+    };
+    AnticipationController_quakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description QuakesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuakesView"];
+                };
+            };
+        };
+    };
+    AnticipationController_impact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description QuakeImpactView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuakeImpactView"];
+                };
+            };
+        };
+    };
+    PlansController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlanDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanContentDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStatusDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+            /** @description Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlansController_setActivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanActivationDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_setDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanActionDoneDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+            /** @description Cette action revient à une autre fonction, ou à une autre région. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CapacityHistoryController_view: {
+        parameters: {
+            query?: {
+                /** @description Durée demandée, en heures */
+                hours?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CapacityHistoryView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityHistoryView"];
                 };
             };
         };
@@ -22620,191 +22502,6 @@ export interface operations {
             };
             /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PlansController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PlansRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-        };
-    };
-    PlansController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewPlanDto"];
-            };
-        };
-        responses: {
-            /** @description PlansRegisterView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-        };
-    };
-    PlansController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PlansRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-        };
-    };
-    PlansController_edit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanContentDto"];
-            };
-        };
-        responses: {
-            /** @description PlansRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-        };
-    };
-    PlansController_setStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanStatusDto"];
-            };
-        };
-        responses: {
-            /** @description PlansRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-            /** @description Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    PlansController_setActivation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanActivationDto"];
-            };
-        };
-        responses: {
-            /** @description PlansRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-        };
-    };
-    PlansController_setDone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                actionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PlanActionDoneDto"];
-            };
-        };
-        responses: {
-            /** @description PlansRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlansRegisterView"];
-                };
-            };
-            /** @description Cette action revient à une autre fonction, ou à une autre région. */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24074,134 +23771,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngagementsBoardView"];
-                };
-            };
-        };
-    };
-    CapacityHistoryController_view: {
-        parameters: {
-            query?: {
-                /** @description Durée demandée, en heures */
-                hours?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description CapacityHistoryView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CapacityHistoryView"];
-                };
-            };
-        };
-    };
-    AnticipationController_watch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description WatchView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WatchView"];
-                };
-            };
-        };
-    };
-    AnticipationController_forecast: {
-        parameters: {
-            query: {
-                /** @description Nom exact de la région (« Souss-Massa ») */
-                region: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description RegionForecastView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegionForecastView"];
-                };
-            };
-        };
-    };
-    AnticipationController_projections: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ProjectionsView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectionsView"];
-                };
-            };
-        };
-    };
-    AnticipationController_quakes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description QuakesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QuakesView"];
-                };
-            };
-        };
-    };
-    AnticipationController_impact: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description QuakeImpactView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QuakeImpactView"];
                 };
             };
         };

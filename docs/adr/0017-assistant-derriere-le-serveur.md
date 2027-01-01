@@ -1,6 +1,7 @@
 # ADR 0017 — L'assistant passe derrière le serveur IRIS
 
-- **Statut :** accepté
+- **Statut :** accepté ; les prévisions calculées en fond sont retirées par
+  l'[ADR 0086](0086-une-seule-vigilance-partout.md)
 - **Date :** 2026-12-14
 - **Portée :** `apps/api` : nouveau module `src/modules/assistant/`, contrat
   (`AssistantStatus`, `AssistantStreamEvent`, `RiskForecast`,

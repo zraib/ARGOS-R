@@ -13,7 +13,7 @@ import { addTolls, casualtyKind, sumTolls, tollOf, type Toll } from "@/shared/ca
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { SeismicEvent } from "@/modules/domain/seismic.service";
-import type { RiskPrediction } from "@/modules/domain/risk.types";
+import type { WatchView } from "@/modules/anticipation/application/anticipation.service";
 import type { StationIndicators } from "@/modules/analytics/application/analytics.service";
 import type { IndicatorBar } from "@/modules/analytics/domain/indicators";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
@@ -21,7 +21,7 @@ import type { TransportMovement } from "@/modules/transport/application/transpor
 import { declaredMs } from "@/shared/stamp";
 import { zone } from "./clock";
 
-export type { AlertLevel, DashStats, EquipItem, Hospital, Incident, OrsecBoardView, RiskPrediction, SeismicEvent, Shelter, TransportMovement, Unit };
+export type { AlertLevel, DashStats, EquipItem, Hospital, Incident, OrsecBoardView, SeismicEvent, Shelter, TransportMovement, Unit, WatchView };
 export type Analytics = StationIndicators;
 export type Bar = IndicatorBar;
 export type IncidentType = string;

@@ -6,10 +6,9 @@
 // sont gardés les réglages. Le service et les contrôleurs ne voient que des
 // ports.
 //
-// Dépend du domaine (les données des prévisions et du Copilot), des modules
-// qui tiennent les mouvements, le tableau ORSEC et les indicateurs (lus par la
-// première couche du Copilot, ADR 0030), et du module temps réel (global)
-// pour prévenir les postes. Aucun module ne dépend de celui-ci.
+// Dépend des modules que lit la première couche du Copilot (ADR 0030) : le
+// domaine, les mouvements, le tableau ORSEC, les indicateurs et la vigilance
+// (ADR 0086). Aucun module ne dépend de celui-ci.
 // ============================================================================
 
 import { Module } from "@nestjs/common";
@@ -23,13 +22,13 @@ import { TransportModule } from "@/modules/transport/transport.module";
 import { TransportService } from "@/modules/transport/application/transport.service";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { OrsecService } from "@/modules/orsec/application/orsec.service";
+import { AnticipationService } from "@/modules/anticipation/application/anticipation.service";
+import { AnticipationModule } from "@/modules/anticipation/anticipation.module";
 import { AnalyticsModule } from "@/modules/analytics/analytics.module";
 import { AnalyticsService } from "@/modules/analytics/application/analytics.service";
 import { AssistantService } from "@/modules/assistant/application/assistant.service";
-import { ForecastsService } from "@/modules/assistant/application/forecasts.service";
 import { CopilotService } from "@/modules/assistant/application/copilot.service";
 import { AssistantController } from "@/modules/assistant/http/assistant.controller";
-import { ForecastsController } from "@/modules/assistant/http/forecasts.controller";
 import { LLM_RUNTIME } from "@/modules/assistant/ports/llm-runtime.port";
 import { ASSISTANT_CONFIG } from "@/modules/assistant/ports/assistant-config.port";
 import { ASSISTANT_SETTINGS_STORE } from "@/modules/assistant/ports/settings-store.port";
@@ -39,14 +38,13 @@ import { SnapshotSettingsStore } from "@/modules/assistant/infrastructure/snapsh
 import { ModuleCopilotData } from "@/modules/assistant/infrastructure/module-copilot-data";
 
 @Module({
-  imports: [DomainModule, TransportModule, OrsecModule, AnalyticsModule],
-  controllers: [AssistantController, ForecastsController],
+  imports: [DomainModule, TransportModule, OrsecModule, AnalyticsModule, AnticipationModule],
+  controllers: [AssistantController],
   providers: [
     { provide: LLM_RUNTIME, useFactory: () => runtimeFromEnv() },
     { provide: ASSISTANT_CONFIG, useFactory: () => assistantConfigFromEnv() },
     { provide: ASSISTANT_SETTINGS_STORE, useClass: SnapshotSettingsStore },
     AssistantService,
-    ForecastsService,
     {
       provide: COPILOT_DATA,
       useFactory: (
@@ -58,9 +56,9 @@ import { ModuleCopilotData } from "@/modules/assistant/infrastructure/module-cop
         transport: TransportService,
         orsec: OrsecService,
         analytics: AnalyticsService,
-        forecasts: ForecastsService,
-      ) => new ModuleCopilotData({ domain, visibility, means, catalog, seismic, transport, orsec, analytics, forecasts }),
-      inject: [DomainService, VisibilityService, MeansViewService, CatalogService, SeismicService, TransportService, OrsecService, AnalyticsService, ForecastsService],
+        anticipation: AnticipationService,
+      ) => new ModuleCopilotData({ domain, visibility, means, catalog, seismic, transport, orsec, analytics, anticipation }),
+      inject: [DomainService, VisibilityService, MeansViewService, CatalogService, SeismicService, TransportService, OrsecService, AnalyticsService, AnticipationService],
     },
     CopilotService,
   ],

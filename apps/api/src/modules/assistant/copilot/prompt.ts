@@ -7,8 +7,8 @@
 
 import type { AiAnswer, AiContext, AiCrossBlock, AiHospitalRow, AiIncidentRow } from "./types";
 import type { Bar } from "./sources";
+import { outlookFacts } from "./intents/outlook";
 import { buildOperationalSnapshot } from "./snapshot";
-import type { RiskPrediction } from "./sources";
 
 /** Message utilisateur transmis au LLM : requête + résultat Couche 1 à reformuler. */
 export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" | "en" | "ar" = "fr", ctx?: AiContext): string {
@@ -80,6 +80,9 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
     distance_km: h.distKm ?? null,
   }));
 
+  // Le détail de la vigilance quand la question porte dessus (ADR 0086).
+  const ahead = ctx && (answer.intent === "outlook" || answer.intent === "outlook_region") ? outlookFacts(ctx, true) : null;
+  if (ahead) data.vigilance = ahead;
   if (answer.stats) data.statistiques = answer.stats;
   if (answer.topEquip?.length) data.equipements = answer.topEquip.slice(0, LLM_MAX_ROWS_EQUIP).map((e) => ({
     reference: e.id, designation: e.desig, categorie: e.cat, stock: e.stock, etat: e.cond,
@@ -138,11 +141,6 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
     data.analyse_croisee = croppedCross;
   }
 
-  // Module prédictions risques (réel, 100% data ARGOS) — top 3 seulement (tokens limit)
-  // On transmet uniquement via `ctxNotes` français naturel, JAMAIS dans data → pas d'écho JSON.
-  const riskCtx: RiskPrediction[] | undefined = (answer as unknown as { _riskCtx?: RiskPrediction[] })?._riskCtx;
-  const riskTop = riskCtx ? riskCtx.filter(p => !p.dismissed).sort((a, b) => b.score - a.score).slice(0, 3) : [];
-
   // Le texte de la Couche 1 n'est PLUS transmis : il portait des phrases
   // agrégées parfois anciennes que le modèle recopiait au lieu de lire le JSON.
   // Il ne reste qu'une coquille courte : l'intention détectée, sans chiffre.
@@ -163,10 +161,6 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
   if (answer.incidents?.length) ctxNotes.push(`Liste « incidents » : ${Math.min(LLM_MAX_ROWS_INCIDENTS, answer.incidents.length)} ligne(s) détaillée(s), pas un total ; nombre en cours et nombre de critiques : SNAPSHOT_OPERATIONNEL.`);
   if (answer.units?.length) ctxNotes.push(`Liste « unites » : ${Math.min(LLM_MAX_ROWS_UNITES, answer.units.length)} ligne(s) détaillée(s), pas un total.`);
   if (answer.topEquip?.length) ctxNotes.push(`Liste « equipements » : ${Math.min(LLM_MAX_ROWS_EQUIP, answer.topEquip.length)} ligne(s) détaillée(s), pas un total.`);
-  if (riskTop.length) {
-    const items = riskTop.map((p, i) => `${i + 1}. ${p.label} · score ${p.score}/100 · ${p.level === "eleve" ? "élevé" : p.level === "modere" ? "modéré" : p.level} · horizon ${p.horizon}`).join(" ; ");
-    ctxNotes.push(`Prédictions risques · ${riskTop.length} estimation(s) prioritaires : ${items}.`);
-  }
 
   // Garantie token : si le JSON data dépasse MAX_JSON_CHARS ~12 000 (~4 000 tokens), on tronque
   // progressivement hopitaux/incidents/unites/equipements jusqu'à rentrer.

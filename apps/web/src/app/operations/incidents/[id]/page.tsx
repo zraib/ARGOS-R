@@ -20,6 +20,7 @@ import { CivilSharing } from "@/components/incidents/CivilSharing";
 import { ClosureBanner } from "@/components/command/ClosureBanner";
 import { StandingPanel } from "@/components/command/StandingList";
 import { CommandButtons } from "@/components/command/CommandButtons";
+import { IncidentAhead } from "@/components/anticipation/IncidentAhead";
 import { OperationPlans } from "@/components/plans/OperationPlans";
 import { IncidentPoints } from "@/components/points/IncidentPoints";
 import { IncidentReleases } from "@/components/releases/IncidentReleases";
@@ -351,6 +352,9 @@ export default function IncidentDashboardPage() {
 
       {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
       {stored && <DispositifPanel incident={stored} />}
+
+      {/* --- ce que la vigilance annonce ici sur sept jours (ADR 0086) --- */}
+      {stored && <IncidentAhead incident={stored} />}
 
       {/* --- ce que les plans prévoient pour cet aléa, ou font déjà faire (ADR 0084) --- */}
       {stored && <OperationPlans incident={stored} />}

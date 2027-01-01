@@ -37,7 +37,7 @@ export function SeatModal({ incident, roles, postId, onClose }: { incident: Inci
     if (!res) return setError(d.failure.network);
     if (res.error || !res.response.ok) return setError(res.response.status === 403 ? d.failure.denied : d.failure.conflict);
     showToast(tpl(c.done, { name: chosen.nom }));
-    await loadDomain({ ai: false });
+    await loadDomain();
     onClose();
   };
 

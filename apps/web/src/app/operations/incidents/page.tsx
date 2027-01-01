@@ -19,9 +19,9 @@ import { compareIncidentDate, formatIncidentWhen, isActiveIncident } from "@/lib
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, IncidentStatus, SubIncident } from "@/lib/types";
-import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
-import { useUnitsInPlace } from "@/lib/useUnitsInPlace";
-import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
+import { AheadCell } from "@/components/anticipation/IncidentAhead";
+import { useWatch } from "@/components/anticipation/useWatch";
+import { aheadOf, type Ahead } from "@/lib/anticipation/ahead";
 import { VictimsModal } from "@/components/incidents/victims/VictimsModal";
 import { DeleteIncidentModal } from "@/components/incidents/DeleteIncidentModal";
 import { fold } from "@/components/incidents/incidentView";
@@ -63,10 +63,6 @@ function IncidentsRegister() {
   const mapOpen = useOpens()(HREF.map);
   const incidents = useArgos((s) => s.incidents);
   const incidentTypes = useArgos((s) => s.incidentTypes);
-  const units = useUnitsInPlace();
-  const hospitals = useArgos((s) => s.hospitals);
-  const quakes = useArgos((s) => s.quakes);
-  const dashStats = useArgos((s) => s.dashStats);
   const domainLoaded = useArgos((s) => s.domainLoaded);
   const lang = useArgos((s) => s.lang);
   const sessionUser = useArgos((s) => s.sessionUser);
@@ -127,27 +123,14 @@ function IncidentsRegister() {
     });
   }, [base, q, fType, fSev, fRegion, fStatus, sortBy, incidentTypes, lang]);
 
-  // Évolutions IA (version compacte, sans météo — affichée dans le tableau principal).
-  // Calculée une fois à chaque rendu, O(1) par incident.
-  const compactEvos = useMemo<Record<string, IncidentEvolution>>(() => {
-    const out: Record<string, IncidentEvolution> = {};
-    for (const inc of incidents) {
-      try {
-        out[inc.id] = predictIncidentEvolution({
-          incident: inc,
-          allIncidents: incidents,
-          hospitals,
-          units,
-          dashStats,
-          quakes,
-          weather: null,
-        });
-      } catch {
-        /* noop */
-      }
-    }
-    return out;
-  }, [incidents, hospitals, units, dashStats, quakes]);
+  // Ce que la vigilance annonce au lieu de chaque opération en cours (ADR 0086).
+  // Un compte qui ne la lit pas n'a pas la colonne.
+  const { watch, status: watchStatus } = useWatch();
+  const showAhead = watch !== null || watchStatus === "loading" || watchStatus === "error";
+  const aheads = useMemo<Record<string, Ahead | null>>(
+    () => (watch ? Object.fromEntries(incidents.filter((i) => i.st !== "closed" && !i.archived).map((i) => [i.id, aheadOf(i, watch)])) : {}),
+    [incidents, watch],
+  );
 
   const toMap = (id: string) => { select("inc", id); router.push(HREF.map); };
   // Archivage et désarchivage : le message dit le geste accompli ; un refus du
@@ -353,10 +336,10 @@ function IncidentsRegister() {
       <span className="min-w-0 break-words">{typeLabel(i.type, incidentTypes, lang)}</span>
     </span>
   );
-  const evolution = (i: Incident): ReactNode =>
-    compactEvos[i.id] ? (
-      <button type="button" className="w-full rounded-md text-start" title={rg.evo_open} onClick={() => setViewInc(i)}>
-        <IncidentEvolutionCard ev={compactEvos[i.id]} compact />
+  const aheadCell = (i: Incident): ReactNode =>
+    i.id in aheads && watch ? (
+      <button type="button" className="cible-tactile w-full rounded-md text-start" title={tpl(m.veille.ops.open, { name: i.titre })} onClick={() => setViewInc(i)}>
+        <AheadCell ahead={aheads[i.id]} days={watch.days} />
       </button>
     ) : null;
 
@@ -466,7 +449,7 @@ function IncidentsRegister() {
               headers={[
                 t.col_incident,
                 ...filterSpecs.map((spec) => <Fragment key={spec.key}>{columnFilter(spec)}</Fragment>),
-                <span key="evo" className="whitespace-nowrap">{t.col_evo}</span>,
+                ...(showAhead ? [<span key="ahead" className="whitespace-nowrap">{m.veille.ops.column}</span>] : []),
                 t.col_time,
                 <span key="actions" className="block text-end">{t.col_actions}</span>,
               ]}
@@ -488,7 +471,7 @@ function IncidentsRegister() {
                       <td className={TD_MUTED}>{i.region}</td>
                       <td className={TD}><Badge type={sb.type} label={sb.label} /></td>
                       <td className={TD}>{statusControl(i)}</td>
-                      <td className={TD}>{evolution(i) ?? <span className="text-xs text-fg-3">—</span>}</td>
+                      {showAhead && <td className={TD}>{aheadCell(i) ?? <span className="text-xs text-fg-3">—</span>}</td>}
                       <td className={TD_MONO}><EventTime stack at={i.createdAt} time={formatIncidentWhen(i)} /></td>
                       <td className={`${TD} sticky end-0 transition-colors ${isOpen ? "bg-surface-2" : "bg-surface group-hover/ligne:bg-surface-2"}`}>
                         <div className="flex items-center justify-end gap-0.5">{rowActions(i)}</div>
@@ -497,7 +480,7 @@ function IncidentsRegister() {
                     {/* Ligne dépliée : arborescence des sous-incidents (comme les détails sismiques). */}
                     {isOpen && (
                       <tr className="border-b border-line/60 bg-surface-2 last:border-b-0">
-                        <td colSpan={8} className="px-4 pb-3 pt-0">
+                        <td colSpan={showAhead ? 8 : 7} className="px-4 pb-3 pt-0">
                           <SubIncidentTree incident={i} onAddSub={() => setSubFor({ incident: i })} onEditSub={(sub) => setSubFor({ incident: i, sub })} onRemoveSub={(sub) => setSubFor({ incident: i, sub, remove: true })} />
                         </td>
                       </tr>
@@ -540,8 +523,8 @@ function IncidentsRegister() {
                       <dd className="break-words text-fg-2">{i.region}</dd>
                     </div>
                   </dl>
-                  {/* Prédiction d'évolution (branche IA) : même donnée que la colonne du tableau. */}
-                  {evolution(i)}
+                  {/* Même lecture que la colonne du tableau. */}
+                  {aheadCell(i)}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
                     {statusControl(i)}

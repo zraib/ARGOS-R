@@ -51,7 +51,7 @@ src/
 | `iam` | `auth.controller` (login, déconnexion, dev-token, profil, rôle actif, mot de passe) · `iam.controller` (me, rôles, permissions, matrice rôle→fonctionnalités) · `users.controller` (comptes) | `iam.service`, `users.service` | authz, authz-coverage, scope, users, role-features-read, password-change, presence, domain-reads |
 | `flags` | `flags.controller` | port + mémoire/Drizzle | flags |
 | `audit` | `audit.controller` | journal chaîné | (couvert par authz) |
-| `domain` | `http/incidents` · `http/resources` · `http/hospitals` · `http/dashboard` · `http/environment` | `domain.service` (état), `domain.types` (contrat), `domain.analytics` (calculs purs), `catalog`, `deployment`, `visibility`, `risk.*`, `incident-types`, `dvi.rules` | visibility, deployment, governance, sitrep, dvi, seed, risk.engine |
+| `domain` | `http/incidents` · `http/resources` · `http/hospitals` · `http/dashboard` · `http/environment` | `domain.service` (état), `domain.types` (contrat), `domain.analytics` (calculs purs), `catalog`, `deployment`, `visibility`, `incident-types`, `dvi.rules` | visibility, deployment, governance, sitrep, dvi, seed |
 | `incident-dashboard` | `GET /incidents/{id}/dashboard`, `GET /incidents/{id}/care-chain` | agrégation par opération, chaîne de prise en charge | incident-dashboard |
 | `signals` | `http/signals.controller` | `domain/` règles d'un signalement · `application/` · `infrastructure/` : signaler, confirmer, rattacher, écarter (ADR 0042) |
 | `points` | `http/points.controller` | `domain/` règles d'un point · `application/` · `infrastructure/` : synthèse au COIA, point de situation aux autorités civiles (ADR 0047) | authz, architecture |
@@ -109,7 +109,8 @@ lib/i18n/     trois langues, fichiers séparés, parité vérifiée par test
 | `store/` | `shared.ts` + `slices/{session,ui,domain,seismic,map,missions,nrbc,realtime,ai,aviation}.ts` | — (comportement couvert par les écrans) |
 | `ai/copilot/` | `history.ts` · `answer.ts` · `turn.ts` (la première couche est sur le serveur : `apps/api/src/modules/assistant/copilot/`) | copilot.test, client.test |
 | `ai/draft/` | `lexicon.ts` · `semantic.ts` · `pools.ts` · `proposal.ts` | draft.test |
-| `ai/risk/` · `ai/situational/` · `ai/whatif/` | moteurs de prédiction et de simulation | — |
+| `ai/whatif/` | moteur de simulation « Et si » | — |
+| `anticipation/` | `vigilance` (lire le tableau), `ahead` (ce qui s'annonce au lieu d'une opération), cellules de la carte | vigilance, ahead |
 | `map/` | `canvas/{dem,weather-raster,weather-grid,weather-render,quakes,plume}.ts`, `wind.ts`, style, marqueurs | canvas.test, wind.test |
 | `charts/` | calculs des graphiques : `scale` (graduations, repères de temps, tracés, étiquettes), `flow` (flux entité → opération), `project` (croquis des sites) | charts-scale |
 | `dashboards/` | un fichier par tableau de bord de Capacité (`soins`, `unites`, `abris`, `morgues`, `personnel`, `moyens`), `synthese` (chaîne, points à traiter, régions), `history` (lecture des relevés) | dashboards |

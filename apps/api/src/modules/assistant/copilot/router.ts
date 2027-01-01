@@ -11,9 +11,10 @@ import { extractHospitalCityFromQuery, hospitalsByCity, hospitalsNearest, hospit
 import { exampleIncidentId } from "./intents/guard";
 import { anomaly, casualtiesSummary, incidentConcise, incidentDetails, incidentsList, incidentsNearCity, sitrep, worstIncidents } from "./intents/incidents";
 import { crossAnalysis, globalOverview, help, orsecSummary } from "./intents/overview";
-import { criticalConcentration, riskPredictionAnswer, riskZoneAnswer, riskiestZone, touchedZones } from "./intents/risk";
+import { outlook, outlookRegion, placeIn } from "./intents/outlook";
 import { seismicStatus } from "./intents/seismic";
 import { mobilizablePotential, unitsStatus } from "./intents/units";
+import { criticalConcentration, riskiestZone, touchedZones } from "./intents/zones";
 import { buildCityRegex, norm, platformCities, platformRegionGroups } from "./labels";
 import { activityPeaks, last24hSummary, todayIncidents, todayVsYesterday, trendIncidents, trends, unusualEvolution } from "./temporal";
 import type { AiAnswer, AiContext } from "./types";
@@ -74,8 +75,8 @@ export function interpret(q: string, ctx: AiContext): AiAnswer {
   // 🔥 Ajout : questions IDENTITÉ / PROVENANCE / CRÉATEUR ("qui t'a développé ?" "c'est quoi ARGOS ?" etc.)
   const identiteCue = /\b(qui\s+(t['’]a|te\s+)?(developp|d[eé]velopp|fais|fabriqu|cr[eé]|construi)|qui\s+est\s+ton\s+(cr[eé]ateur|developpeur|d[eé]veloppeur|auteur|p[èe]re|constructeur)|tu\s+viens\s+d['']o[uù]|quelle\s+est\s+ton\s+(origine|provenance)|c['']est\s+quoi\s+(argos|copilot|ce\s+logiciel|cette\s+plateforme|l['']assistant)|qu['']est\s+ce\s+qu[''](argos|il)|qui\s+a\s+fait\s+(argos|le\s+copilot)|tu\s+(es|est)\s+(fait|cr[eé]|developp|d[eé]velopp)|a\s+qui\s+appartiens[st]?|de\s+qui\s+viens[st]?|tu\s+sers\s+a\s+quoi|tu\s+fais\s+quoi\s+ici)\b/i;
   if (
-    /^(bonjour|bonsoir|salut|hey|hello|coucou|bjr|cc|bon apres|bonne apres midi|good morning|good evening)\b|^bonjour[ !,]*$|^bonsoir[ !,]*$|^salut[ !,]*$/.test(nq) ||
-    /\b(tu es qui|tu est qui|qui es tu|qui est tu|qui es-tu|qui est-tu|qui tu es|qui t'es|qui etes vous|qui êtes vous|qui est ce que tu es|c'est quoi ton nom|ton nom est quoi|tu t'appelles comment|ton prenom|ton prénom|tu es quoi|tu fais quoi|presente toi|présente toi|présentation|c'est qui|qui est toi|qui suis-je|qui suis je|qui est ce|présente|présente|presente)\b/i.test(nq) ||
+    /^presente[ -]?(toi|vous)?[ !?.]*$|^(bonjour|bonsoir|salut|hey|hello|coucou|bjr|cc|bon apres|bonne apres midi|good morning|good evening)\b|^bonjour[ !,]*$|^bonsoir[ !,]*$|^salut[ !,]*$/.test(nq) ||
+    /\b(tu es qui|tu est qui|qui es tu|qui est tu|qui es-tu|qui est-tu|qui tu es|qui t'es|qui etes vous|qui êtes vous|qui est ce que tu es|c'est quoi ton nom|ton nom est quoi|tu t'appelles comment|ton prenom|ton prénom|tu es quoi|tu fais quoi|presente toi|présente toi|présentation|c'est qui|qui est toi|qui suis-je|qui suis je|qui est ce)\b/i.test(nq) ||
     identiteCue.test(nq) ||
     (nq.length <= 120 && /tu es|tu est|qui\s+(est|es|sont|éta|êtes)\b|t['eê]s\s+qui|t['eê]s\s+quoi/i.test(nq) && /copilot|assistant|ia\b|ai\b|bot|robot|argos/.test(nq))
   ) {
@@ -153,6 +154,15 @@ export function interpret(q: string, ctx: AiContext): AiAnswer {
   // aide
   if (/aide|help|comment|qu'est ce que tu peux|tu sais faire|que peux tu|que fais tu|comment ca marche/.test(nq)) return help(q, ctx);
 
+  // 👉 CE QUI S'ANNONCE : la vigilance sur sept jours (ADR 0086). Avant les
+  //    quantités et les listes : « combien de régions en vigilance orange » ne
+  //    compte pas des incidents.
+  const outlookCue =
+    /\b(vigilances?|previsions?|prevoir|anticip\w*|meteo|aleas?|canicules?)\b/.test(nq) ||
+    /(s['’ ]annonce(nt)?|va[- ]t[- ]il (pleuvoir|neiger)|(prochains?|sept|7) (prochains? )?jours|prochaines? (24 |48 )?heures|cette semaine|demain|a venir)/.test(nq);
+  const pastCue = /\b(derniers?|dernieres?|passee?s?|hier|depuis)\b/.test(nq);
+  if (outlookCue && !pastCue && !/\binc-?\d/.test(nq)) return placeIn(q, ctx) ? outlookRegion(q, ctx) : outlook(q, ctx);
+
   // Questions quantitatives (combien / nombre / total) — priorité haute
   // ⚠️ `\b` word boundary obligatoire : sinon on match "nombre" contient "on a" / "on" !
   // ⚠️ FIX 2026-08-11 : "nombre d'incidents" → apostrophe `d'` PAS matchée par d[eu].
@@ -189,41 +199,26 @@ export function interpret(q: string, ctx: AiContext): AiAnswer {
 
   // 🔥 INTENTS GÉOGRAPHIQUES (avant global overview) §6.22
   // 👉 Zones les plus touchées
-  if (/(zones?\s+(les\s+plus\s+|plus\s+|les\s+mieux\s+)?touchées?|touch[eé]es?\s+zones?|r[ée]gions?\s+(touchées?|impactées?|affectées?)|zones?\s+impactées?|zones?\s+affectées?|quelles\s+zones?\s+.*touch|quelles\s+r[ée]gions?\s+.*touch|zones?\s+d['’]?intérêt|hotspots?|points?\s+chauds)/i.test(nq)) return touchedZones(q, ctx);
+  if (/(zones?\s+(les\s+plus\s+|plus\s+|les\s+mieux\s+)?touchees?|touchees?\s+zones?|regions?\s+(touchees?|impactees?|affectees?)|zones?\s+impactees?|zones?\s+affectees?|quelles\s+zones?\s+.*touch|quelles\s+regions?\s+.*touch|zones?\s+d['’]?interet|hotspots?|points?\s+chauds)/i.test(nq)) return touchedZones(q, ctx);
   // 👉 Incidents PROCHES d'une ville (Casablanca / Rabat / ...)
   const proxNearCue = /(pr[eè]s\s+de|autour\s+de|aux\s+alentours?\s+d['’]e|aux\s+environs\s+d['’]e|proximit[ée]\s+d['’]e|(proche|voisine|avoisinante).*\s+de|(incidents?|evenements?|alertes?).*\s+(dans\s+la\s+r[ée]gion\s+de|à\s+c[ôo]té\s+de|(pr[eè]s|proche)\s+de))/i.test(nq);
   const incAtCityCue = /(incidents?\s+(à|a)\s+)|((incidents?|evenements?).*(à|a|de|sur|dans)\s+)/i.test(nq);
   if ((proxNearCue || incAtCityCue) && hasCity()) return incidentsNearCity(q, ctx);
   // 👉 Concentration incidents CRITIQUES
-  if (/(concentration|regroupement|amas|grappe|foyers?)\s+.*(critique|grave|important|critiques?|sév[èe]res?|élevés?|severes?)|o[uù]\s+(se\s+)?(concentre|regroupe)\s+(les\s+)?incidents?\s+(critiques?|graves?|prioritaires?)/i.test(nq)) return criticalConcentration(q, ctx);
-  if (/(incidents?\s+critiques?|incidents?\s+graves?).*(o[uù]|région|zone|concentration|où\s+se\s+trouve(nt)?)/i.test(nq)) return criticalConcentration(q, ctx);
+  if (/(concentration|regroupement|amas|grappe|foyers?)\s+.*(critique|grave|important|critiques?|severes?|eleves?|severes?)|ou\s+(se\s+)?(concentre|regroupe)\s+(les\s+)?incidents?\s+(critiques?|graves?|prioritaires?)/i.test(nq)) return criticalConcentration(q, ctx);
+  if (/(incidents?\s+critiques?|incidents?\s+graves?).*(ou|region|zone|concentration|ou\s+se\s+trouve(nt)?)/i.test(nq)) return criticalConcentration(q, ctx);
   // 👉 Zone avec PLUS GRAND RISQUE
-  if (/(zones?\s+(la\s+plus\s+|plus\s+|le\s+plus\s+grand)\s+(risquée?|dangereuse?|risqu[eé]e|critique)|quel(le)?\s+zone\s+(présente|a|offre)\s+(le\s+plus\s+)?(risque|niveau\s+de\s+risque|danger))/i.test(nq)) return riskiestZone(q, ctx);
-  if (/(risque|niveau\s+de\s+risque).*(zones?|r[ée]gions?)|quel(le)?\s+(r[ée]gion|zone).*(risque|plus\s+dangereuse)/i.test(nq)) return riskiestZone(q, ctx);
+  if (/(zones?\s+(la\s+plus\s+|plus\s+|le\s+plus\s+grand)\s+(risquee?|dangereuse?|risquee|critique)|quel(le)?\s+zone\s+(presente|a|offre)\s+(le\s+plus\s+)?(risque|niveau\s+de\s+risque|danger))/i.test(nq)) return riskiestZone(q, ctx);
+  if (/(risque|niveau\s+de\s+risque).*(zones?|regions?)|quel(le)?\s+(region|zone).*(risque|plus\s+dangereuse)/i.test(nq)) return riskiestZone(q, ctx);
 
-  // 🔥 INTENTS MODULE IA PREDICTIONS RISQUES (avant global overview, 100% réel)
-  //     → "risques à Rabat" / "risques Marrakech" / "risque sur Casablanca"
-  const riskCueAny =
-    /(risques?|estimation|pr[eé]diction|alerte\s+risque|d[eé]gradation|score\s+risque)/i.test(nq);
-  const riskCityCue =
-    /^(risques?|estimation|pr[eé]diction)\s+(à|a|de|sur|pour)\s+/i.test(nq) ||
-    /\s+(à|a|de|sur|pour|dans)\s+/i.test(nq);
-  if ((riskCueAny && hasCity() && riskCityCue) || (hasCity() && riskCueAny)) return riskZoneAnswer(q, ctx);
-  //     → "prédictions IA risques" / "estimation de risques" / "risques" (sans ville)
-  const riskGlobal =
-    /(pr[eé]dictions?\s+(de\s+)?risques?|risques?\s+(ia|ia\s*predict|estim[ée]s?|sur\s+24h|sur\s+48h|dans\s+les?\s+prochaines?\s+heure|horizon|24\s*h|48\s*h))/i;
-  const riskGlobal2 =
-    /^(risques?|estimation\s+de\s+risques?|foyers\s+(critiques?|de\s+risque)|score\s+risque\s+global|probabilit[eé]\s+d['eé]gradation)$/i;
-  const riskGlobal3 =
-    /(quel(le)?s?\s+sont\s+les?\s+pr[eé]dictions?|quelles?\s+risques?\s+.*prochaines?\s+heure|d[eé]gradation\s+probables?|o[uù]\s+risque\s+d[eé]gradation)/i;
-  if (riskGlobal.test(nq) || riskGlobal2.test(nq) || riskGlobal3.test(nq)) return riskPredictionAnswer(q, ctx);
-  //     → Si question contient "risque" + "prédire"/"anticiper"/"estimer"/"prévision"
-  if (/(pr[eé]dire|anticiper|estimer|pr[eé]voir|pr[eé]vision|anticipation).*(risque|d[eé]gradation|saturation|d[eé]bordement)/i.test(nq)) return riskPredictionAnswer(q, ctx);
+  // 👉 « Risques » sans autre précision, ou avec un lieu : ce que la vigilance
+  //    annonce, jamais une note inventée (ADR 0086). Un incident cité garde la main.
+  if (/\b(risques?|predictions?|degradations?)\b/.test(nq) && !resolveTarget(q, ctx.incidents)) return placeIn(q, ctx) ? outlookRegion(q, ctx) : outlook(q, ctx);
   // 👉 Intervention PRIORITAIRE = incidents critiques/worstIncidents top5 priorité
   if (/(intervention\s+prioritaires?|actions?\s+prioritaires?|cas\s+prioritaires?|prioriser|urgents?\s+(de|à)\s+traiter|affecter\s+en\s+priorit[ée]|d[ée]ploiement\s+prioritaires?|quels\s+incidents?.*priorit|incidents?.*prioritaires?\s+intervention)/i.test(nq)) return worstIncidents(q, ctx, 3);
 
   // situation globale / vue d'ensemble / synthèse
-  if (/vue globale|vue d'ensemble|situation globale|apercu general|synthese generale|etat des lieux|tableau de bord|resume general|panorama/.test(nq)) return globalOverview(q, ctx);
+  if (/vue globale|vue d'ensemble|situation (globale|actuelle|generale|operationnelle)|apercu general|synthese generale|etat des lieux|tableau de bord|resume general|panorama/.test(nq)) return globalOverview(q, ctx);
 
   // 🔥 PRIORITÉ MAX : INCIDENT LE PLUS GRAVE / PIRES INCIDENTS
   //    → Par POIDS sévérité HIGH > MEDIUM > LOW (pas proximité texte).

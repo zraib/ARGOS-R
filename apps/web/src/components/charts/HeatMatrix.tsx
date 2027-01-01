@@ -65,7 +65,7 @@ export function HeatMatrix({
   const cell = (c: HeatCell | null, key: string) => {
     const props = {
       title: c?.title,
-      className: `flex min-h-[30px] w-full flex-col items-center justify-center rounded px-1.5 text-xs tabular-nums ${c?.sub ? "py-1 leading-tight" : ""} ${c ? "text-fg" : "text-fg-3"} ${c?.signal ? SIGNAL_TINT[c.signal] : ""}`,
+      className: `flex min-h-[30px] w-full flex-col items-center justify-center rounded px-1.5 text-center text-xs tabular-nums ${c?.sub ? "py-1 leading-tight" : ""} ${c ? "text-fg" : "text-fg-3"} ${c?.signal ? SIGNAL_TINT[c.signal] : ""}`,
       style: c && !c.signal && c.level ? { backgroundColor: `rgb(var(--sec) / ${(0.06 + 0.36 * Math.min(1, c.level)).toFixed(3)})` } : undefined,
     };
     const inside = (
@@ -103,7 +103,7 @@ export function HeatMatrix({
         <tbody>
           {rows.map((r) => (
             <tr key={r.key}>
-              <th scope="row" className="sticky start-0 z-[1] max-w-[11.5rem] bg-surface pe-3 text-start font-normal max-sm:max-w-[8.5rem]">
+              <th scope="row" className="sticky start-0 z-[1] max-w-[11.5rem] bg-surface py-0.5 pe-3 text-start font-normal max-sm:max-w-[8.5rem]">
                 {onRow ? (
                   <button
                     type="button"

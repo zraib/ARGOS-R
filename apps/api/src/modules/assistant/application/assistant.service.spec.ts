@@ -162,37 +162,6 @@ describe("tâches en un message", () => {
   });
 });
 
-describe("priorité aux opérateurs", () => {
-  it("une question interrompt le calcul de fond en cours", async () => {
-    const { runtime, service } = make();
-    runtime.hold = true;
-    const background = service.background("consigne de fond", "données", 2_000);
-    await tick();
-    expect(runtime.calls).toHaveLength(1);
-    const question = ask(service, operator);
-    const bg = await background;
-    expect(bg).toMatchObject({ ok: false, aborted: true });
-    runtime.release();
-    expect((await question).at(-1)?.type).toBe("done");
-  });
-
-  it("un calcul de fond attend que les questions en cours soient servies", async () => {
-    const { runtime, service } = make();
-    runtime.hold = true;
-    const question = ask(service, operator);
-    await tick();
-    const background = service.background("consigne de fond", "données", 2_000);
-    await tick();
-    expect(runtime.calls).toHaveLength(1); // seul l'opérateur est servi
-    runtime.release();
-    await question;
-    await new Promise((r) => setTimeout(r, 500));
-    runtime.release();
-    expect(await background).toMatchObject({ ok: true, aborted: false });
-    expect(runtime.calls).toHaveLength(2);
-  });
-});
-
 describe("réglages de la station", () => {
   it("modifiés, enregistrés, et vus tels quels", () => {
     const store = new MemoryStore();

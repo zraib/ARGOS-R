@@ -19,7 +19,7 @@ export interface Reading<T> {
  * Une lecture de l'API tenue à jour : relue quand `key` change et quand `turn`
  * avance (le flux temps réel). Une relecture qui échoue garde ce qui est affiché.
  */
-export function useReading<T>(key: string, read: (key: string) => Promise<{ data?: T; response: Response }>, turn: number): Reading<T> {
+export function useReading<T>(key: string, read: (key: string) => Promise<{ data?: T; response: Response }>, turn: number, open = true): Reading<T> {
   const [held, setHeld] = useState<{ key: string; data: T } | null>(null);
   const [status, setStatus] = useState<ReadingStatus>("loading");
   const last = useRef(0);
@@ -41,21 +41,22 @@ export function useReading<T>(key: string, read: (key: string) => Promise<{ data
 
   useEffect(() => {
     setStatus("loading");
+    if (!open) return;
     void load();
     return () => {
       last.current += 1;
     };
-  }, [load]);
+  }, [load, open]);
 
   const seen = useRef(turn);
   useEffect(() => {
-    if (seen.current === turn) return;
+    if (!open || seen.current === turn) return;
     const timer = setTimeout(() => {
       seen.current = turn;
       void load();
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [turn, load]);
+  }, [turn, load, open]);
 
   const put = useCallback(
     (data: T) => {

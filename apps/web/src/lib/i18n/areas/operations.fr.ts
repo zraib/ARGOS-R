@@ -57,7 +57,6 @@ export const OPERATIONS_FR = {
     search_hint: "↑ ↓ pour choisir · Entrée pour ouvrir le détail",
     no_match: "Aucun incident ne correspond à cette recherche.",
     sort_option: "Trier par : {by}",
-    evo_open: "Ouvrir le détail de la prévision",
     empty: "Aucun incident déclaré. Utilisez « {action} » pour en créer un.",
     empty_current: "Tous les incidents déclarés sont archivés.",
     empty_archived: "Aucun incident archivé.",
@@ -75,12 +74,6 @@ export const OPERATIONS_FR = {
     nrbc_codes: "UN {un} · guide ERG {guide}",
     meters: "{n} m",
     km: "{n} km",
-    ai_title: "Prévision d'évolution (IA)",
-    wx_loading: "Chargement de la météo…",
-    wx_loaded: "Météo prise en compte (code {code})",
-    wx_none: "Prévision sans météo",
-    quakes: "Séismes sur 72 h : {n}",
-    ai_unavailable: "La prévision d'évolution n'a pas pu être calculée pour cet incident.",
     edit: "Corriger le sous-incident",
     edit_named: "Corriger le sous-incident « {name} »",
     edited: "Sous-incident corrigé.",
@@ -112,18 +105,6 @@ export const OPERATIONS_FR = {
     saved: "Danger identifié : l'opération est prévenue.",
     notice: { what: "Danger identifié : {name}", isolation: "isolement {n} m" },
   },
-  // --- prévision d'évolution d'un incident ---
-  evolution: {
-    trend_worse: "Aggravation",
-    trend_stable: "Stable",
-    trend_better: "Amélioration",
-    score: "{n} / 100",
-    out_of: "/ 100",
-    probability: "Probabilité",
-    horizon: "Horizon",
-    signals: "Détail des signaux",
-    actions: "Actions recommandées",
-  },
   // --- tableau de bord d'une opération ---
   incident: {
     back_mosaic: "Mosaïque des incidents",
@@ -143,11 +124,8 @@ export const OPERATIONS_FR = {
   },
   // --- situation nationale ---
   situation: {
-    hotspots: "Points chauds : {n}",
     beds_field: "dont {n} de campagne",
     of_total: "sur {n}",
-    score_short: "{n} / 100",
-    score: "Score {n} / 100",
     as_of: "Situation au {date}",
     hospitals_order: "Réseau militaire en tête, puis les hôpitaux civils les plus chargés.",
     top_impact: "Bilans les plus lourds",

@@ -27,7 +27,7 @@ const data = (over: Partial<CopilotData> = {}): CopilotData => ({
   dashStats: null,
   alertLevel: 2,
   orsecBoard: null,
-  riskPredictions: [],
+  watch: null,
   analytics: null,
   ...over,
 });

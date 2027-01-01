@@ -84,13 +84,7 @@ export interface DomainSlice {
   /** Les mouvements de transport que le compte voit (carte, assistant) ; le tableau complet est dans la tranche `transport`. */
   movements: TransportMovement[];
   /** Charge les entités de domaine depuis l'API (incidents, unités, hôpitaux, fil). */
-  /**
-   * `ai: false` : sans relire les prévisions (risques, situation) — quand la
-   * cause du rechargement ne les change pas (poste déplacé).
-   * Les relire ne coûte qu'une lecture : le serveur les calcule une fois pour
-   * tous les postes.
-   */
-  loadDomain: (opts?: { ai?: boolean }) => Promise<void>;
+  loadDomain: () => Promise<void>;
   addIncident: (inc: Incident) => void;
   /** Partage (ou cache) des moyens militaires aux civils d'un incident ; `false` si l'un d'eux n'a pas été enregistré. */
   setMeansShared: (incidentId: string, items: readonly { kind: MeansKind; id: string }[], shared: boolean) => Promise<boolean>;
@@ -239,7 +233,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   // disent quelles lectures envoyer : celles que le serveur refuserait ne
   // partent pas et leur état est vidé. Tant que les permissions sont inconnues,
   // tout est tenté et le serveur tranche.
-  loadDomain: async (opts) => {
+  loadDomain: async () => {
     const perms = await loadMyPermissions();
     const [
       incidents, units, hospitals, fieldHosps, feed, movements,
@@ -297,16 +291,12 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       if (comms.etat === "lue") get().putComms(comms.corps);
       else get().resetComms();
     }
-    // Prévisions (risques, situation) : calculées par le serveur, relues ici.
-    if (opts?.ai !== false) void get().loadForecasts();
   },
   addIncident: (inc) => {
     set((s) => ({
       incidents: [inc, ...s.incidents],
       feed: [{ at: inc.createdAt, time: inc.time, incidentId: inc.id, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` }, ...s.feed],
     }));
-    // Recalcul IA prédictions
-    get().recomputeRiskPredictions();
   },
   setMeansShared: async (incidentId, items, shared) => {
     let ok = true;
@@ -323,7 +313,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     set((s) => ({
       hospitals: s.hospitals.map((h) => (h.id === id ? { ...h, ...patch } : h)),
     }));
-    get().recomputeRiskPredictions();
   },
   loadPosts: async () => {
     const res = await api.getPosts();

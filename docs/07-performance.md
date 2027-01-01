@@ -61,8 +61,8 @@ flottant ; le tiroir complet ([`CopilotBody.tsx`](../apps/web/src/components/she
 avec, à l'époque, `lib/ai/assistant.ts` — ~3 800 lignes cumulées ; la
 première couche est depuis passée sur le serveur, ADR 0030) se charge à la première
 ouverture **et reste monté ensuite**, pour que l'historique de conversation
-survive à la fermeture. Les moteurs IA asynchrones (`modelPredictor`,
-`situational`) passent en import-au-premier-usage dans le store.
+survive à la fermeture. Les moteurs IA asynchrones passaient
+alors en import-au-premier-usage ; ils sont retirés depuis (ADR 0086).
 
 ### F-11 — Une seule langue chargée, pas trois (−~95 Ko)
 
@@ -92,19 +92,14 @@ Le constructeur de prompt re-sérialisait ~12 000 caractères déjà sérialisé
 la boucle de troncature, sur le thread principal, juste avant l'appel réseau.
 Substitution stricte : même chaîne, même prompt.
 
-### F-04 — Le moteur de risques calcule côté serveur *(branche `fusion`)*
+### F-04 — Le moteur de risques, du navigateur au serveur, puis retiré
 
-Le moteur déterministe de prédiction (branche IA) tournait dans **chaque**
-navigateur, à chaque affichage du tableau de bord — N calculs identiques pour
-N opérateurs. Porté à l'identique dans l'API
-([`risk.engine.ts`](../apps/api/src/modules/domain/risk.engine.ts), endpoint
-`GET /api/dashboard/risk`), il tourne une fois sur les données faisant foi :
-**1,5 ms** de calcul, mémo 5 s, enveloppe exposant `computeMs`/`cached`, trois
-tests de fidélité (déterminisme compris), chemin LLM intact côté client.
-
-> **Statut : en validation.** Ce levier vit sur la branche `fusion`, en attente
-> de la revue d'Oumaima Taheri, auteure du moteur — comparaison propre en un
-> commit sur `main...fusion`. Ne pas fusionner sans son accord.
+Le moteur de prédiction tournait dans **chaque** navigateur, à chaque affichage
+du tableau de bord : N calculs identiques pour N opérateurs. Il a d'abord été
+porté sur le serveur, puis retiré avec les prévisions rédigées en continu par le
+modèle ([ADR 0086](adr/0086-une-seule-vigilance-partout.md)) : ses notes ne
+venaient d'aucune mesure. La vigilance qui le remplace est calculée une fois par
+le serveur, et lue par tous les écrans.
 
 ## Ce qui est tombé une fois mesuré — à relire avant tout futur audit
 

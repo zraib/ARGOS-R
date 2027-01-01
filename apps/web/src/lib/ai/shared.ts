@@ -1,13 +1,8 @@
-// ============================================================
-// Shared helpers IA C1 (IncidentEvolution + WhatIf + Situational)
-// — centralise DUPLICATIONS entre incidentEvolution.ts + incidentWhatif.ts
-// — AUCUN CHANGEMENT FONCTIONNEL : mêmes sorties, mêmes paliers
-// ============================================================
+// ============================================================================
+// IRIS — calculs communs du scénario « Et si » : bornes, paliers, distances
+// ============================================================================
 
 import type { Toll } from "@/lib/casualties";
-
-// ---------------- Types partagés ----------------
-export type RiskLevel = "faible" | "modere" | "eleve" | "critique";
 
 // ---------------- Clamp helpers (zéro NaN / Infini) ----------------
 export function safeNum(v: unknown, d = 0): number {
@@ -16,41 +11,6 @@ export function safeNum(v: unknown, d = 0): number {
 }
 export function clamp01(n: number): number { return Math.max(0, Math.min(1, safeNum(n, 0))); }
 export function clamp100(n: number): number { return Math.max(0, Math.min(100, safeNum(n, 0))); }
-
-export function levelOf(score: number): RiskLevel {
-  if (score >= 78) return "critique";
-  if (score >= 55) return "eleve";
-  if (score >= 22) return "modere";
-  return "faible";
-}
-
-// ---------------- Probabilité (sigmoïde centrée en 45, largeur 22) ----------------
-export function probabilityPctOf(score: number): number {
-  return Math.round(50 + 50 * Math.tanh((score - 45) / 22));
-}
-
-// ---------------- Horizon (minutes avant réalisation) ----------------
-export function horizonMinutes(score: number): number {
-  if (score >= 80) return 30;
-  if (score >= 65) return 90;
-  if (score >= 50) return 180;
-  if (score >= 30) return 360;
-  // <30 : long (formule existante)
-  return Math.max(120, Math.round(720 - score * 6));
-}
-
-export function formatHorizon(mins: number): string {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (h === 0) return `${m}min`;
-  if (m === 0) return `${h}h`;
-  const mStr = m < 10 ? `0${m}` : `${m}`;
-  return `${h}h${mStr}`;
-}
-
-export function roundDuration5(mins: number): number {
-  return Math.floor(mins / 5) * 5;
-}
 
 // ---------------- Bilan humain (poids d'une victime selon sa nature) ----------------
 /** Équivalents-victimes : un décès pèse 10, un blessé, infecté ou contaminé 3, un disparu 2. */
@@ -72,7 +32,7 @@ export function haversineKm(a: [number, number], b: [number, number] | null | un
 }
 
 // ---------------- Classification Δ What If (convention harmonisée) ----------------
-export type DeltaDirection = "empire" | "stable" | "ameliore";
+type DeltaDirection = "empire" | "stable" | "ameliore";
 export function classifyDelta(delta: number): DeltaDirection {
   if (delta >= 0.5) return "empire";
   if (delta <= -0.5) return "ameliore";

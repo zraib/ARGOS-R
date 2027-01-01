@@ -99,6 +99,24 @@ describe("crues sans clé — Open-Meteo Flood (GloFAS)", () => {
     expect(trendFrom([10])).toBe("unknown");
   });
 
+  it("l'arrêt de la station interrompt la passe des seuils, sans attendre la pause en cours", async () => {
+    const jours = ["09-06", "09-07"].map((j) => `2026-${j}`);
+    let histories = 0;
+    const svc = new FloodService(config, async (url) => {
+      if (url.includes("start_date=")) {
+        histories += 1;
+        return { daily: historique() };
+      }
+      return RIVER_POINTS.flatMap(() => Array.from({ length: 9 }, () => ({ daily: { time: jours, river_discharge: [5, 5] } })));
+    });
+    await svc.gauges();
+    const pass = svc.warmupThresholds();
+    await new Promise((r) => setTimeout(r, 20));
+    svc.onModuleDestroy();
+    await pass;
+    expect(histories).toBe(1);
+  });
+
   it("le service assemble jauges, gravité et prévision dans le contrat commun — sans carte d'inondation", async () => {
     const appels: string[] = [];
     // Neuf jours servis : sept passés (choix de la cellule) et… les deux derniers prévus ici, pour rester court.

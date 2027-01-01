@@ -5,9 +5,9 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Panel } from "@/components/ui/Panel";
 import { SIGNAL_TEXT } from "@/components/console/signal";
-import { SERIE_VIGILANCE } from "@/components/charts/palette";
 import { SPAN } from "@/components/dashboards/DashPanel";
 import { levelSignal, useVigilance } from "@/components/anticipation/parts";
+import { WeekStrip } from "@/components/anticipation/WeekStrip";
 import { ACT_LEVEL, regionsFrom, type Level, type WatchView } from "@/lib/anticipation/vigilance";
 
 /** Les douze régions, chacune avec sa semaine ; celle qu'on ouvre décide du reste de la page. */
@@ -34,11 +34,7 @@ export function RegionStrip({ view, region, onPick }: { view: WatchView; region:
                   <span dir="auto" className="text-xs font-medium leading-snug text-fg [text-align:match-parent]">{r.region}</span>
                   <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <span className={`whitespace-nowrap text-[11px] font-semibold ${SIGNAL_TEXT[levelSignal(r.level as Level | null)]}`}>{w.level(r.level as Level | null)}</span>
-                    <span dir="ltr" className="flex gap-0.5" aria-hidden>
-                      {r.days.map((l, i) => (
-                        <span key={i} className={`h-2.5 w-2.5 rounded-[2px] ${l === null ? "bg-surface-3" : l === 2 ? "ring-1 ring-inset ring-fg/25" : ""}`} style={l === null ? undefined : { backgroundColor: SERIE_VIGILANCE[l as Level] }} />
-                      ))}
-                    </span>
+                    <WeekStrip days={r.days as (Level | null)[]} />
                   </span>
                 </button>
               </li>

@@ -24,12 +24,10 @@ import {
   type WatchView,
 } from "@/modules/anticipation/application/anticipation.service";
 import { RegionQuery } from "@/modules/anticipation/http/dto";
-import { openSeries } from "@/modules/capacity-history/http/capacity-history.controller";
+import { watchReader } from "@/modules/anticipation/infrastructure/reader";
 import { DomainService } from "@/modules/domain/domain.service";
-import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
-import type { Permission } from "@/shared/permissions";
 
 @ApiTags("anticipation")
 @ApiBearerAuth()
@@ -37,9 +35,9 @@ import type { Permission } from "@/shared/permissions";
 export class AnticipationController {
   constructor(
     private readonly anticipation: AnticipationService,
-    private readonly domain: DomainService,
-    private readonly visibility: VisibilityService,
-    private readonly means: MeansViewService,
+    readonly domain: DomainService,
+    readonly visibility: VisibilityService,
+    readonly means: MeansViewService,
   ) {}
 
   @Get("watch")
@@ -83,19 +81,7 @@ export class AnticipationController {
   }
 
   private reader(user: AuthUser): WatchReader {
-    const can = (p: Permission) => user.permissions === "*" || user.permissions.includes(p);
-    const means = this.means.readerOf(user);
-    const open = openSeries(user);
-    return {
-      hospitals: can("hospinet:view"),
-      shelters: can("shelters:view"),
-      units: can("teams:view"),
-      plans: can("plans:view"),
-      sees: (kind, id) => means.sees(kind, id),
-      reaches: incidentReach(user, this.domain, this.visibility),
-      civil: means.civil,
-      series: (key) => open(key),
-    };
+    return watchReader(user, this);
   }
 }
 

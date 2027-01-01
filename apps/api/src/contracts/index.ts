@@ -39,7 +39,6 @@ import type { DeployablePost, DeployedPost, DeploymentChange } from "@/modules/d
 import type { StandingItem } from "@/modules/domain/closing.service";
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { Reference } from "@/modules/domain/domain.service";
-import type { RiskEnvelope } from "@/modules/domain/risk.service";
 import type { IncidentTypeDef } from "@/modules/domain/incident-types.service";
 import type { SubIncidentCatalog } from "@/modules/domain/sub-incident-types.service";
 import type { FloodFeedStatus, FloodForecast, FloodGauge, FloodPolygon } from "@/modules/domain/flood.service";
@@ -86,7 +85,6 @@ import type {
   AssistantStatus,
   AssistantStreamEvent,
 } from "@/modules/assistant/domain/views";
-import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { PointView, PointsBoardView } from "@/modules/points/application/points.service";
 import type { ReleaseView, ReleasesBoardView } from "@/modules/releases/application/releases.service";
@@ -163,7 +161,6 @@ export interface ContractTypes {
   FloodForecast: FloodForecast;
   FloodGauge: FloodGauge;
   FloodPolygon: FloodPolygon;
-  ForecastRefresh: ForecastRefresh;
   HealthStatus: HealthStatus;
   Hospital: Hospital;
   HospitalWard: HospitalWard;
@@ -210,8 +207,6 @@ export interface ContractTypes {
   Reference: Reference;
   Responsible: Responsible;
   LeadCandidate: LeadCandidate;
-  RiskEnvelope: RiskEnvelope;
-  RiskForecast: RiskForecast;
   RoleDef: RoleDef;
   RoleFeatures: RoleFeatures;
   RoleFeatureSet: RoleFeatureSet;
@@ -223,7 +218,6 @@ export interface ContractTypes {
   MessageHit: MessageHit;
   MessageView: MessageView;
   SignalApplied: SignalApplied;
-  SituationForecast: SituationForecast;
   SignalView: SignalView;
   PointView: PointView;
   PointsBoardView: PointsBoardView;

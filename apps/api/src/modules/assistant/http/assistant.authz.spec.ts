@@ -7,8 +7,7 @@
 //     données que le compte peut lire, puis répond en NDJSON ; la garde
 //     refuse sans rien lire ni appeler le runtime ;
 //   - les réglages de la station sont réservés à l'administration ;
-//   - les prévisions sont servies tout de suite par les règles, puis par le
-//     modèle une fois son calcul fini.
+//   - ce qui s'annonce vient de la vigilance, lue sous les droits du compte.
 // ============================================================================
 
 import "reflect-metadata";
@@ -18,6 +17,16 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { watchDays } from "@/modules/anticipation/domain/outlook";
+import { HAZARD_FEEDS, type HazardFeeds } from "@/modules/anticipation/ports/anticipation.ports";
+
+/** De la pluie forte demain à Al Haouz ; aucune source n'est jointe pour de vrai. */
+const AT = new Date().toISOString();
+const FEEDS: HazardFeeds = {
+  weather: async () => ({ ok: true, at: AT, data: [{ province: "Al Haouz", days: watchDays(new Date()).map((date, i) => ({ date, tmax: 20, tmin: 8, rain: i === 1 ? 95 : 0, rainProb: 90, wind: 20, gust: 40, snow: 0, humidity: 60 })) }] }),
+  rivers: async () => ({ ok: true, at: AT, data: [] }),
+  quakes: async () => ({ ok: true, at: AT, data: [] }),
+};
 
 let runtime: Server;
 const runtimeCalls: { path: string; system: string; user: string }[] = [];
@@ -42,21 +51,14 @@ function fakeOllama(): Promise<string> {
         res.end(`${JSON.stringify({ message: { content: "en cours." }, done: true, eval_count: 4 })}\n`);
         return;
       }
-      // Calculs de fond : une réponse valide selon la consigne reçue.
-      let content = "Texte rédigé.";
-      if (system.includes("analyse de risques")) {
-        content = JSON.stringify([{ kind: "zone", label: "Souss-Massa", level: "eleve", score: 77, horizon: "6h", riskType: "Inondation", zoneLabel: "Souss-Massa", trend: "aggravation" }]);
-      } else if (system.includes("CONSCIENCE SITUATIONNELLE")) {
-        content = JSON.stringify({ niveauGlobal: "vigilance", scoreGlobal: 55, synthese: "Vigilance : crues dans le Souss." });
-      }
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ message: { content }, done: true }));
+      res.end(JSON.stringify({ message: { content: "Texte rédigé." }, done: true }));
     });
   });
   return new Promise((resolve) => runtime.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${(runtime.address() as AddressInfo).port}`)));
 }
 
-describe("Assistant — droits, flux et prévisions via HTTP", () => {
+describe("Assistant — droits et flux via HTTP", () => {
   let app: INestApplication;
   const base = () => request(app.getHttpServer());
   const tokens = new Map<string, string>();
@@ -77,7 +79,7 @@ describe("Assistant — droits, flux et prévisions via HTTP", () => {
   beforeAll(async () => {
     process.env.AUTH_MODE = "dev";
     process.env.LLM_URL = await fakeOllama();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(HAZARD_FEEDS).useValue(FEEDS).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
@@ -94,13 +96,11 @@ describe("Assistant — droits, flux et prévisions via HTTP", () => {
   it("sans session : 401 sur chaque route", async () => {
     await base().get("/api/assistant/status").expect(401);
     await base().post("/api/assistant/copilot").send(question("Situation ?")).expect(401);
-    await base().get("/api/forecasts/risk").expect(401);
   });
 
   it("chaque rôle a l'assistant, sous SES droits : un responsable ne règle pas le modèle (403)", async () => {
     const h = await auth("resp_equipment");
     await base().get("/api/assistant/status").set(h).expect(200);
-    await base().get("/api/forecasts/risk").set(h).expect(403);
   });
 
   it("état : runtime joignable, modèle employé, ce que le compte peut régler", async () => {
@@ -207,23 +207,12 @@ describe("Assistant — droits, flux et prévisions via HTTP", () => {
     expect(updated.body).toMatchObject({ temperature: 0.4, updatedBy: "t-admin" });
   });
 
-  it("prévisions : les règles tout de suite, puis le modèle quand il a fini", async () => {
-    await base().get("/api/forecasts/risk").set(await auth("pco_operations")).expect(403);
-    const h = await auth("strategic");
-    const first = await base().get("/api/forecasts/risk").set(h).expect(200);
-    expect(first.body).toMatchObject({ origin: "deterministic", pending: true });
-    let risk = first.body;
-    let situation = (await base().get("/api/forecasts/situation").set(h).expect(200)).body;
-    for (let i = 0; i < 50 && (risk.origin !== "ai_model" || situation.origin !== "ai_model"); i++) {
-      await new Promise((r) => setTimeout(r, 100));
-      risk = (await base().get("/api/forecasts/risk").set(h)).body;
-      situation = (await base().get("/api/forecasts/situation").set(h)).body;
-    }
-    expect(risk).toMatchObject({ origin: "ai_model", pending: false, model: "qwen2.5:14b" });
-    expect(risk.predictions[0]).toMatchObject({ label: "Souss-Massa", score: 77, origin: "ai_model" });
-    expect(situation).toMatchObject({ origin: "ai_model", pending: false });
-    expect(situation.awareness.synthese).toBe("Vigilance : crues dans le Souss.");
-    // « Actualiser » relance le modèle, même sans changement des données.
-    expect((await base().post("/api/forecasts/refresh").set(h).expect(202)).body).toEqual({ pending: true });
+  it("ce qui s'annonce : la vigilance du compte, ou rien quand il ne la lit pas", async () => {
+    const answerFor = async (role: string) => {
+      const res = await base().post("/api/assistant/copilot").set(await auth(role)).send(question("Vigilance sur sept jours ?")).expect(200);
+      return eventsOf(res.text).find((e) => e.type === "layer1")!.answer!;
+    };
+    expect(await answerFor("strategic")).toMatchObject({ intent: "outlook", text: expect.stringMatching(/Ce que la vigilance annonce[\s\S]*Marrakech-Safi[\s\S]*pluie en \*\*rouge\*\*/) });
+    expect(await answerFor("resp_equipment")).toMatchObject({ intent: "outlook", text: expect.stringContaining("aucune prévision à rapporter") });
   });
 });

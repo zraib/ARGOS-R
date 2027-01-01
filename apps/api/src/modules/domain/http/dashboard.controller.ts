@@ -11,7 +11,6 @@ import { Get, Controller } from "@nestjs/common";
 import { SelfService } from "@/common/decorators/self-service.decorator";
 import { ApiOperation, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
-import { RiskService } from "@/modules/domain/risk.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
@@ -27,7 +26,6 @@ import type { AuthUser } from "@/common/types/auth-user";
 @Controller()
 export class DashboardController {
   constructor(
-    private readonly risk: RiskService,
     private readonly domain: DomainService,
     private readonly catalog: CatalogService,
     private readonly visibility: VisibilityService,
@@ -51,19 +49,6 @@ export class DashboardController {
   @ApiOperation({ summary: "Statistiques de commandement : évolution 30 j, gravité, bilan humain, saturation hospitalière, posture des unités" })
   dashboardStats() {
     return this.domain.stats();
-  }
-
-  @Get("dashboard/risk")
-  @RequirePermission("dashboard:view")
-  @ApiReturns("RiskEnvelope")
-  @ApiOperation({
-    summary: "Prédictions de risques (moteur déterministe, calculé côté serveur)",
-    description:
-      "Le moteur tourne UNE fois sur les données faisant foi de l'API (mémo 5 s) au lieu de N fois " +
-      "dans N navigateurs. L'enveloppe expose computeMs et cached pour rendre le coût observable.",
-  })
-  dashboardRisk() {
-    return this.risk.predictions();
   }
 
   @Get("feed")

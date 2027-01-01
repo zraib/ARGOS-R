@@ -111,7 +111,7 @@ export const createCommandSlice: StateCreator<ArgosState, [], [], CommandSlice> 
         ),
       );
       // L'incident ouvert doit être sous les yeux avant qu'on y mène.
-      if (res.ok && d.kind === "confirm") await get().loadDomain({ ai: false });
+      if (res.ok && d.kind === "confirm") await get().loadDomain();
       return res;
     },
     changeAlertLevel: async (level, reason) => {

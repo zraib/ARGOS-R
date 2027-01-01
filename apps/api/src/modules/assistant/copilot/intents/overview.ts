@@ -14,6 +14,7 @@ import { suggestionsForIncident, withValidIncident } from "./guard";
 import { orsecValue } from "../sources";
 import { filterActiveIncidents, formatDayTime } from "../sources";
 import { zone } from "../clock";
+import { outlookLine } from "./outlook";
 
 export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const s = ctx.dashStats ?? null;
@@ -57,7 +58,8 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
     `LOGISTIQUE & MOUVEMENTS`,
     `  Convois en cours : ${inTransit} · En retard : ${delayed} · Équipements sous seuil / HS : ${eqCrit}`,
     ``,
-    `RISQUES EXOGÈNES (flux souverains)`,
+    `CE QUI S'ANNONCE`,
+    `  ${outlookLine(ctx)?.replaceAll("**", "") ?? "Vigilance : non lue par ce compte"}`,
     `  Séismes ≥ M4.5 détectés : ${quakeHigh} · Abris actifs : ${orsec.sheltersActive}`,
     ``,
     s?.evolution && s.evolution.length ? `TENDANCES 30 j (API /stats) — ouvert/fermé derniers jours :` : "",
@@ -214,7 +216,7 @@ export function help(_q: string, _ctx: AiContext): AiAnswer {
       { label: "Situation actuelle", query: "Quelle est la situation actuelle ?", priority: "primary" as const },
       { label: "Résumé 24h", query: "Résume-moi les incidents des dernières 24 heures" },
       { label: "Incidents critiques", query: "Quels incidents nécessitent une intervention prioritaire ?" },
-      { label: "Zones à risque", query: "Quelles zones présentent actuellement le plus de risques ?" },
+      { label: "Ce qui s'annonce", query: "Quelles régions sont en vigilance dans les sept prochains jours ?" },
       { label: "Évolution", query: "Quelle est l'évolution des incidents ?" },
       { label: "Près de Casablanca", query: "Quels incidents sont actuellement proches de Casablanca ?" },
     ],

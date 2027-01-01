@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
+import { Inject, Injectable, Logger, NotFoundException, type OnModuleDestroy, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "@/config/configuration";
 import { loadDevState, saveDevState } from "@/common/dev-store";
@@ -261,7 +261,7 @@ function lots<T>(items: readonly T[], taille: number): T[][] {
 }
 
 @Injectable()
-export class FloodService {
+export class FloodService implements OnModuleDestroy {
   private readonly log = new Logger("Floods");
   private readonly fetcher: FloodFetcher;
   private gaugesCache: { at: number; data: FloodGauge[] } | null = null;
@@ -273,6 +273,9 @@ export class FloodService {
   private readonly omThresholds: Record<string, { at: number; th: FloodThresholds | null }>;
   private omWarmup: Promise<void> | null = null;
   private omBackoffUntil = 0;
+  /** La station s'arrête : les seuils qui manquent attendront le prochain démarrage. */
+  private closing = false;
+  private endPause: (() => void) | null = null;
   /** Espacement des requêtes d'historique (raccourci par les tests). */
   warmupGapMs = OM_WARMUP_GAP_MS;
   private readonly polygons = new Map<string, { at: number; data: FloodPolygon }>();
@@ -425,7 +428,7 @@ export class FloodService {
     if (aFaire.length === 0) return Promise.resolve();
     this.omWarmup = (async () => {
       for (const [i, p] of aFaire.entries()) {
-        if (Date.now() < this.omBackoffUntil) break;
+        if (this.closing || Date.now() < this.omBackoffUntil) break;
         try {
           const ll = cells.get(p.gaugeId) ?? p.ll;
           const hist = parseOpenMeteoDaily(await this.fetcher(openMeteoHistoryUrl(ll)), 1)[0];
@@ -438,12 +441,30 @@ export class FloodService {
           this.log.warn(`seuils Open-Meteo indisponibles pour ${p.gaugeId} : ${(e as Error).message}`);
           if (Date.now() < this.omBackoffUntil) break;
         }
-        if (i < aFaire.length - 1 && this.warmupGapMs > 0) await new Promise((r) => setTimeout(r, this.warmupGapMs));
+        if (i < aFaire.length - 1 && this.warmupGapMs > 0 && !this.closing) await this.pause(this.warmupGapMs);
       }
     })().finally(() => {
       this.omWarmup = null;
     });
     return this.omWarmup;
+  }
+
+  /** Une pause que l'arrêt de la station écourte. */
+  private pause(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.endPause?.(), ms);
+      this.endPause = () => {
+        clearTimeout(timer);
+        this.endPause = null;
+        resolve();
+      };
+    });
+  }
+
+  /** Sans cela, l'arrêt attendrait la fin de la passe : vingt et un points, à vingt-cinq secondes chacun. */
+  onModuleDestroy(): void {
+    this.closing = true;
+    this.endPause?.();
   }
 
   private async relire(): Promise<FloodGauge[]> {
