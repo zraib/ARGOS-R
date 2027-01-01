@@ -73,3 +73,15 @@ describe("ce que l'opération attend", () => {
     expect(nextStep(led, { ...at, points: [{ incidentId: "INC-1", at: "2027-01-01T11:00:00Z", nextAt: "2027-01-01T11:30:00Z" }] }, coia)?.key).toBe("point");
   });
 });
+
+describe("vu d'un compte civil", () => {
+  const led = op({ command: { far, tactical: [post] } });
+  it("un PC FAR dont il ne voit aucune unité conduit quand même l'opération", () => {
+    expect(stageOf(led, facts({ civil: true }))).toBe("conduct");
+    expect(nextStep(led, facts({ civil: true }), reader)?.key).not.toBe("units");
+    expect(nextStep(led, facts(), reader)?.key).toBe("units");
+  });
+  it("sans PC FAR, l'opération attend bien des unités", () => {
+    expect(nextStep(op(), facts({ civil: true }), reader)?.key).toBe("units");
+  });
+});

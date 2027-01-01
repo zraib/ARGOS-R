@@ -107,8 +107,6 @@ export const OPERATIONS_EN: OperationsDict = {
     shelters: "Shelters",
     shelter_line: "{occ} housed out of {cap}",
     beds_reserved: "reserved: {n}",
-    timeline_all: "See the whole feed ({n})",
-    timeline_less: "Collapse the feed",
   },
   situation: {
     beds_field: "incl. {n} field beds",

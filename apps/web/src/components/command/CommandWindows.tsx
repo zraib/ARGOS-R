@@ -19,6 +19,8 @@ import { RelieveModal } from "@/components/command/RelieveModal";
 import { SeatModal } from "@/components/command/SeatModal";
 import { SignalModal } from "@/components/command/SignalModal";
 import { TacticalModal } from "@/components/command/TacticalModal";
+import { LogComposer } from "@/components/journal/LogComposer";
+import { StrikeModal } from "@/components/journal/StrikeModal";
 import { incidentHref } from "@/lib/nav";
 import { useArgos } from "@/lib/store";
 
@@ -49,6 +51,10 @@ export function CommandWindows() {
       return <RelieveModal key={w.matricule} incident={incident} matricule={w.matricule} name={w.name} role={w.role} onClose={close} />;
     case "employ":
       return <EmployModal key={w.unitId} incident={incident} unitId={w.unitId} onClose={close} />;
+    case "log":
+      return <LogComposer key={w.entry?.id ?? incident.id} incident={incident} entry={w.entry} onClose={close} />;
+    case "strike":
+      return <StrikeModal key={w.entry.id} entry={w.entry} onClose={close} />;
     default:
       return <ActModal key={`${incident.id}-${w.kind}`} incident={incident} kind={w.kind} onClose={close} />;
   }

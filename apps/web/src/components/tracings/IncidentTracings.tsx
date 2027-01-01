@@ -12,24 +12,26 @@ import { useArgos, useModules } from "@/lib/store";
 import { sortTracings } from "@/lib/tracings";
 import { useOpens } from "@/lib/useNavContext";
 
-/** Sur la fiche d'un incident : ce qui est tracé pour lui, et le chemin vers la carte pour en tracer d'autres. */
-export function IncidentTracings({ incidentId }: { incidentId: string }) {
+/** Ce qui est tracé pour une opération, à côté de sa carte : une ligne y montre le sien. Qui trace va sur la carte entière. */
+export function IncidentTracings({ incidentId, className = "" }: { incidentId: string; className?: string }) {
   const c = useModules().traces;
   const router = useRouter();
   const mapOpen = useOpens()(HREF.map);
   const board = useArgos((s) => s.tracingsBoard);
   const load = useArgos((s) => s.loadTracings);
   const select = useArgos((s) => s.select);
+  const selected = useArgos((s) => (s.selMarker?.kind === "trace" ? s.selMarker.id : null));
   const openTool = useArgos((s) => s.openTracingTool);
   useEffect(() => {
     void load();
   }, [load]);
   const rows = sortTracings((board?.tracings ?? []).filter((t) => t.incidentId === incidentId));
   const draws = board?.drawsFor.includes(incidentId) ?? false;
-  if (!draws && rows.length === 0) return null;
   return (
     <Panel
       title={c.incident.title}
+      className={className}
+      flush
       actions={
         draws && mapOpen ? (
           <button
@@ -40,27 +42,19 @@ export function IncidentTracings({ incidentId }: { incidentId: string }) {
               router.push(HREF.map);
             }}
           >
-            <Icon path={UI_ICONS.map} size={14} />
+            <Icon path={UI_ICONS.pencil} size={14} />
             {c.incident.draw}
           </button>
         ) : undefined
       }
     >
       {rows.length === 0 ? (
-        <EmptyState label={c.incident.empty} />
+        <div className="p-4"><EmptyState label={c.incident.empty} /></div>
       ) : (
-        <ul className="-mx-4 -my-3 divide-y divide-line sm:grid sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">
+        <ul className="divide-y divide-line">
           {rows.map((t) => (
             <li key={t.id}>
-              <TracingRow
-                tracing={t}
-                all={board?.tracings ?? []}
-                className="px-4 py-3"
-                onOpen={mapOpen ? () => {
-                  select("trace", t.id);
-                  router.push(HREF.map);
-                } : undefined}
-              />
+              <TracingRow tracing={t} all={board?.tracings ?? []} on={selected === t.id} className="px-4 py-3" onOpen={mapOpen ? () => select("trace", t.id) : undefined} />
             </li>
           ))}
         </ul>

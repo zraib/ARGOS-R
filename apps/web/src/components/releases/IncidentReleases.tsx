@@ -24,7 +24,7 @@ export function IncidentReleases({ incidentId }: { incidentId: string }) {
   }, [load]);
   const rows = (board?.releases ?? []).filter((r) => r.incidentId === incidentId && r.stage !== "dropped");
   const writes = board?.writesFor.includes(incidentId) ?? false;
-  if (!writes && rows.length === 0) return null;
+  if (!board) return null;
   return (
     <Panel
       title={c.panel}

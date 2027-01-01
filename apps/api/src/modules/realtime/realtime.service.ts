@@ -67,6 +67,8 @@ export type RealtimeEvent =
   | { kind: "tracings" }
   /** Un croquis a été dessiné, repris ou effacé : chaque carte relit ceux qu'elle voit. */
   | { kind: "sketches" }
+  /** Une ligne de main courante a été inscrite, corrigée ou rayée : la fiche ouverte relit la sienne. */
+  | { kind: "logbook" }
   /** Un exercice s'ouvre, se ferme, ou quelqu'un y entre. */
   | { kind: "exercises" }
   /** Le registre des scénarios a changé (inscrit, modifié, calculé, conclu, archivé) : les écrans qui le montrent relisent. */

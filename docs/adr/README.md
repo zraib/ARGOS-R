@@ -95,6 +95,7 @@ dépendance runtime.
 | [0087](0087-la-carte-se-lit-comme-un-plan.md) | Un seul dessin de repère pour toute la carte, la place donnée par importance, menu fermé à l'ouverture, recherche, outils nommés, une fiche pour tout ce qu'on choisit |
 | [0088](0088-dessiner-librement-sur-la-carte.md) | Le croquis libre (repère, texte, flèche, trait, main levée, zone, cercle) à côté du zonage de la conduite ; son auteur choisit qui le voit, il ne prévient personne, et peut devenir un périmètre, un itinéraire ou un barrage |
 | [0089](0089-une-operation-se-suit-d-un-bout-a-l-autre.md) | L'accueil d'Opérations : la carte et la liste ; cinq étapes lues sur les faits ; la chose que chaque opération attend, et de qui ; une opération suivie dans toute la section |
+| [0090](0090-une-fiche-en-six-parties-et-sa-main-courante.md) | La fiche d'une opération en six parties ; la main courante écrite par ceux qui conduisent, jamais effacée, tenue par chaque côté, réunie au fil automatique et imprimable |
 
 ## Écrire un ADR
 

@@ -1868,7 +1868,22 @@ Choisir une opération dans le bandeau borne à elle la répartition, le triage,
 comptes rendus, les formulaires ICS et les communiqués, et ouvre la carte sur elle
 ([ADR 0089](adr/0089-une-operation-se-suit-d-un-bout-a-l-autre.md)).
 
-## 29. Limite connue
+## 29. Tenir la main courante d'une opération
+
+La partie « Journal » de la fiche réunit la main courante et ce que la plateforme inscrit
+d'elle-même ([ADR 0090](adr/0090-une-fiche-en-six-parties-et-sa-main-courante.md)).
+
+| Geste | Qui | Ce qui se passe |
+| --- | --- | --- |
+| Inscrire un événement, une action | COIA, PC FAR, PC tactique ; PC opérationnel (secrétariat, opérations, logistique) | la ligne se range à l'heure des faits, avec son numéro ; son côté la lit aussitôt |
+| La montrer à l'autre côté | celui qui l'inscrit | elle porte « Lue aussi par les civils » ; un moyen militaire qu'ils ne voient pas y est refusé |
+| Corriger | ceux qui tiennent la main courante de ce côté | l'ancien texte reste lisible dessous, avec l'heure et le nom |
+| Rayer | les mêmes | la ligne reste, barrée, avec son motif |
+| Imprimer | tous ceux qui la lisent | une feuille dans l'ordre des faits, du premier au dernier |
+
+L'opération close, la main courante se lit et s'imprime ; plus rien ne s'y inscrit.
+
+## 30. Limite connue
 
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas

@@ -29,6 +29,7 @@ import { HREF, incidentHref } from "@/lib/nav";
 import { STAGES, type Stage } from "@/lib/operations/stages";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import type { Severity } from "@/lib/types";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { useOpens } from "@/lib/useNavContext";
 
 export function OperationsBoard() {
@@ -45,6 +46,7 @@ export function OperationsBoard() {
   const select = useArgos((s) => s.select);
   const selected = useArgos((s) => (s.selMarker?.kind === "inc" ? s.selMarker.id : null));
   const mapOpen = useOpens()(HREF.map);
+  const civil = useAccountSide() === "civil";
   const now = useNow(60_000);
   const read = useOperationReader();
   useLoadDecisions();
@@ -96,7 +98,7 @@ export function OperationsBoard() {
           figures={[
             { key: "open", label: p.band.open, value: n(all.length) },
             { key: "critical", label: p.band.critical, value: n(critical), alert: critical > 0 },
-            { key: "units", label: p.band.engaged, value: n(engaged) },
+            { key: "units", label: civil ? p.band.engaged_seen : p.band.engaged, value: n(engaged) },
             { key: "site", label: p.band.on_site, value: n(onSite) },
           ]}
         />

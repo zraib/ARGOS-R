@@ -8110,6 +8110,180 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "used"
     ]
   },
+  "LogEntryView": {
+    "description": "Une ligne telle que l'écran la reçoit.",
+    "type": "object",
+    "properties": {
+      "mayAmend": {
+        "type": "boolean",
+        "description": "Ce compte peut la corriger et la rayer."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "L'heure de l'événement ou de l'action (ISO 8601), pas celle de la saisie."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "side": {
+        "$ref": "#/components/schemas/LogSide"
+      },
+      "source": {
+        "type": "string",
+        "description": "D'où on le tient : « Radio, équipe de Tizi N'Test »."
+      },
+      "byRole": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string",
+        "enum": [
+          "all",
+          "side"
+        ]
+      },
+      "n": {
+        "type": "number",
+        "description": "Son numéro dans la main courante de son opération."
+      },
+      "recordedAt": {
+        "type": "string",
+        "description": "Heure de la saisie (ISO 8601)."
+      },
+      "revisions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LogRevision"
+        },
+        "description": "De la plus ancienne à la plus récente."
+      },
+      "struck": {
+        "$ref": "#/components/schemas/LogStrike"
+      },
+      "event": {
+        "type": "string",
+        "description": "Ce qui s'est passé."
+      },
+      "action": {
+        "type": "string",
+        "description": "Ce qui a été fait, ou décidé."
+      }
+    },
+    "required": [
+      "mayAmend",
+      "id",
+      "at",
+      "incidentId",
+      "by",
+      "byName",
+      "side",
+      "byRole",
+      "audience",
+      "n",
+      "recordedAt"
+    ]
+  },
+  "LogRevision": {
+    "description": "Ce que la ligne disait avant une correction, et qui l'a corrigée.",
+    "type": "object",
+    "properties": {
+      "revisedAt": {
+        "type": "string",
+        "description": "Heure de la correction (ISO 8601)."
+      },
+      "revisedBy": {
+        "type": "string"
+      },
+      "revisedByName": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "L'heure de l'événement ou de l'action (ISO 8601), pas celle de la saisie."
+      },
+      "event": {
+        "type": "string",
+        "description": "Ce qui s'est passé."
+      },
+      "action": {
+        "type": "string",
+        "description": "Ce qui a été fait, ou décidé."
+      },
+      "source": {
+        "type": "string",
+        "description": "D'où on le tient : « Radio, équipe de Tizi N'Test »."
+      }
+    },
+    "required": [
+      "revisedAt",
+      "revisedBy",
+      "revisedByName",
+      "at"
+    ]
+  },
+  "LogSide": {
+    "type": "string",
+    "enum": [
+      "civil",
+      "military"
+    ]
+  },
+  "LogStrike": {
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "by",
+      "byName",
+      "reason"
+    ]
+  },
+  "LogbookView": {
+    "type": "object",
+    "properties": {
+      "incidentId": {
+        "type": "string"
+      },
+      "entries": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LogEntryView"
+        },
+        "description": "De la plus récente à la plus ancienne, à l'heure des faits."
+      },
+      "writes": {
+        "type": "boolean",
+        "description": "Ce compte y inscrit une ligne."
+      }
+    },
+    "required": [
+      "incidentId",
+      "entries",
+      "writes"
+    ]
+  },
   "LoginSession": {
     "description": "Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie.",
     "type": "object",
@@ -11475,6 +11649,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidents:delete",
       "incidents:update",
       "incidents:view",
+      "logbook:archive",
+      "logbook:create",
+      "logbook:delete",
+      "logbook:update",
+      "logbook:view",
       "map:archive",
       "map:create",
       "map:delete",

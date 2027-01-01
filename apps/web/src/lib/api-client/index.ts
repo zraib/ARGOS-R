@@ -76,6 +76,8 @@ export type NewReleaseBody = Json<NonNullable<paths["/api/releases"]["post"]["re
 export type EditReleaseBody = Json<NonNullable<paths["/api/releases/{id}"]["patch"]["requestBody"]>>;
 export type IssueReleaseBody = Json<NonNullable<paths["/api/releases/{id}/issue"]["post"]["requestBody"]>>;
 export type NewExerciseBody = Json<NonNullable<paths["/api/exercises"]["post"]["requestBody"]>>;
+/** La main courante d'une opération (ADR 0090). */
+export type LogEntryBody = Json<NonNullable<paths["/api/incidents/{incidentId}/logbook"]["post"]["requestBody"]>>;
 export type NewSketchBody = Json<NonNullable<paths["/api/sketches"]["post"]["requestBody"]>>;
 export type EditSketchBody = Json<NonNullable<paths["/api/sketches/{id}"]["patch"]["requestBody"]>>;
 export type NewTracingBody = Json<NonNullable<paths["/api/tracings"]["post"]["requestBody"]>>;
@@ -379,6 +381,11 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // --- points d'opération (ADR 0047) ---
     getPoints: () => client.GET("/api/points", {}),
     publishPoint: (body: PublishPointBody) => client.POST("/api/points", { body }),
+    // --- main courante (ADR 0090) ---
+    getLogbook: (incidentId: string) => client.GET("/api/incidents/{incidentId}/logbook", { params: { path: { incidentId } } }),
+    writeLog: (incidentId: string, body: LogEntryBody) => client.POST("/api/incidents/{incidentId}/logbook", { params: { path: { incidentId } }, body }),
+    amendLog: (incidentId: string, id: string, body: LogEntryBody) => client.PATCH("/api/incidents/{incidentId}/logbook/{id}", { params: { path: { incidentId, id } }, body }),
+    strikeLog: (incidentId: string, id: string, reason: string) => client.POST("/api/incidents/{incidentId}/logbook/{id}/strike", { params: { path: { incidentId, id } }, body: { reason } }),
     // --- communiqués de presse (ADR 0055) ---
     getReleases: () => client.GET("/api/releases", {}),
     draftRelease: (body: NewReleaseBody) => client.POST("/api/releases", { body }),

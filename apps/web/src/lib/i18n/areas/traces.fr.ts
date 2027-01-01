@@ -145,7 +145,7 @@ export const TRACES_FR = {
   },
 
   incident: {
-    title: "Périmètres, barrages et itinéraires",
+    title: "Tracés",
     empty: "Rien n'est tracé sur cette opération.",
     draw: "Tracer sur la carte",
   },

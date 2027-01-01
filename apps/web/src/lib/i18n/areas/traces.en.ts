@@ -143,7 +143,7 @@ export const TRACES_EN: TracesDict = {
   },
 
   incident: {
-    title: "Perimeters, roadblocks and routes",
+    title: "Tracings",
     empty: "Nothing is drawn on this operation.",
     draw: "Draw on the map",
   },
