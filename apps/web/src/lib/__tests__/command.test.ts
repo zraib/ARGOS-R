@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awaitingFar, commandGestures, farState, mayTakeFrom, nearestMilitary, noteRequired, pressingGesture, standingFar, tacticalPosts, unitChains, type CommandAccount } from "@/lib/command";
+import { awaitingFar, commandGestures, farState, lacksLogistics, mayTakeFrom, nearestMilitary, noteRequired, pressingGesture, standingFar, tacticalPosts, unitChains, type CommandAccount } from "@/lib/command";
 import { toDecide, type SignalsBoardView } from "@/lib/signals";
 import type { Role } from "@/lib/roles";
 import type { Incident, Mission, Unit } from "@/lib/types";
@@ -117,5 +117,22 @@ describe("signalements à trancher", () => {
     expect(toDecide(board, "O.Chraibi").map((x) => x.id)).toEqual(["SIG-1"]);
     expect(toDecide({ ...board, canDecide: false }, "a.berrami")).toEqual([]);
     expect(toDecide(null, "a.berrami")).toEqual([]);
+  });
+});
+
+describe("une opération sans logistique", () => {
+  const act = { at: "2027-01-01T08:00:00Z", by: "a.berrami", name: "COIA" };
+  const seat = (role: string) => ({ matricule: role, name: role, role });
+  const led = (far: string[], tactical: string[] = [], extra = {}) =>
+    ({ st: "prog", archived: false, command: { far: { activated: act, seats: far.map(seat), ...extra }, tactical: [{ id: "PCT-1", zone: "", installed: act, seats: tactical.map(seat) }] } }) as unknown as Incident;
+
+  it("se voit quand ni le PC FAR ni ses PC tactiques n'en ont une", () => {
+    expect(lacksLogistics(led(["far_chef", "far_operations"], ["pct_chef"]))).toBe(true);
+    expect(lacksLogistics(led(["far_chef", "far_logistique"]))).toBe(false);
+    expect(lacksLogistics(led(["far_chef"], ["pct_chef", "pct_logistique"]))).toBe(false);
+  });
+  it("ne se dit pas d'un PC FAR qui conduit depuis un autre incident, ni sans PC FAR", () => {
+    expect(lacksLogistics(led([], [], { leadId: "INC-1" }))).toBe(false);
+    expect(lacksLogistics({ st: "prog", archived: false } as Incident)).toBe(false);
   });
 });

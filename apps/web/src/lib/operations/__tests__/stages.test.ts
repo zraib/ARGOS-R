@@ -25,6 +25,14 @@ describe("les étapes d'une opération", () => {
     expect(stagesOf(op({ command: { far, tactical: [post] } }), facts()).command).toBe("done");
     expect(stagesOf(op({ command: { requested: act } }), facts()).command).toBe("now");
   });
+  it("sans PC FAR, le PC opérationnel conduit dès qu'il a engagé ; une opération critique attend encore l'avis du COIA", () => {
+    const engaged = facts({ engagements: [order("U14", "in_progress", true)] });
+    expect(stagesOf(op(), engaged).command).toBe("done");
+    expect(stagesOf(op({ sev: "high" }), engaged).command).toBe("todo");
+    expect(stagesOf(op({ command: { requested: act } }), engaged).command).toBe("now");
+    // Close, le PC tactique parti ailleurs n'efface pas ce qui a été fait.
+    expect(stagesOf(op({ st: "closed", command: { far } }), facts()).command).toBe("done");
+  });
   it("une unité en route engage l'opération, arrivée elle la conduit", () => {
     const way = facts({ engagements: [order("U1", "issued")] });
     expect(stagesOf(op(), way).engage).toBe("now");
@@ -42,7 +50,11 @@ describe("les étapes d'une opération", () => {
 });
 
 describe("ce que l'opération attend", () => {
-  it("rien, une fois close", () => expect(nextStep(op({ st: "closed" }), facts(), coia)).toBeNull());
+  it("rien, une fois close et son PC FAR fini", () => expect(nextStep(op({ st: "closed" }), facts(), coia)).toBeNull());
+  it("close, son PC FAR encore debout : au COIA d'y mettre fin", () => {
+    expect(nextStep(op({ st: "closed", command: { far } }), facts(), coia)).toEqual({ key: "dissolve", gesture: "end", pressing: true });
+    expect(nextStep(op({ st: "closed", command: { far } }), facts(), reader)).toEqual({ key: "dissolve", pressing: true });
+  });
   it("une clôture proposée passe devant tout", () => {
     expect(nextStep(op({ closure: { proposed: act } }), facts(), coia)).toEqual({ key: "closure", gesture: "closure", pressing: true });
     expect(nextStep(op({ closure: { proposed: act } }), facts(), reader)).toEqual({ key: "closure", pressing: true });

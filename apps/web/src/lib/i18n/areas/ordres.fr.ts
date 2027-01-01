@@ -53,6 +53,13 @@ export const ORDRES_FR = {
   arrival_named: "Confirmer l'arrivée de {unit}",
   arrival_done: "{unit} : arrivée confirmée",
 
+  /** Une unité que personne ne tient dans IRIS : le poste qui l'a à la radio note ce qu'elle dit. */
+  radio: { accepted: "ordre reçu", en_route: "en route", on_site: "sur zone", completed: "mission finie" },
+  radio_button: "Noter : {answer}",
+  radio_why: "Personne ne tient cette unité dans IRIS. Appelez-la, puis notez ici sa réponse.",
+  radio_named: "Noter pour {unit} : {answer}",
+  radio_done: "{unit} : {answer}",
+
   take: "Réaffecter ici",
   take_named: "Réaffecter {unit} à cet incident",
   take_note: "Cette unité sert {from}. Elle le quitte pour {to}, et celui qui l'y avait affectée est prévenu.",

@@ -87,6 +87,7 @@ export type EditTracingBody = Json<NonNullable<paths["/api/tracings/{id}"]["patc
 export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["requestBody"]>>;
 export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
+export type RadioStep = Json<NonNullable<paths["/api/missions/{id}/radio"]["post"]["requestBody"]>>["step"];
 export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
 export type RepairDamageBody = Json<NonNullable<paths["/api/damage/{id}/repair"]["post"]["requestBody"]>>;
 export type RelocateDamageBody = Json<NonNullable<paths["/api/damage/{id}/site"]["put"]["requestBody"]>>;
@@ -943,6 +944,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/missions/{id}/impediment/decision", { params: { path: { id } }, body: { verdict, ...(note ? { note } : {}) } }),
     /** Le PC tactique confirme l'arrivée d'une unité. */
     confirmMissionArrival: (id: string) => client.POST("/api/missions/{id}/arrival", { params: { path: { id } } }),
+    /** Un poste note ce qu'une unité sans compte lui a répondu à la radio. */
+    radioMission: (id: string, step: RadioStep) => client.POST("/api/missions/{id}/radio", { params: { path: { id } }, body: { step } }),
     cancelMission: (id: string, reason: string) =>
       client.POST("/api/missions/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 

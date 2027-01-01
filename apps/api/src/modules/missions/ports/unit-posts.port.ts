@@ -9,6 +9,8 @@
 export interface UnitPosts {
   /** Une unité militaire est tenue par l'ordre ; une unité civile ou de gendarmerie reçoit une demande. */
   isBound(unitId: string): boolean;
+  /** Un compte en service tient l'unité et répond à ses ordres dans IRIS. */
+  answers(unitId: string): boolean;
   /** Le nom de l'unité, son identifiant à défaut. */
   nameOf(unitId: string): string;
   /**

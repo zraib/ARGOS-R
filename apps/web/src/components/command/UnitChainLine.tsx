@@ -40,7 +40,7 @@ export function UnitChainLine({ chain, unitName, onEmploy }: { chain: UnitChain 
         <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${blocked ? "bg-danger-500" : live ? "bg-blue-500" : order?.state === "issued" ? "bg-amber-500" : "bg-line-strong"}`} />
         <span dir="auto" className="min-w-0 truncate">{text}</span>
       </span>
-      {news && <OrderGestures mission={news} only={["decide", "confirm_arrival"]} />}
+      {news && <OrderGestures mission={news} only={["decide", "confirm_arrival", "relay"]} />}
       {onEmploy && (
         <button
           type="button"

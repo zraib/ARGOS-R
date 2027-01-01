@@ -383,6 +383,8 @@ export const CONDUITE_EN: ConduiteDict = {
       confirm: "Work checked, place to reassess",
       recheck: "Restricted access, last checked over 24 h ago",
       act: { rehouse: "Send to a shelter", block: "Set a roadblock", cordon: "Draw a perimeter", attach: "Complete the record", recheck: "Reassess", repair: "Open a work order", confirm: "Reassess" },
+      who: { rehouse: "Field teams, Tactical CP or Operational CP", block: "FAR CP, Tactical CP or Operational CP", cordon: "FAR CP, Tactical CP or Operational CP", attach: "Field teams", recheck: "Field teams", confirm: "Field teams", repair: "Logistics cell" },
+      no_logistics: "No logistics cell on this operation: appoint one",
       act_on: "{act}: {name}",
       more: "See the other {n}",
       less: "Shorten the list",

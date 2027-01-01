@@ -4,7 +4,7 @@
 
 import { TriageService, type TriageReader } from "@/modules/triage/application/triage.service";
 import type { BedSite } from "@/modules/triage/domain/beds";
-import { TriageAccessError, TriageNotFoundError, TriageStateError, emptyTriageState, restoreTriageState, type TriageState } from "@/modules/triage/domain/triage";
+import { TriageAccessError, TriageNotFoundError, TriageStateError, emptyTriageState, restoreTriageState, type TriageCount, type TriageState } from "@/modules/triage/domain/triage";
 import { demoTriageState, withoutDemo } from "@/modules/triage/infrastructure/demo-triage";
 import type { BedStep, TriageStore } from "@/modules/triage/ports/triage.ports";
 
@@ -48,12 +48,13 @@ function setup(initial?: TriageState, serves: { incidentId?: string } = {}) {
   const sites = [bed("hospital", "H2", true), bed("hospital", "HC1", false), bed("field_hospital", "FH-1", true)];
   const beds = { reserved: new Map<string, number>(), shifts: [] as string[] };
   const told: BedStep[] = [];
+  let tolls: ReadonlyMap<string, TriageCount> = new Map();
   const entrusted: Record<string, unknown>[] = [];
   const free = (s: BedSite) => ({ ...s, free: s.free - (beds.reserved.get(`${s.kind}:${s.id}`) ?? 0) });
   const service = new TriageService(
     store,
     { nameOf: (u) => (u === "m.bennani" ? "Méd. Cne. H. Bennani" : "") },
-    { open: () => [{ id: "INC-1", titre: "Séisme" }, { id: "INC-2", titre: "Crues" }], titleOf: (id) => (id === "INC-1" ? "Séisme" : "Crues"), positionOf: () => [-8, 31] },
+    { open: () => [{ id: "INC-1", titre: "Séisme" }, { id: "INC-2", titre: "Crues" }], titleOf: (id) => (id === "INC-1" ? "Séisme" : "Crues"), positionOf: () => [-8, 31], count: (counts) => void (tolls = counts) },
     {
       sites: () => sites.map(free),
       site: (kind, id) => sites.filter((s) => s.kind === kind && s.id === id).map(free)[0],
@@ -71,7 +72,7 @@ function setup(initial?: TriageState, serves: { incidentId?: string } = {}) {
     { changed: () => void events++, bed: (step) => void told.push(step) },
     { now: () => new Date((clock += 60_000)) },
   );
-  return { service, store, beds, told, entrusted, events: () => events };
+  return { service, store, beds, told, entrusted, events: () => events, tolls: () => tolls };
 }
 
 describe("TriageService", () => {
@@ -105,6 +106,18 @@ describe("TriageService", () => {
     const v = service.changePoint("TP-1", { open: false }, OPS);
     expect(v.points.map((p) => p.id)).toEqual(["TP-2", "TP-1"]);
     expect(v.victims.map((x) => x.tag)).toEqual(["T-4", "T-5", "T-1", "T-3", "T-2"]);
+  });
+
+  it("le bilan de l'opération suit le tri : morts et blessés, les militaires à part", () => {
+    const { service, tolls } = setup();
+    service.openPoint({ name: "PMA Amizmiz" }, OPS);
+    for (const [tag, color, military] of [["T-1", "red", false], ["T-2", "green", false], ["T-3", "black", false], ["T-4", "yellow", true]] as const) {
+      service.record({ tag, color, pointId: "TP-1", military }, OPS);
+    }
+    expect(tolls().get("INC-1")).toEqual({ civil: { dead: 1, wounded: 2 }, military: { dead: 0, wounded: 1 } });
+    // Laissée libre, elle reste une blessée de l'opération.
+    service.move("TV-2", "release", OPS);
+    expect(tolls().get("INC-1")?.civil.wounded).toBe(2);
   });
 
   it("un changement nul n'enregistre ni ne diffuse rien ; un refus non plus", () => {

@@ -75,7 +75,8 @@ describe("Morgues et pertes militaires — droits via HTTP", () => {
     const pco = await auth("pco_operations", "o.chraibi");
     const v = (await base().post(`/api/incidents/${SEISME}/victims`).set(pct).send({ kind: "dead", military: true, lastName: "Idrissi" }).expect(201)).body as Row;
     const fiche = async (qui: Record<string, string>) => ((await base().get("/api/incidents").set(qui).expect(200)).body as Row[]).find((i) => i.id === SEISME)!;
-    expect(await fiche(pct)).toMatchObject({ militaryLosses: { dead: 1, injured: 4, missing: 0 }, casualties: { dead: 34 } });
+    // Quatre blessés militaires déclarés, six passés par le tri : le bilan lit le plus haut (ADR 0096).
+    expect(await fiche(pct)).toMatchObject({ militaryLosses: { dead: 1, injured: 6, missing: 0 }, casualties: { dead: 34 } });
     expect((await fiche(pco)).militaryLosses).toBeUndefined();
 
     // Un civil ne compte pas les militaires, et ne trouve pas la fiche.

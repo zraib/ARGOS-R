@@ -23,6 +23,7 @@ import { DomainService } from "@/modules/domain/domain.service";
 import type { FeedTint } from "@/modules/domain/domain.types";
 import { meansOf } from "@/modules/missions/application/mission-means";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
+import type { MissionMilestoneKey } from "@/modules/missions/domain/mission";
 import type { MissionEvent, MissionEventPublisher } from "@/modules/missions/ports/mission-events.port";
 
 /** Libellé lisible de la transition, pour le fil et le canal. */
@@ -37,6 +38,9 @@ const LABEL: Record<MissionEvent["type"], string> = {
   "mission.completed": "TERMINÉE",
   "mission.cancelled": "ANNULÉE",
 };
+
+/** Un jalon se dit en toutes lettres : le fil se lit, il ne se décode pas. */
+const MILESTONE: Record<MissionMilestoneKey, string> = { en_route: "EN ROUTE", on_site: "SUR ZONE", handover: "RELÈVE" };
 
 /** Couleur de pastille du fil, alignée sur la gravité de la transition. */
 const TINT: Record<MissionEvent["type"], FeedTint> = {
@@ -65,11 +69,12 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
     try {
       const { mission } = event;
       const last = mission.milestones[mission.milestones.length - 1];
-      const detail = event.type === "mission.milestone" && last ? ` · ${last.key}` : "";
+      const label = event.type === "mission.milestone" && last ? MILESTONE[last.key] : LABEL[event.type];
       const block = mission.impediments?.at(-1);
       const said = event.type === "mission.impeded" ? block?.reason : event.type === "mission.maintained" ? block?.decision?.note : mission.reason;
       const reason = said ? ` — ${said}` : "";
-      const txt = `${mission.id} · ${LABEL[event.type]}${detail} — ${mission.label}${reason}`;
+      const heard = event.radio ? " · par radio" : "";
+      const txt = `${mission.id} · ${label}${heard} — ${mission.label}${reason}`;
 
       const about = meansOf(mission);
       this.domain.pushFeed(txt, TINT[event.type], mission.incidentId, about);

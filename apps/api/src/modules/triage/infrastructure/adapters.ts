@@ -11,7 +11,7 @@ import type { UsersService } from "@/modules/iam/users.service";
 import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { BedSite } from "@/modules/triage/domain/beds";
-import type { BedSiteKind, EntrustedBody } from "@/modules/triage/domain/triage";
+import type { BedSiteKind, EntrustedBody, TriageCount } from "@/modules/triage/domain/triage";
 import type { BedStep, FieldSite, TriageBeds, TriageBodies, TriageClock, TriageDirectory, TriageEvents, TriageIncidents } from "@/modules/triage/ports/triage.ports";
 import { sideOfHospitalKind } from "@/shared/sides";
 
@@ -24,7 +24,7 @@ export class UsersDirectory implements TriageDirectory {
 }
 
 export class DomainTriageIncidents implements TriageIncidents {
-  constructor(private readonly domain: Pick<DomainService, "listIncidents" | "findIncident">) {}
+  constructor(private readonly domain: Pick<DomainService, "listIncidents" | "findIncident" | "setTriaged">) {}
 
   open(): { id: string; titre: string }[] {
     return this.domain
@@ -40,6 +40,10 @@ export class DomainTriageIncidents implements TriageIncidents {
   positionOf(id: string): [number, number] | undefined {
     return this.domain.findIncident(id)?.ll;
   }
+
+  count(counts: ReadonlyMap<string, TriageCount>): void {
+    this.domain.setTriaged(counts);
+  }
 }
 
 /** Les hôpitaux du domaine et les hôpitaux de campagne de leur module, lus ensemble. */
@@ -47,7 +51,7 @@ export class StationBeds implements TriageBeds {
   constructor(
     private readonly domain: DomainService,
     private readonly fields: Pick<FieldHospitalsService, "network" | "setReserved" | "shift">,
-    private readonly users: Pick<UsersService, "holdersOf">,
+    private readonly users: Pick<UsersService, "answers">,
   ) {}
 
   sites(): BedSite[] {
@@ -75,7 +79,7 @@ export class StationBeds implements TriageBeds {
   }
 
   private answers(kind: BedSiteKind, id: string): boolean {
-    return this.users.holdersOf(kind, id).length > 0;
+    return this.users.answers(kind, id);
   }
 
   /** Un hôpital qui n'a rien déclaré n'a pas de lit à offrir : on ne sait pas. */

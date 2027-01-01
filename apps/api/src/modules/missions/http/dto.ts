@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
-import { IMPEDIMENT_VERDICTS, MISSION_KINDS, MISSION_MILESTONES } from "@/modules/missions/domain/mission";
+import { IMPEDIMENT_VERDICTS, MISSION_KINDS, MISSION_MILESTONES, RADIO_STEPS } from "@/modules/missions/domain/mission";
 
 // ============================================================================
 // ARGOS — corps de requête du module missions
@@ -101,4 +101,11 @@ export class MilestoneDto {
   @ApiProperty({ enum: MISSION_MILESTONES })
   @IsIn(MISSION_MILESTONES as unknown as string[])
   key!: (typeof MISSION_MILESTONES)[number];
+}
+
+/** Ce qu'une unité sans compte a répondu à la radio. */
+export class RadioDto {
+  @ApiProperty({ enum: RADIO_STEPS, description: "La réponse attendue maintenant (`nextAnswer` de la mission)" })
+  @IsIn(RADIO_STEPS as unknown as string[])
+  step!: (typeof RADIO_STEPS)[number];
 }

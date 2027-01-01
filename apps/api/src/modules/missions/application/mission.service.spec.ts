@@ -2,7 +2,7 @@ import { MissionService } from "@/modules/missions/application/mission.service";
 import { InMemoryMissionRepository } from "@/modules/missions/infrastructure/in-memory-mission.repository";
 import { SequentialMissionIdGenerator } from "@/modules/missions/infrastructure/sequential-mission-id.generator";
 import type { UnitPosts } from "@/modules/missions/ports/unit-posts.port";
-import type { MissionActor, MissionPayload } from "@/modules/missions/domain/mission";
+import type { MissionActor, MissionPayload, MissionSnapshot } from "@/modules/missions/domain/mission";
 import type { Clock } from "@/modules/missions/ports/clock.port";
 import type { MissionEvent, MissionEventPublisher } from "@/modules/missions/ports/mission-events.port";
 
@@ -44,6 +44,11 @@ class PaperUnits implements UnitPosts {
   readonly sheets = new Map<string, string[]>();
   isBound(unitId: string): boolean {
     return unitId.startsWith("M");
+  }
+  /** Les unités que personne ne tient dans IRIS. */
+  readonly silent = new Set<string>();
+  answers(unitId: string): boolean {
+    return !this.silent.has(unitId);
   }
   nameOf(unitId: string): string {
     return unitId;
@@ -358,6 +363,62 @@ const affecte = (service: MissionService, by: MissionActor, incidentId: string, 
     reaches,
   );
 
+const gestes = (service: MissionService, m: MissionSnapshot, who: MissionActor, context: { reaches: boolean; employs: boolean }) => service.viewFor(m, who, context).gestures;
+
+describe("MissionService — une unité que personne ne tient dans IRIS répond à la radio (ADR 0096)", () => {
+  const voit = { reaches: true, employs: false };
+  const emploie = { reaches: true, employs: true };
+
+  it("le PC qui a donné l'ordre note ce qu'elle dit, pas à pas, jusqu'à la fin", async () => {
+    const { service, clock, events, units } = build();
+    units.silent.add("M1");
+    const ordre = await affecte(service, CHEF_FAR, "INC-1");
+    expect(service.viewFor(ordre, CHEF_FAR, voit)).toMatchObject({ gestures: ["cancel", "take", "relay"], nextAnswer: "accepted" });
+    clock.advance(4);
+    const recu = await service.relay(ordre.id, CHEF_FAR, "accepted", false);
+    expect(recu).toMatchObject({ state: "accepted", acceptedAt: "2026-08-30T09:04:00.000Z", radio: [{ step: "accepted", by: "t.mansouri" }] });
+    expect(events.events.at(-1)).toMatchObject({ type: "mission.accepted", radio: true, actor: "t.mansouri" });
+    // Un second poste qui note la même réponse n'en fait pas avancer une autre.
+    await expect(service.relay(ordre.id, RELEVE_FAR, "accepted", false)).rejects.toThrow(/plus attendue/);
+    const parti = await service.relay(ordre.id, RELEVE_FAR, "en_route", false);
+    expect(parti).toMatchObject({ state: "in_progress", milestones: [{ key: "en_route", by: RELEVE_FAR.userId }] });
+    // « Sur zone » : le PC tactique n'a pas deux boutons pour un même fait, il confirme l'arrivée.
+    expect(gestes(service, parti, CHEF_PCT, emploie)).toEqual(["confirm_arrival"]);
+    const arrive = await service.confirmArrival(ordre.id, "c.pct_chef");
+    // Rendre l'unité revient à qui l'a affectée.
+    expect(gestes(service, arrive, CHEF_PCT, emploie)).toEqual([]);
+    await expect(service.relay(ordre.id, CHEF_PCT, "completed", true)).rejects.toThrow(/niveau au-dessus/);
+    expect(service.viewFor(arrive, CHEF_FAR, voit).nextAnswer).toBe("completed");
+    expect(await service.relay(ordre.id, CHEF_FAR, "completed", false)).toMatchObject({ state: "completed" });
+    await expect(service.relay(ordre.id, CHEF_FAR, "completed", false)).rejects.toThrow(/close/);
+  });
+
+  it("le PC tactique note la réponse à sa tâche : reçue, puis faite", async () => {
+    const { service, units } = build();
+    units.silent.add("M1");
+    const tache = await service.issue({ incidentId: "INC-1", label: "Déblayer", from: { role: "pct_chef", userId: "c.pct_chef" }, to: { role: "resp_unit", entity: "M1" }, payload: { kind: "task", unitId: "M1" } });
+    const equipe: MissionActor = { userId: "z.lahlou", role: "pct_operations" };
+    expect(service.viewFor(tache, equipe, emploie)).toMatchObject({ gestures: ["cancel", "relay"], nextAnswer: "accepted" });
+    await service.relay(tache.id, equipe, "accepted", true);
+    expect(await service.relay(tache.id, equipe, "completed", true)).toMatchObject({ state: "completed", radio: [{ step: "accepted" }, { step: "completed" }] });
+  });
+
+  it("un responsable en service répond lui-même : personne ne parle à sa place", async () => {
+    const { service } = build();
+    const ordre = await affecte(service, CHEF_FAR, "INC-1");
+    expect(gestes(service, ordre, CHEF_FAR, voit)).toEqual(["cancel", "take"]);
+    await expect(service.relay(ordre.id, CHEF_FAR, "accepted", false)).rejects.toThrow(/c'est à lui de répondre/);
+  });
+
+  it("un poste étranger à l'ordre ne note rien", async () => {
+    const { service, units } = build();
+    units.silent.add("M1");
+    const ordre = await affecte(service, CHEF_FAR, "INC-1");
+    await expect(service.relay(ordre.id, { userId: "x", role: "pco_operations" }, "accepted", false)).rejects.toThrow(/niveau au-dessus/);
+    expect(gestes(service, ordre, CHEF_FAR, { reaches: false, employs: false })).toEqual(["cancel", "take"]);
+  });
+});
+
 describe("MissionService — un ordre militaire ne se refuse pas, il se discute", () => {
   it("l'unité militaire ne refuse pas : elle signale un empêchement, et l'ordre tient", async () => {
     const { service, events } = build();
@@ -413,16 +474,16 @@ describe("MissionService — un ordre militaire ne se refuse pas, il se discute"
     const { service } = build();
     const voit = { reaches: true, employs: false };
     const ordre = await affecte(service, CHEF_FAR, "INC-1");
-    expect(service.gesturesFor(ordre, RESP_M1, voit)).toEqual(["accept", "impede"]);
-    expect(service.gesturesFor(ordre, CHEF_FAR, voit)).toEqual(["cancel", "take"]);
-    expect(service.gesturesFor(ordre, CHEF_PCT, { reaches: true, employs: true })).toEqual([]);
-    expect(service.gesturesFor(ordre, RELEVE_FAR, { reaches: false, employs: false })).toEqual([]);
+    expect(gestes(service, ordre, RESP_M1, voit)).toEqual(["accept", "impede"]);
+    expect(gestes(service, ordre, CHEF_FAR, voit)).toEqual(["cancel", "take"]);
+    expect(gestes(service, ordre, CHEF_PCT, { reaches: true, employs: true })).toEqual([]);
+    expect(gestes(service, ordre, RELEVE_FAR, { reaches: false, employs: false })).toEqual([]);
     const bloque = await service.impede(ordre.id, RESP_M1, "Panne");
-    expect(service.gesturesFor(bloque, RELEVE_FAR, voit)).toEqual(["decide", "cancel", "take"]);
+    expect(gestes(service, bloque, RELEVE_FAR, voit)).toEqual(["decide", "cancel", "take"]);
     const parti = await service.accept(ordre.id, RESP_M1);
-    expect(service.gesturesFor(parti, CHEF_PCT, { reaches: true, employs: true })).toEqual(["confirm_arrival"]);
+    expect(gestes(service, parti, CHEF_PCT, { reaches: true, employs: true })).toEqual(["confirm_arrival"]);
     // Une unité civile, elle, peut refuser.
-    expect(service.gesturesFor(await affecte(service, PCO, "INC-1", "U7"), { userId: "x", role: "resp_unit", entity: "U7" }, voit)).toEqual(["accept", "decline"]);
+    expect(gestes(service, await affecte(service, PCO, "INC-1", "U7"), { userId: "x", role: "resp_unit", entity: "U7" }, voit)).toEqual(["accept", "decline"]);
   });
 });
 

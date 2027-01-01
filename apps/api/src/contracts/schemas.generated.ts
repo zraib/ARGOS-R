@@ -10085,6 +10085,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "arrival": {
         "$ref": "#/components/schemas/Arrival"
       },
+      "radio": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RadioReport"
+        },
+        "description": "Les réponses de l'unité notées par un poste qui l'a eue à la radio."
+      },
       "issuedAt": {
         "type": "string"
       },
@@ -10131,9 +10138,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "decline",
             "impede",
             "milestone",
+            "relay",
             "take"
           ]
         }
+      },
+      "nextAnswer": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "completed",
+          "en_route",
+          "on_site"
+        ],
+        "description": "Ce que l'unité a maintenant à dire, quand ce compte peut le noter pour elle (geste `relay`)."
       },
       "id": {
         "type": "string"
@@ -10196,6 +10214,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "arrival": {
         "$ref": "#/components/schemas/Arrival"
+      },
+      "radio": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RadioReport"
+        },
+        "description": "Les réponses de l'unité notées par un poste qui l'a eue à la radio."
       },
       "issuedAt": {
         "type": "string"
@@ -14056,6 +14081,32 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "feed",
       "windowDays",
       "quakes"
+    ]
+  },
+  "RadioReport": {
+    "description": "Une réponse reçue par radio, et le poste qui l'a notée.",
+    "type": "object",
+    "properties": {
+      "step": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "completed",
+          "en_route",
+          "on_site"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "step",
+      "at",
+      "by"
     ]
   },
   "ReachKind": {

@@ -39,6 +39,12 @@ export interface MilitaryLosses {
   missing: number;
 }
 
+/** Ce que les points de tri d'une opération ont compté, les militaires à part. */
+export interface Triaged {
+  civil: { dead: number; wounded: number };
+  military: { dead: number; wounded: number };
+}
+
 /** Un geste de commandement : qui, quand, et pourquoi. */
 export interface CommandAct {
   /** Matricule. */

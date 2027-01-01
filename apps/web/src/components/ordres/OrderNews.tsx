@@ -25,6 +25,7 @@ export function OrderNews({ mission }: { mission: Mission }) {
       </p>
     );
   }
+  if (mission.gestures.includes("relay") && mission.state === "issued") return <p className="text-xs text-fg-2">{o.radio_why}</p>;
   if (mission.arrival) return <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{tpl(o.arrived, { time: f.when(mission.arrival.at) })}</p>;
   if (last?.verdict === "maintained") {
     return (

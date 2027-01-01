@@ -14,6 +14,7 @@ import type {
   MissionMilestoneKey,
   } from "@/lib/types";
 import { api } from "@/lib/api";
+import type { RadioStep } from "@/lib/api-client";
 import { engagementsFromMissions } from "@/lib/engagements";
 import { messageOf } from "@/lib/store/slices/roster";
 import {
@@ -64,6 +65,7 @@ export type MissionAct =
   | { act: "accept" | "complete" | "confirm_arrival" }
   | { act: "decline" | "impede" | "cancel"; reason: string }
   | { act: "milestone"; key: MissionMilestoneKey }
+  | { act: "relay"; step: RadioStep }
   | { act: "decide"; verdict: "maintained" | "released"; note: string };
 
 const send = (id: string, g: MissionAct) => {
@@ -75,6 +77,7 @@ const send = (id: string, g: MissionAct) => {
     case "impede": return api.impedeMission(id, g.reason);
     case "cancel": return api.cancelMission(id, g.reason);
     case "milestone": return api.missionMilestone(id, g.key);
+    case "relay": return api.radioMission(id, g.step);
     case "decide": return api.decideImpediment(id, g.verdict, g.note);
   }
 };

@@ -371,6 +371,22 @@ export const DEMANDES: Catalogue = {
     "Only the person who issued mission {0}, or a level above, can do this: {1}.",
     "وحده من أصدر المهمة {0} أو مستوى أعلى يمكنه: {1}.",
   ],
+  "Seul celui qui a émis la mission {0}, ou un niveau au-dessus, peut noter cette réponse.": [
+    "Only the person who issued mission {0}, or a level above, can record this answer.",
+    "وحده من أصدر المهمة {0} أو مستوى أعلى يمكنه تسجيل هذا الرد.",
+  ],
+  "{0} a son responsable dans IRIS : c'est à lui de répondre.": [
+    "{0} has its own person in charge in IRIS: the answer is theirs to give.",
+    "لـ{0} مسؤول في IRIS: الرد يعود إليه.",
+  ],
+  "Cette réponse n'est plus attendue sur {0}.": [
+    "This answer is no longer expected on {0}.",
+    "لم يعد هذا الرد منتظرا على {0}.",
+  ],
+  "Réponse inconnue : {0}.": [
+    "Unknown answer: {0}.",
+    "رد غير معروف: {0}.",
+  ],
   "Mission introuvable : {0}": [
     "Mission not found: {0}",
     "المهمة غير موجودة: {0}",

@@ -60,7 +60,7 @@ import {
   MissionValidationError,
   UnitHeldError,
 } from "@/modules/missions/domain/mission-errors";
-import { ImpedimentDecisionDto, IssueMissionDto, MilestoneDto, ReasonDto } from "@/modules/missions/http/dto";
+import { ImpedimentDecisionDto, IssueMissionDto, MilestoneDto, RadioDto, ReasonDto } from "@/modules/missions/http/dto";
 
 /**
  * Construit l'acteur du domaine depuis la session. L'entité vient de la portée
@@ -123,7 +123,7 @@ export class MissionsController {
     const sees = incidentReach(user, this.domain, this.visibility);
     const employs = EMPLOYERS.includes(user.role);
     const writes = user.permissions === "*" || user.permissions.includes("missions:update");
-    return missions.map((m) => ({ ...m, gestures: writes ? this.missions.gesturesFor(m, me, { reaches: sees(m.incidentId), employs }) : [] }));
+    return missions.map((m) => (writes ? this.missions.viewFor(m, me, { reaches: sees(m.incidentId), employs }) : { ...m, gestures: [] }));
   }
 
   /**
@@ -290,6 +290,21 @@ export class MissionsController {
     if (!EMPLOYERS.includes(user.role)) throw new ForbiddenException("Confirmer l'arrivée d'une unité revient au PC tactique : son chef et ses équipes.");
     await this.assertReads(id, user);
     return this.run(() => this.missions.confirmArrival(id, user.username));
+  }
+
+  @Post(":id/radio")
+  @ApiReturns("MissionSnapshot", { status: 201 })
+  @RequirePermission("missions:update")
+  @ApiOperation({
+    summary: "Noter ce qu'une unité sans compte a répondu à la radio : reçu, en route, sur zone, fini.",
+    description: "Celui qui a donné l'ordre, sa fonction, un niveau au-dessus, ou le PC tactique. L'étape est nommée : deux postes qui notent la même réponse n'en font pas avancer deux. Une unité dont un compte en service est responsable répond elle-même.",
+  })
+  @ApiResponse({ status: 403, description: "Un compte tient cette unité, ou ce compte n'a pas à noter cette réponse." })
+  @ApiResponse({ status: 404, description: "Mission introuvable ou hors de la portée du compte." })
+  @ApiResponse({ status: 409, description: "Cette réponse n'est plus attendue." })
+  async relay(@Param("id") id: string, @Body() dto: RadioDto, @CurrentUser() user: AuthUser) {
+    await this.assertReads(id, user);
+    return this.run(() => this.missions.relay(id, actorOf(user), dto.step, EMPLOYERS.includes(user.role)));
   }
 
   /** Une mission hors de la portée du compte est inconnue, comme en lecture. */

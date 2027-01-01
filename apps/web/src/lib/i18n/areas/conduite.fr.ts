@@ -396,6 +396,9 @@ export const CONDUITE_FR = {
       confirm: "Travail contrôlé, constat à refaire",
       recheck: "Accès restreint, constat de plus de 24 h",
       act: { rehouse: "Orienter vers un abri", block: "Poser un barrage", cordon: "Tracer un périmètre", attach: "Compléter la fiche", recheck: "Réévaluer", repair: "Ouvrir un bon de travail", confirm: "Réévaluer" },
+      /** À qui revient chaque geste, quand ce n'est pas à ce compte. */
+      who: { rehouse: "Terrain, PC tactique ou PC opérationnel", block: "PC FAR, PC tactique ou PC opérationnel", cordon: "PC FAR, PC tactique ou PC opérationnel", attach: "Équipes de terrain", recheck: "Équipes de terrain", confirm: "Équipes de terrain", repair: "Cellule logistique" },
+      no_logistics: "Aucune cellule logistique sur cette opération : désignez-la",
       act_on: "{act} : {name}",
       more: "Voir les {n} autres",
       less: "Réduire la liste",

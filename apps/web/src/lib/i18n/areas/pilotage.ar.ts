@@ -22,6 +22,7 @@ export const PILOTAGE_AR: PilotageDict = {
     what: {
       closure: "المصادقة على الإغلاق المقترح",
       end: "إنهاء مركز القيادة كما اقتُرح",
+      dissolve: "إنهاء مركز القيادة، فقد أُغلقت العملية",
       activate: "تفعيل مركز قيادة للقوات المسلحة الملكية",
       tactical: "نصب مركز قيادة تكتيكي",
       units: "تعيين وحدات",
@@ -31,6 +32,7 @@ export const PILOTAGE_AR: PilotageDict = {
     who: {
       closure: "COIA أو هيئة الأركان العامة أو وزارة الداخلية",
       end: "COIA",
+      dissolve: "COIA",
       activate: "COIA",
       tactical: "مركز قيادة القوات المسلحة الملكية",
       units: "COIA أو مركز قيادة القوات المسلحة الملكية أو مركز القيادة العملياتي",

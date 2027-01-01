@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import type { FollowUp, FollowUpKind } from "@/lib/damage";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { useModules } from "@/lib/store";
+import { lacksLogistics } from "@/lib/command";
+import { incidentHref } from "@/lib/nav";
+import { useArgos, useModules } from "@/lib/store";
 import { useFollowUpActs, type DamageWindow } from "./useDamage";
 
 const LOOK: Record<FollowUpKind, { icon: string; tint: string }> = {
@@ -23,6 +26,16 @@ export function useFollowUpText(): (f: FollowUp) => string {
   const t = useModules().conduite.damage.todo;
   const { n } = useFormat();
   return ({ kind, people = 0 }) => (kind !== "rehouse" ? t[kind] : people === 1 ? t.rehouse_one : tpl(t.rehouse, { n: n(people) }));
+}
+
+/** À qui revient ce geste ; et si personne ne tient la logistique de l'opération, où la désigner. */
+function Owner({ f }: { f: FollowUp }) {
+  const t = useModules().conduite.damage.todo;
+  const incident = useArgos((s) => s.incidents.find((i) => i.id === f.damage.incidentId));
+  if (f.kind === "repair" && incident && lacksLogistics(incident)) {
+    return <Link href={`${incidentHref(incident.id)}?vue=moyens`} className="block text-xs leading-snug text-fg-2 underline decoration-line-strong underline-offset-2 hover:text-sec">{t.no_logistics}</Link>;
+  }
+  return <span className="block text-xs leading-snug text-fg-3">{t.who[f.kind]}</span>;
 }
 
 /**
@@ -57,7 +70,10 @@ export function FollowUps({ todo, onOpen, onWindow, shown = 5 }: { todo: readonl
                   <bdi className="block text-xs leading-snug text-fg-2">{`${building} · ${zone}`}</bdi>
                 </button>
               ) : (
-                <div className="min-w-0 flex-1 basis-40">{said}</div>
+                <div className="min-w-0 flex-1 basis-40">
+                  {said}
+                  {!act && <Owner f={f} />}
+                </div>
               )}
               {act && (
                 <button type="button" onClick={act} aria-label={tpl(t.act_on, { act: t.act[f.kind], name: `${building}, ${zone}` })} className={`${f.kind === "rehouse" || f.kind === "block" ? "btn-primaire" : "btn-secondaire"} cible-tactile whitespace-nowrap text-xs max-sm:ms-12`}>

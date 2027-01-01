@@ -3218,6 +3218,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/missions/{id}/radio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noter ce qu'une unité sans compte a répondu à la radio : reçu, en route, sur zone, fini.
+         * @description Celui qui a donné l'ordre, sa fonction, un niveau au-dessus, ou le PC tactique. L'étape est nommée : deux postes qui notent la même réponse n'en font pas avancer deux. Une unité dont un compte en service est responsable répond elle-même.
+         */
+        post: operations["MissionsController_relay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/missions/{id}/milestone": {
         parameters: {
             query?: never;
@@ -7310,6 +7330,13 @@ export interface components {
              * @example Partez avec les deux véhicules disponibles, un porte-engins vous rejoint
              */
             note?: string;
+        };
+        RadioDto: {
+            /**
+             * @description La réponse attendue maintenant (`nextAnswer` de la mission)
+             * @enum {string}
+             */
+            step: "accepted" | "en_route" | "on_site" | "completed";
         };
         MilestoneDto: {
             /** @enum {string} */
@@ -11862,6 +11889,8 @@ export interface components {
             /** @description Les empêchements signalés, le dernier à la fin. */
             impediments?: components["schemas"]["Impediment"][];
             arrival?: components["schemas"]["Arrival"];
+            /** @description Les réponses de l'unité notées par un poste qui l'a eue à la radio. */
+            radio?: components["schemas"]["RadioReport"][];
             issuedAt: string;
             /**
              * @description Acceptation par le destinataire (ISO 8601) : avec l'émission et les
@@ -11875,7 +11904,12 @@ export interface components {
         };
         /** @description Une mission et ce que ce compte peut en faire, à l'instant. */
         MissionView: {
-            gestures: ("accept" | "cancel" | "complete" | "confirm_arrival" | "decide" | "decline" | "impede" | "milestone" | "take")[];
+            gestures: ("accept" | "cancel" | "complete" | "confirm_arrival" | "decide" | "decline" | "impede" | "milestone" | "relay" | "take")[];
+            /**
+             * @description Ce que l'unité a maintenant à dire, quand ce compte peut le noter pour elle (geste `relay`).
+             * @enum {string}
+             */
+            nextAnswer?: "accepted" | "completed" | "en_route" | "on_site";
             id: string;
             /** @enum {string} */
             kind: "order" | "resource_request" | "task";
@@ -11895,6 +11929,8 @@ export interface components {
             /** @description Les empêchements signalés, le dernier à la fin. */
             impediments?: components["schemas"]["Impediment"][];
             arrival?: components["schemas"]["Arrival"];
+            /** @description Les réponses de l'unité notées par un poste qui l'a eue à la radio. */
+            radio?: components["schemas"]["RadioReport"][];
             issuedAt: string;
             /**
              * @description Acceptation par le destinataire (ISO 8601) : avec l'émission et les
@@ -13077,6 +13113,13 @@ export interface components {
             windowDays: number;
             /** @description Du plus récent au plus ancien. */
             quakes: components["schemas"]["QuakeRow"][];
+        };
+        /** @description Une réponse reçue par radio, et le poste qui l'a notée. */
+        RadioReport: {
+            /** @enum {string} */
+            step: "accepted" | "completed" | "en_route" | "on_site";
+            at: string;
+            by: string;
         };
         /** @enum {string} */
         ReachKind: "city" | "hospital" | "province" | "shelter" | "unit";
@@ -21190,6 +21233,53 @@ export interface operations {
                 content?: never;
             };
             /** @description L'unité n'a pas accusé réception, ou son arrivée est déjà confirmée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MissionsController_relay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadioDto"];
+            };
+        };
+        responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
+            /** @description Un compte tient cette unité, ou ce compte n'a pas à noter cette réponse. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mission introuvable ou hors de la portée du compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cette réponse n'est plus attendue. */
             409: {
                 headers: {
                     [name: string]: unknown;
