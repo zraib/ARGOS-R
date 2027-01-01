@@ -49,7 +49,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "anticipation" | "bons" | "exercice" | "deces" | "roles" | "briefing">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "anticipation" | "bons" | "exercice" | "deces" | "roles" | "briefing" | "fiches" | "ics">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -98,6 +98,8 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const b = m.briefing.notice;
       return { title: n.titre, what: tpl(b.by, { title: n.given ? b.given : tpl(b.fixed, { n: n.n }), name: n.byName }), detail: n.incidentId };
     }
+    case "ics":
+      return { title: n.titre, what: [tpl(m.fiches.notice[n.step], { form: `ICS ${n.form} ${m.ics[`f${n.form}` as "f201"]}`, name: n.byName }), n.note].filter(Boolean).join(" · "), detail: n.incidentId };
     case "arrival":
       return { title: n.shelter, what: tpl(m.familles.notice.arrival, { n: n.people, from: n.from, name: n.byName }), detail: n.incidentId };
     case "relative":

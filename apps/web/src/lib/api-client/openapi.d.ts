@@ -5202,7 +5202,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis */
+        /** Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis, ou si le compte approuve ce qu'il a soumis */
         post: operations["IcsController_setStatus"];
         delete?: never;
         options?: never;
@@ -8207,6 +8207,8 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "review" | "approved";
+            /** @description Pourquoi le formulaire est renvoyé en brouillon : requis quand un autre l'a soumis. */
+            note?: string;
         };
         NewNeedDto: {
             /**
@@ -10909,6 +10911,8 @@ export interface components {
             status?: "approved" | "draft" | "review";
             /** @description Ce qui a changé (modification) : « period » ou le nom d'une rubrique. */
             fields?: string[];
+            /** @description Pourquoi le formulaire est renvoyé en brouillon. */
+            note?: string;
         };
         /**
          * @description Nature d'un geste de l'historique.
@@ -10917,6 +10921,8 @@ export interface components {
         IcsEventKind: "created" | "edited" | "status";
         /** @description Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration). */
         IcsFormView: {
+            /** @description Les états où ce compte peut le faire passer ; vide s'il ne fait que le lire. */
+            next: components["schemas"]["IcsStatus"][];
             /** @description « FI-<n> », attribué par le serveur. */
             id: string;
             /** @description L'incident que le formulaire documente. */
@@ -10945,6 +10951,29 @@ export interface components {
          * @enum {string}
          */
         IcsKind: "201" | "202" | "203" | "204" | "205" | "206" | "209" | "214";
+        /** @description Un formulaire ICS attend votre approbation, ou ce qu'est devenu celui que vous avez soumis (ADR 0093). */
+        IcsNotice: {
+            /** @enum {string} */
+            kind: "ics";
+            /** @enum {string} */
+            step: "approved" | "returned" | "review";
+            formId: string;
+            /** @description Sa nature, par son numéro ICS. */
+            form: string;
+            incidentId: string;
+            titre: string;
+            byName: string;
+            /** @description Pourquoi il est renvoyé. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
         /**
          * @description Où en est le formulaire : brouillon, en révision, approuvé.
          * @enum {string}
@@ -12127,7 +12156,7 @@ export interface components {
             forwardTo: "coia" | "far" | "hospital" | "pco" | "pct" | null;
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["BriefingNotice"] | components["schemas"]["ArrivalNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["BriefingNotice"] | components["schemas"]["IcsNotice"] | components["schemas"]["ArrivalNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */

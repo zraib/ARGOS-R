@@ -194,7 +194,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Croquis sur la carte | L A M | L A M | L A M | L A M |
 | Main courante des opérations | L A M | L A M | L A M | L A M |
 | Triage de masse | L | · | L A M | L |
-| Formulaires ICS | L | L A M | L | · |
+| Formulaires ICS | L M | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
 | Tableau ORSEC | L A | L | L | L |
 | Organigramme et permanence ORSEC | L M | L | L | L |

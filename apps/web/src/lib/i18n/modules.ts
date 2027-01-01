@@ -38,6 +38,7 @@ import type { StockDict } from "@/lib/i18n/areas/stock.fr";
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
 import type { BonsDict } from "@/lib/i18n/areas/bons.fr";
 import type { BriefingDict } from "@/lib/i18n/areas/briefing.fr";
+import type { FormsDict } from "@/lib/i18n/areas/fiches.fr";
 import type { JournalDict } from "@/lib/i18n/areas/journal.fr";
 import type { PilotageDict } from "@/lib/i18n/areas/pilotage.fr";
 import type { CroquisDict } from "@/lib/i18n/areas/croquis.fr";
@@ -713,6 +714,7 @@ export interface ModulesDict {
   pilotage: PilotageDict;
   journal: JournalDict;
   briefing: BriefingDict;
+  fiches: FormsDict;
   suivi: SuiviDict;
   exercice: ExerciceDict;
   fenetres: FenetresDict;

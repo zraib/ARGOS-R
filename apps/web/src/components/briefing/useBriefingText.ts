@@ -23,7 +23,8 @@ import { usePlans } from "@/components/plans/usePlans";
 import { usePlanWords } from "@/components/plans/words";
 import { useTracingWords } from "@/components/tracings/useTracingWords";
 import { api } from "@/lib/api";
-import { buildBriefing, forCivil, textsOf, type BriefingFacts, type PartTexts } from "@/lib/briefing";
+import { buildBriefing, forCivil, textsOf, type BriefingFacts, type PartLines, type PartTexts } from "@/lib/briefing";
+import type { CareChain } from "@/lib/care-chain";
 import { tollOf } from "@/lib/casualties";
 import { farActive, tacticalPosts } from "@/lib/command";
 import { summarise } from "@/lib/damage";
@@ -32,6 +33,7 @@ import { formatIncidentTime } from "@/lib/derive";
 import { sevBadge, subTypeLabel, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import type { LogEntryView } from "@/lib/logbook";
 import { inOrder, isLate, progressOf } from "@/lib/plans";
 import { latestPoints, latestReports } from "@/lib/points";
 import type { Role } from "@/lib/roles";
@@ -57,7 +59,11 @@ export interface BriefingText {
   civil: PartTexts;
   /** Les moyens militaires que les civils de cette opération ne voient pas. */
   hidden: string[];
+  /** Ce que les lectures ont rendu : un formulaire ICS en reprend les mêmes faits (ADR 0093). */
+  read: { facts: BriefingFacts; lines: PartLines; chain: CareChain | null; log: readonly LogEntryView[] };
 }
+
+const NO_LINES: readonly LogEntryView[] = [];
 
 export function useBriefingText(incident: Incident): BriefingText {
   const t = useDict();
@@ -177,7 +183,8 @@ export function useBriefingText(incident: Incident): BriefingText {
 
   const texts = useMemo(() => {
     const words = { d: m.briefing, n: f.n, when: f.when };
-    return { own: textsOf(buildBriefing(facts, words)), civil: textsOf(buildBriefing(forCivil(facts), words)) };
+    const lines = buildBriefing(facts, words);
+    return { lines, own: textsOf(lines), civil: textsOf(buildBriefing(forCivil(facts), words)) };
   }, [facts, m.briefing, f]);
 
   const ready =
@@ -193,5 +200,7 @@ export function useBriefingText(incident: Incident): BriefingText {
       damageStatus !== "idle" && damageStatus !== "loading" &&
       needsStatus !== "idle" && needsStatus !== "loading");
 
-  return { ready, ...texts, hidden };
+  const entries = log.data?.entries ?? NO_LINES;
+  const read = useMemo(() => ({ facts, lines: texts.lines, chain, log: entries }), [facts, texts.lines, chain, entries]);
+  return { ready, own: texts.own, civil: texts.civil, hidden, read };
 }

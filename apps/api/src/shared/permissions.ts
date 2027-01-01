@@ -451,8 +451,10 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, ...a(V, ["coia", "far_chef", "far_logistique", "pct_chef", "pct_logistique", "resp_hospital", "resp_morgue", "resp_mobile_morgue"]),
     ...a(AMV, ["pct_operations", "far_operations", "pco_operations", "resp_field_hospital"]),
   },
+  // Un formulaire s'approuve à deux (ADR 0093) : le chef du PC FAR relit et
+  // approuve ce que sa planification prépare.
   ics: {
-    admin: V, ...a(V, ["coia", "far_chef", "far_operations", "pct_securite", "pct_logistique", "wali", "pco_secretariat", "pco_operations"]),
+    admin: V, ...a(VM, ["far_chef"]), ...a(V, ["coia", "far_operations", "pct_securite", "pct_logistique", "wali", "pco_secretariat", "pco_operations"]),
     ...a(AMV, ["pct_chef", "pct_operations", "far_planification"]),
   },
   // Relevé des dommages : les agents sur le terrain évaluent les bâtiments

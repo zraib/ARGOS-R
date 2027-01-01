@@ -22,7 +22,7 @@ export const PARTS = ["situation", "taken", "ahead", "aims", "concept", "next"] 
 export type Part = (typeof PARTS)[number];
 /** Le texte d'une partie : une ligne par point. */
 export type PartTexts = Record<Part, string>;
-type PartLines = Record<Part, string[]>;
+export type PartLines = Record<Part, string[]>;
 
 export const BRIEFING_LIMITS = { part: 6_000, reason: 200 } as const;
 /** Les dernières lignes de la main courante : au-delà, on la lit. */
@@ -115,27 +115,67 @@ const bare = (s: string): string => s.trim().replace(/[.\s]+$/u, "");
 const oneLine = (s: string): string => s.replace(/\s*\n+\s*/g, " ").trim();
 const cut = (s: string, max: number): string => (s.length <= max ? s : `${s.slice(0, s.lastIndexOf(" ", max)).replace(/[\s,;:]+$/u, "")}…`);
 
-/** Les six parties, calculées. */
-export function buildBriefing(f: BriefingFacts, { d, n, when }: BriefingWords): PartLines {
+/** Les lignes qui se lisent aussi ailleurs qu'au briefing : un formulaire ICS les reprend une par une. */
+export function resumeLines(f: BriefingFacts, { d, n }: BriefingWords) {
   const l = d.line;
   const { sep } = l;
-  const list = (names: string[], max = LISTED) => (names.length <= max + 1 ? names.join(sep) : `${names.slice(0, max).join(sep)} ${tpl(l.more, { n: n(names.length - max) })}`);
+  const list = listing(d, n);
   const figures = (xs: Figure[]) => xs.map((x) => `${x.label.toLocaleLowerCase()} ${n(x.value)}`).join(sep);
+  const free = f.sites.reduce((a, s) => a + (s.free ?? 0), 0);
+  const tight = f.sites.filter((s) => s.tight).map((s) => s.name);
+  const critical = f.subs.filter((s) => s.critical).map((s) => s.name);
+  const standing = f.traces.filter((x) => !x.planned).map((x) => x.label);
+  const corps = new Map<string, number>();
+  for (const u of f.units) corps.set(u.corps, (corps.get(u.corps) ?? 0) + 1);
+  const some = (ok: boolean | undefined, line: () => string): string | undefined => (ok ? line() : undefined);
+  return {
+    toll: f.toll.some((x) => x.value > 0) ? tpl(l.toll, { list: figures(f.toll) }) : l.toll_none,
+    losses: some(f.losses.some((x) => x.value > 0), () => tpl(l.losses, { list: figures(f.losses.filter((x) => x.value > 0)) })),
+    damage: some(f.damage && f.damage.total > 0, () => (f.damage!.total === 1 ? l.damage_one : tpl(l.damage, { n: n(f.damage!.total), out: n(f.damage!.out) }))),
+    cut: some(f.damage && f.damage.roads.length > 0, () => tpl(l.cut, { list: list(f.damage!.roads) })),
+    homeless: some(f.damage && f.damage.homeless > 0, () => (f.damage!.homeless === 1 ? l.homeless_one : tpl(l.homeless, { n: n(f.damage!.homeless) }))),
+    care: some(f.care && f.care.onSite + f.care.coming + f.care.admitted > 0, () => tpl(l.care, { site: n(f.care!.onSite), coming: n(f.care!.coming), admitted: n(f.care!.admitted) })),
+    hazards: f.hazards.map((h) => [tpl(l.hazard, { hazard: h.name, level: h.level, day: h.day, value: h.value ? `${sep}${h.value}` : "" }), h.worsens ? l.worsens : ""].filter(Boolean).join(" ")),
+    calm: some(f.hazards.length === 0 && !!f.calmIn, () => tpl(l.calm, { province: f.calmIn! })),
+    possible: some(f.possible.length > 0, () => tpl(l.possible, { list: list(f.possible) })),
+    beds: some(f.sites.some((s) => s.free !== null), () => [tpl(l.beds, { free: n(free) }), tight.length > 0 ? tpl(l.beds_tight, { list: list(tight) }) : ""].filter(Boolean).join(" ")),
+    effort: some(critical.length > 0, () => tpl(l.effort, { list: list(critical) })),
+    units:
+      f.units.length > 0
+        ? tpl(f.units.length === 1 ? l.unit_one : l.units, { n: n(f.units.length), site: n(f.units.filter((u) => u.onSite).length), corps: [...corps].map(([c, k]) => `${c} ${n(k)}`).join(sep) })
+        : some(!f.unitsUnseen, () => l.units_none),
+    careSites: some(f.sites.length > 0, () => tpl(l.care_sites, { list: list(f.sites.map((s) => s.name)) })),
+    shelters: some(f.shelters.length > 0, () => tpl(l.shelters, { list: list(f.shelters.map((s) => s.name)) })),
+    traces: some(standing.length > 0, () => tpl(l.traces, { list: list(standing) })),
+    plans: f.plans.map((p) => tpl(l.plan, { name: p.name, done: n(p.done), total: n(p.total) })),
+  };
+}
+
+const listing = (d: BriefingDict, n: (v: number) => string) => (names: string[], max = LISTED) =>
+  names.length <= max + 1 ? names.join(d.line.sep) : `${names.slice(0, max).join(d.line.sep)} ${tpl(d.line.more, { n: n(names.length - max) })}`;
+
+/** Les six parties, calculées. */
+export function buildBriefing(f: BriefingFacts, words: BriefingWords): PartLines {
+  const { d, n, when } = words;
+  const l = d.line;
+  const { sep } = l;
+  const list = listing(d, n);
+  const r = resumeLines(f, words);
   const victims = f.toll.filter((x) => x.value > 0);
 
   const situation = [
     tpl(f.title.toLocaleLowerCase().includes(f.typeName.toLocaleLowerCase()) ? l.what_named : l.what, { type: f.typeName, region: f.region, title: bare(f.title) }),
     f.declared && tpl(l.grade, { sev: f.severity.toLocaleLowerCase(), when: f.declared }),
     f.context && ended(cut(oneLine(f.context), CONTEXT)),
-    victims.length > 0 ? tpl(l.toll, { list: figures(f.toll) }) : l.toll_none,
-    f.losses.some((x) => x.value > 0) && tpl(l.losses, { list: figures(f.losses.filter((x) => x.value > 0)) }),
-    f.damage && f.damage.total > 0 && (f.damage.total === 1 ? l.damage_one : tpl(l.damage, { n: n(f.damage.total), out: n(f.damage.out) })),
-    f.damage && f.damage.roads.length > 0 && tpl(l.cut, { list: list(f.damage.roads) }),
-    f.damage && f.damage.homeless > 0 && (f.damage.homeless === 1 ? l.homeless_one : tpl(l.homeless, { n: n(f.damage.homeless) })),
-    f.care && f.care.onSite + f.care.coming + f.care.admitted > 0 && tpl(l.care, { site: n(f.care.onSite), coming: n(f.care.coming), admitted: n(f.care.admitted) }),
+    r.toll,
+    r.losses,
+    r.damage,
+    r.cut,
+    r.homeless,
+    r.care,
     f.subs.length > 0 && tpl(l.subs, { list: list(f.subs.map((s) => (s.note ? `${s.name} (${bare(oneLine(s.note))})` : s.name))) }),
     f.point && ended(tpl(l.point, { when: when(f.point.at), text: oneLine(f.point.situation) })),
-    ...f.reports.slice(0, LISTED).map((r) => [tpl(l[r.state], { name: r.name }), r.needs ? ended(tpl(l.needs, { text: oneLine(r.needs) })) : ""].filter(Boolean).join(" ")),
+    ...f.reports.slice(0, LISTED).map((x) => [tpl(l[x.state], { name: x.name }), x.needs ? ended(tpl(l.needs, { text: oneLine(x.needs) })) : ""].filter(Boolean).join(" ")),
   ];
 
   const older = f.log.length - LOG_SHOWN;
@@ -145,41 +185,34 @@ export function buildBriefing(f: BriefingFacts, { d, n, when }: BriefingWords): 
     f.log.length === 0 && l.taken_none,
   ];
 
-  const free = f.sites.reduce((a, s) => a + (s.free ?? 0), 0);
-  const tight = f.sites.filter((s) => s.tight).map((s) => s.name);
   const cap = f.shelters.reduce((a, s) => a + s.capacity, 0);
   const ahead = [
-    ...f.hazards.map((h) => [tpl(l.hazard, { hazard: h.name, level: h.level, day: h.day, value: h.value ? `${sep}${h.value}` : "" }), h.worsens ? l.worsens : ""].filter(Boolean).join(" ")),
-    f.hazards.length === 0 && f.calmIn && tpl(l.calm, { province: f.calmIn }),
-    f.possible.length > 0 && tpl(l.possible, { list: list(f.possible) }),
+    ...r.hazards,
+    r.calm,
+    r.possible,
     f.missing > 0 && tpl(l.missing_ahead, { n: n(f.missing) }),
-    f.sites.some((s) => s.free !== null) && [tpl(l.beds, { free: n(free) }), tight.length > 0 ? tpl(l.beds_tight, { list: list(tight) }) : ""].filter(Boolean).join(" "),
+    r.beds,
     cap > 0 && tpl(l.places, { free: n(Math.max(0, cap - f.shelters.reduce((a, s) => a + s.occupants, 0))), cap: n(cap) }),
   ].filter(Boolean);
 
   const people = victims.filter((x) => !x.dead);
   const aims = [
-    people.length > 0 ? tpl(l.lives, { list: figures(people) }) : l.lives_any,
+    people.length > 0 ? tpl(l.lives, { list: people.map((x) => `${x.label.toLocaleLowerCase()} ${n(x.value)}`).join(sep) }) : l.lives_any,
     ...(d.aims[f.type] ?? []),
     victims.length > people.length && l.dead,
     l.inform,
   ];
 
-  const corps = new Map<string, number>();
-  for (const u of f.units) corps.set(u.corps, (corps.get(u.corps) ?? 0) + 1);
-  const standing = f.traces.filter((x) => !x.planned).map((x) => x.label);
   const concept = [
     f.far ? (f.lead ? tpl(l.far_lead, { name: f.lead }) : l.far) : l.no_far,
     f.zones.length > 0 && tpl(f.zones.length === 1 ? l.tactical_one : l.tactical_many, { n: n(f.zones.length), zones: list(f.zones) }),
-    f.subs.some((s) => s.critical) && tpl(l.effort, { list: list(f.subs.filter((s) => s.critical).map((s) => s.name)) }),
-    f.units.length > 0
-      ? tpl(f.units.length === 1 ? l.unit_one : l.units, { n: n(f.units.length), site: n(f.units.filter((u) => u.onSite).length), corps: [...corps].map(([c, k]) => `${c} ${n(k)}`).join(sep) })
-      : !f.unitsUnseen && l.units_none,
+    r.effort,
+    r.units,
     f.unitsUnseen && f.far && l.units_led,
-    f.sites.length > 0 && tpl(l.care_sites, { list: list(f.sites.map((s) => s.name)) }),
-    f.shelters.length > 0 && tpl(l.shelters, { list: list(f.shelters.map((s) => s.name)) }),
-    standing.length > 0 && tpl(l.traces, { list: list(standing) }),
-    ...f.plans.map((p) => tpl(l.plan, { name: p.name, done: n(p.done), total: n(p.total) })),
+    r.careSites,
+    r.shelters,
+    r.traces,
+    ...r.plans,
   ];
 
   const planned = f.traces.filter((x) => x.planned).map((x) => x.label);

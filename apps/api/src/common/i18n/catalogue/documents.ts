@@ -47,6 +47,18 @@ export const DOCUMENTS: Catalogue = {
     "The form is already in this state.",
     "الاستمارة في هذه الحالة بالفعل.",
   ],
+  "Écrivez au moins une rubrique avant de soumettre le formulaire.": [
+    "Write at least one section before submitting the form.",
+    "اكتب بندا واحدا على الأقل قبل تقديم الاستمارة.",
+  ],
+  "Vous avez soumis ce formulaire : un autre officier l'approuve.": [
+    "You submitted this form: another officer approves it.",
+    "أنت من قدّم هذه الاستمارة: يصادق عليها ضابط آخر.",
+  ],
+  "Dites pourquoi vous renvoyez ce formulaire.": [
+    "Say why you are returning this form.",
+    "اذكر سبب إعادة هذه الاستمارة.",
+  ],
   "Passage impossible : {0} → {1}.": [
     "Step not possible: {0} → {1}.",
     "انتقال غير ممكن: {0} ← {1}.",

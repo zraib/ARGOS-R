@@ -8,11 +8,12 @@
 // cette opération. Le registre de chacun reste à un geste.
 // ============================================================================
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { FormModal } from "@/app/operations/ics/_parts/FormModal";
-import { NewFormModal } from "@/app/operations/ics/_parts/NewFormModal";
-import { STATUS } from "@/app/operations/ics/_parts/tones";
+import { FormComposer, type FormStart } from "@/components/ics/FormComposer";
+import { FormRecord } from "@/components/ics/FormRecord";
+import { FormRow } from "@/components/ics/FormRows";
+import { useForms } from "@/components/ics/useForms";
 import { STATE_TONE } from "@/components/poste/tones";
 import { SignedBriefings } from "@/components/briefing/SignedBriefings";
 import { IncidentReleases } from "@/components/releases/IncidentReleases";
@@ -22,11 +23,10 @@ import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
 import { ScreenLink } from "@/components/ui/ScreenLink";
 import { api } from "@/lib/api";
-import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
-import { filled } from "@/lib/ics";
-import { HREF, reportHref } from "@/lib/nav";
+import { inForce } from "@/lib/ics";
+import { HREF, icsHref, reportHref } from "@/lib/nav";
 import { latestReports } from "@/lib/points";
 import { useArgos, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
@@ -44,7 +44,7 @@ export function DocumentsPart({ incident }: { incident: Incident }) {
       <IncidentReleases incidentId={incident.id} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {opens(HREF.reports) && <Reports incidentId={incident.id} />}
-        {opens(HREF.ics) && <Forms incidentId={incident.id} />}
+        {opens(HREF.ics) && <Forms incident={incident} />}
       </div>
     </div>
   );
@@ -85,56 +85,39 @@ function Reports({ incidentId }: { incidentId: string }) {
   );
 }
 
-function Forms({ incidentId }: { incidentId: string }) {
+/** Le dossier de commandement, en raccourci : ce qui attend, ce qui fait foi, et de quoi préparer la suite. */
+function Forms({ incident }: { incident: Incident }) {
   const m = useModules();
-  const c = m.conduite.ics;
-  const f = useFormat();
-  const board = useArgos((s) => s.icsBoard);
-  const load = useArgos((s) => s.loadIcs);
-  const permissions = useArgos((s) => s.permissions);
-  const [creating, setCreating] = useState(false);
-  const [open, setOpen] = useState<{ id: string; edit: boolean } | null>(null);
-  useEffect(() => {
-    void load();
-  }, [load, permissions]);
-  const rows = (board?.forms ?? []).filter((x) => x.incidentId === incidentId);
+  const { board, forms } = useForms(incident.id);
+  const [composing, setComposing] = useState<FormStart | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const standing = inForce(forms);
+  const rows = [...forms.filter((x) => x.status === "review"), ...forms.filter((x) => x.status === "draft"), ...standing];
   return (
     <Panel
       flush
       title={m.journal.links.ics}
       actions={
-        board?.canCreate ? (
-          <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm" onClick={() => setCreating(true)}>
-            <Icon path={UI_ICONS.plus} size={14} strokeWidth={2.4} />
-            {c.new_form}
-          </button>
-        ) : undefined
+        <>
+          <ScreenLink href={icsHref(incident.id)} className="btn-discret cible-tactile text-xs">{m.fiches.board.open_all}</ScreenLink>
+          {board?.canCreate && (
+            <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm" onClick={() => setComposing({})}>
+              <Icon path={UI_ICONS.plus} size={14} strokeWidth={2.4} />
+              {m.fiches.board.prepare}
+            </button>
+          )}
+        </>
       }
     >
       {rows.length === 0 ? (
         <div className="p-4"><EmptyState label={m.journal.ics_none} /></div>
       ) : (
-        <ul className="divide-y divide-line">
-          {rows.map((x) => {
-            const { done, total } = filled(x);
-            return (
-              <li key={x.id}>
-                <button type="button" className={ROW} onClick={() => setOpen({ id: x.id, edit: false })}>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-fg">{m.ics[`f${x.kind}`]}</span>
-                    <span className="mt-0.5 block text-xs text-fg-3">
-                      {tpl(c.code, { kind: x.kind })} · {tpl(c.filled, { done: f.n(done), total: f.n(total) })} · {f.when(x.updatedAt)}
-                    </span>
-                  </span>
-                  <Pill tone={STATUS[x.status].tone} label={m.ics[STATUS[x.status].key]} />
-                </button>
-              </li>
-            );
-          })}
+        <ul className="flex flex-col gap-1.5 p-3">
+          {rows.map((x) => <li key={x.id}><FormRow named form={x} onOpen={setOpen} /></li>)}
         </ul>
       )}
-      <NewFormModal proposed={incidentId} open={creating} onClose={() => setCreating(false)} onCreated={(id) => setOpen({ id, edit: true })} />
-      {open && <FormModal key={open.id} id={open.id} startEditing={open.edit} onClose={() => setOpen(null)} />}
+      {composing && <FormComposer incident={incident} start={composing} onClose={() => setComposing(null)} onCreated={setOpen} />}
+      {open && !composing && <FormRecord key={open} id={open} onClose={() => setOpen(null)} onRenew={(from) => { setOpen(null); setComposing({ kind: from.kind, from }); }} />}
     </Panel>
   );
 }

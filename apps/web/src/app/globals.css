@@ -989,6 +989,8 @@ input[type="search"]::-webkit-search-decoration {
   .print-sheet header { border-bottom: 1.5pt solid #000; margin-bottom: 8pt; padding-bottom: 6pt; }
   .print-sheet h1 { font-size: 16pt; font-weight: 700; line-height: 1.2; }
   .print-sheet h2 { break-after: avoid; font-size: 11.5pt; font-weight: 700; margin: 10pt 0 3pt; }
+  .print-sheet h3 { break-after: avoid; font-size: 10pt; font-weight: 700; margin: 6pt 0 1pt; }
+  .print-sheet .feuillet + .feuillet { border-top: 0.5pt solid #999; margin-top: 12pt; }
   .print-sheet small { color: #444; font-size: 8.5pt; }
   .print-sheet ul { list-style: disc; padding-inline-start: 14pt; }
   .print-sheet ol { list-style: decimal; padding-inline-start: 16pt; }

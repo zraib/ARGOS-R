@@ -34,6 +34,7 @@ import { STOCK_FR } from "@/lib/i18n/areas/stock.fr";
 import { COMMUNIQUES_FR } from "@/lib/i18n/areas/communiques.fr";
 import { BONS_FR } from "@/lib/i18n/areas/bons.fr";
 import { BRIEFING_FR } from "@/lib/i18n/areas/briefing.fr";
+import { FICHES_FR } from "@/lib/i18n/areas/fiches.fr";
 import { JOURNAL_FR } from "@/lib/i18n/areas/journal.fr";
 import { PILOTAGE_FR } from "@/lib/i18n/areas/pilotage.fr";
 import { CROQUIS_FR } from "@/lib/i18n/areas/croquis.fr";
@@ -414,6 +415,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   pilotage: PILOTAGE_FR,
   journal: JOURNAL_FR,
   briefing: BRIEFING_FR,
+  fiches: FICHES_FR,
   suivi: SUIVI_FR,
   exercice: EXERCICE_FR,
   fenetres: FENETRES_FR,

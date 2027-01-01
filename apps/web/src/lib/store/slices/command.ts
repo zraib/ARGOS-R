@@ -61,7 +61,7 @@ function reasonOf(status: number): CommandFailure {
 }
 
 /** La phrase du serveur, quand il en donne une. */
-function detailOf(error: unknown): string | undefined {
+export function detailOf(error: unknown): string | undefined {
   const message = (error as { message?: unknown } | undefined)?.message;
   if (typeof message === "string") return message;
   return Array.isArray(message) && typeof message[0] === "string" ? message[0] : undefined;

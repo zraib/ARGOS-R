@@ -98,6 +98,7 @@ dépendance runtime.
 | [0090](0090-une-fiche-en-six-parties-et-sa-main-courante.md) | La fiche d'une opération en six parties ; la main courante écrite par ceux qui conduisent, jamais effacée, tenue par chaque côté, réunie au fil automatique et imprimable |
 | [0091](0091-le-briefing-etabli-signe-presente-donne.md) | Le briefing en six parties, établi sur les données, signé et figé, présenté en plein écran ou dans une fenêtre sur la carte ; une version écrite pour l'autre côté |
 | [0092](0092-un-dommage-est-un-lieu-et-appelle-une-suite.md) | Un dommage est un lieu de l'opération, avec son point et ses sans-abri ; il appelle une suite (abri, barrage, périmètre, nouveau passage) et la clôture attend que chacun ait un abri |
+| [0093](0093-un-formulaire-part-des-donnees-et-s-approuve-a-deux.md) | Le dossier ICS d'une opération : chaque formulaire part des données, s'approuve à deux, se renvoie avec une raison ; le plan approuvé s'imprime d'un bloc |
 
 ## Écrire un ADR
 

@@ -7,6 +7,7 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { NoticesService } from "@/modules/realtime/notices.service";
 
 describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
   let app: INestApplication;
@@ -112,8 +113,15 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
     await base().post(`/api/ics/${id}/status`).set(await auth("pct_securite")).send({ status: "review" }).expect(403);
     await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "approved" }).expect(409);
     await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "review" }).expect(200);
-    const ok = await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "approved" }).expect(200);
-    expect(ok.body.forms.find((f: { id: string }) => f.id === id)).toMatchObject({ status: "approved", approved: { by: "y.tazi" } });
+    // Celui qui a soumis n'approuve pas ; un autre le renvoie avec sa raison, ou l'approuve.
+    const chef = await auth("superadmin", "m.zraib");
+    await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "approved" }).expect(409);
+    await base().post(`/api/ics/${id}/status`).set(chef).send({ status: "draft" }).expect(400);
+    await base().post(`/api/ics/${id}/status`).set(chef).send({ status: "draft", note: "Météo à compléter" }).expect(200);
+    expect(app.get(NoticesService).listFor("y.tazi")[0]).toMatchObject({ kind: "ics", step: "returned", formId: id, note: "Météo à compléter" });
+    await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "review" }).expect(200);
+    const ok = await base().post(`/api/ics/${id}/status`).set(chef).send({ status: "approved" }).expect(200);
+    expect(ok.body.forms.find((f: { id: string }) => f.id === id)).toMatchObject({ status: "approved", approved: { by: "m.zraib" } });
     await base().patch(`/api/ics/${id}`).set(await bleue()).send({ sections: { safety: "y" } }).expect(409);
     await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "signed" }).expect(400);
     await base().post("/api/ics/FI-999999/status").set(await bleue()).send({ status: "review" }).expect(404);

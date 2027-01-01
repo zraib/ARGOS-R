@@ -122,7 +122,6 @@ export const FENETRES_FR = {
     unit: "Une unité",
     imei: "Les 15 chiffres de l'IMEI",
     target: "Le moyen équipé, choisi dans son registre",
-    any_incident: "Un incident",
     form: "Un formulaire",
     zone: "Une zone couverte",
     version: "Une version",

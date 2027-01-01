@@ -307,6 +307,20 @@ export interface BriefingNotice extends NoticeBase {
   byName: string;
 }
 
+/** Un formulaire ICS attend votre approbation, ou ce qu'est devenu celui que vous avez soumis (ADR 0093). */
+export interface IcsNotice extends NoticeBase {
+  kind: "ics";
+  step: "review" | "approved" | "returned";
+  formId: string;
+  /** Sa nature, par son numéro ICS. */
+  form: string;
+  incidentId: string;
+  titre: string;
+  byName: string;
+  /** Pourquoi il est renvoyé. */
+  note?: string;
+}
+
 /** La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051). */
 export interface RelativeNotice extends NoticeBase {
   kind: "relative";
@@ -470,7 +484,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | BriefingNotice | ArrivalNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | BriefingNotice | IcsNotice | ArrivalNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

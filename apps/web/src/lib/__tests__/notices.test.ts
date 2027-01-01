@@ -21,7 +21,7 @@ import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { MyEntity, Notice } from "@/lib/types";
 
-const AREAS = { briefing: FR_MODULES.briefing, anticipation: ANTICIPATION_FR, bons: BONS_FR, veille: VEILLE_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
+const AREAS = { briefing: FR_MODULES.briefing, fiches: FR_MODULES.fiches, ics: FR_MODULES.ics, anticipation: ANTICIPATION_FR, bons: BONS_FR, veille: VEILLE_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {

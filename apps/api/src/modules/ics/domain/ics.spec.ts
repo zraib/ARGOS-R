@@ -14,10 +14,13 @@ import {
   editForm,
   emptyIcsState,
   formNumber,
+  nextStatuses,
   removeForm,
   removeIncidentForms,
   restoreIcsState,
   setFormStatus,
+  submitterOf,
+  type IcsKind,
   type IcsState,
 } from "@/modules/ics/domain/ics";
 
@@ -25,8 +28,8 @@ const redacteur = { username: "y.tazi", name: "Cne. Y. Tazi" };
 const cos = { username: "k.benjelloun", name: "Col. K. Benjelloun" };
 const at = (min: number) => new Date(Date.UTC(2026, 11, 15, 7, min)).toISOString();
 
-function ouvrir(state: IcsState = emptyIcsState(), kind = "202", incidentId = "INC-2616", n = state.seq + 1): IcsState {
-  const next = createForm(state, { kind, incidentId, period: "J0 07:00 → 19:00" }, redacteur, at(n), `FI-${n}`);
+function ouvrir(state: IcsState = emptyIcsState(), kind: IcsKind = "202", incidentId = "INC-2616", n = state.seq + 1): IcsState {
+  const next = createForm(state, { kind, incidentId, period: "J0 07:00 → 19:00", sections: { [ICS_SECTIONS[kind][0]]: "Écrit" } }, redacteur, at(n), `FI-${n}`);
   return { ...next, seq: n };
 }
 
@@ -107,6 +110,35 @@ describe("Formulaires ICS — rédaction", () => {
     expect(s.forms[0]).toMatchObject({ status: "review", approved: null });
     s = editForm(s, "FI-1", { sections: { safety: "Corrigé" } }, cos, at(6));
     expect(s.forms[0].sections.safety).toBe("Corrigé");
+  });
+
+  it("s'approuve à deux : celui qui a soumis n'approuve pas, celui qui a rouvert non plus", () => {
+    let s = setFormStatus(ouvrir(), "FI-1", "review", redacteur, at(2));
+    expect(nextStatuses(s.forms[0], "Y.Tazi")).toEqual(["draft"]);
+    expect(nextStatuses(s.forms[0], "k.benjelloun")).toEqual(["approved", "draft"]);
+    expect(() => setFormStatus(s, "FI-1", "approved", redacteur, at(3))).toThrow(/un autre officier/);
+    s = setFormStatus(s, "FI-1", "approved", cos, at(3));
+    expect(submitterOf(s.forms[0])).toBeUndefined();
+    s = setFormStatus(s, "FI-1", "review", cos, at(4));
+    expect(() => setFormStatus(s, "FI-1", "approved", cos, at(5))).toThrow(IcsStateError);
+    expect(setFormStatus(s, "FI-1", "approved", redacteur, at(5)).forms[0].approved?.by).toBe("y.tazi");
+  });
+
+  it("renvoyer ce qu'un autre a soumis se motive ; reprendre le sien, non", () => {
+    const s = setFormStatus(ouvrir(), "FI-1", "review", redacteur, at(2));
+    expect(() => setFormStatus(s, "FI-1", "draft", cos, at(3))).toThrow(/pourquoi/);
+    expect(() => setFormStatus(s, "FI-1", "draft", cos, at(3), "x".repeat(ICS_LIMITS.noteChars + 1))).toThrow(IcsValidationError);
+    expect(setFormStatus(s, "FI-1", "draft", cos, at(3), " Météo à  compléter ").forms[0].history.at(-1)).toMatchObject({ status: "draft", note: "Météo à compléter" });
+    expect(setFormStatus(s, "FI-1", "draft", redacteur, at(3)).forms[0].history.at(-1)).not.toHaveProperty("note");
+  });
+
+  it("un formulaire sans rien d'écrit ne se soumet pas", () => {
+    const vide = createForm(emptyIcsState(), { kind: "214", incidentId: "INC-1" }, redacteur, at(0), "FI-1");
+    expect(nextStatuses(vide.forms[0], "y.tazi")).toEqual([]);
+    expect(() => setFormStatus(vide, "FI-1", "review", redacteur, at(1))).toThrow(/au moins une rubrique/);
+    const nomme = editForm(vide, "FI-1", { sections: { unit: "Cellule planification" } }, redacteur, at(1));
+    expect(nextStatuses(nomme.forms[0], "y.tazi")).toEqual([]);
+    expect(nextStatuses(editForm(nomme, "FI-1", { sections: { activities: "08:00 : relève" } }, redacteur, at(2)).forms[0], "y.tazi")).toEqual(["review"]);
   });
 
   it("ne suit que les passages permis", () => {
