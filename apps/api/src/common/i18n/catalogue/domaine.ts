@@ -47,6 +47,10 @@ export const DOMAINE: Catalogue = {
     "A tactical CP already holds the zone \"{0}\".",
     "يتولى مركز تكتيكي بالفعل المنطقة «{0}».",
   ],
+  "Aucun PC tactique n'est installé sur {0} : désignez d'abord son chef.": [
+    "No tactical CP is set up on {0}: appoint its chief first.",
+    "لا يوجد مركز قيادة تكتيكي في {0}: عيّن رئيسه أولا.",
+  ],
   "Un PC tactique tient déjà {0}.": [
     "A tactical CP already holds {0}.",
     "يتولى مركز تكتيكي بالفعل {0}.",

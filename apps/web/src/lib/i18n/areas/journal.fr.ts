@@ -11,6 +11,8 @@ export const JOURNAL_FR = {
     far: "PC FAR en place",
     far_tactical_one: "PC FAR et un PC tactique",
     far_tactical_many: "PC FAR et {n} PC tactiques",
+    far_no_chief: "PC FAR sans chef",
+    tactical_no_chief: "PC tactique sans chef",
     far_asked: "PC FAR demandé",
     far_ended: "PC FAR terminé",
     civil_led: "Conduite par le PC opérationnel",

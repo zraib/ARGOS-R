@@ -10,8 +10,10 @@ const op = (patch: object = {}) => ({ id: "INC-1", st: "prog", sev: "med", respo
 const order = (unitId: string, state: Engagement["state"], onSite = false) =>
   ({ id: `M-${unitId}`, unitId, incidentId: "INC-1", reason: "", state, at: act.at, mission: { milestones: onSite ? [{ key: "on_site", at: act.at }] : [] } }) as unknown as Engagement;
 const facts = (patch: Partial<OperationFacts> = {}): OperationFacts => ({ engagements: [], points: [], now: NOW, ...patch });
-const far = { activated: act, seats: [] };
-const post = { id: "PCT-1", zone: "", installed: act, seats: [] };
+const chef = (role: string) => [{ matricule: role, name: role, role }];
+const far = { activated: act, seats: chef("far_chef") };
+const post = { id: "PCT-1", zone: "", installed: act, seats: chef("pct_chef") };
+const farChief: CommandAccount = { role: "far_chef", matricule: "f", can: () => true };
 const coia: CommandAccount = { role: "coia", matricule: "c", can: () => true };
 const reader: CommandAccount = { role: "resp_unit", matricule: "r", can: () => false };
 
@@ -73,6 +75,17 @@ describe("ce que l'opération attend", () => {
   });
   it("après la fin du PC FAR, on n'en redemande pas un", () => {
     expect(nextStep(op({ sev: "high", command: { far: { ...far, ended: act } } }), facts(), coia)?.key).toBe("units");
+  });
+  it("un PC resté sans chef passe avant le reste, et le geste va à qui le désigne", () => {
+    const orphan = op({ command: { far: { ...far, seats: [] }, tactical: [post] } });
+    expect(nextStep(orphan, facts(), coia)).toEqual({ key: "far_chief", pressing: true, seat: { role: "far_chef" } });
+    expect(nextStep(orphan, facts(), farChief)).toEqual({ key: "far_chief", pressing: true });
+    expect(stagesOf(orphan, facts()).command).toBe("now");
+    const ground = op({ command: { far, tactical: [{ ...post, seats: [] }] } });
+    expect(nextStep(ground, facts(), farChief)).toEqual({ key: "pct_chief", pressing: true, seat: { role: "pct_chef", postId: "PCT-1" } });
+    expect(nextStep(ground, facts(), reader)).toEqual({ key: "pct_chief", pressing: true });
+    // Le PC FAR d'une autre opération se complète là-bas, pas ici.
+    expect(nextStep(op({ command: { far: { ...far, seats: [], leadId: "INC-9" }, tactical: [post] } }), facts(), coia)?.key).toBe("units");
   });
   it("le PC tactique, puis les unités, puis leur réponse, puis le point", () => {
     expect(nextStep(op({ command: { far } }), facts(), coia)?.key).toBe("tactical");

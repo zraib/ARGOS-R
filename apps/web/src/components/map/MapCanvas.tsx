@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/components/map/globe.css";
@@ -149,6 +150,14 @@ export function MapCanvas({
   const floodRt = useRef(new FloodRuntime());
   const fireRt = useRef(new FireRuntime());
   const draftRt = useRef(new DraftRuntime());
+  /**
+   * La carte est-elle celle d'un simulateur ? Ce qu'on y règle (une faille, un point d'allumage,
+   * un point de crue) ne se voit que là. Un calcul, lui, se voit partout, avec sa mention
+   * (`ops/SimNotes`) : la carte d'une opération ne montre rien de simulé sans le dire.
+   */
+  const simulating = usePathname().startsWith("/simulation");
+  const simulatingRef = useRef(simulating);
+  simulatingRef.current = simulating;
   const quakeBound = useRef(false); // handlers hover/clic de la couche séismes posés une fois
   const quakePopupRef = useRef<maplibregl.Popup | null>(null); // bandeau collé au séisme
   const [wxTimeIdx, setWxTimeIdx] = useState(0);
@@ -244,7 +253,7 @@ export function MapCanvas({
   const floodSel = useArgos((s) => s.floodSel);
   const floodPolygons = useArgos((s) => s.floodPolygons);
   const floodMapsOn = useArgos((s) => s.floodMapsOn);
-  const floodSeed = useArgos((s) => s.floodSeed);
+  const floodSeed = useArgos((s) => (simulating || s.floodSim ? s.floodSeed : null));
   const floodSim = useArgos((s) => s.floodSim);
   const floodFrames = useArgos((s) => s.floodFrames);
   const floodDone = useArgos((s) => s.floodDone);
@@ -252,7 +261,7 @@ export function MapCanvas({
   const floodPlaying = useArgos((s) => s.floodPlaying);
   const floodArming = useArgos((s) => s.floodArming);
   // --- feux de forêt : point d'allumage et front simulé (ADR 0011) ---
-  const fireSeed = useArgos((s) => s.fireSeed);
+  const fireSeed = useArgos((s) => (simulating || s.fireSim ? s.fireSeed : null));
   const fireSim = useArgos((s) => s.fireSim);
   const fireFrames = useArgos((s) => s.fireFrames);
   const fireDone = useArgos((s) => s.fireDone);
@@ -617,7 +626,7 @@ export function MapCanvas({
       setupPlumeLayers(plumeRt.current, map);
       setupFloodLayers(map);
       setupFireLayers(map);
-      setupTsunamiLayers(map);
+      setupTsunamiLayers(map, simulatingRef.current);
       // Ce qu'on est en train de dessiner passe au-dessus de tout.
       setupDraftLayers(map);
       const st = useArgos.getState();
@@ -627,11 +636,11 @@ export function MapCanvas({
       applySketches(markersRt.current.board, map, st.sketchesBoard?.sketches ?? [], st.layers.sketches, st.selMarker?.kind === "sketch" ? st.selMarker.id : null, st.sketchDraft?.editing, (s) => sketchNameRef.current(s));
       applyTrackers(markersRt.current.board, map, st.trackers, st.layers.trackers, st.selMarker?.kind === "track" ? st.selMarker.id : null, convoysRef.current, st.modulesDict.suivi);
       syncDraftRef.current();
-      applyFireSeed(map, st.fireSeed);
+      applyFireSeed(map, simulatingRef.current || st.fireSim ? st.fireSeed : null);
       applyFireSim(fireRt.current, map, st.fireSim, st.fireProgress, st.firePlaying);
       applyFloodGauges(map, st.floodGauges, st.floodGaugesOn, st.floodSel);
       applyFloodMaps(map, st.floodPolygons, st.floodMapsOn);
-      applyFloodSeed(map, st.floodSeed);
+      applyFloodSeed(map, simulatingRef.current || st.floodSim ? st.floodSeed : null);
       applyFloodSim(floodRt.current, map, st.floodSim, st.floodProgress, st.floodPlaying);
       for (const id of ["routes-casing", "routes-line"]) map.setLayoutProperty(id, "visibility", st.layers.vehicles ? "visible" : "none");
       applyBase(map, st.mapSat);
@@ -984,7 +993,7 @@ export function MapCanvas({
   }, [fireDone, fireSim]);
 
   // --- tsunami : la faille, la vague, les heures d'arrivée, la côte (ADR 0101) ---
-  useTsunamiOnMap(mapRef, readyRef);
+  useTsunamiOnMap(mapRef, readyRef, simulating);
 
   // --- grilles météo : nationale dense, mondiale, visibilité des couches ---
   // Chacune peut redonner du travail à la boucle d'animation, arrêtée faute

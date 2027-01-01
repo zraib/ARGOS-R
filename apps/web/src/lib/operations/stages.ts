@@ -9,7 +9,7 @@
 // Module pur : ni magasin ni API.
 // ============================================================================
 
-import { awaitingFar, commandGestures, farActive, tacticalPosts, type CommandAccount, type CommandGesture } from "@/lib/command";
+import { awaitingFar, commandGestures, farActive, namesChief, tacticalPosts, vacantChief, type CommandAccount, type CommandGesture, type VacantChief } from "@/lib/command";
 import { unitsOn } from "@/lib/engagements";
 import type { Engagement } from "@/lib/store/shared";
 import type { Incident } from "@/lib/types";
@@ -57,7 +57,7 @@ export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civ
   return {
     alert: "done",
     // Sans PC FAR ni demande d'en activer un, le PC opérationnel conduit : rien ne manque dès qu'il a engagé.
-    command: mark(!far ? !awaitingFar(i) && (closed || (i.sev !== "high" && units.total > 0)) : (closed || !!far.ended || tacticalPosts(i).length > 0), farActive(i) || awaitingFar(i)),
+    command: mark(!far ? !awaitingFar(i) && (closed || (i.sev !== "high" && units.total > 0)) : (closed || !!far.ended || (tacticalPosts(i).length > 0 && !vacantChief(i))), farActive(i) || awaitingFar(i)),
     // Une unité que la fiche nomme sans ordre est déjà au travail : rien ne dit qu'elle est en route.
     engage: mark(unseen || (units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0)), units.total > 0),
     conduct: mark(closed || proposed, unseen || units.total > 0),
@@ -72,12 +72,14 @@ export function stageOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civi
   return [...STAGES].reverse().find((s) => marks[s] === "now") ?? STAGES.find((s) => marks[s] === "todo") ?? "conduct";
 }
 
-export type NextKey = "closure" | "end" | "dissolve" | "activate" | "tactical" | "units" | "answer" | "point" | "conduct";
+export type NextKey = "closure" | "end" | "dissolve" | "activate" | "far_chief" | "tactical" | "pct_chief" | "units" | "answer" | "point" | "conduct";
 
 export interface NextStep {
   key: NextKey;
   /** Le geste de dispositif que CE compte peut faire pour avancer ; absent quand c'est à un autre, ou quand il se fait ailleurs. */
   gesture?: CommandGesture;
+  /** La fonction de chef à pourvoir, quand ce compte désigne celui qui la tiendra. */
+  seat?: VacantChief;
   /** Quelqu'un attend, ou rien n'avance sans cela. Faux : à envisager, l'opération suit son cours. */
   pressing: boolean;
 }
@@ -99,7 +101,12 @@ export function nextStep(i: Op, facts: OperationFacts, me: CommandAccount): Next
   if (awaitingFar(i)) return step("activate", "activate");
   // Critique et sans PC FAR : au COIA d'en juger ; cela ne presse plus si des unités y sont déjà.
   if (!led && !i.command?.far && i.sev === "high") return step("activate", "activate", units.total === 0);
+  // Un PC sans chef ne conduit rien : ni ordre validé, ni point écrit, ni clôture proposée.
+  const vacant = led ? vacantChief(i) : undefined;
+  const chief = (key: NextKey, v: VacantChief): NextStep => ({ key, pressing: true, ...(namesChief(me, v.role) ? { seat: v } : {}) });
+  if (vacant?.role === "far_chef") return chief("far_chief", vacant);
   if (led && tacticalPosts(i).length === 0) return step("tactical", "tactical");
+  if (vacant) return chief("pct_chief", vacant);
   if (units.total === 0 && !unitsUnseen(i, facts)) return step("units");
   if (units.unanswered > 0) return step("answer");
   if (led) {

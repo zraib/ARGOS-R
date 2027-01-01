@@ -27,6 +27,14 @@ export function NextAction({ state, primary = false }: { state: OperationState; 
       </button>
     );
   }
+  if (next.seat) {
+    const { role, postId } = next.seat;
+    return (
+      <button type="button" aria-label={tpl(p.next.do_named, { action: p.next.what[next.key], name: incident.titre })} className={style} onClick={() => open({ kind: "seat", incidentId: incident.id, roles: [role], ...(postId ? { postId } : {}) })}>
+        {d.panel.designate}
+      </button>
+    );
+  }
   return href ? <Link href={href} aria-label={name} className={style}>{label}</Link> : null;
 }
 

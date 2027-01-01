@@ -54,7 +54,7 @@ export function useOperationReader(): (i: Incident) => OperationState {
         : next?.key === "answer" && (can("unit_assignments:create") || heard(incident.id)) && opens(HREF.dispatch) ? `${dispatchHref(incident.id)}&vue=engagements`
         : next?.key === "point" && writesFor?.includes(incident.id) && opens(HREF.reports) ? `${HREF.reports}?incident=${encodeURIComponent(incident.id)}&rediger=${encodeURIComponent(incident.id)}`
         : undefined;
-      return { incident, marks: stagesOf(incident, facts), stage: stageOf(incident, facts), units: unitsAt(incident, engagements), unseen: unitsUnseen(incident, facts), next, ...(href ? { href } : {}), mine: !!next?.pressing && (!!next.gesture || !!href) };
+      return { incident, marks: stagesOf(incident, facts), stage: stageOf(incident, facts), units: unitsAt(incident, engagements), unseen: unitsUnseen(incident, facts), next, ...(href ? { href } : {}), mine: !!next?.pressing && (!!next.gesture || !!next.seat || !!href) };
     };
   }, [engagements, points, writesFor, now, role, matricule, permissions, opens, civil]);
 }

@@ -40,6 +40,8 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
     await app.init();
     su = await token("m.zraib", "superadmin");
+    // L'Ourika reçoit son PC tactique : une équipe n'y est envoyée que pour y tenir un poste.
+    await base().post(`/api/incidents/${OPEN_B}/command/tactical`).set(auth(su)).send({ zone: "Ourika", chef: "a.ziani" }).expect(200);
   });
 
   afterAll(async () => {
@@ -210,6 +212,17 @@ describe("V-2 — déploiement d'un poste sur une opération", () => {
     const res = await base().get("/api/deployable-posts").set(auth(su)).expect(200);
     const entry = res.body.find((p: { matricule: string }) => p.matricule === DEPLOYABLE);
     expect(entry.currentIncidentId).toBe(OPEN_A);
+  });
+
+  it("une équipe envoyée là où aucun PC tactique n'est installé est refusée, et garde son opération", async () => {
+    await undeploy(DEPLOYABLE);
+    await base().post(`/api/incidents/${OPEN_A}/deployments`).set(auth(su)).send({ matricule: DEPLOYABLE }).expect(201);
+    await base().delete(`/api/incidents/${OPEN_B}/deployments/a.ziani`).set(auth(su)).expect(200);
+    const refused = await base().post(`/api/incidents/${OPEN_B}/deployments`).set(auth(su)).send({ matricule: DEPLOYABLE }).expect(409);
+    expect(refused.body.message).toContain("désignez d'abord son chef");
+    const res = await base().get("/api/deployable-posts").set(auth(su)).expect(200);
+    expect(res.body.find((p: { matricule: string }) => p.matricule === DEPLOYABLE).currentIncidentId).toBe(OPEN_A);
+    await base().post(`/api/incidents/${OPEN_B}/command/tactical`).set(auth(su)).send({ zone: "Ourika", chef: "a.ziani" }).expect(200);
   });
 
   // --- la trace -------------------------------------------------------------

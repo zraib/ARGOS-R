@@ -877,7 +877,8 @@ existence à quelqu'un qui n'a pas à la connaître.
 
 - **Un poste, une opération.** Redéployer retire de la précédente. Le retrait
   implicite est *rendu* dans la réponse (`previousIncidentId`) et écrit au fil —
-  un retrait subi sans trace est le genre de chose qu'on découvre trop tard.
+  un retrait subi sans trace est le genre de chose qu'on découvre trop tard. L'opération
+  quittée, si elle y perd un chef, l'affiche comme ce qu'elle attend d'abord.
 - **On n'arme pas une opération close ou archivée** (409).
 - **Seuls les postes déployables** : PC FAR, PC tactique, responsables abri et
   équipement. Le PC opérationnel n'est pas déployé, il tient sa région. Un responsable d'hôpital, d'unité ou de morgue
@@ -1876,7 +1877,7 @@ bouton n'apparaît qu'à celui qui peut la faire ; ce qui l'attend passe en têt
 | Étape | Elle est faite quand | Ce qu'elle attend sinon |
 | --- | --- | --- |
 | Alerte | l'incident est déclaré, ou le signalement confirmé | trancher le signalement |
-| Dispositif | un PC FAR conduit et un PC tactique est installé, ou le PC opérationnel a engagé des unités sur une opération qui n'est pas critique | activer le PC FAR, installer le PC tactique |
+| Dispositif | un PC FAR conduit et un PC tactique est installé, ou le PC opérationnel a engagé des unités sur une opération qui n'est pas critique | activer le PC FAR, lui donner un chef, installer le PC tactique, lui donner un chef ([ADR 0097](adr/0097-un-pc-sans-chef-se-dit.md)) |
 | Engagement | des unités sont sur zone et chaque ordre a sa réponse | affecter des unités, obtenir leur réponse |
 | Conduite | la clôture est proposée | le point du PC FAR à l'heure dite |
 | Clôture | elle est validée, et le PC FAR a pris fin | la validation par une autre personne, puis la fin du PC FAR par le COIA |

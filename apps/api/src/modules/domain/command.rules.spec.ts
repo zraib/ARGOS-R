@@ -14,6 +14,7 @@ import {
   requestCommand,
   seatIn,
   seatOut,
+  assertPostFor,
   seatRole,
   validateClosure,
 } from "@/modules/domain/command.rules";
@@ -88,6 +89,10 @@ describe("Dispositif militaire — qui commande, depuis quand", () => {
     expect(seatRole(ground, ["pct_chef", "pct_operations"])).toBe("pct_operations");
     expect(seatRole(far, ["pct_operations", "pct_chef"])).toBe("pct_chef");
     expect(seatRole(far, ["resp_shelter"])).toBeUndefined();
+    // Sans PC tactique, une équipe n'a pas de poste à tenir ; un chef, si.
+    expect(() => assertPostFor(far, "pct_operations")).toThrow(/désignez d'abord son chef/);
+    expect(() => assertPostFor(far, "pct_chef")).not.toThrow();
+    expect(() => assertPostFor(ground, "pct_operations")).not.toThrow();
     // Celui qui désigne peut nommer le poste et le PC tactique.
     expect(() => seatRole(far, ["pct_operations"], { role: "pct_securite" })).toThrow(CommandInputError);
     expect(() => seatRole(ground, ["pct_operations"], { postId: "PCT-9" })).toThrow(/PC tactique inconnu/);
