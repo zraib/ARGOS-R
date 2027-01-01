@@ -379,6 +379,8 @@ export const SIMULATION_AR: SimulationDict = {
     reach_undated: "بدون أجل",
     reach_now: "فورا",
     zones: "الحدود",
+    footprint_place: "موقع السيناريو: {place}",
+    footprint_alt: "خريطة النطاق المسجَّل: {zones}",
     zone: { danger: "منطقة الخطر", protection: "منطقة الحماية", vigilance: "منطقة اليقظة", flooded: "المنطقة المغمورة", burnt: "المنطقة المحترقة", intensity_5: "الشدة V فما فوق", intensity_6: "الشدة VI فما فوق", intensity_7: "الشدة VII فما فوق", intensity_8: "الشدة VIII فما فوق" },
 
     // --- الدرس ---

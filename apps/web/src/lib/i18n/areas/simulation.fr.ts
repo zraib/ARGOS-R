@@ -382,6 +382,8 @@ export const SIMULATION_FR = {
     reach_undated: "sans délai",
     reach_now: "d'emblée",
     zones: "Contours",
+    footprint_place: "Lieu du scénario\u00a0: {place}",
+    footprint_alt: "Carte de l'emprise enregistrée\u00a0: {zones}",
     zone: { danger: "Zone de danger", protection: "Zone de protection", vigilance: "Zone de vigilance", flooded: "Zone inondée", burnt: "Zone brûlée", intensity_5: "Intensité V et plus", intensity_6: "Intensité VI et plus", intensity_7: "Intensité VII et plus", intensity_8: "Intensité VIII et plus" },
 
     // --- leçon ---
