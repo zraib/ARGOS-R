@@ -40,7 +40,7 @@ describe("ce qu'une opération tient encore", () => {
     expect(standingHref(item("plan", "ends", "PL-014"), "INC-2616")).toMatchObject({ nav: "plans", href: expect.stringContaining("PL-014") });
     expect(standingHref(item("shelter", "stays", "AB-01"), "INC-2616")).toMatchObject({ nav: "shelters", href: expect.stringContaining("AB-01") });
     expect(standingHref(item("tracker", "ends", "trk-1"), "INC-2616")).toMatchObject({ nav: "trackers", href: expect.stringContaining("traceur=trk-1") });
-    expect(standingHref(item("tracing", "stays", "TRC-1"), "INC-2616")).toBeNull();
+    expect(standingHref(item("tracing", "stays", "TRC-1"), "INC-2616")).toEqual({ href: "/operations/incidents/INC-2616?vue=terrain", nav: "map" });
   });
 
   it("a une phrase pour chaque nature, dans les trois langues", () => {

@@ -22,6 +22,7 @@ export const PILOTAGE_EN: PilotageDict = {
     what: {
       closure: "Approve the proposed closure",
       end: "End the FAR CP, as proposed",
+      dissolve: "End the FAR CP, the operation is closed",
       activate: "Activate a FAR CP",
       tactical: "Install a tactical CP",
       units: "Assign units",
@@ -31,6 +32,7 @@ export const PILOTAGE_EN: PilotageDict = {
     who: {
       closure: "COIA, General Staff or Ministry of the Interior",
       end: "COIA",
+      dissolve: "COIA",
       activate: "COIA",
       tactical: "FAR CP",
       units: "COIA, FAR CP or operational CP",

@@ -105,7 +105,11 @@ La règle d'acteur dit :
 - **seul le destinataire** accuse réception, signale un empêchement et jalonne ;
 - **celui qui a donné l'ordre**, la même fonction ou un niveau au-dessus tranche
   sur l'empêchement et annule ;
-- **le PC tactique** de l'incident confirme l'arrivée.
+- **le PC tactique** de l'incident confirme l'arrivée ;
+- **quand aucun compte en service ne tient l'unité**, celui qui a donné l'ordre, sa
+  fonction, un niveau au-dessus ou le PC tactique note la réponse reçue par radio, pas
+  à pas ; le PC tactique ne déclare finie que la tâche qu'il a donnée
+  ([ADR 0096](adr/0096-une-unite-sans-compte-repond-a-la-radio.md)).
 
 Chaque mission rendue par l'API porte ses `gestures` : ce que ce compte peut en
 faire, à l'instant. L'écran n'en montre pas d'autres.
@@ -1739,7 +1743,7 @@ mobiles, convois en route, matériel à rendre, tracés en place, travaux rendus
 | --- | --- |
 | Chaque responsable qui servait l'opération est averti une fois, avec le mot de celui qui a clos | tous |
 | Lever les périmètres, barrages et itinéraires encore en place | le PC qui les a tracés |
-| Proposer la fin du PC FAR, puis la prononcer (ci-dessous) | le chef du PC FAR, puis le COIA |
+| Proposer la fin du PC FAR, puis la prononcer (ci-dessous) | le chef du PC FAR, puis le COIA ; l'étape reste affichée sur son accueil tant que le PC FAR est debout |
 | Fermer l'abri ou le rattacher à une autre opération, replier l'hôpital de campagne et la morgue mobile une fois vides | leurs responsables, ou ceux qui les ont déployés |
 | Archiver, quand la fiche ne montre plus rien d'ouvert | une autorité |
 
@@ -1872,10 +1876,10 @@ bouton n'apparaît qu'à celui qui peut la faire ; ce qui l'attend passe en têt
 | Étape | Elle est faite quand | Ce qu'elle attend sinon |
 | --- | --- | --- |
 | Alerte | l'incident est déclaré, ou le signalement confirmé | trancher le signalement |
-| Dispositif | un PC FAR conduit et un PC tactique est installé | activer le PC FAR, installer le PC tactique |
+| Dispositif | un PC FAR conduit et un PC tactique est installé, ou le PC opérationnel a engagé des unités sur une opération qui n'est pas critique | activer le PC FAR, installer le PC tactique |
 | Engagement | des unités sont sur zone et chaque ordre a sa réponse | affecter des unités, obtenir leur réponse |
 | Conduite | la clôture est proposée | le point du PC FAR à l'heure dite |
-| Clôture | elle est validée | la validation par une autre personne |
+| Clôture | elle est validée, et le PC FAR a pris fin | la validation par une autre personne, puis la fin du PC FAR par le COIA |
 
 Choisir une opération dans le bandeau borne à elle la répartition, le triage, les proches, les
 comptes rendus, les formulaires ICS et les communiqués, et ouvre la carte sur elle

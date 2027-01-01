@@ -51,6 +51,12 @@ export const ORDRES_EN: OrdresDict = {
   arrival_named: "Confirm the arrival of {unit}",
   arrival_done: "{unit}: arrival confirmed",
 
+  radio: { accepted: "order received", en_route: "on the way", on_site: "on site", completed: "mission done" },
+  radio_button: "Note: {answer}",
+  radio_why: "Nobody holds this unit in IRIS. Call it, then note its answer here.",
+  radio_named: "Note for {unit}: {answer}",
+  radio_done: "{unit}: {answer}",
+
   take: "Reassign here",
   take_named: "Reassign {unit} to this incident",
   take_note: "This unit is serving {from}. It leaves it for {to}, and whoever assigned it there is told.",

@@ -56,7 +56,8 @@ export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civ
   const mark = (done: boolean, now: boolean): StageMark => (done ? "done" : now && !closed ? "now" : "todo");
   return {
     alert: "done",
-    command: mark(!!far && (!!far.ended || tacticalPosts(i).length > 0), farActive(i) || awaitingFar(i)),
+    // Sans PC FAR ni demande d'en activer un, le PC opérationnel conduit : rien ne manque dès qu'il a engagé.
+    command: mark(!far ? !awaitingFar(i) && (closed || (i.sev !== "high" && units.total > 0)) : (closed || !!far.ended || tacticalPosts(i).length > 0), farActive(i) || awaitingFar(i)),
     // Une unité que la fiche nomme sans ordre est déjà au travail : rien ne dit qu'elle est en route.
     engage: mark(unseen || (units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0)), units.total > 0),
     conduct: mark(closed || proposed, unseen || units.total > 0),
@@ -71,7 +72,7 @@ export function stageOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civi
   return [...STAGES].reverse().find((s) => marks[s] === "now") ?? STAGES.find((s) => marks[s] === "todo") ?? "conduct";
 }
 
-export type NextKey = "closure" | "end" | "activate" | "tactical" | "units" | "answer" | "point" | "conduct";
+export type NextKey = "closure" | "end" | "dissolve" | "activate" | "tactical" | "units" | "answer" | "point" | "conduct";
 
 export interface NextStep {
   key: NextKey;
@@ -86,9 +87,11 @@ const SILENCE_MS = 4 * 3_600_000;
 
 /** Ce que l'opération attend maintenant : une seule chose, la première qui bloque la suite. */
 export function nextStep(i: Op, facts: OperationFacts, me: CommandAccount): NextStep | null {
-  if (i.st === "closed" || i.archived) return null;
+  if (i.archived) return null;
   const mine = commandGestures(i, me);
   const step = (key: NextKey, gesture?: CommandGesture, pressing = true): NextStep => ({ key, pressing, ...(gesture && mine.includes(gesture) ? { gesture } : {}) });
+  // Close, l'opération n'a pas fini tant que son PC FAR est debout : ses officiers restent désignés.
+  if (i.st === "closed") return farActive(i) ? step("dissolve", "end") : null;
   if (i.closure?.proposed) return step("closure", "closure");
   if (farActive(i) && i.command?.far?.endProposed) return step("end", "end");
   const units = unitsAt(i, facts.engagements);

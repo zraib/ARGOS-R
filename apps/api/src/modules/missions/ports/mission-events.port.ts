@@ -28,6 +28,8 @@ export interface MissionEvent {
   reassignedTo?: string;
   /** L'opération est close : chacun l'apprend une fois, par l'alerte de clôture (ADR 0061). */
   closing?: true;
+  /** La réponse est venue par la radio : un poste l'a notée pour l'unité (ADR 0096). */
+  radio?: true;
   /** Matricule à l'origine du geste. */
   actor?: string;
   /** Horodatage ISO 8601. */

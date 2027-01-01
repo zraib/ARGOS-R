@@ -21,9 +21,10 @@ import {
   type MissionMilestoneKey,
   type MissionSnapshot,
   type NewMissionProps,
+  type RadioStep,
 } from "@/modules/missions/domain/mission";
 import { commands } from "@/modules/missions/domain/chain";
-import { MissionNotFoundError, UnitHeldError } from "@/modules/missions/domain/mission-errors";
+import { MissionActorError, MissionNotFoundError, UnitHeldError } from "@/modules/missions/domain/mission-errors";
 import { MISSION_CLOCK, type Clock } from "@/modules/missions/ports/clock.port";
 import { MISSION_ID_GENERATOR, type MissionIdGenerator } from "@/modules/missions/ports/mission-id.port";
 import {
@@ -47,6 +48,8 @@ export type Reach = (incidentId: string) => boolean;
 /** Une mission et ce que ce compte peut en faire, à l'instant. */
 export interface MissionView extends MissionSnapshot {
   gestures: MissionGesture[];
+  /** Ce que l'unité a maintenant à dire, quand ce compte peut le noter pour elle (geste `relay`). */
+  nextAnswer?: RadioStep;
 }
 
 /** Liste de missions, telle que les routes de lecture la servent. */
@@ -56,6 +59,9 @@ export interface MissionList {
 
 /** Un module qui suit les transitions (la file du répartiteur, par exemple). */
 export type MissionObserver = (event: MissionEvent) => void | Promise<void>;
+
+/** L'unité dont parle un ordre ou une tâche. */
+const unitOf = (m: MissionSnapshot): string | undefined => (m.payload.kind === "order" || m.payload.kind === "task" ? m.payload.unitId : undefined);
 
 @Injectable()
 export class MissionService {
@@ -159,9 +165,22 @@ export class MissionService {
     return this.persistAndPublish(mission, "mission.arrived", before, by);
   }
 
-  /** Les gestes offerts à cet acteur sur cette mission. */
-  gesturesFor(snapshot: MissionSnapshot, actor: MissionActor, context: { reaches: boolean; employs: boolean }): MissionGesture[] {
-    return Mission.restore(snapshot).gesturesFor(actor, context);
+  /** Un poste note la réponse qu'une unité sans compte lui a donnée à la radio. Un compte qui la tient répond lui-même. */
+  async relay(id: string, actor: MissionActor, step: RadioStep, employs: boolean): Promise<MissionSnapshot> {
+    const { mission, before } = await this.load(id);
+    const unitId = unitOf(mission.snapshot());
+    if (unitId && this.units.answers(unitId)) throw new MissionActorError(`${this.units.nameOf(unitId)} a son responsable dans IRIS : c'est à lui de répondre.`);
+    mission.relay(actor, step, employs, this.clock.now());
+    const type = step === "accepted" ? "mission.accepted" : step === "completed" ? "mission.completed" : "mission.milestone";
+    return this.persistAndPublish(mission, type, before, actor.userId, { radio: true });
+  }
+
+  /** La mission telle que cet acteur la lit, avec les gestes qu'elle lui offre. */
+  viewFor(snapshot: MissionSnapshot, actor: MissionActor, context: { reaches: boolean; employs: boolean }): MissionView {
+    const mission = Mission.restore(snapshot);
+    const unitId = unitOf(snapshot);
+    const gestures = mission.gesturesFor(actor, { ...context, silent: unitId !== undefined && !this.units.answers(unitId) });
+    return { ...snapshot, gestures, ...(gestures.includes("relay") ? { nextAnswer: mission.nextAnswer } : {}) };
   }
 
   /** Le destinataire accuse réception. */
@@ -305,7 +324,7 @@ export class MissionService {
     type: MissionEvent["type"],
     from: MissionSnapshot["state"] | undefined,
     actor: string | undefined,
-    context: Pick<MissionEvent, "reassignedTo" | "closing"> = {},
+    context: Pick<MissionEvent, "reassignedTo" | "closing" | "radio"> = {},
   ): Promise<MissionSnapshot> {
     const snapshot = mission.snapshot();
     await this.repo.save(snapshot);

@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { BedSite } from "@/modules/triage/domain/beds";
-import type { BedRequest, BedSiteKind, EntrustedBody, SiteRef, TriageState, TriageVictim } from "@/modules/triage/domain/triage";
+import type { BedRequest, BedSiteKind, EntrustedBody, SiteRef, TriageCount, TriageState, TriageVictim } from "@/modules/triage/domain/triage";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface TriageStore {
@@ -25,6 +25,8 @@ export interface TriageIncidents {
   open(): { id: string; titre: string }[];
   titleOf(id: string): string | undefined;
   positionOf(id: string): [number, number] | undefined;
+  /** Ce que le tri a compté, par opération : le bilan de chacune ne peut pas dire moins. */
+  count(counts: ReadonlyMap<string, TriageCount>): void;
 }
 export const TRIAGE_INCIDENTS = Symbol("TRIAGE_INCIDENTS");
 

@@ -1165,6 +1165,17 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return this.users.filter((u) => !u.disabled && holdsEntity(u.roles, u.assignments, kind, id)).map((u) => u.matricule);
   }
 
+  /**
+   * Un compte EN SERVICE répond-il pour cette entité ? Un responsable désigné qui
+   * n'a jamais ouvert sa session ne répond à rien : d'ici là, sa réponse se prend
+   * par radio. Cela ne donne ses droits à personne : valider un corps ou tenir le
+   * tri de son hôpital de campagne lui reste réservé dès qu'il est désigné
+   * (`holdersOf`).
+   */
+  answers(kind: ResponsibilityKind, id: string): boolean {
+    return this.users.some((u) => userActive(u) && holdsEntity(u.roles, u.assignments, kind, id));
+  }
+
   /** Comptes actifs tenant l'un de ces rôles SUR cette région — les autorités à prévenir. */
   listByRegion(region: string, roles: readonly Role[]): ManagedUser[] {
     return this.users.filter((u) => !u.disabled && u.assignments?.region === region && u.roles.some((r) => roles.includes(r)));

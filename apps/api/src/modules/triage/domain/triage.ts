@@ -593,6 +593,25 @@ export function occupiedBeds(state: TriageState): Map<string, number> {
   return out;
 }
 
+/** Ce que le tri a compté pour une opération, les militaires à part (les civils ne lisent pas leurs pertes). */
+export interface TriageCount {
+  civil: { dead: number; wounded: number };
+  military: { dead: number; wounded: number };
+}
+
+/** Morts et blessés passés par le tri, par opération. Un blessé soigné ou laissé libre en reste un. */
+export function triageCounts(state: TriageState, incidentOf: (pointId: string) => string | undefined): Map<string, TriageCount> {
+  const out = new Map<string, TriageCount>();
+  for (const v of state.victims) {
+    const incidentId = incidentOf(v.pointId);
+    if (!incidentId) continue;
+    const count = out.get(incidentId) ?? { civil: { dead: 0, wounded: 0 }, military: { dead: 0, wounded: 0 } };
+    count[v.military ? "military" : "civil"][v.color === "black" || v.body ? "dead" : "wounded"] += 1;
+    out.set(incidentId, count);
+  }
+  return out;
+}
+
 /** Retire une fiche (saisie en double, erreur d'étiquette). */
 export function removeVictim(state: TriageState, id: string): TriageState {
   victimIndex(state, id);

@@ -81,6 +81,17 @@ export function tacticalPosts(i: WithCommand): TacticalPost[] {
   return farActive(i) ? (i.command?.tactical ?? []) : [];
 }
 
+/**
+ * Un PC FAR conduit et n'a désigné personne à la logistique, ni chez lui ni
+ * dans ses PC tactiques : rien de ce qui s'y commande ne partira. Un PC FAR
+ * venu d'un autre incident a les siens là-bas : on n'en sait rien ici.
+ */
+export function lacksLogistics(i: WithCommand): boolean {
+  const far = i.command?.far;
+  if (!far || far.ended || far.leadId) return false;
+  return ![far, ...tacticalPosts(i)].some((p) => p.seats.some((s) => s.role.endsWith("_logistique")));
+}
+
 export type FarState = "none" | "requested" | "active" | "end_proposed" | "ended";
 
 export function farState(i: WithCommand): FarState {

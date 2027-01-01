@@ -144,6 +144,27 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
     expect(d.findIncident(inc.id)?.casualties).toMatchObject({ dead: 5, injured: 2, missing: 1 });
   });
 
+  it("le tri compte aussi : le bilan ne dit pas « 0 blessé » quand ses points en ont reçu quatre", () => {
+    const inc = d.listIncidents()[2];
+    d.updateIncident(inc.id, { casualties: { dead: 0, injured: 0, missing: 2 } });
+    const tri = (dead: number, wounded: number, soldats = 0) => d.setTriaged(new Map([[inc.id, { civil: { dead, wounded }, military: { dead: 0, wounded: soldats } }]]));
+    tri(1, 4);
+    expect(d.findIncident(inc.id)?.casualties).toMatchObject({ dead: 1, injured: 4, missing: 2 });
+    expect(d.findIncident(inc.id)?.militaryLosses).toBeUndefined();
+    // Une fiche retirée au tri redescend au chiffre déclaré ; un militaire se compte à part.
+    tri(0, 3, 1);
+    expect(d.findIncident(inc.id)?.casualties).toMatchObject({ dead: 0, injured: 3 });
+    expect(d.findIncident(inc.id)?.militaryLosses).toEqual({ dead: 0, injured: 1, missing: 0 });
+    // Le chiffre déclaré l'emporte quand il est plus haut : tout le monde ne passe pas par le tri.
+    d.updateIncident(inc.id, { casualties: { dead: 0, injured: 12, missing: 2 } });
+    expect(d.findIncident(inc.id)?.casualties).toMatchObject({ injured: 12 });
+    // Un infecté passé par le tri est déjà dans son compteur : il ne devient pas un blessé de plus.
+    d.updateIncident(inc.id, { casualties: { dead: 0, injured: 0, missing: 0, infected: 20 } });
+    tri(0, 15);
+    expect(d.findIncident(inc.id)?.casualties).toMatchObject({ injured: 0, infected: 20 });
+    d.setTriaged(new Map());
+  });
+
   it("la morgue reçoit, puis identifie : nom et prénom composent l'identité confirmée ; le site plein se lit « plein »", () => {
     const rec = d.listMortuaryRecords("M5").find((r) => r.victimId)!;
     expect(d.receiveBody("M5", rec.id, "m.legiste").record?.pendingReceipt).toBe(false);

@@ -9303,6 +9303,62 @@
         ]
       }
     },
+    "/api/missions/{id}/radio": {
+      "post": {
+        "description": "Celui qui a donné l'ordre, sa fonction, un niveau au-dessus, ou le PC tactique. L'étape est nommée : deux postes qui notent la même réponse n'en font pas avancer deux. Une unité dont un compte en service est responsable répond elle-même.",
+        "operationId": "MissionsController_relay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadioDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MissionSnapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionSnapshot"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Un compte tient cette unité, ou ce compte n'a pas à noter cette réponse."
+          },
+          "404": {
+            "description": "Mission introuvable ou hors de la portée du compte."
+          },
+          "409": {
+            "description": "Cette réponse n'est plus attendue."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Noter ce qu'une unité sans compte a répondu à la radio : reçu, en route, sur zone, fini.",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
     "/api/missions/{id}/milestone": {
       "post": {
         "operationId": "MissionsController_milestone",
@@ -20164,6 +20220,24 @@
         },
         "required": [
           "verdict"
+        ]
+      },
+      "RadioDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "en_route",
+              "on_site",
+              "completed"
+            ],
+            "description": "La réponse attendue maintenant (`nextAnswer` de la mission)"
+          }
+        },
+        "required": [
+          "step"
         ]
       },
       "MilestoneDto": {
@@ -34034,6 +34108,13 @@
           "arrival": {
             "$ref": "#/components/schemas/Arrival"
           },
+          "radio": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadioReport"
+            },
+            "description": "Les réponses de l'unité notées par un poste qui l'a eue à la radio."
+          },
           "issuedAt": {
             "type": "string"
           },
@@ -34080,9 +34161,20 @@
                 "decline",
                 "impede",
                 "milestone",
+                "relay",
                 "take"
               ]
             }
+          },
+          "nextAnswer": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "completed",
+              "en_route",
+              "on_site"
+            ],
+            "description": "Ce que l'unité a maintenant à dire, quand ce compte peut le noter pour elle (geste `relay`)."
           },
           "id": {
             "type": "string"
@@ -34145,6 +34237,13 @@
           },
           "arrival": {
             "$ref": "#/components/schemas/Arrival"
+          },
+          "radio": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RadioReport"
+            },
+            "description": "Les réponses de l'unité notées par un poste qui l'a eue à la radio."
           },
           "issuedAt": {
             "type": "string"
@@ -38005,6 +38104,32 @@
           "feed",
           "windowDays",
           "quakes"
+        ]
+      },
+      "RadioReport": {
+        "description": "Une réponse reçue par radio, et le poste qui l'a notée.",
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "completed",
+              "en_route",
+              "on_site"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "at",
+          "by"
         ]
       },
       "ReachKind": {

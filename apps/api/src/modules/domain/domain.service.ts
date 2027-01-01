@@ -40,7 +40,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, FeedTint, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType, BodyOrigin, DeathInput } from "@/modules/domain/domain.types";
+import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, FeedTint, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType, BodyOrigin, DeathInput, Triaged } from "@/modules/domain/domain.types";
 import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
@@ -393,6 +393,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   private posts: IncidentPost[] = [];
   /** Le bilan nommé des incidents : décédés (identification préliminaire), blessés, disparus. */
   private readonly victims: IncidentVictim[] = [];
+  /** Morts et blessés comptés au tri, par incident : le module du triage les pose ici. */
+  private triaged: ReadonlyMap<string, Triaged> = new Map();
 
   private readonly mortuaryRecords: MortuaryRecord[] = structuredClone([...this.specs.mortuaryRecords.seeds]);
 
@@ -1433,6 +1435,18 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.persist();
   }
 
+  /**
+   * Ce que le tri a compté, par opération (ADR 0096) : le bilan d'une opération
+   * ne dit pas « 0 blessé » quand ses points de tri en ont reçu quatre.
+   */
+  setTriaged(counts: ReadonlyMap<string, Triaged>): void {
+    const before = this.triaged;
+    this.triaged = counts;
+    const moved = this.incidents.filter((i) => !sameContent(before.get(i.id), counts.get(i.id)));
+    for (const inc of moved) this.readToll(inc);
+    if (moved.length > 0) this.persist();
+  }
+
   /** Des blessés arrivent dans un hôpital, ou en repartent. */
   shiftOccupancy(hospitalId: string, delta: number): void {
     const h = this.hospitals.find((x) => x.id === hospitalId);
@@ -2352,28 +2366,38 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /**
-   * Les compteurs lus = max(déclaré, victimes nommées) par nature, RECALCULÉ
+   * Les compteurs lus = max(déclaré, victimes nommées, comptées au tri) par nature, RECALCULÉ
    * depuis le chiffre déclaré à chaque changement : reclasser ou retirer une
    * victime nommée fait redescendre ce qu'elle avait fait monter.
    */
   private reconcileCasualties(inc: Incident): void {
     touched(inc);
+    this.readToll(inc);
+  }
+
+  /** Le même calcul sans toucher au marqueur de démonstration : le tri qui compte n'est pas une saisie sur la fiche. */
+  private readToll(inc: Incident): void {
     const named = this.victims.filter((v) => v.incidentId === inc.id);
     const civils = named.filter((v) => !v.military);
     const soldiers = named.filter((v) => v.military);
-    const floor = (base: MilitaryLosses, list: IncidentVictim[]): MilitaryLosses => {
-      const n = (k: VictimKind) => Math.max(base[k], list.filter((v) => v.kind === k).length);
-      return { dead: n("dead"), injured: n("injured"), missing: n("missing") };
-    };
+    const { civil, military } = this.triaged.get(inc.id) ?? {};
+    const count = (list: IncidentVictim[], k: VictimKind) => list.filter((v) => v.kind === k).length;
+    const floor = (base: MilitaryLosses, list: IncidentVictim[], seen: Triaged["civil"] | undefined): MilitaryLosses => ({
+      dead: Math.max(base.dead, count(list, "dead"), seen?.dead ?? 0),
+      injured: Math.max(base.injured, count(list, "injured"), seen?.wounded ?? 0),
+      missing: Math.max(base.missing, count(list, "missing")),
+    });
     // Un militaire nommé sur un incident sans bilan n'en fait pas un bilan à zéro : personne n'a dit « aucune victime ».
-    if (inc.casualties || civils.length > 0) {
+    if (inc.casualties || civils.length > 0 || (civil && civil.dead + civil.wounded > 0)) {
       const c = inc.casualties ?? { dead: 0, injured: 0, missing: 0 };
       const base = (inc.declaredCasualties ??= { dead: c.dead, injured: c.injured, missing: c.missing });
-      inc.casualties = { ...c, ...floor(base, civils) };
+      // Un infecté ou un contaminé passé par le tri est déjà dans son propre compteur.
+      const apart = (c.infected ?? 0) + (c.contaminated ?? 0);
+      inc.casualties = { ...c, ...floor(base, civils, civil && { dead: civil.dead, wounded: civil.wounded - apart }) };
     }
-    if (inc.declaredMilitary || soldiers.length > 0) {
+    if (inc.declaredMilitary || soldiers.length > 0 || (military && military.dead + military.wounded > 0)) {
       const base = (inc.declaredMilitary ??= { dead: 0, injured: 0, missing: 0 });
-      inc.militaryLosses = floor(base, soldiers);
+      inc.militaryLosses = floor(base, soldiers, military);
     }
   }
 

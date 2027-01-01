@@ -51,6 +51,12 @@ export const ORDRES_AR: OrdresDict = {
   arrival_named: "تأكيد وصول {unit}",
   arrival_done: "{unit}: تأكد الوصول",
 
+  radio: { accepted: "تم استلام الأمر", en_route: "في الطريق", on_site: "في الموقع", completed: "انتهت المهمة" },
+  radio_button: "تدوين: {answer}",
+  radio_why: "لا أحد يمسك هذه الوحدة في IRIS. اتصلوا بها ثم دوّنوا ردها هنا.",
+  radio_named: "تدوين رد {unit}: {answer}",
+  radio_done: "{unit}: {answer}",
+
   take: "إعادة التعيين هنا",
   take_named: "إعادة تعيين {unit} لهذا الحادث",
   take_note: "تخدم هذه الوحدة الحادث {from}. تغادره نحو {to}، ويُبلَّغ من عيّنها هناك.",

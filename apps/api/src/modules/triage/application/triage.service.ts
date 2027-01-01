@@ -37,6 +37,8 @@ import {
   removePoint,
   removeVictim,
   reservedBeds,
+  triageCounts,
+  type TriageCount,
   retriageVictim,
   triageNumber,
   type BedAnswer,
@@ -166,6 +168,7 @@ export class TriageService implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     this.beds.setReserved(reservedBeds(this.state));
+    this.incidents.count(this.counts());
   }
 
   // --- lire ------------------------------------------------------------------
@@ -570,12 +573,18 @@ export class TriageService implements OnApplicationBootstrap {
     return this.clock.now().toISOString();
   }
 
-  /** Les lits suivent les fiches : on ne tient pas deux comptes. */
+  private counts(): Map<string, TriageCount> {
+    const served = new Map(this.state.points.map((p) => [p.id, this.placed(p).incidentId]));
+    return triageCounts(this.state, (pointId) => served.get(pointId));
+  }
+
+  /** Les lits et les bilans suivent les fiches : on ne tient pas deux comptes. */
   private commit(next: TriageState): void {
     const [before, after] = [occupiedBeds(this.state), occupiedBeds(next)];
     this.state = next;
     this.store.save(next);
     this.beds.setReserved(reservedBeds(next));
+    this.incidents.count(this.counts());
     for (const key of new Set([...before.keys(), ...after.keys()])) {
       const delta = (after.get(key) ?? 0) - (before.get(key) ?? 0);
       const [kind, id] = key.split(":") as [BedSiteKind, string];

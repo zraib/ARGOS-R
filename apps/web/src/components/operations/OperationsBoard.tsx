@@ -56,7 +56,17 @@ export function OperationsBoard() {
   const [sev, setSev] = useState<"" | Severity>("");
   const [q, setQ] = useState("");
 
-  const all = useMemo(() => incidents.filter(isActiveIncident).sort(mosaicOrder).map(read).sort((a, b) => Number(b.mine) - Number(a.mine)), [incidents, read]);
+  const all = useMemo(
+    () =>
+      incidents
+        .filter((i) => !i.archived)
+        .sort(mosaicOrder)
+        .map(read)
+        // Close, une opération ne se montre plus qu'à celui dont elle attend encore un geste.
+        .filter((x) => isActiveIncident(x.incident) || x.mine)
+        .sort((a, b) => Number(b.mine) - Number(a.mine)),
+    [incidents, read],
+  );
   const needle = fold(q.trim());
   const shown = all.filter(
     ({ incident: i, stage: at }) =>

@@ -196,6 +196,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/missions/{id}/impediment` | `missions:update` | Signaler un empêchement, avec son motif — réservé au destinataire. |
 | `POST` | `/api/missions/{id}/impediment/decision` | `missions:update` | Trancher sur un empêchement : maintenir l'ordre avec une consigne, ou relever l'unité. |
 | `POST` | `/api/missions/{id}/milestone` | `missions:update` | Franchir un jalon (en route, sur zone, relève) — réservé au destinataire. |
+| `POST` | `/api/missions/{id}/radio` | `missions:update` | Noter ce qu'une unité sans compte a répondu à la radio : reçu, en route, sur zone, fini. |
 | `GET` | `/api/missions/inbox` | `missions:view` | Missions ouvertes attendant un geste de moi. |
 | `GET` | `/api/missions/outbox` | `missions:view` | Missions ouvertes que j'ai émises — le suivi de mes ordres et de mes demandes. |
 
@@ -636,7 +637,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-307 chemins · 400 opérations · 40 groupes.
+308 chemins · 401 opérations · 40 groupes.
 
 ## Modifier le contrat
 

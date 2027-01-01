@@ -45,11 +45,13 @@ export function useOperationReader(): (i: Incident) => OperationState {
   return useMemo(() => {
     const can = (p: string) => hasPermission(permissions, p);
     const facts: OperationFacts = { engagements, points, now, civil };
+    /** Une unité sans compte dans IRIS, dont ce poste peut noter la réponse. */
+    const heard = (id: string) => engagements.some((e) => e.incidentId === id && e.state === "issued" && e.mission?.gestures.includes("relay"));
     return (incident) => {
       const next = nextStep(incident, facts, { role, matricule, can });
       const href =
         next?.key === "units" && can("unit_assignments:create") && opens(HREF.dispatch) ? dispatchHref(incident.id)
-        : next?.key === "answer" && can("unit_assignments:create") && opens(HREF.dispatch) ? `${dispatchHref(incident.id)}&vue=engagements`
+        : next?.key === "answer" && (can("unit_assignments:create") || heard(incident.id)) && opens(HREF.dispatch) ? `${dispatchHref(incident.id)}&vue=engagements`
         : next?.key === "point" && writesFor?.includes(incident.id) && opens(HREF.reports) ? `${HREF.reports}?incident=${encodeURIComponent(incident.id)}&rediger=${encodeURIComponent(incident.id)}`
         : undefined;
       return { incident, marks: stagesOf(incident, facts), stage: stageOf(incident, facts), units: unitsAt(incident, engagements), unseen: unitsUnseen(incident, facts), next, ...(href ? { href } : {}), mine: !!next?.pressing && (!!next.gesture || !!href) };

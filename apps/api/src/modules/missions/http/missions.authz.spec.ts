@@ -227,12 +227,28 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     await geste(far, id, "impediment/decision", { verdict: "maintained", note: "Partez avec le reste" }).expect(201);
     await geste(u3, id, "accept").expect(201);
     expect((await geste(far, id, "arrival")).status).toBe(403);
-    expect(await gestes(pct, id)).toEqual(["confirm_arrival"]);
+    // Le compte de l'U3 n'a jamais ouvert sa session : le PC peut aussi noter ce qu'elle dit à la radio.
+    expect(await gestes(pct, id)).toEqual(["confirm_arrival", "relay"]);
     expect((await geste(pct, id, "arrival").expect(201)).body.arrival).toMatchObject({ by: "m.kettani" });
     // Le PC FAR lit l'empêchement dans sa cloche, l'unité la consigne.
     const cloche = async (tok: string) => ((await base().get("/api/comms/notices").set("Authorization", `Bearer ${tok}`)).body as { kind: string; step?: string; missionId?: string }[]).filter((n) => n.kind === "order" && n.missionId === id).map((n) => n.step);
     expect(await cloche(far)).toContain("impeded");
     expect(await cloche(u3)).toEqual(expect.arrayContaining(["received", "maintained"]));
+  });
+
+  it("une unité sans compte répond à la radio : le PC qui l'a affectée le note (ADR 0096)", async () => {
+    const [far, pct, pco] = [await devToken("t.mansouri", "far_chef"), await devToken("m.kettani", "pct_chef"), await devToken("o.chraibi", "pco_operations")];
+    const note = (tok: string, id: string, step: string) => base().post(`/api/missions/${id}/radio`).set("Authorization", `Bearer ${tok}`).send({ step });
+    const { id } = (await emettre("t.mansouri", "far_chef", corps("order", "U18"))).body;
+    // Un civil ne sait pas que cet ordre existe ; une étape sautée n'est pas attendue.
+    await note(pco, id, "accepted").expect(404);
+    await note(far, id, "on_site").expect(409);
+    await note(far, id, "parti").expect(400);
+    expect((await note(far, id, "accepted").expect(201)).body).toMatchObject({ state: "accepted", radio: [{ step: "accepted", by: "t.mansouri" }] });
+    await note(pct, id, "en_route").expect(201);
+    await note(pct, id, "on_site").expect(201);
+    await note(pct, id, "completed").expect(403);
+    expect((await note(far, id, "completed").expect(201)).body.state).toBe("completed");
   });
 
   it("le COIA l'emporte : l'unité affectée par le PC FAR change d'incident, le PC FAR ne la reprend pas (409)", async () => {

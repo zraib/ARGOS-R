@@ -119,8 +119,22 @@ export interface Arrival {
   by: string;
 }
 
+/**
+ * Ce qu'une unité que personne ne tient dans IRIS dit à la radio (ADR 0096),
+ * dans l'ordre : elle a reçu, elle part, elle est là, elle a fini.
+ */
+export const RADIO_STEPS = ["accepted", "en_route", "on_site", "completed"] as const;
+export type RadioStep = (typeof RADIO_STEPS)[number];
+
+/** Une réponse reçue par radio, et le poste qui l'a notée. */
+export interface RadioReport {
+  step: RadioStep;
+  at: string;
+  by: string;
+}
+
 /** Ce qu'un compte peut faire d'une mission, à l'instant : l'écran ne montre que cela. */
-export const MISSION_GESTURES = ["accept", "decline", "impede", "milestone", "complete", "decide", "cancel", "confirm_arrival", "take"] as const;
+export const MISSION_GESTURES = ["accept", "decline", "impede", "milestone", "complete", "decide", "cancel", "confirm_arrival", "take", "relay"] as const;
 export type MissionGesture = (typeof MISSION_GESTURES)[number];
 
 /**
@@ -157,6 +171,8 @@ export interface MissionSnapshot {
   impediments?: Impediment[];
   /** Le PC tactique a vu l'unité arriver. */
   arrival?: Arrival;
+  /** Les réponses de l'unité notées par un poste qui l'a eue à la radio. */
+  radio?: RadioReport[];
   issuedAt: string;
   /**
    * Acceptation par le destinataire (ISO 8601) : avec l'émission et les
@@ -288,6 +304,7 @@ export class Mission {
     private readonly _binding: boolean,
     private readonly _impediments: Impediment[],
     private _arrival: Arrival | undefined,
+    private readonly _radio: RadioReport[],
   ) {}
 
   /** Émet une nouvelle mission à l'état « émise ». */
@@ -311,6 +328,7 @@ export class Mission {
       props.binding === true && (payload.kind === "order" || payload.kind === "task"),
       [],
       undefined,
+      [],
     );
   }
 
@@ -323,7 +341,7 @@ export class Mission {
     return new Mission(
       s.id, s.kind, s.incidentId, s.label, s.from, s.to, s.state,
       [...s.milestones], s.reason, s.payload, s.issuedAt, s.updatedAt, s.acceptedAt,
-      s.binding === true, (s.impediments ?? []).map((i) => ({ ...i })), s.arrival,
+      s.binding === true, (s.impediments ?? []).map((i) => ({ ...i })), s.arrival, (s.radio ?? []).map((r) => ({ ...r })),
     );
   }
 
@@ -375,12 +393,32 @@ export class Mission {
     return last && !last.decision && !this.isTerminal ? last : undefined;
   }
 
+  /** Ce que l'unité a maintenant à dire ; rien si la mission est close, ou si un empêchement attend qu'on tranche. */
+  get nextAnswer(): RadioStep | undefined {
+    if (this.isTerminal || !this.concernsUnit || this.pendingImpediment) return undefined;
+    if (this._state === "issued") return "accepted";
+    if (this._kind === "task") return "completed";
+    const passed = (key: MissionMilestoneKey) => this._milestones.some((m) => m.key === key);
+    if (passed("on_site")) return "completed";
+    return passed("en_route") ? "on_site" : "en_route";
+  }
+
+  /**
+   * Qui note la réponse d'une unité sans compte : celui qui a donné l'ordre, sa
+   * fonction, un niveau au-dessus, et le PC tactique qui l'emploie. Dire qu'une
+   * AFFECTATION est finie rend l'unité : cela reste à qui l'a affectée.
+   */
+  private hears(actor: MissionActor, step: RadioStep, employs: boolean): boolean {
+    return this.answersTo(actor) || (employs && !(this._kind === "order" && step === "completed"));
+  }
+
   /**
    * Les gestes offerts à cet acteur. `reaches` : l'incident est dans sa portée ;
+   * `silent` : aucun compte ne tient l'unité ;
    * `employs` : il met des unités en œuvre (PC tactique). Mêmes conditions que
    * les gestes eux-mêmes : l'écran ne propose rien que l'API refuserait.
    */
-  gesturesFor(actor: MissionActor, { reaches, employs }: { reaches: boolean; employs: boolean }): MissionGesture[] {
+  gesturesFor(actor: MissionActor, { reaches, employs, silent = false }: { reaches: boolean; employs: boolean; silent?: boolean }): MissionGesture[] {
     if (this.isTerminal) return [];
     const out: MissionGesture[] = [];
     const running = this._state === "accepted" || this._state === "in_progress";
@@ -395,6 +433,9 @@ export class Mission {
       if (this._kind === "order") out.push("take");
     }
     if (reaches && employs && this._kind === "order" && running && !this._arrival) out.push("confirm_arrival");
+    const answer = silent && reaches ? this.nextAnswer : undefined;
+    // « Sur zone » : le PC tactique le dit en confirmant l'arrivée, il n'a pas deux boutons pour un fait.
+    if (answer && this.hears(actor, answer, employs) && !(answer === "on_site" && employs)) out.push("relay");
     return out;
   }
 
@@ -478,6 +519,27 @@ export class Mission {
     this.touch(now);
   }
 
+  /**
+   * Un poste note ce que l'unité lui a dit à la radio. L'étape est nommée : deux
+   * postes qui notent la même réponse n'en font pas avancer deux.
+   */
+  relay(actor: MissionActor, step: RadioStep, employs: boolean, now: Date): void {
+    if (!RADIO_STEPS.includes(step)) throw new MissionValidationError(`Réponse inconnue : ${String(step)}.`);
+    if (!this.hears(actor, step, employs)) throw new MissionActorError(`Seul celui qui a émis la mission ${this._id}, ou un niveau au-dessus, peut noter cette réponse.`);
+    this.guardOpen(step === "accepted" || step === "completed" ? step : "in_progress");
+    if (this.nextAnswer !== step) throw new MissionTransitionError(this._state, this._state, `Cette réponse n'est plus attendue sur ${this._id}.`);
+    const at = now.toISOString();
+    this._radio.push({ step, at, by: actor.userId });
+    if (step === "accepted") {
+      this._acceptedAt = at;
+      return this.moveTo("accepted", now);
+    }
+    if (step === "completed") return this.moveTo("completed", now);
+    this._milestones.push({ key: step, at, by: actor.userId });
+    this._state = "in_progress";
+    this.touch(now);
+  }
+
   /** Le PC tactique confirme l'arrivée : l'unité est sur zone, qu'elle l'ait dit ou non. */
   confirmArrival(by: string, now: Date): void {
     if (this._kind !== "order") throw new MissionValidationError("Seule l'arrivée d'une unité affectée se confirme.");
@@ -535,6 +597,7 @@ export class Mission {
       ...(this._binding ? { binding: true } : {}),
       ...(this._impediments.length > 0 ? { impediments: this._impediments.map((i) => ({ ...i })) } : {}),
       ...(this._arrival ? { arrival: { ...this._arrival } } : {}),
+      ...(this._radio.length > 0 ? { radio: this._radio.map((r) => ({ ...r })) } : {}),
       updatedAt: this._updatedAt,
     };
   }

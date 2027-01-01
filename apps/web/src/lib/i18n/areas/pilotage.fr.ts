@@ -24,6 +24,7 @@ export const PILOTAGE_FR = {
     what: {
       closure: "Valider la clôture proposée",
       end: "Mettre fin au PC FAR, comme proposé",
+      dissolve: "Mettre fin au PC FAR, l'opération est close",
       activate: "Activer un PC FAR",
       tactical: "Installer un PC tactique",
       units: "Affecter des unités",
@@ -33,6 +34,7 @@ export const PILOTAGE_FR = {
     who: {
       closure: "COIA, état-major général ou Ministère de l'Intérieur",
       end: "COIA",
+      dissolve: "COIA",
       activate: "COIA",
       tactical: "PC FAR",
       units: "COIA, PC FAR ou PC opérationnel",
