@@ -18,7 +18,7 @@ import { QUAKE_DEFAULTS, computeQuake, setupOf, tidy, type QuakeRun, type QuakeS
 import type { Scenario } from "@/lib/scenarios";
 
 /** Le modèle qui attend un point de la carte. */
-export type SimPick = "shake";
+export type SimPick = "shake" | "leak";
 
 export interface ShakeSlice {
   /** Un modèle attend un point : le prochain clic sur la carte le lui donne. */
@@ -63,6 +63,7 @@ export const createShakeSlice: StateCreator<ArgosState, [], [], ShakeSlice> = (s
     const waiting = get().simPicking;
     set({ simPicking: null });
     if (waiting === "shake") get().setShakeEpicentre(ll);
+    else if (waiting === "leak") get().setLeakPoint(ll);
   },
 
   shakeEpicentre: null,

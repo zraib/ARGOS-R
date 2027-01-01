@@ -5,7 +5,6 @@ export const CARTE_EN: CarteDict = {
   title: "Map and simulators",
 
   tools: "Map tools",
-  view_group: "Flat or relief view",
   view_2d: "2D",
   view_3d: "3D",
   view_2d_hint: "Flat view",
@@ -26,7 +25,6 @@ export const CARTE_EN: CarteDict = {
   val_min: "{v} min",
   val_m: "{v} m",
   more: "More",
-  more_menu: "Other map controls",
 
   map_canvas: "Map",
   map_marker: "Map marker",
@@ -50,8 +48,6 @@ export const CARTE_EN: CarteDict = {
   fold_panel: "Collapse the {nom} panel to see the map",
   selection: "Selection",
   deselect: "Close the sheet and clear the selection",
-  layer_items: "Items of the {nom} layer",
-  layer_family: "All layers of the {nom} family",
   layers_feeds: "External feeds",
   acft_add: "Track an aircraft",
   acft_airborne: "airborne",
@@ -82,7 +78,6 @@ export const CARTE_EN: CarteDict = {
   sel_shelter_supplies: "Supplies",
 
   sim_chip: "Simulation",
-  sim_note_nrbc: "The plume drawn here is a planning template: an estimate, not a measurement.",
   sim_note_air: "Between two contacts, an aircraft's position is extrapolated: an estimate, not a fix.",
   sim_reset: "Reset",
   sim_cancel_pick: "Cancel picking the point",
@@ -103,7 +98,6 @@ export const CARTE_EN: CarteDict = {
   nrbc_loading: "Computing the plume…",
   nrbc_failed: "The plume could not be computed. Check the link to the IRIS server, then try again.",
   nrbc_retry: "Compute again",
-  nrbc_hide: "Hide the plume",
   nrbc_zone_none: "not computed",
   nrbc_zone_hidden: "hidden",
   nrbc_zone_reach: "up to {km} km downwind",

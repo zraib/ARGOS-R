@@ -12,6 +12,8 @@
 // ============================================================================
 
 import { DEMO_PEOPLE } from "@/common/demo-people";
+import { SUBSTANCES } from "@/modules/nrbc/infrastructure/substances.data";
+import { ergZones } from "@/modules/nrbc/plume/plume.engine";
 import type { Scenario, ScenarioEvent, ScenariosState } from "@/modules/simulations/domain/scenarios";
 
 type Seed = Pick<Scenario, "id" | "name" | "hazard" | "place" | "params" | "toll" | "note" | "status"> & {
@@ -25,6 +27,15 @@ type Seed = Pick<Scenario, "id" | "name" | "hazard" | "place" | "params" | "toll
 
 /** L'épicentre du séisme du 8 septembre 2023, tel que l'USGS l'a publié. */
 const HAOUZ: [number, number] = [-8.407, 31.073];
+
+/** Le rejet supposé de Mohammédia : un kilomètre au nord-ouest du centre, que le vent de nord-ouest met sous le nuage. */
+const MOHAMMEDIA: [number, number] = [-7.388, 33.697];
+
+/** Un sommet tel que le registre le garde : au mètre près, cinq décimales. */
+const kept = (p: [number, number]): [number, number] => [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5];
+
+/** L'ammoniac anhydre, grand déversement : la ligne de la table de l'ERG 2024 que le catalogue porte. */
+const AMMONIA = SUBSTANCES.find((x) => x.id === "ammonia")!.large!;
 
 /** Le cercle à `km` d'un point, sur la sphère : le contour d'une zone d'égale intensité, tel que le simulateur l'enregistre. */
 function ringAround(center: [number, number], km: number, steps = 64): [number, number][] {
@@ -126,26 +137,29 @@ export function demoScenariosState(now: Date): ScenariosState {
       id: "SIM-002",
       name: "Fuite d'ammoniac — zone industrielle de Mohammédia",
       hazard: "plume",
-      place: { label: "Zone industrielle, Mohammédia", province: "Mohammadia", region: "Casablanca-Settat", ll: [-7.38, 33.69] },
-      params: { substanceName: "Ammoniac anhydre", quantityKg: 12_000, release: "continuous", windKmh: 18, windFromDeg: 315 },
+      place: { label: "Zone industrielle, Mohammédia", province: "Mohammadia", region: "Casablanca-Settat", ll: MOHAMMEDIA },
+      params: { substanceId: "ammonia", substanceName: "Ammoniac anhydre", spill: "large", windKmh: 18, windFromDeg: 315 },
       toll: { injured: 260, urgent: 45, dead: 4, sheltered: 3_500, units: 6 },
       note: "Vent de nord-ouest, celui qui pousse vers les quartiers d'habitation. Scénario demandé par la Cellule technique du PC opérationnel.",
       status: "computed",
       daysAgo: 21,
       author: tech,
+      // Ce résultat est celui que le simulateur enregistre pour cette hypothèse (ADR 0105) : les distances de l'ERG
+      // pour l'ammoniac, ses deux périmètres tracés par le moteur, les lieux qu'ils contiennent. Un gabarit ne dit
+      // pas de population : le bilan reste celui que l'auteur a posé.
       result: {
-        model: "atp45",
-        exposed: 47_500,
+        model: "erg",
+        exposed: null,
         figures: [
-          { key: "danger_km", value: 2, unit: "km" },
-          { key: "hazard_km", value: 10, unit: "km" },
-          { key: "half_angle", value: 30, unit: "deg" },
+          { key: "isolate_m", value: AMMONIA.isolationM, unit: "m" },
+          { key: "protect_km", value: AMMONIA.protectDayKm, unit: "km" },
         ],
         reached: [
-          { kind: "city", id: "mohammedia", name: "Mohammédia", minutes: 12, value: 2, unit: "km" },
-          { kind: "hospital", id: "H9", name: "Hôpital Mohammed V", minutes: 26, value: 6.4, unit: "km" },
+          { kind: "hospital", id: "h:HC065", name: "Hôpital Mohammed V, Mohammedia", minutes: 4, value: 1.1, unit: "km" },
+          { kind: "unit", id: "u:U8", name: "Unité NRBC du Littoral", minutes: 4, value: 1.1, unit: "km" },
+          { kind: "city", id: "c:Mohammedia", name: "Mohammedia", minutes: 4, value: 1.1, unit: "km" },
         ],
-        zones: [],
+        zones: ergZones(MOHAMMEDIA, AMMONIA, true, 315).map((z) => ({ key: z.level, ring: z.ring.map(kept) })),
       },
     },
     {

@@ -2,6 +2,9 @@
 
 - **Statut : ACCEPTÉ — phases 1 à 3 implémentées et vérifiées (2026-08-21) ;
   phase 4 (Gauss) non engagée, derrière le même port**
+- **Suite :** l'ADR 0105 ouvre le moteur à une hypothèse (un point, une
+  substance, une ampleur, un vent qu'on donne), pour les scénarios du registre ;
+  le panneau de la carte y devient celui de l'écran Simulation.
 - **Date :** 2026-08-21
 - **Portée :** `apps/api` (module `nrbc`), assistant de déclaration d'incident,
   fiche incident, carte opérationnelle, `/parametres`

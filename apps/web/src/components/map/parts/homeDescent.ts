@@ -6,7 +6,7 @@
 // La caméra de l'accueil (`useHomeCamera`) lance la descente sur le pays ;
 // l'habillage de la carte (rail d'outils, zoom, boussole, lecture du curseur)
 // ne revient qu'à son terme, quand le pays est là. Les deux vivent dans des
-// composants différents (`MapWorkspace`, `MapCanvas`) : l'état passe par ce
+// composants différents (l'habillage, `MapCanvas`) : l'état passe par ce
 // petit magasin plutôt que par le magasin de l'application, qui n'a pas à
 // connaître une animation de caméra.
 // ============================================================================

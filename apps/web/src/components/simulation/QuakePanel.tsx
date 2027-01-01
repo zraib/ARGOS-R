@@ -164,7 +164,7 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
                 <ul className={`flex flex-col divide-y divide-line ${MAP_WELL}`}>{(allProvinces ? seats : seats.slice(0, SHORT)).map(place)}</ul>
                 {seats.length > SHORT && (
                   <button type="button" className="btn-discret min-h-11 self-start px-0 text-[12px] text-accent hover:text-accent lg:min-h-7" aria-expanded={allProvinces} onClick={() => setAllProvinces((v) => !v)}>
-                    {allProvinces ? x.less : tpl(x.more, { n: f.n(seats.length - SHORT) })}
+                    {allProvinces ? x.less : tpl(x.more, { n: f.n(seats.length) })}
                   </button>
                 )}
               </>

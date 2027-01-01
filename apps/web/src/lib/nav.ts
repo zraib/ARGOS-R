@@ -449,13 +449,13 @@ export const AREAS: NavArea[] = [
         key: "modeles",
         items: [
           // Les modèles se jouent SUR la carte : ils suivent son interrupteur.
-          item("simNrbc", { gate: "map", needs: "nrbc:view", bleed: true }),
+          item("simNrbc", { gate: "map", needs: "nrbc:view", bleed: true, hidesMenu: true }),
           item("simFire", { gate: "map", bleed: true, hidesMenu: true }),
           item("simFlood", { gate: "map", bleed: true, hidesMenu: true }),
           // L'espace de modélisation : la carte prend la place, le menu glisse par-dessus (ADR 0101).
           item("simQuake", { gate: "map", bleed: true, hidesMenu: true }),
           item("simTsunami", { gate: "map", bleed: true, hidesMenu: true }),
-          item("simAir", { gate: "map", needs: "aviation:view", bleed: true }),
+          item("simAir", { gate: "map", needs: "aviation:view", bleed: true, hidesMenu: true }),
         ],
       },
       { key: "entrainement", items: [item("exercises", { needs: "exercises:view" })] },

@@ -1,4 +1,4 @@
-import { MODELS_OF, SCENARIO_LIMITS, restoreScenariosState } from "@/modules/simulations/domain/scenarios";
+import { SCENARIO_LIMITS, currentModels, restoreScenariosState } from "@/modules/simulations/domain/scenarios";
 import { demoScenariosState } from "@/modules/simulations/infrastructure/demo-scenarios";
 
 // Les fiches de démonstration obéissent aux règles du registre : une règle
@@ -21,7 +21,7 @@ describe("Scénarios de démonstration", () => {
   it("chaque résultat nomme le modèle en vigueur de son aléa et tient dans les limites du registre", () => {
     for (const s of demo.scenarios) {
       if (!s.result) continue;
-      expect(s.result.model).toBe(MODELS_OF[s.hazard][0]);
+      expect(currentModels(s.hazard)).toContain(s.result.model);
       expect(s.result.figures.length).toBeLessThanOrEqual(SCENARIO_LIMITS.figures);
       expect(s.result.reached.length).toBeLessThanOrEqual(SCENARIO_LIMITS.reached);
       expect(s.result.zones.length).toBeLessThanOrEqual(SCENARIO_LIMITS.zones);
@@ -39,5 +39,15 @@ describe("Scénarios de démonstration", () => {
     expect(quake.result?.exposed).toBeNull();
     expect(quake.result?.figures.find((f) => f.key === "intensity_max")?.value).toBe(7.4);
     expect(quake.result?.zones.map((z) => z.key)).toEqual(["intensity_7", "intensity_6", "intensity_5"]);
+  });
+
+  it("la fuite d'ammoniac porte l'hypothèse que les gabarits lisent, et le résultat du référentiel retenu", () => {
+    const leak = demo.scenarios.find((s) => s.id === "SIM-002")!;
+    expect(leak.params).toEqual({ substanceId: "ammonia", substanceName: "Ammoniac anhydre", spill: "large", windKmh: 18, windFromDeg: 315 });
+    // ERG 2024, ammoniac anhydre, grand déversement, de jour : isoler 305 m, protéger 1,61 km sous le vent.
+    expect(leak.result).toMatchObject({ model: "erg", exposed: null, figures: [{ key: "isolate_m", value: 305, unit: "m" }, { key: "protect_km", value: 1.61, unit: "km" }] });
+    expect(leak.result?.zones.map((z) => [z.key, z.ring.length])).toEqual([["danger", 65], ["protection", 5]]);
+    // Un gabarit ne compte personne : les lieux sont nommés un par un, jamais dénombrés.
+    expect(leak.result?.reached.map((r) => r.id)).toEqual(["h:HC065", "u:U8", "c:Mohammedia"]);
   });
 });

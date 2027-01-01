@@ -186,7 +186,7 @@ describe("registre des scénarios — le formulaire", () => {
     const f = draftFor("fire");
     expect(f.place.ll).toBeNull();
     expect(f.params).toMatchObject({ windKmh: 25, fuel: "matorral", livePct: 80, horizonH: 6 });
-    expect(draftFor("plume").params).toMatchObject({ release: "continuous" });
+    expect(draftFor("plume").params).toMatchObject({ spill: "large", windKmh: 15 });
     expect(draftFor("flood").params).toMatchObject({ source: "river" });
     expect(draftChecks(f).params).toBe(true);
   });

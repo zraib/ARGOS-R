@@ -75,6 +75,18 @@ export const TERRAIN: Catalogue = {
     "Unknown substance: {0}",
     "مادة غير معروفة: {0}",
   ],
+  "Le rejet a besoin d'un point sur la carte.": [
+    "The release needs a point on the map.",
+    "يحتاج الانبعاث إلى نقطة على الخريطة.",
+  ],
+  "La vitesse du vent va de 0 à {0} km/h.": [
+    "The wind speed goes from 0 to {0} km/h.",
+    "سرعة الرياح من 0 إلى {0} كم/س.",
+  ],
+  "La direction du vent va de 0 à 359 degrés.": [
+    "The wind direction goes from 0 to 359 degrees.",
+    "اتجاه الرياح من 0 إلى 359 درجة.",
+  ],
   "L'échéance doit être un entier entre 0 et {0}.": [
     "The time must be a whole number between 0 and {0}.",
     "يجب أن يكون الأجل عددا صحيحا بين 0 و{0}.",

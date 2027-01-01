@@ -42,6 +42,7 @@ export function SimWorkspace({
   title,
   icon,
   note,
+  observed = false,
   armed = false,
   onDisarm,
   children,
@@ -51,6 +52,8 @@ export function SimWorkspace({
   icon: string;
   /** Ce que la carte montre de calculé, dit en une ligne. */
   note: string;
+  /** L'écran suit du réel (le trafic aérien) : rien n'y porte la marque « Simulation », la ligne dit seulement ce qui est estimé. */
+  observed?: boolean;
   /** La carte attend un clic du modèle (un point à poser) : au doigt, la feuille se replie pour la laisser voir. */
   armed?: boolean;
   onDisarm?: () => void;
@@ -186,7 +189,7 @@ export function SimWorkspace({
             {/* Au bureau ils se rangent sous les pastilles, au bord du panneau : le milieu de la carte reste à la carte. */}
             <div className="flex flex-col items-start gap-1.5 lg:absolute lg:start-[400px] lg:top-[50px] lg:max-w-[calc(100%-470px)]">
               <div className={`pointer-events-auto flex max-w-full items-center gap-2 rounded-xl px-3 py-1.5 ${MAP_SURFACE}`}>
-                <SimBadge label={c.sim_chip} />
+                {observed ? <Icon path={UI_ICONS.info} size={14} className="shrink-0 text-fg-3" /> : <SimBadge label={c.sim_chip} />}
                 <span className="min-w-0 text-[12px] font-medium text-fg-2">{note}</span>
               </div>
               {armed && folded && (
@@ -218,7 +221,7 @@ export function SimWorkspace({
             </MapPanel>
           ) : (
             open && (
-              <MapPanel panelRef={panelRef} title={title} icon={icon} badge={<SimBadge label={c.sim_chip} />} onClose={closeModel} onFold={() => setFolded(true)} className={`${LEFT} ${hide}`}>
+              <MapPanel panelRef={panelRef} title={title} icon={icon} badge={observed ? undefined : <SimBadge label={c.sim_chip} />} onClose={closeModel} onFold={() => setFolded(true)} className={`${LEFT} ${hide}`}>
                 {children}
               </MapPanel>
             )

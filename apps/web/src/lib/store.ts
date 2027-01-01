@@ -33,6 +33,7 @@ import { createPlansSlice, type PlansSlice } from "@/lib/store/slices/plans";
 import { createScenariosSlice, type ScenariosSlice } from "@/lib/store/slices/scenarios";
 import { createTsunamiSlice, type TsunamiSlice } from "@/lib/store/slices/tsunami";
 import { createShakeSlice, type ShakeSlice } from "@/lib/store/slices/shake";
+import { createLeakSlice, type LeakSlice } from "@/lib/store/slices/leak";
 import { createTriageSlice, type TriageSlice } from "@/lib/store/slices/triage";
 import { createIcsSlice, type IcsSlice } from "@/lib/store/slices/ics";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
@@ -56,7 +57,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, TsunamiSlice, ShakeSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, SketchesSlice, LogbookSlice, BriefingSlice, OperationsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, ScenariosSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, TsunamiSlice, ShakeSlice, LeakSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, SketchesSlice, LogbookSlice, BriefingSlice, OperationsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, ScenariosSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -76,6 +77,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createFireSlice(...a),
   ...createTsunamiSlice(...a),
   ...createShakeSlice(...a),
+  ...createLeakSlice(...a),
   ...createWardsSlice(...a),
   ...createOrsecSlice(...a),
   ...createCommandSlice(...a),

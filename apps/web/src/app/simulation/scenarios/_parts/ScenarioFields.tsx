@@ -10,7 +10,7 @@
 // Le bilan, lui, n'est jamais calculé : il est posé par l'auteur.
 // ============================================================================
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -26,10 +26,9 @@ import {
   contentOf,
   FLOOD_SOURCES,
   FUEL_KINDS,
-  MODELS_OF,
-  RELEASE_KINDS,
   SCENARIO_HAZARDS,
   SCENARIO_LIMITS,
+  SPILL_KINDS,
   TSUNAMI_FAULTS,
   draftFor,
   fieldsOf,
@@ -51,6 +50,13 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
   const w = useScenarioWords();
   const f = useFormat();
   const provinces = useArgos((s) => s.provinces);
+  const lang = useArgos((s) => s.lang);
+  const substances = useArgos((s) => s.nrbcSubstances);
+  const ensureSubstances = useArgos((s) => s.ensureNrbcSubstances);
+  // Le catalogue ne se charge que pour un panache : c'est lui qui donne à l'ERG ses distances.
+  useEffect(() => {
+    if (value.hazard === "plume") void ensureSubstances();
+  }, [value.hazard, ensureSubstances]);
   const ok = draftChecks(value);
   const set = (patch: Partial<ScenarioDraft>) => onChange({ ...value, ...patch });
   const setParam = (key: string, v: number | string | boolean) => set({ params: { ...value.params, [key]: v } as ScenarioParams });
@@ -65,6 +71,15 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
   };
   /** Chaque source de crue se décrit par ses propres grandeurs : en changer garde ce qui vaut encore, et pose le reste aux valeurs conseillées. */
   const setSource = (source: string) => set({ params: floodParamsFor(source as FloodSource, value.params) });
+  /** La substance vient du catalogue, avec son nom dans la langue de l'écran ; « non précisée » retire les deux. */
+  const setSubstance = (id: string) => {
+    const { substanceId: _id, substanceName: _name, ...rest } = value.params;
+    const picked = substances.find((x) => x.id === id);
+    set({ params: (picked ? { ...rest, substanceId: picked.id, substanceName: picked.labels[lang] } : rest) as ScenarioParams });
+  };
+  /** Une fiche écrite avant le catalogue porte un nom libre : il reste proposé tant qu'on ne choisit rien d'autre. */
+  const typed = !value.params.substanceId && value.params.substanceName ? String(value.params.substanceName) : null;
+  const picked = substances.find((x) => x.id === value.params.substanceId);
   const ll = value.place.ll;
 
   return (
@@ -75,7 +90,7 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
           <ChoiceTiles<ScenarioHazard>
             label={d.col_hazard}
             columns="grid-cols-2 sm:grid-cols-3"
-            tiles={SCENARIO_HAZARDS.map((h) => ({ value: h, title: w.hazard(h), icon: HAZARD_ICON[h], sub: w.model(MODELS_OF[h][0]) }))}
+            tiles={SCENARIO_HAZARDS.map((h) => ({ value: h, title: w.hazard(h), icon: HAZARD_ICON[h], sub: w.models(h) }))}
             value={value.hazard}
             onChange={(hazard) => hazard !== value.hazard && onChange({ ...draftFor(hazard), name: value.name, place: value.place, toll: value.toll, ...(value.note ? { note: value.note } : {}) })}
           />
@@ -102,7 +117,7 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
         </div>
       </ComposerStep>
 
-      <ComposerStep index={3} title={d.step_params} hint={tpl("{model}", { model: w.model(MODELS_OF[value.hazard][0]) })} done={ok.params}>
+      <ComposerStep index={3} title={d.step_params} hint={w.models(value.hazard)} done={ok.params}>
         <div className="flex flex-col gap-4">
           {choices.includes("fault") && (
             <SelectField label={d.param.fault} value={String(value.params.fault ?? "hsf")} options={TSUNAMI_FAULTS.map((k) => ({ value: k, label: d.fault_name[k] }))} onChange={setFault} hint={value.params.fault === "custom" ? d.fault_free_hint : d.fault_known_hint} />
@@ -112,6 +127,29 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
           )}
           {choices.includes("source") && (
             <SelectField label={d.param.source} value={floodSourceOf(value.params)} options={FLOOD_SOURCES.map((k) => ({ value: k, label: d.flood_source[k] }))} onChange={setSource} hint={d.flood_source_what[floodSourceOf(value.params)]} />
+          )}
+          {value.hazard === "plume" && (
+            <SelectField
+              label={d.param.substanceName}
+              value={String(value.params.substanceId ?? (typed ? "__typed" : ""))}
+              options={[
+                { value: "", label: d.substance_none },
+                ...(typed ? [{ value: "__typed", label: typed }] : []),
+                ...substances.map((x) => ({ value: x.id, label: x.un ? tpl(d.substance_option, { name: x.labels[lang], un: x.un }) : x.labels[lang] })),
+              ]}
+              onChange={(v) => v !== "__typed" && setSubstance(v)}
+              hint={picked ? (picked.small && picked.large ? d.substance_erg : d.substance_no_erg) : d.substance_hint}
+            />
+          )}
+          {choices.includes("spill") && (
+            <ChoiceTiles<"small" | "large">
+              compact
+              label={d.param.spill}
+              columns="grid-cols-2"
+              tiles={SPILL_KINDS.map((k) => ({ value: k, title: d.spill_kind[k], sub: d.spill_what[k] }))}
+              value={value.params.spill === "small" ? "small" : "large"}
+              onChange={(v) => setParam("spill", v)}
+            />
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {fields.map((p) => {
@@ -134,9 +172,6 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
               );
             })}
           </div>
-          {choices.includes("release") && (
-            <SelectField label={d.param.release} value={String(value.params.release ?? "continuous")} options={RELEASE_KINDS.map((k) => ({ value: k, label: d.release_kind[k] }))} onChange={(v) => setParam("release", v)} />
-          )}
           {choices.includes("fuel") && (
             <SelectField
               label={d.param.fuel}
@@ -155,9 +190,6 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
               value={value.params.night ? "night" : "day"}
               onChange={(v) => setParam("night", v === "night")}
             />
-          )}
-          {value.hazard === "plume" && (
-            <TextField label={d.param.substanceName} value={String(value.params.substanceName ?? "")} maxLength={SCENARIO_LIMITS.place} placeholder={d.substance_ph} onChange={(v) => setParam("substanceName", v)} />
           )}
         </div>
       </ComposerStep>
@@ -221,7 +253,7 @@ export function ScenarioSheet({ code, value, from, marks }: { code?: string; val
     place: [s.place.label, s.place.province].filter(Boolean).join(" · ") || d.place_missing,
     params: w.params({ hazard: s.hazard, params: s.params }),
     toll: w.toll(s.toll as ScenarioToll),
-    model: w.model(MODELS_OF[s.hazard][0]),
+    model: w.models(s.hazard),
   });
   const to = of(value);
   const before = from && of(contentOf(from));

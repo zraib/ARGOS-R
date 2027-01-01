@@ -10,7 +10,7 @@ import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { NrbcService, PLUME_MAX_HOUR } from "@/modules/nrbc/nrbc.service";
-import { PLUME_MODELS, type PlumeModelId, type PlumeView, type SubstanceList } from "@/modules/nrbc/nrbc.types";
+import { NRBC_SPILLS, PLUME_MODELS, PLUME_WIND_MAX_KMH, type NrbcSpill, type PlumeModelId, type PlumeResult, type PlumeView, type SubstanceList } from "@/modules/nrbc/nrbc.types";
 
 // ============================================================================
 // ARGOS — adaptateur HTTP de la capacité NRBC
@@ -19,6 +19,14 @@ import { PLUME_MODELS, type PlumeModelId, type PlumeView, type SubstanceList } f
 // le format que la source MapLibre du frontend consomme telle quelle. Le RBAC
 // est appliqué ici, côté serveur (default-deny).
 // ============================================================================
+
+/** Les référentiels demandés ; ce qui n'en est pas un est ignoré, et rien demande les deux. */
+function modelsOf(csv: string | undefined): PlumeModelId[] {
+  return (csv ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter((m): m is PlumeModelId => (PLUME_MODELS as readonly string[]).includes(m));
+}
 
 @ApiTags("nrbc")
 @ApiBearerAuth()
@@ -148,15 +156,72 @@ export class NrbcController {
     @Query("hour") hourRaw?: string,
   ): Promise<PlumeView> {
     this.assertReach(incidentId, user);
-    const models = (modelsCsv ?? "")
-      .split(",")
-      .map((m) => m.trim())
-      .filter((m): m is PlumeModelId => (PLUME_MODELS as readonly string[]).includes(m));
     const hour = hourRaw === undefined ? 0 : Number(hourRaw);
     if (!Number.isInteger(hour) || hour < 0 || hour > PLUME_MAX_HOUR) {
       throw new BadRequestException(`L'échéance doit être un entier entre 0 et ${PLUME_MAX_HOUR}.`);
     }
-    const result = await this.nrbc.plume(incidentId, models, hour);
+    return this.viewOf(await this.nrbc.plume(incidentId, modelsOf(modelsCsv), hour));
+  }
+
+  @Get("plume")
+  @ApiReturns("PlumeView")
+  @RequirePermission("nrbc:view")
+  @ApiOperation({
+    summary: "Panache chimique d'une hypothèse : un point, une substance, une ampleur, un vent (GeoJSON).",
+    description:
+      "Les mêmes gabarits ATP-45 et ERG 2024 que pour un incident, tracés pour un rejet qu'on suppose : " +
+      "c'est ce que joue une fiche du registre des scénarios (ADR 0105). Rien n'est lu d'une prévision : " +
+      "le vent est celui qu'on donne, et `wind.time` est nul. Le calcul ne garde rien.",
+  })
+  @ApiQuery({ name: "ll", description: "Point du rejet : longitude et latitude, séparées par une virgule." })
+  @ApiQuery({ name: "windKmh", description: `Vitesse du vent à 10 m, de 0 à ${PLUME_WIND_MAX_KMH} km/h.` })
+  @ApiQuery({ name: "windFromDeg", description: "Direction d'où vient le vent, de 0 à 359 degrés depuis le nord." })
+  @ApiQuery({ name: "spill", required: false, enum: NRBC_SPILLS, description: "Ampleur du déversement. Défaut : grand, l'hypothèse prudente." })
+  @ApiQuery({ name: "night", required: false, description: "« true » : de nuit, l'ERG porte plus loin. Défaut : de jour." })
+  @ApiQuery({ name: "substanceId", required: false, description: "Fiche du catalogue. Sans elle, seul le gabarit ATP-45 se trace." })
+  @ApiQuery({ name: "models", required: false, description: "Référentiels, séparés par des virgules (atp45,erg). Défaut : les deux." })
+  @ApiResponse({ status: 400, description: "Point, vent ou ampleur hors de ce qui se calcule, ou substance inconnue." })
+  async plumeFor(
+    @Query("ll") llRaw?: string,
+    @Query("windKmh") windRaw?: string,
+    @Query("windFromDeg") fromRaw?: string,
+    @Query("spill") spillRaw?: string,
+    @Query("night") nightRaw?: string,
+    @Query("substanceId") substanceId?: string,
+    @Query("models") modelsCsv?: string,
+  ): Promise<PlumeView> {
+    const [lon, lat] = (llRaw ?? "").split(",").map((v) => (v.trim() === "" ? Number.NaN : Number(v)));
+    if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 85) {
+      throw new BadRequestException("Le rejet a besoin d'un point sur la carte.");
+    }
+    const windKmh = windRaw === undefined || windRaw.trim() === "" ? Number.NaN : Number(windRaw);
+    if (!Number.isFinite(windKmh) || windKmh < 0 || windKmh > PLUME_WIND_MAX_KMH) {
+      throw new BadRequestException(`La vitesse du vent va de 0 à ${PLUME_WIND_MAX_KMH} km/h.`);
+    }
+    const windFromDeg = fromRaw === undefined || fromRaw.trim() === "" ? Number.NaN : Number(fromRaw);
+    if (!Number.isFinite(windFromDeg) || windFromDeg < 0 || windFromDeg >= 360) {
+      throw new BadRequestException("La direction du vent va de 0 à 359 degrés.");
+    }
+    if (spillRaw !== undefined && !(NRBC_SPILLS as readonly string[]).includes(spillRaw)) {
+      throw new BadRequestException("Ampleur du déversement inconnue.");
+    }
+    const result = await this.nrbc.hypothesis(
+      {
+        ll: [lon, lat],
+        windKmh,
+        windFromDeg,
+        // Planification prudente : sans ampleur donnée, le grand déversement.
+        spill: (spillRaw as NrbcSpill | undefined) ?? "large",
+        night: nightRaw === "true",
+        ...(substanceId?.trim() ? { substanceId: substanceId.trim() } : {}),
+      },
+      modelsOf(modelsCsv),
+    );
+    return this.viewOf(result);
+  }
+
+  /** Le calcul, ses zones rendues en FeatureCollection : le contrat de la source MapLibre `nrbc-plume`. */
+  private viewOf(result: PlumeResult): PlumeView {
     return {
       incidentId: result.incidentId,
       substance: result.substance,
@@ -165,7 +230,6 @@ export class NrbcController {
       wind: result.wind,
       models: result.models,
       generatedAt: result.generatedAt,
-      // La FeatureCollection est le contrat de la source MapLibre `nrbc-plume`.
       fc: {
         type: "FeatureCollection" as const,
         features: result.zones.map((z) => ({

@@ -11,20 +11,20 @@ import {
   FIGURE_UNITS,
   FLOOD_SOURCES,
   FUEL_KINDS,
-  RELEASE_KINDS,
   SCENARIO_HAZARDS,
   SCENARIO_LIMITS,
   SCENARIO_MODELS,
   SCENARIO_STATUSES,
+  SPILL_KINDS,
   TSUNAMI_FAULTS,
   type FaultMechanism,
   type FigureUnit,
   type FloodSource,
   type FuelKind,
-  type ReleaseKind,
   type ScenarioHazard,
   type ScenarioModel,
   type ScenarioStatus,
+  type SpillKind,
   type TsunamiFault,
 } from "@/modules/simulations/domain/scenarios";
 
@@ -100,7 +100,7 @@ export class ScenarioParamsDto {
   @IsNumber()
   depthKm?: number;
 
-  @ApiPropertyOptional({ description: "Séisme : de nuit (les gens sont chez eux)." })
+  @ApiPropertyOptional({ description: "Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin)." })
   @IsOptional()
   @IsBoolean()
   night?: boolean;
@@ -117,15 +117,10 @@ export class ScenarioParamsDto {
   @MaxLength(80)
   substanceName?: string;
 
-  @ApiPropertyOptional({ minimum: 1, description: "Panache : quantité rejetée (kg)." })
+  @ApiPropertyOptional({ enum: SPILL_KINDS, description: "Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis)." })
   @IsOptional()
-  @IsNumber()
-  quantityKg?: number;
-
-  @ApiPropertyOptional({ enum: RELEASE_KINDS, description: "Panache : rejet instantané ou continu." })
-  @IsOptional()
-  @IsIn(RELEASE_KINDS)
-  release?: ReleaseKind;
+  @IsIn(SPILL_KINDS)
+  spill?: SpillKind;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 200, description: "Panache, feu : vitesse du vent (km/h)." })
   @IsOptional()

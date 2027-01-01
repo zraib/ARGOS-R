@@ -91,6 +91,14 @@ export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]
   tsunami: ["okada-swe"],
 };
 
+/**
+ * Les modèles qu'un aléa emploie aujourd'hui : le premier de sa liste, les
+ * suivants ne servant qu'à lire les fiches qu'ils ont calculées. Le panache
+ * fait exception : ses deux référentiels se tracent ensemble, et la fiche
+ * enregistre celui qu'on retient (ADR 0105).
+ */
+export const currentModels = (hazard: ScenarioHazard): readonly ScenarioModel[] => (hazard === "plume" ? MODELS_OF.plume : MODELS_OF[hazard].slice(0, 1));
+
 /** Un paramètre du modèle tel que la fenêtre le demande : sa clé, son unité, ses bornes, son pas. */
 export interface ParamField {
   key: keyof ScenarioParams;
@@ -109,8 +117,8 @@ export const PARAMS_OF: Readonly<Record<ScenarioHazard, readonly ParamField[]>> 
     { key: "magnitude", unit: "", min: 5, max: 7.9, step: 0.1, preset: 6.5 },
     { key: "depthKm", unit: "km", min: 5, max: 200, step: 1, preset: 15 },
   ],
+  // Ce que les gabarits lisent (ADR 0105) : le vent. L'ampleur et la substance sont des choix.
   plume: [
-    { key: "quantityKg", unit: "kg", min: 1, max: 5_000_000, step: 100, preset: 5_000 },
     { key: "windKmh", unit: "kmh", min: 0, max: 200, step: 1, preset: 15 },
     { key: "windFromDeg", unit: "deg", min: 0, max: 359, step: 5, preset: 0 },
   ],
@@ -195,15 +203,16 @@ export function floodParamsFor(source: FloodSource, params: ScenarioParams): Sce
 
 
 /** Les choix (et non les nombres) que chaque aléa demande. */
-export const CHOICES_OF: Readonly<Record<ScenarioHazard, readonly ("release" | "source" | "fuel" | "night" | "fault")[]>> = {
+export const CHOICES_OF: Readonly<Record<ScenarioHazard, readonly ("spill" | "source" | "fuel" | "night" | "fault")[]>> = {
   quake: ["night"],
-  plume: ["release"],
+  plume: ["spill", "night"],
   fire: ["fuel"],
   flood: ["source"],
   tsunami: ["fault"],
 };
 
-export const RELEASE_KINDS = ["instant", "continuous"] as const;
+/** L'ampleur d'un déversement, au sens de l'ERG : c'est elle que sa table des distances demande. */
+export const SPILL_KINDS = ["small", "large"] as const;
 /** Les failles d'un tsunami, dans l'ordre de l'écran ; `custom` : un séisme libre (`lib/tsunami/source.ts`). */
 export const TSUNAMI_FAULTS = ["hsf", "mpf", "gbf", "pbf", "cwf", "custom"] as const;
 export type TsunamiFault = (typeof TSUNAMI_FAULTS)[number];
@@ -342,7 +351,8 @@ export function lastEvent(s: Scenario): ScenarioEvent | null {
 export function draftFor(hazard: ScenarioHazard): ScenarioDraft {
   const params: ScenarioParams = {};
   for (const f of PARAMS_OF[hazard]) (params as Record<string, number>)[f.key] = f.preset;
-  if (hazard === "plume") params.release = "continuous";
+  // Le grand déversement : l'hypothèse prudente, celle que le serveur retient quand rien n'est dit.
+  if (hazard === "plume") params.spill = "large";
   if (hazard === "flood") Object.assign(params, floodParamsFor("river", params));
   if (hazard === "fire") params.fuel = "matorral";
   if (hazard === "tsunami") params.fault = "hsf";

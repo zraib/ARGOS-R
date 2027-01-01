@@ -75,7 +75,8 @@ src/
 │   ├── sections/   page d'accueil d'une section
 │   ├── emblems/    emblèmes des quatre sections (3D sur l'accueil)
 │   ├── charts/     graphiques
-│   ├── map/        MapWorkspace — carte opérationnelle, panneaux, simulateurs
+│   ├── map/        MapCanvas — la carte ; ops/ la carte opérationnelle, layers/ une couche par fichier
+│   ├── simulation/ SimWorkspace — l'espace de modélisation et le panneau de chaque modèle
 │   ├── flux/       fil d'événements, alerte sismique, pop-up météo
 │   ├── incidents/  wizard de déclaration, aperçu de localisation
 │   ├── dashboard/  situation nationale, conscience situationnelle

@@ -1,9 +1,11 @@
-"use client";
+import { Suspense } from "react";
+import { PlumeWorkspace } from "./_parts/PlumeWorkspace";
 
-import { MapWorkspace } from "@/components/map/MapWorkspace";
-
-// Le simulateur se joue sur la carte opérationnelle : même espace de travail,
-// ouvert d'entrée sur son panneau.
+/** Simulateur de panache chimique (`?scenario=` : jouer l'hypothèse d'une fiche du registre). `useSearchParams` demande une frontière de chargement. */
 export default function SimulationNrbcPage() {
-  return <MapWorkspace initialPanel="nrbc" />;
+  return (
+    <Suspense fallback={null}>
+      <PlumeWorkspace />
+    </Suspense>
+  );
 }

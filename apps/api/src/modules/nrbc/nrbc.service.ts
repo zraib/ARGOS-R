@@ -52,6 +52,8 @@ import { atp45Zones, ergZones } from "@/modules/nrbc/plume/plume.engine";
 import {
   PLUME_MODELS,
   type NrbcDetails,
+  type NrbcSpill,
+  type PlumeHypothesis,
   type PlumeModelId,
   type PlumeResult,
   type PlumeWind,
@@ -241,7 +243,6 @@ export class NrbcService {
       // phases 1-3 (ADR 0005). Ne rien dessiner vaut mieux qu'un gabarit faux.
       throw new BadRequestException("Le panache n'est disponible que pour la famille chimique (C) dans cette phase.");
     }
-    const wanted = models.length > 0 ? models : [...PLUME_MODELS];
     const substance = incident.nrbc.substanceId ? await this.catalog.findById(incident.nrbc.substanceId) : null;
     // Planification prudente : sans ampleur déclarée, on retient le grand
     // déversement (l'enveloppe), jamais l'hypothèse optimiste.
@@ -249,10 +250,36 @@ export class NrbcService {
 
     const [lon, lat] = incident.ll;
     const wind = await this.windAt(lat, lon, hour);
+    return this.drawn(incidentId, [lon, lat], substance, spill, wind, models, hour);
+  }
 
+  /**
+   * Panache d'une HYPOTHÈSE (ADR 0105) : un point, une substance, une ampleur
+   * et un vent donnés, sans incident ni prévision. Les mêmes gabarits que pour
+   * un incident, par la même fonction : une fiche du registre et une opération
+   * en cours ne peuvent pas tracer deux panaches différents du même rejet.
+   */
+  async hypothesis(h: PlumeHypothesis, models: PlumeModelId[]): Promise<PlumeResult> {
+    const substance = h.substanceId ? await this.catalog.findById(h.substanceId) : null;
+    if (h.substanceId && !substance) throw new BadRequestException(`Substance inconnue : ${h.substanceId}`);
+    const wind: PlumeWind = { speedKmh: h.windKmh, fromDeg: h.windFromDeg, time: null, isDay: !h.night };
+    return this.drawn(null, h.ll, substance, h.spill, wind, models, 0);
+  }
+
+  /** Les zones des référentiels demandés, et ce qui les explique. */
+  private drawn(
+    incidentId: string | null,
+    source: [number, number],
+    substance: Substance | null,
+    spill: NrbcSpill,
+    wind: PlumeWind | null,
+    models: PlumeModelId[],
+    hour: number,
+  ): PlumeResult {
+    const wanted = models.length > 0 ? models : [...PLUME_MODELS];
     const zones: PlumeZone[] = [];
     if (wanted.includes("atp45")) {
-      zones.push(...atp45Zones([lon, lat], wind?.speedKmh ?? null, wind?.fromDeg ?? null));
+      zones.push(...atp45Zones(source, wind?.speedKmh ?? null, wind?.fromDeg ?? null));
     }
     if (wanted.includes("erg") && substance) {
       // Une substance du catalogue peut ne PAS porter de distances ERG : sa
@@ -262,7 +289,7 @@ export class NrbcService {
       // chose à montrer.
       const distances = spill === "small" ? substance.small : substance.large;
       if (distances) {
-        zones.push(...ergZones([lon, lat], distances, wind?.isDay ?? true, wind?.fromDeg ?? null));
+        zones.push(...ergZones(source, distances, wind?.isDay ?? true, wind?.fromDeg ?? null));
       }
     }
 

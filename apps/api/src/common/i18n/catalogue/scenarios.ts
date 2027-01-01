@@ -31,9 +31,9 @@ export const SCENARIOS: Catalogue = {
     "Absolute emergencies are counted within the injured.",
     "الحالات المستعجلة القصوى محسوبة ضمن الجرحى.",
   ],
-  "Nature du rejet inconnue.": [
-    "Unknown release kind.",
-    "طبيعة الانبعاث غير معروفة.",
+  "Ampleur du déversement inconnue.": [
+    "Unknown spill size.",
+    "حجم الانسكاب غير معروف.",
   ],
   "Source de la crue inconnue.": [
     "Unknown flood source.",
