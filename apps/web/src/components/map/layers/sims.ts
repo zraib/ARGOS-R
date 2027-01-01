@@ -42,11 +42,12 @@ export function useSimsOnMap(mapRef: RefObject<maplibregl.Map | null>, readyRef:
   const path = usePathname();
   const shake = useArgos((s) => s.shakeRun);
   const look = useArgos((s) => s.shakeLook);
+  const cities = useArgos((s) => s.cities);
   useEffect(() => {
     const map = readyRef.current ? mapRef.current : null;
     if (map) syncShake(map, onShakeScreen(path));
-    // `look` : une demande de cadrage ; `shake` : le séisme joué a changé.
-  }, [mapRef, readyRef, path, shake, look]);
+    // `look` : une demande de cadrage ; `shake` : le séisme joué a changé ; `cities` : les communes viennent d'arriver.
+  }, [mapRef, readyRef, path, shake, look, cities]);
 
   const picking = useArgos(awaitsPoint);
   useEffect(() => {

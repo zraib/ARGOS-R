@@ -19,5 +19,8 @@ const DEGREE_RGB: Readonly<Record<number, readonly [number, number, number]>> = 
 export const degreeRgb = (degree: number): readonly [number, number, number] => DEGREE_RGB[Math.min(8, Math.max(4, Math.round(degree)))];
 export const degreeColor = (degree: number): string => `rgb(${degreeRgb(degree).join(",")})`;
 
+/** Le point d'une commune secouée : une encre sombre, lisible sur chaque teinte de zone. */
+export const TOWN_COLOR = "#1e293b";
+
 /** Le point de l'épicentre. */
 export const EPICENTRE_COLOR = "#7f1d1d";

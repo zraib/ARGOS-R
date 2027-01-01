@@ -36,7 +36,11 @@ describe("Scénarios de démonstration", () => {
     const quake = demo.scenarios.find((s) => s.id === "SIM-001")!;
     expect(quake.params).toEqual({ magnitude: 6.8, depthKm: 19, night: true });
     expect(quake.place.ll).toEqual([-8.407, 31.073]);
-    expect(quake.result?.exposed).toBeNull();
+    // La population exposée est celle des communes au recensement de 2024, à trois chiffres significatifs (ADR 0106).
+    expect(quake.result?.exposed).toBe(3_040_000);
+    expect(quake.result?.figures.find((f) => f.key === "pop_vii")).toEqual({ key: "pop_vii", value: 209_000, unit: "people" });
+    expect(quake.result?.figures.find((f) => f.key === "pop_viii_high")?.value).toBe(184_000);
+    expect(quake.result?.reached.filter((r) => r.kind === "city").length).toBe(25);
     expect(quake.result?.figures.find((f) => f.key === "intensity_max")?.value).toBe(7.4);
     expect(quake.result?.zones.map((z) => z.key)).toEqual(["intensity_7", "intensity_6", "intensity_5"]);
   });

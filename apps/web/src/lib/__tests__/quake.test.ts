@@ -134,7 +134,9 @@ describe("Un séisme joué", () => {
   it("garde au registre des chiffres nommés, les provinces, les hôpitaux de la zone des dégâts et les contours", () => {
     const result = resultOf(run, SITES);
     expect(result.model).toBe("allen-2012");
+    // Sans les communes, la fiche ne dit rien de la population.
     expect(result.exposed).toBeNull();
+    expect(result.figures.some((f) => f.unit === "people")).toBe(false);
     const figure = (key: string) => result.figures.find((f) => f.key === key);
     expect(figure("intensity_max")).toEqual({ key: "intensity_max", value: run.peak, unit: "ems" });
     expect(figure("radius_vi")?.unit).toBe("km");

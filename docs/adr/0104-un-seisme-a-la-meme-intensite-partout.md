@@ -4,7 +4,10 @@
 seuils de vigilance du séisme ; dans l'ADR 0100, le modèle du séisme et les
 bornes de son hypothèse. Prolonge les ADR 0041 (un compte civil ne voit rien
 des moyens militaires), 0101 (l'espace de modélisation) et 0102 (un résultat ne
-s'enregistre que sous l'hypothèse qui l'a produit).
+s'enregistre que sous l'hypothèse qui l'a produit). La population exposée,
+laissée vide ici faute de donnée, est comptée commune par commune depuis
+l'ADR 0106, qui ajoute aussi la secousse forte, les séismes connus et la
+réplique attendue.
 
 ## Contexte
 

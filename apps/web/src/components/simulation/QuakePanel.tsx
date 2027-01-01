@@ -9,9 +9,11 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { MAP_WELL } from "@/lib/map/overlay";
-import { AL_HAOUZ_2023, FITTED_KM, QUAKE_BOUNDS, degreeOf, roman } from "@/lib/quake/intensity";
+import { exposedFrom, exposureOf, type ShakenCommune } from "@/lib/quake/exposure";
+import { FITTED_KM, QUAKE_BOUNDS, degreeOf, roman, strongIntensity } from "@/lib/quake/intensity";
+import { ANCHOR_DEGREE, KNOWN_QUAKES, anchorsOf, knownOf } from "@/lib/quake/known";
 import { degreeColor } from "@/lib/quake/palette";
-import { DAMAGE_DEGREE, FIRST_DEGREE, HEAVY_DEGREE, bandOf, resultOf, shaken, type QuakePlace } from "@/lib/quake/result";
+import { DAMAGE_DEGREE, aftershockOf, bandOf, resultOf, shaken, type QuakePlace } from "@/lib/quake/result";
 import { quakeSites } from "@/lib/quake/sites";
 import { useArgos, useDict, useModules } from "@/lib/store";
 
@@ -21,10 +23,13 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 // Un séisme se pose en trois gestes : l'épicentre, la magnitude, la profondeur.
 // L'équation répond d'un trait, sans bouton à presser : chaque réglage redonne
 // les zones sur la carte. Les résultats se placent EN TÊTE : l'intensité à
-// l'épicentre, jusqu'où vont les dégâts, les zones degré par degré avec ce que
-// chaque degré veut dire, les provinces au chef-lieu, puis ce que la zone des
-// dégâts contient des capacités de la station. Ce que l'équation ne dit pas
-// est écrit, pas sous-entendu : ni dégâts chiffrés, ni victimes.
+// l'épicentre, jusqu'où vont les dégâts, les habitants de la zone des dégâts,
+// la plus forte réplique attendue ; puis les zones degré par degré avec ce que
+// chaque degré veut dire, la population exposée commune par commune (ADR 0106),
+// les provinces au chef-lieu, et ce que la zone des dégâts contient des
+// capacités de la station. Ce que l'équation ne dit pas est écrit, pas
+// sous-entendu : ni dégâts chiffrés, ni victimes. Un séisme connu, rejoué,
+// rappelle son bilan réel : c'est le repère de qui pose le bilan d'un scénario.
 // ============================================================================
 
 /** Ce qu'on montre d'une liste avant « tout afficher ». */
@@ -66,11 +71,14 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
   const shelters = useArgos((s) => s.shelters);
   const cities = useArgos((s) => s.cities);
   const [allProvinces, setAllProvinces] = useState(false);
+  const [allTowns, setAllTowns] = useState(false);
 
   const one = (v: number) => f.n(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const km = (v: number) => tpl(d.unit.km, { v: f.n(Math.round(v)) });
   /** « VII · 7,4 » : le degré, puis la valeur de l'équation. */
   const degree = (v: number) => `${roman(degreeOf(v))}\u00a0·\u00a0${one(v)}`;
+  /** Une somme d'habitants est une estimation : trois chiffres significatifs, pas un recensement. */
+  const crowd = (v: number) => (v >= 10_000 ? f.n(v, { notation: "compact", maximumSignificantDigits: 3 }) : f.n(Math.round(v / 100) * 100));
 
   const locked = forId !== null;
   const sites = useMemo(() => quakeSites({ provinces, hospitals, units, incidents, engagements, shelters, cities }), [provinces, hospitals, units, incidents, engagements, shelters, cities]);
@@ -78,6 +86,14 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
   const seats = places.filter((p) => p.kind === "province");
   const inDamage = (kind: QuakePlace["kind"]) => places.filter((p) => p.kind === kind && p.degree >= DAMAGE_DEGREE);
   const hit = { hospital: inDamage("hospital"), unit: inDamage("unit"), shelter: inDamage("shelter") };
+  // La population : chaque commune au degré que l'équation donne à son centre.
+  // Tant que les communes ne sont pas lues, on ne dit rien de la population : zéro habitant serait une affirmation.
+  const exposure = useMemo(() => (run && cities.length > 0 ? exposureOf(run, cities) : null), [run, cities]);
+  const anchors = useMemo(() => anchorsOf(cities), [cities]);
+  const inZone = exposure ? exposedFrom(exposure, DAMAGE_DEGREE) : null;
+  const towns = exposure?.communes.filter((t) => t.degree >= DAMAGE_DEGREE) ?? [];
+  const after = run ? aftershockOf(run) : null;
+  const known = run ? knownOf(run) : null;
 
   /** Jusqu'où va un degré : une distance, « plus de 300 km », ou nulle part. */
   const reach = (deg: number) => {
@@ -91,6 +107,26 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
   useEffect(() => {
     if (shown) body.current?.scrollTo({ top: 0 });
   }, [shown]);
+
+  const town = (p: ShakenCommune) => (
+    <li key={p.id} className="flex items-center gap-2 px-2.5 py-1.5">
+      <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-sm ring-1 ring-inset ring-fg/20" style={{ background: degreeColor(p.degree) }} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[12.5px] font-medium text-fg">
+          <bdi>{p.name}</bdi>
+        </span>
+        <span className="block truncate text-[11.5px] text-fg-3">
+          <bdi>{p.province}</bdi>
+          {" · "}
+          {tpl(x.away, { km: km(p.km) })}
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end">
+        <span className="text-[12.5px] font-semibold tabular-nums text-fg">{tpl(x.inhab, { n: f.n(p.pop) })}</span>
+        <span className="text-[11.5px] tabular-nums text-fg-3">{degree(p.intensity)}</span>
+      </span>
+    </li>
+  );
 
   const place = (p: QuakePlace) => (
     <li key={p.id} className="flex items-center gap-2 px-2.5 py-1.5">
@@ -123,15 +159,32 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
             <dl className="grid grid-cols-2 gap-1.5">
               <Fact strong label={x.peak} value={degree(run.peak)} sub={tpl(x.peak_sub, { s: one(run.spread) })} />
               <Fact strong label={x.damage_reach} value={reach(DAMAGE_DEGREE)} sub={tpl(x.from_degree, { d: roman(DAMAGE_DEGREE) })} />
-              <Fact label={x.heavy_reach} value={reach(HEAVY_DEGREE)} sub={tpl(x.from_degree, { d: roman(HEAVY_DEGREE) })} />
-              <Fact label={x.felt_reach} value={reach(FIRST_DEGREE)} sub={tpl(x.from_degree, { d: roman(FIRST_DEGREE) })} />
+              {inZone && <Fact label={x.people} value={crowd(inZone.people)} sub={inZone.strong > inZone.people ? tpl(x.people_sub, { n: crowd(inZone.strong) }) : undefined} />}
+              {after && (
+                <Fact
+                  label={x.aftershock}
+                  value={tpl(x.mag, { m: one(after.magnitude) })}
+                  sub={after.peak === null ? x.aftershock_small : after.damageKm > 0 ? tpl(x.aftershock_damage, { d: roman(DAMAGE_DEGREE), km: km(after.damageKm) }) : x.aftershock_light}
+                />
+              )}
             </dl>
+            {known && (
+              <Encart>
+                {tpl(x.known_toll, { dead: f.n(known.dead), injured: f.n(known.injured) })}
+                {known.displaced !== null && ` ${tpl(x.known_displaced, { n: f.n(known.displaced) })}`}{" "}
+                {tpl(x.known_observed, {
+                  d: roman(known.observedDegree),
+                  m: degree(run.peak),
+                  s: degree(Math.min(10, strongIntensity(run.setup.magnitude, run.setup.depthKm, 0))),
+                })}
+              </Encart>
+            )}
             <Encart>{x.caution}</Encart>
           </PanelSection>
         )}
 
         {/* ------------------------------------------------ garder le résultat */}
-        {run && <KeepResult scenario={scenario} ready saved={saved === run} hint={x.save_new_hint} onSave={(on) => recordResult(on.id, resultOf(run, sites))} onSaved={() => setSaved(run)} onRegister={onRegister} />}
+        {run && <KeepResult scenario={scenario} ready saved={saved === run} hint={x.save_new_hint} onSave={(on) => recordResult(on.id, resultOf(run, sites, exposure))} onSaved={() => setSaved(run)} onRegister={onRegister} />}
 
         {/* ------------------------------------------------ les zones, degré par degré */}
         {run && (
@@ -151,6 +204,80 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
               ))}
             </ul>
             <p className="text-[11.5px] leading-snug text-fg-3">{x.zones_hint}</p>
+          </PanelSection>
+        )}
+
+        {/* ------------------------------------------------ la population exposée */}
+        {run && exposure && (
+          <PanelSection title={x.sec_people}>
+            {exposure.rows.length === 0 ? (
+              <p className="text-[12px] text-fg-3">{x.people_none}</p>
+            ) : (
+              <table className={`w-full border-separate border-spacing-0 text-[12px] ${MAP_WELL}`}>
+                <thead>
+                  <tr className="text-[11px] text-fg-3">
+                    <th scope="col" className="px-2.5 py-1.5 text-start font-medium">
+                      {x.col_degree}
+                    </th>
+                    <th scope="col" className="px-2 py-1.5 text-end font-medium">
+                      {x.col_median}
+                    </th>
+                    <th scope="col" className="px-2.5 py-1.5 text-end font-medium">
+                      {x.col_strong}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...exposure.rows].reverse().map((r) => (
+                    <tr key={r.degree}>
+                      <th scope="row" className="border-t border-line px-2.5 py-1.5 text-start font-medium text-fg">
+                        <span className="flex items-center gap-2">
+                          <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-sm ring-1 ring-inset ring-fg/20" style={{ background: degreeColor(r.degree) }} />
+                          {tpl(x.row_degree, { d: roman(r.degree) })}
+                        </span>
+                      </th>
+                      <td className="border-t border-line px-2 py-1.5 text-end font-semibold tabular-nums text-fg">{r.people > 0 ? crowd(r.people) : "—"}</td>
+                      <td className="border-t border-line px-2.5 py-1.5 text-end tabular-nums text-fg-2">{crowd(r.strong)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="text-[11.5px] leading-snug text-fg-3">{x.people_hint}</p>
+
+            {/* Les séismes connus, comptés de la même façon : de quoi poser un bilan. */}
+            <div className={`flex flex-col gap-1.5 px-2.5 py-2 ${MAP_WELL}`}>
+              <p className="text-[11px] text-fg-3">{tpl(x.anchors, { d: roman(ANCHOR_DEGREE) })}</p>
+              <ul className="flex flex-col gap-1.5">
+                {anchors.map((a) => (
+                  <li key={a.quake.key} className="flex items-baseline gap-2 text-[12px]">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-fg">{x.known[a.quake.key]}</span>
+                      <span className="block truncate text-[11.5px] text-fg-3">{tpl(x.anchor_toll, { dead: f.n(a.quake.dead), injured: f.n(a.quake.injured) })}</span>
+                    </span>
+                    <span className="shrink-0 text-end tabular-nums">
+                      <span className="block font-semibold text-fg">{crowd(a.people)}</span>
+                      <span className="block text-[11.5px] text-fg-3">{tpl(x.up_to, { n: crowd(a.strong) })}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {towns.length > 0 && (
+              <>
+                <div className={`${lbl} flex items-baseline justify-between gap-2`}>
+                  <span>{x.towns}</span>
+                  <span className="shrink-0 text-[11px] font-normal text-fg-3">{tpl(x.towns_count, { n: f.n(towns.length), d: roman(DAMAGE_DEGREE) })}</span>
+                </div>
+                <ul className={`flex flex-col divide-y divide-line ${MAP_WELL}`}>{(allTowns ? towns : towns.slice(0, SHORT)).map(town)}</ul>
+                {towns.length > SHORT && (
+                  <button type="button" className="btn-discret min-h-11 self-start px-0 text-[12px] text-accent hover:text-accent lg:min-h-7" aria-expanded={allTowns} onClick={() => setAllTowns((v) => !v)}>
+                    {allTowns ? x.less : tpl(x.more, { n: f.n(towns.length) })}
+                  </button>
+                )}
+              </>
+            )}
           </PanelSection>
         )}
 
@@ -223,19 +350,27 @@ export function QuakePanel({ onRegister }: { /** Inscrire ce calcul libre au reg
                 ))}
               </div>
               <p className="text-[11.5px] leading-snug text-fg-3">{x.night_hint}</p>
-              <button
-                type="button"
-                className="btn-secondaire min-h-11 text-[12.5px] lg:min-h-8"
-                onClick={() => {
-                  playShake(AL_HAOUZ_2023.epicentre, { magnitude: AL_HAOUZ_2023.magnitude, depthKm: AL_HAOUZ_2023.depthKm, night: true });
-                  // Un autre séisme, d'un seul geste : ses résultats sont en tête du panneau.
-                  body.current?.scrollTo({ top: 0 });
-                }}
-              >
-                <Icon path={UI_ICONS.refresh} size={13} />
-                {x.reference}
-              </button>
-              <p className="text-[11.5px] leading-snug text-fg-3">{x.reference_note}</p>
+              <div className={lbl}>{x.replay}</div>
+              <div className="grid grid-cols-2 gap-2">
+                {KNOWN_QUAKES.map((k) => (
+                  <button
+                    key={k.key}
+                    type="button"
+                    aria-pressed={known?.key === k.key}
+                    className={`min-h-11 rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors lg:min-h-8 ${
+                      known?.key === k.key ? "border-accent/50 bg-accent-fill/20 text-accent" : "border-line-strong bg-surface text-fg hover:bg-surface-3"
+                    }`}
+                    onClick={() => {
+                      playShake([k.epicentre[0], k.epicentre[1]], { ...k.setup });
+                      // Un autre séisme, d'un seul geste : ses résultats sont en tête du panneau.
+                      body.current?.scrollTo({ top: 0 });
+                    }}
+                  >
+                    {x.known[k.key]}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11.5px] leading-snug text-fg-3">{x.replay_note}</p>
             </>
           )}
         </PanelSection>

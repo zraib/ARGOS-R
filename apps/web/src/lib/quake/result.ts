@@ -7,14 +7,16 @@
 // des provinces et des capacités de la station.
 //
 // Le registre des scénarios (ADR 0100) en garde des chiffres nommés avec leur
-// unité, le contour de chaque zone, et les provinces et les hôpitaux touchés
-// avec leur intensité. Ni dégâts ni victimes, que l'équation ne sait pas dire :
-// le bilan d'un scénario se pose, il ne se calcule pas.
+// unité, le contour de chaque zone, les provinces, les communes et les hôpitaux
+// touchés avec leur intensité, et les habitants exposés degré par degré
+// (ADR 0106). Ni dégâts ni victimes, que l'équation ne sait pas dire : le bilan
+// d'un scénario se pose, il ne se calcule pas.
 // Pur.
 // ============================================================================
 
 import type { ScenarioResultBody } from "@/lib/api-client";
-import { FITTED_KM, QUAKE_BOUNDS, degreeFloor, degreeOf, intensityAt, kmBetween, rawIntensity, reachKm, spreadAt } from "@/lib/quake/intensity";
+import type { Exposure } from "@/lib/quake/exposure";
+import { FITTED_KM, QUAKE_BOUNDS, degreeFloor, degreeOf, intensityAt, kmBetween, largestAftershock, rawIntensity, reachKm, spreadAt } from "@/lib/quake/intensity";
 import type { ScenarioParams } from "@/lib/scenarios";
 
 /** L'hypothèse d'un séisme. `night` ne change pas le calcul : elle dit où sont les gens. */
@@ -129,14 +131,34 @@ export function shaken(run: QuakeRun, sites: readonly QuakeSite[]): QuakePlace[]
   return out.sort((a, b) => b.intensity - a.intensity || a.km - b.km || a.name.localeCompare(b.name, "fr"));
 }
 
-/** La fiche garde au plus autant de provinces et d'hôpitaux : les plus secoués. */
-const PROVINCES_MAX = 45;
-const HOSPITALS_MAX = 30;
+/** La fiche garde au plus autant de provinces, de communes et d'hôpitaux : les plus secoués (80 lieux en tout). */
+const PROVINCES_MAX = 30;
+const COMMUNES_MAX = 25;
+const HOSPITALS_MAX = 25;
+
+/** Une somme d'habitants est une estimation : la fiche en garde trois chiffres significatifs, pas l'unité près. */
+export const estimate = (people: number): number => (people > 0 ? Number(people.toPrecision(3)) : 0);
+
+/** La réplique la plus forte qu'on attend, et jusqu'où elle secouerait encore au degré des dégâts. */
+export interface Aftershock {
+  magnitude: number;
+  /** Son intensité à l'épicentre ; `null` quand sa magnitude est sous ce que l'équation sait lire. */
+  peak: number | null;
+  /** Jusqu'où elle atteint le degré VI (km) ; 0 : nulle part. */
+  damageKm: number;
+}
+
+/** La plus forte réplique attendue de ce séisme, au même foyer (loi de Båth). */
+export function aftershockOf(run: QuakeRun): Aftershock {
+  const magnitude = largestAftershock(run.setup.magnitude);
+  if (magnitude < QUAKE_BOUNDS.magnitude[0]) return { magnitude, peak: null, damageKm: 0 };
+  return { magnitude, peak: intensityAt(magnitude, run.setup.depthKm, 0), damageKm: reachKm(magnitude, run.setup.depthKm, degreeFloor(DAMAGE_DEGREE)) };
+}
 
 const ZONE_KEY = (degree: number) => `intensity_${degree}`;
 
-/** Ce que le registre garde d'un séisme joué. */
-export function resultOf(run: QuakeRun, sites: readonly QuakeSite[]): ScenarioResultBody {
+/** Ce que le registre garde d'un séisme joué ; avec l'exposition, les habitants degré par degré et les communes les plus secouées. */
+export function resultOf(run: QuakeRun, sites: readonly QuakeSite[], exposure: Exposure | null = null): ScenarioResultBody {
   const places = shaken(run, sites);
   const provinces = places.filter((p) => p.kind === "province");
   const hospitals = places.filter((p) => p.kind === "hospital" && p.degree >= DAMAGE_DEGREE);
@@ -149,6 +171,20 @@ export function resultOf(run: QuakeRun, sites: readonly QuakeSite[]): ScenarioRe
     { key: "provinces_felt", value: provinces.length, unit: "provinces" },
     { key: "provinces_damage", value: provinces.filter((p) => p.degree >= DAMAGE_DEGREE).length, unit: "provinces" },
   );
+  // Les habitants « au degré et au-dessus » : la médiane, puis la secousse forte là où elle change la décision.
+  // Ceux de la zone des dégâts (degré VI et plus) sont la population exposée de la fiche : ils ne se redisent pas ici.
+  const row = (degree: number) => exposure?.rows.find((r) => r.degree === degree);
+  for (const [key, degree] of [["pop_vii", 7], ["pop_viii", 8]] as const) {
+    const people = row(degree)?.people ?? 0;
+    if (people > 0) figures.push({ key, value: estimate(people), unit: "people" });
+  }
+  for (const [key, degree] of [["pop_vi_high", 6], ["pop_vii_high", 7], ["pop_viii_high", 8]] as const) {
+    const strong = row(degree)?.strong ?? 0;
+    if (strong > 0) figures.push({ key, value: estimate(strong), unit: "people" });
+  }
+  figures.push({ key: "aftershock", value: largestAftershock(run.setup.magnitude), unit: "" });
+  // Les communes de la zone des dégâts, les plus secouées puis les plus peuplées.
+  const communes = (exposure?.communes ?? []).filter((c) => c.degree >= DAMAGE_DEGREE).slice(0, COMMUNES_MAX);
   // Les hôpitaux de la zone des dégâts sont enregistrés un par un, pas comptés : le registre ne montre à chaque
   // compte que ceux qu'il voit (ADR 0041), et un total gardé dans la fiche contredirait la liste d'un compte civil.
   return {
@@ -156,11 +192,13 @@ export function resultOf(run: QuakeRun, sites: readonly QuakeSite[]): ScenarioRe
     figures,
     reached: [
       ...provinces.slice(0, PROVINCES_MAX).map((p) => ({ kind: "province" as const, id: p.id, name: p.name, minutes: null, value: p.intensity, unit: "ems" as const })),
+      ...communes.map((c) => ({ kind: "city" as const, id: c.id, name: c.name, minutes: null, value: c.intensity, unit: "ems" as const })),
       ...hospitals.slice(0, HOSPITALS_MAX).map((p) => ({ kind: "hospital" as const, id: p.id, name: p.name, minutes: null, value: p.intensity, unit: "ems" as const })),
     ],
     // Du degré V au plus fort : la zone où l'on a peur, puis celles où le bâti souffre.
     zones: run.bands.filter((b) => b.degree >= 5 && !b.beyond).map((b) => ({ key: ZONE_KEY(b.degree), ring: bandRing(run, b, 64) })),
-    exposed: null,
+    // La population de la zone des dégâts, d'après la médiane.
+    exposed: exposure ? estimate(row(DAMAGE_DEGREE)?.people ?? 0) : null,
   };
 }
 
