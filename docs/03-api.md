@@ -423,7 +423,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
+| `GET` | `/api/analytics` | `analytics:view` | Retour d'expérience sur treize mois : ce qui revient par région et par nature, les mois et les heures, le délai de chaque étape, la durée des opérations, et chaque opération que le compte voit, avec ce qu'on en a retenu |
 
 ## damage
 

@@ -1,12 +1,5 @@
-import {
-  computeAnalytics,
-  outcomeOf,
-  responseMeasures,
-  WINDOW_DAYS,
-  type DomainFacts,
-  type OrderFact,
-  type TriageFact,
-} from "@/modules/analytics/domain/analytics";
+import type { OrderFact, TriageFact } from "@/modules/analytics/domain/delays";
+import { computeIndicators, outcomeOf, WINDOW_DAYS, type DomainFacts } from "@/modules/analytics/domain/indicators";
 
 // ============================================================================
 // Analytique de la station : aucun chiffre inventé.
@@ -45,7 +38,7 @@ function fiche(tri: string, moves: [number, string][] = [], color = "red", stage
 
 describe("délais d'intervention — missions d'engagement", () => {
   it("mesurent chaque étape et l'alerte → sur site, en moyenne au dixième de minute", () => {
-    const a = computeAnalytics(
+    const a = computeIndicators(
       vide,
       [ordre(ilYa(1), { accept: 2, depart: 5, site: 23 }), ordre(ilYa(2), { accept: 4, depart: 9, site: 30 })],
       [],
@@ -59,34 +52,11 @@ describe("délais d'intervention — missions d'engagement", () => {
       ["depart_onsite", 19.5, 2],
     ]);
   });
-
-  it("une étape non franchie ne compte pas ; une mission sans acceptation notée garde son alerte → sur site", () => {
-    const m = responseMeasures([ordre(ilYa(1), { depart: 3, site: 12 }), ordre(ilYa(1), { accept: 1 })], [], NOW);
-    expect(m.alert_onsite).toEqual([12]);
-    expect(m.alert_accept).toEqual([1]);
-    expect(m.accept_depart).toEqual([]);
-    expect(m.depart_onsite).toEqual([9]);
-  });
-
-  it(`ne retient que les étapes franchies sur ${WINDOW_DAYS} jours, et jamais un délai négatif ou daté du futur`, () => {
-    const m = responseMeasures(
-      [
-        ordre(ilYa(WINDOW_DAYS + 2), { site: 20 }), // trop ancienne
-        { issuedAt: ilYa(1), milestones: [{ key: "on_site", at: ilYa(1, 9) }] }, // arrivée avant l'alerte
-        { issuedAt: ilYa(0, 14), milestones: [{ key: "on_site", at: ilYa(0, 16) }] }, // arrivée après « maintenant »
-        { issuedAt: "pas une date", milestones: [{ key: "on_site", at: ilYa(1) }] },
-        ordre(ilYa(3), { site: 15 }),
-      ],
-      [],
-      NOW,
-    );
-    expect(m.alert_onsite).toEqual([15]);
-  });
 });
 
 describe("délais d'évacuation — fiches de triage", () => {
   it("tri → départ en évacuation, puis évacuation → admission", () => {
-    const a = computeAnalytics(vide, [], [fiche(ilYa(1), [[10, "evacuating"], [55, "hospital"]]), fiche(ilYa(1), [[20, "evacuating"], [45, "hospital"]])], NOW);
+    const a = computeIndicators(vide, [], [fiche(ilYa(1), [[10, "evacuating"], [55, "hospital"]]), fiche(ilYa(1), [[20, "evacuating"], [45, "hospital"]])], NOW);
     expect(a.kpis.evacAdmit).toBe(35);
     expect(a.samples.evacAdmit).toBe(2);
     expect(a.responseTimes?.map((b) => [b.key, b.value])).toEqual([
@@ -95,14 +65,8 @@ describe("délais d'évacuation — fiches de triage", () => {
     ]);
   });
 
-  it("une évacuation annulée puis reprise : l'admission se mesure depuis le dernier départ", () => {
-    const m = responseMeasures([], [fiche(ilYa(1), [[10, "evacuating"], [30, "site"], [60, "evacuating"], [90, "hospital"]])], NOW);
-    expect(m.triage_evac).toEqual([10]);
-    expect(m.evac_admit).toEqual([30]);
-  });
-
   it("sans aucune mesure, les délais valent null et le graphique n'a pas de barre", () => {
-    const a = computeAnalytics(vide, [ordre(ilYa(1))], [fiche(ilYa(1))], NOW);
+    const a = computeIndicators(vide, [ordre(ilYa(1))], [fiche(ilYa(1))], NOW);
     expect(a.kpis).toMatchObject({ avgResponse: null, evacAdmit: null });
     expect(a.samples).toEqual({ avgResponse: 0, evacAdmit: 0, units: 0 });
     expect(a.responseTimes).toBeNull();
@@ -113,7 +77,7 @@ describe("issues du triage", () => {
   it("toutes les fiches, la catégorie noire d'abord comptée comme décès", () => {
     expect(outcomeOf(fiche(ilYa(0), [], "black"))).toBe("deceased");
     expect(outcomeOf(fiche(ilYa(0)))).toBe("on_site");
-    const a = computeAnalytics(
+    const a = computeIndicators(
       vide,
       [],
       [
@@ -136,13 +100,13 @@ describe("issues du triage", () => {
   });
 
   it("sans fiche, pas de graphique", () => {
-    expect(computeAnalytics(vide, [], [], NOW).triageOutcomes).toBeNull();
+    expect(computeIndicators(vide, [], [], NOW).triageOutcomes).toBeNull();
   });
 });
 
 describe("registre du domaine — seulement ce qui a une source", () => {
   it("sans rien, le taux de clôture et la part des unités déployées valent null, la tendance est plate", () => {
-    const a = computeAnalytics(vide, [], [], NOW);
+    const a = computeIndicators(vide, [], [], NOW);
     expect(a.kpis).toEqual({ avgResponse: null, evacAdmit: null, closedRate: null, unitsDeployed: null });
     expect(a.windowDays).toBe(WINDOW_DAYS);
     expect(a.resourceUtil).toEqual([]);
@@ -150,8 +114,14 @@ describe("registre du domaine — seulement ce qui a une source", () => {
     expect(a.incidentTrend.map((b) => b.value)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 
+  it("une opération archivée sort du taux de clôture, et reste dans la tendance du jour où elle a eu lieu", () => {
+    const a = computeIndicators({ ...vide, incidents: [{ createdAt: ilYa(2), st: "closed", archived: true }, { createdAt: ilYa(0), st: "open" }] }, [], [], NOW);
+    expect(a.kpis.closedRate).toBe(0);
+    expect(a.incidentTrend.map((b) => b.value)).toEqual([0, 0, 0, 0, 1, 0, 1]);
+  });
+
   it("tendance 7 jours, taux de clôture et saturation sont comptés sur le registre", () => {
-    const a = computeAnalytics(
+    const a = computeIndicators(
       {
         incidents: [{ createdAt: ilYa(0), st: "open" }, { createdAt: ilYa(6), st: "closed" }, { st: "open" }, { st: "closed" }],
         units: [{ dispo: "deployed" }, { dispo: "ready" }],

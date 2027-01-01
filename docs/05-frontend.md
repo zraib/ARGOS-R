@@ -45,7 +45,7 @@ apps/web/src/
 │   │                         sous-composants dans _parts/
 │   ├── page.tsx              l'accueil : le globe et la fenêtre des sections
 │   ├── anticipation/         veille (accueil), sismologie, prédiction,
-│   │                         analytique, ORSEC, plans
+│   │                         retour d'expérience, ORSEC, plans
 │   ├── capacite/             vue d'ensemble (accueil), unités, personnel,
 │   │                         OPSnet, traceurs, Hospinet, morgue, moyens,
 │   │                         abris, ma-responsabilité, supervision
@@ -183,7 +183,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation` | veille (ADR 0083) : le schéma « de la mesure à la décision », la carte de vigilance par province, ce qui manque aux régions menacées, la matrice régions et aléas sur sept jours, les aléas face aux plans, ce qui a changé, les séismes et les capacités à 24 heures |
 | `/anticipation/sismologie` | séismes du Maroc et abords sur 30 jours ; fiche d'un séisme (`?seisme=…`) : intensité estimée par chef-lieu, hôpitaux, abris et unités à vérifier, répliques, opérations et plans ; le monde (`?vue=monde`) |
 | `/anticipation/prediction` | prévisions d'une région (`?region=…`, par défaut celle du compte, sinon la plus exposée) : aléas jour par jour, moyens, météo des provinces et oueds devant leurs seuils, capacités du pays projetées à 24 heures |
-| `/anticipation/analytique` | indicateurs et graphiques calculés par le serveur (`GET /analytics`) : délai moyen d'intervention et d'évacuation sur 30 jours avec leur nombre de mesures, délai par étape, tendance, utilisation, saturation, issues du triage (ADR 0023) |
+| `/anticipation/analytique` | retour d'expérience (ADR 0085) : treize mois lus sur `GET /analytics` ; le schéma des délais, régions et natures face aux plans en vigueur, mois et heures des alertes, délai d'arrivée par région, durée par nature, opérations une par une, enseignements des clôtures et des exercices (lectures pures dans `lib/retex.ts`) |
 | `/anticipation/orsec` | tableau ORSEC (ADR 0084) : niveau d'alerte et plan ORSEC, qui commande en deux chaînes (militaire, civile) avec les chiffres de chaque échelon, plans déclenchés, marge restante, main courante par jour, bilan par opération, permanence ; grand écran en lecture seule |
 | `/anticipation/plans` | plans (ADR 0084) : le schéma « de la rédaction au déclenchement », les plans déclenchés et leurs actions à cocher, la charge par fonction, la couverture régions et aléas devant la vigilance, ce qui est à reprendre, le registre ; `?plan=…` ouvre une fiche, `&operation=…` prépare son déclenchement |
 | **Capacité** | |
@@ -239,7 +239,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | --- | --- |
 | `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités, permissions du rôle |
 | `ui` | langue et dictionnaires, thème, navigation, toasts, assistant de déclaration, Copilot |
-| `domain` | incidents, unités, hôpitaux, fil, mouvements de transport (liste de la carte et de l'assistant), catalogue, statistiques, analytique — chargés depuis l'API ; l'analytique est aussi relue sur l'événement temps réel `triage` |
+| `domain` | incidents, unités, hôpitaux, fil, mouvements de transport (liste de la carte et de l'assistant), catalogue, statistiques, retour d'expérience — chargés depuis l'API ; ce dernier est aussi relu sur les événements temps réel `missions` et `triage` |
 | `seismic` | flux EMSC, alerte globale, focus séisme |
 | `map` | couches, 3D/satellite, sélection, grille météo |
 | `command` | dispositif militaire, clôture, signalements et niveau d'alerte ; la fenêtre ouverte (`commandWindow`), une seule à la fois ; signalements relus sur l'événement temps réel `signals` (ADR 0042) |

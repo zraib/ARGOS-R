@@ -43,7 +43,7 @@ créent depuis l'écran *Gestion des utilisateurs*.
 **Situation et commandement** — tableau de bord national, incidents et
 sous-incidents, carte opérationnelle MapLibre (unités, hôpitaux, convois
 animés, séismes, météo planétaire), répartiteur avec moteur de recommandation
-explicable, tableau ORSEC, plans, rapports SITREP, analytique.
+explicable, tableau ORSEC, plans, rapports SITREP, retour d'expérience.
 
 **Terrain** — triage de masse, évaluation des dommages (EMS-98), abris,
 formulaires ICS 201–214, communications par canaux.

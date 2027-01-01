@@ -4181,8 +4181,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage */
-        get: operations["AnalyticsController_view"];
+        /** Retour d'expérience sur treize mois : ce qui revient par région et par nature, les mois et les heures, le délai de chaque étape, la durée des opérations, et chaque opération que le compte voit, avec ce qu'on en a retenu */
+        get: operations["AnalyticsController_review"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8269,45 +8269,32 @@ export interface components {
              */
             about?: string[];
         };
-        /** @description Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur. */
-        AnalyticsBar: {
-            /** @description Clé stable de la barre, quand l'écran la traduit (étapes, moyens, issues du triage). */
-            key?: string;
-            label: string;
-            value: number;
-            couleur: string;
-            /** @description Nombre de mesures derrière une moyenne. */
-            samples?: number;
-        };
         AnalyticsView: {
-            kpis: {
-                /** @description Délai moyen alerte → arrivée sur site d'une unité engagée (min), sur la fenêtre ; `null` sans mesure. */
-                avgResponse: number | null;
-                /** @description Délai moyen départ en évacuation → admission à l'hôpital (min), sur la fenêtre ; `null` sans mesure. */
-                evacAdmit: number | null;
-                /** @description Part des incidents clos (%) ; `null` sans incident. */
-                closedRate: number | null;
-                /** @description Part des unités déployées (%) ; `null` sans unité. */
-                unitsDeployed: number | null;
-            };
-            /** @description Ce qu'il y a derrière les indicateurs : nombre de mesures des deux délais, nombre d'unités enregistrées. */
-            samples: {
-                avgResponse: number;
-                evacAdmit: number;
-                units: number;
-            };
-            /** @description Fenêtre des délais, en jours. */
-            windowDays: number;
-            /** @description Délai moyen de chaque étape mesurée sur la fenêtre (min) ; `null` sans aucune mesure. */
-            responseTimes: components["schemas"]["AnalyticsBar"][] | null;
-            /** @description Incidents déclarés par jour sur 7 jours (dates réelles seulement). */
-            incidentTrend: components["schemas"]["AnalyticsBar"][];
-            /** @description Taux par famille de moyens — seulement celles qu'on mesure (unités, équipements, hôpitaux). */
-            resourceUtil: components["schemas"]["AnalyticsBar"][];
-            /** @description Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres. */
-            hospitalSat: components["schemas"]["AnalyticsBar"][];
-            /** @description Où en sont les victimes triées (toutes les fiches) ; `null` sans fiche. */
-            triageOutcomes: components["schemas"]["AnalyticsBar"][] | null;
+            /** @description Premier jour compté (ISO 8601). */
+            since: string;
+            /** @description Opérations déclarées sur la période, dans toute la station. */
+            operations: number;
+            recurring: components["schemas"]["RecurringFact"][];
+            /** @description Treize mois, du plus ancien au mois en cours ; un mois calme y est, vide. */
+            months: components["schemas"]["MonthFact"][];
+            hours: components["schemas"]["HourFact"][];
+            /** @description Les étapes mesurées, dans l'ordre du parcours. */
+            steps: ({
+                /** @enum {string} */
+                key: "accept_depart" | "alert_accept" | "depart_onsite" | "evac_admit" | "triage_evac";
+            } & components["schemas"]["Spread"])[];
+            /** @description De l'ordre donné à l'arrivée sur zone. */
+            arrival: components["schemas"]["Spread"] | null;
+            /** @description Le même délai, région par région, de la plus lente à la plus rapide. */
+            arrivalByRegion: ({
+                region: string;
+            } & components["schemas"]["Spread"])[];
+            /** @description Durée d'une opération close, par nature. */
+            lastedByType: ({
+                type: string;
+            } & components["schemas"]["Spread"])[];
+            /** @description Les opérations que le lecteur voit, la plus récente d'abord. */
+            reviews: components["schemas"]["OperationReview"][];
         };
         AnnouncedView: {
             /** @description L'abri qu'elle a quitté. */
@@ -10104,6 +10091,14 @@ export interface components {
             poids: number;
             nIncidents: number;
         };
+        /** @description Déclarations d'un jour de la semaine, dans une tranche de six heures. */
+        HourFact: {
+            /** @description 0 = lundi. */
+            day: number;
+            /** @description 0 = de minuit à 6 h. */
+            slot: number;
+            operations: number;
+        };
         /** @description Une famille telle que l'écran la reçoit ; sans le nom ni la remarque pour qui ne les lit pas. */
         HouseholdView: {
             head?: string;
@@ -10935,6 +10930,15 @@ export interface components {
             /** @description Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur. */
             seeded?: boolean;
         };
+        /** @description Un mois du calendrier, et les opérations déclarées par nature. */
+        MonthFact: {
+            /** @description « 2026-11 ». */
+            month: string;
+            types: {
+                type: string;
+                operations: number;
+            }[];
+        };
         /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
         MorgueSite: {
             id: string;
@@ -11361,6 +11365,28 @@ export interface components {
         /** @description Geste accompli, sans rien d'autre à rendre. */
         Ok: {
             ok: boolean;
+        };
+        /** @description Une opération passée ou en cours, telle que le lecteur la voit. */
+        OperationReview: {
+            id: string;
+            title: string;
+            type: string;
+            region: string;
+            declaredAt: string;
+            closed: boolean;
+            /** @description Minutes de la déclaration à la première unité sur zone ; `null` : aucune arrivée notée. */
+            firstOnSite: number | null;
+            /** @description Minutes de la déclaration à la clôture ; `null` tant qu'elle court. */
+            lasted: number | null;
+            casualties: {
+                dead: number;
+                injured: number;
+                missing: number;
+            } | null;
+            lesson: {
+                text: string;
+                byName: string;
+            } | null;
         };
         OrderNotice: {
             /** @enum {string} */
@@ -12095,6 +12121,15 @@ export interface components {
             after: {
                 [key: string]: unknown;
             };
+        };
+        /** @description Ce qui s'est produit dans une région, d'une même nature. */
+        RecurringFact: {
+            region: string;
+            /** @description Identifiant du type d'incident. */
+            type: string;
+            operations: number;
+            /** @description La dernière déclaration (ISO 8601). */
+            last: string;
         };
         /** @description Données de référence (`GET /reference`) : provinces et villes. */
         Reference: {
@@ -12988,6 +13023,15 @@ export interface components {
             lastSeen?: string;
             /** @description Ce qui aide à la reconnaître : vêtement, cicatrice, téléphone porté. */
             marks?: string;
+        };
+        /** @description Un délai, tel qu'on le lit : ce que fait un cas sur deux, et ce que dépasse un cas sur dix. */
+        Spread: {
+            /** @description Nombre de mesures. */
+            samples: number;
+            /** @description Un cas sur deux prend moins (min). */
+            median: number;
+            /** @description Neuf cas sur dix prennent moins (min) ; en dessous de dix mesures, le plus long. */
+            slow: number;
         };
         /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
         StandingItem: {
@@ -21718,7 +21762,7 @@ export interface operations {
             };
         };
     };
-    AnalyticsController_view: {
+    AnalyticsController_review: {
         parameters: {
             query?: never;
             header?: never;

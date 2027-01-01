@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { foldFlow, layoutFlow } from "@/lib/charts/flow";
 import { placeLabels } from "@/lib/charts/labels";
 import { boundsOf, bubbleRadius, projector } from "@/lib/charts/project";
-import { axisFloor, axisTicks, groupClose, linePath, nearestIndex, spreadLabels, timeTicks } from "@/lib/charts/scale";
+import { axisFloor, axisTicks, groupClose, linePath, monthTicks, nearestIndex, spreadLabels, timeTicks } from "@/lib/charts/scale";
 
 describe("échelles", () => {
   it("un axe part de zéro et couvre toujours le maximum", () => {
@@ -22,6 +22,13 @@ describe("échelles", () => {
     expect(day.map((x) => new Date(x.t).getHours())).toEqual([12, 18, 0, 6]);
     expect(day.filter((x) => x.day)).toHaveLength(1);
     expect(timeTicks(from, from, 5)).toEqual([]);
+  });
+
+  it("passe aux mois sur une longue période, et en saute quand la place manque", () => {
+    const [from, to] = [new Date(2026, 0, 1).getTime(), new Date(2027, 0, 20).getTime()];
+    expect(monthTicks(from, to, 20)).toHaveLength(13);
+    expect(monthTicks(from, to, 5).map((t) => new Date(t).getMonth())).toEqual([0, 3, 6, 9, 0]);
+    expect(monthTicks(new Date(2026, 0, 2).getTime(), new Date(2026, 0, 20).getTime(), 5)).toEqual([]);
   });
 
   it("trouve le point le plus proche d'un instant", () => {

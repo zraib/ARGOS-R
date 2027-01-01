@@ -12,6 +12,7 @@
 
 import type { Incident } from "@/modules/domain/domain.types";
 import { SEED_UNITS } from "@/modules/domain/seed.data";
+import { PAST_ENGAGEMENTS } from "@/modules/domain/seed.history";
 import type { Impediment, Milestone, MissionSnapshot, MissionState, Party } from "@/modules/missions/domain/mission";
 import { isRequested, sideOfCorps } from "@/shared/sides";
 
@@ -67,6 +68,8 @@ const ORDERS: readonly Seed[] = [
   { incidentId: "INC-2618", unitId: "U12", from: PLACE, issued: 34, accepted: 47, enRoute: 60, onSite: 131 },
   { incidentId: "INC-2620", unitId: "U4", from: PLACE, issued: 95, accepted: 104, enRoute: 160, onSite: 670 },
   { incidentId: "INC-2622", unitId: "U3", from: PLACE, issued: 12, accepted: 15, enRoute: 27, onSite: 64, completed: 540 },
+  // L'année écoulée, close et archivée.
+  ...PAST_ENGAGEMENTS.map((e) => ({ ...e, from: sideOfCorps(SEED_UNITS.find((u) => u.id === e.unitId)?.corps) === "military" ? PLACE : PCO })),
 ];
 
 const TASKS: readonly TaskSeed[] = [

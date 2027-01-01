@@ -1803,7 +1803,21 @@ délai ([ADR 0084](adr/0084-un-plan-declenche-fait-agir.md)).
 La fiche d'une opération montre ses plans déclenchés, ceux qui sont prêts pour son aléa dans sa
 région, ou qu'il n'y en a aucun.
 
-## 26. Limite connue
+## 26. Relire ce qui s'est passé
+
+Le retour d'expérience relit treize mois d'opérations
+([ADR 0085](adr/0085-treize-mois-pour-preparer-la-suite.md)). Il ne demande aucune saisie : les
+délais viennent des ordres et du triage, les enseignements de la clôture et de la fin d'un exercice.
+
+| Ce qu'on y lit | Ce qu'on en fait |
+| --- | --- |
+| L'étape la plus longue entre l'ordre et la zone | la raccourcir : alerte plus tôt, unité placée d'avance |
+| Un aléa revenu deux fois dans une région sans plan en vigueur | rédiger le plan (section 25) |
+| Le mois qui vient, l'an dernier ; les jours et heures de l'alerte | caler les permanences |
+| Les natures d'opération qui durent plus d'un jour | prévoir la relève dès le départ |
+| Ce que l'officier qui a clos a écrit | le relire avant une opération du même genre |
+
+## 27. Limite connue
 
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas

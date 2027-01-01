@@ -71,9 +71,10 @@ export function Register({ plans, filter, onFilter, onOpen, onCreate, today }: {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState carte label={plans.length > 0 ? a.none_match : onCreate ? tpl(a.empty_create, { action: a.new_plan }) : a.empty}>
+        <EmptyState carte label={plans.length > 0 ? (filter.hazard && filter.region ? a.none_covers : a.none_match) : onCreate ? tpl(a.empty_create, { action: a.new_plan }) : a.empty}>
           {plans.length > 0 && (
             <div className="mt-3">
+              {filter.hazard && filter.region && <p className="mb-2 text-xs text-fg-3">{a.cycle.who.draft}</p>}
               <button type="button" className="btn-discret min-h-[36px] text-[13px] max-lg:min-h-[44px]" onClick={() => onFilter(NO_FILTER)}>{a.reset}</button>
             </div>
           )}

@@ -44,12 +44,11 @@ export interface DomainSlice {
   /** catalogue des modules opérationnels (moyens, personnel, bons, abris, rapports) depuis l'API */
   catalog: Catalog;
   /**
-   * Analytique de la station (API /analytics) : délais d'intervention et
-   * d'évacuation, tendance, utilisation, saturation, issues du triage.
-   * `null` tant qu'elle n'est pas lue, ou pour un rôle qui ne la lit pas.
+   * Retour d'expérience (API /analytics) : treize mois d'opérations. `null` tant
+   * qu'il n'est pas lu, ou pour un rôle qui ne le lit pas.
    */
   analytics: Analytics | null;
-  /** Relit la seule analytique (une fiche de triage a bougé). */
+  /** Le relit seul : un ordre a été franchi, une fiche de triage a bougé. */
   reloadAnalytics: () => void;
   /** true une fois le domaine chargé depuis l'API (au moins une fois) */
   domainLoaded: boolean;
@@ -203,7 +202,7 @@ function emptyDomainData(): Pick<
   };
 }
 
-/** Relecture de l'analytique, regroupée par rafale (une seule fonction par onglet). */
+/** Relecture du retour d'expérience, regroupée par rafale (une seule fonction par onglet). */
 let analyticsReload: (() => void) | null = null;
 
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({

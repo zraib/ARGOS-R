@@ -41,7 +41,7 @@ export const MATRIX_FEATURES = [
   "teams",          // Unités / Équipes (annuaire)
   "comms",          // Centre de communication
   "reports",        // Rapports d'incidents
-  "analytics",      // Analytique
+  "analytics",      // Retour d'expérience
   "assistant",      // Assistant IA
   "users",          // Gestion des utilisateurs
   "settings",       // Paramètres
@@ -111,7 +111,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   teams: "Unités / Équipes",
   comms: "Centre de communication",
   reports: "Rapports d'incidents",
-  analytics: "Analytique",
+  analytics: "Retour d'expérience",
   assistant: "Assistant IA",
   users: "Gestion des utilisateurs",
   settings: "Paramètres",

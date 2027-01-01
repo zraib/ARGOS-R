@@ -69,6 +69,19 @@ export function timeTicks(from: number, to: number, max: number): { t: number; d
   return out;
 }
 
+/** Les premiers du mois, pour un axe de plus de deux mois : un mois sur un, deux, trois… selon la place. */
+export function monthTicks(from: number, to: number, max: number): number[] {
+  const start = new Date(from);
+  const firsts: number[] = [];
+  for (let i = 0; i < 240; i++) {
+    const t = new Date(start.getFullYear(), start.getMonth() + i, 1).getTime();
+    if (t > to) break;
+    if (t >= from) firsts.push(t);
+  }
+  const step = Math.max(1, Math.ceil(firsts.length / Math.max(1, max)));
+  return firsts.filter((_, i) => i % step === 0);
+}
+
 /** L'indice du point le plus proche d'un instant (`-1` si la suite est vide). Les points sont dans l'ordre. */
 export function nearestIndex(times: readonly number[], t: number): number {
   let best = -1;

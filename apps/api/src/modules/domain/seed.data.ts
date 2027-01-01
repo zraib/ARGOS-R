@@ -11,6 +11,7 @@ import type {
 } from "@/modules/domain/domain.types";
 import { DEMO_PEOPLE } from "@/common/demo-people";
 import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
+import { pastIncidents } from "@/modules/domain/seed.history";
 
 // ============================================================================
 // ARGOS — JEU DE DÉMONSTRATION (lot V-4)
@@ -429,6 +430,8 @@ export const SEED_INCIDENTS: Incident[] = [
     },
     seeded: true,
   },
+  // Une année d'opérations closes et archivées : la matière du retour d'expérience (ADR 0085).
+  ...pastIncidents({ by: "s.guerraoui", byName: "Samir Guerraoui" }),
 ];
 
 // ---------------------------------------------------------------------------
@@ -540,7 +543,7 @@ const FEED_ROWS: FeedItem[] = [
   { time: "06:55", at: later(SEISME_AT, 13), incidentId: "INC-2616", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
   { time: "06:48", at: later(SEISME_AT, 6), incidentId: "INC-2616", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
   { time: "06:42", at: SEISME_AT, incidentId: "INC-2616", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
-  ...SEED_INCIDENTS.filter((i) => i.id !== "INC-2616").map((i): FeedItem => ({ time: i.time, at: i.createdAt, incidentId: i.id, c: "bg-danger-500", txt: `${i.id} — ${i.titre}` })),
+  ...SEED_INCIDENTS.filter((i) => i.id !== "INC-2616" && !i.archived).map((i): FeedItem => ({ time: i.time, at: i.createdAt, incidentId: i.id, c: "bg-danger-500", txt: `${i.id} — ${i.titre}` })),
 ];
 export const FEED_SEEDS: FeedItem[] = FEED_ROWS.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
 

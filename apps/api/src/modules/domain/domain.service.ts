@@ -98,7 +98,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 20;
+export const DOMAIN_SEED_VERSION = 21;
 
 /** Lignes du fil des événements rendues à un poste. */
 const FEED_MAX = 30;
