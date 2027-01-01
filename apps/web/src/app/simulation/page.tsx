@@ -26,7 +26,7 @@ import { ScreenCard } from "@/components/ui/ScreenCard";
 import { SectionLanding } from "@/components/sections/SectionLanding";
 import { UI_ICONS } from "@/lib/icons";
 import { isActiveIncident, isFireType, isFloodType, isPlumeCandidate } from "@/lib/derive";
-import { HREF, itemVisible, navItem, navLabel, type NavContext, type NavItem, type NavKey } from "@/lib/nav";
+import { HREF, closureOf, itemVisible, navItem, navLabel, type NavContext, type NavItem, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { RegisterBand } from "./_parts/RegisterBand";
 
@@ -41,10 +41,10 @@ const SIMULATORS: { sim: SimKey; nav: NavKey }[] = [
   { sim: "air", nav: "simAir" },
 ];
 
-/** Pourquoi un écran est fermé : le rôle d'abord, sinon le module qui le porte. */
+/** Pourquoi un écran est fermé, dit avec la vraie raison : la carte coupée, le module coupé, ou le rôle. */
 function lockReason(it: NavItem, ctx: NavContext, s: { locked_role: string; locked_map: string; locked_module: string }): string {
-  if (it.roles && !it.roles.includes(ctx.role)) return s.locked_role;
-  return it.gate === "map" ? s.locked_map : s.locked_module;
+  const why = closureOf(it, ctx);
+  return why === "map" ? s.locked_map : why === "module" ? s.locked_module : s.locked_role;
 }
 
 function LockNote({ children }: { children: ReactNode }) {

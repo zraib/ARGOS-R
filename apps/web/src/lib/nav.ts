@@ -448,8 +448,9 @@ export const AREAS: NavArea[] = [
     key: "simulation",
     href: HREF.simulators,
     icon: AREA_ICONS.simulation,
-    // Un compte sans la carte n'a pas de simulateur : il arrive droit sur les exercices.
-    home: item("simulators", { gate: "map" }),
+    // Un compte sans la carte, ou qui ne lit pas le registre des scénarios, n'a pas de modèle à ouvrir :
+    // il arrive droit sur les exercices (ADR 0110).
+    home: item("simulators", { gate: "map", needs: "scenarios:view" }),
     groups: [
       // Dans l'ordre du travail : on pose un scénario, on le calcule, on s'y exerce (ADR 0100).
       {
@@ -466,11 +467,14 @@ export const AREAS: NavArea[] = [
         items: [
           // Les modèles se jouent SUR la carte : ils suivent son interrupteur.
           item("simNrbc", { gate: "map", needs: "nrbc:view", bleed: true, hidesMenu: true }),
-          item("simFire", { gate: "map", bleed: true, hidesMenu: true }),
-          item("simFlood", { gate: "map", bleed: true, hidesMenu: true }),
+          // Le feu, la crue, le séisme et le tsunami se calculent dans le navigateur : aucune route du serveur ne les
+          // garde. Ils s'ouvrent à qui lit le registre des scénarios, où vivent leurs hypothèses et leurs résultats
+          // (ADR 0110) ; sans lui, on calculerait sans pouvoir ni lire ni garder.
+          item("simFire", { gate: "map", needs: "scenarios:view", bleed: true, hidesMenu: true }),
+          item("simFlood", { gate: "map", needs: "scenarios:view", bleed: true, hidesMenu: true }),
           // L'espace de modélisation : la carte prend la place, le menu glisse par-dessus (ADR 0101).
-          item("simQuake", { gate: "map", bleed: true, hidesMenu: true }),
-          item("simTsunami", { gate: "map", bleed: true, hidesMenu: true }),
+          item("simQuake", { gate: "map", needs: "scenarios:view", bleed: true, hidesMenu: true }),
+          item("simTsunami", { gate: "map", needs: "scenarios:view", bleed: true, hidesMenu: true }),
           item("simAir", { gate: "map", needs: "aviation:view", bleed: true, hidesMenu: true }),
         ],
       },
@@ -565,6 +569,22 @@ export function itemVisible(it: NavItem, ctx: NavContext): boolean {
   const read = readOf(it);
   if (read && !mayRead(ctx.permissions ?? null, read)) return false;
   return moduleEnabled(it.gate ?? it.key, ctx);
+}
+
+/**
+ * Pourquoi un écran est fermé à la session, pour le dire sans se tromper de
+ * raison : `module` quand l'administration a coupé l'écran pour tout le monde,
+ * `map` quand c'est la carte qui le porte qui est coupée, `role` dans tous les
+ * autres cas (écran réservé, permission de lecture absente, matrice du rôle).
+ * `null` : l'écran est ouvert.
+ */
+export type Closure = "role" | "map" | "module";
+export function closureOf(it: NavItem, ctx: NavContext): Closure | null {
+  if (itemVisible(it, ctx)) return null;
+  const gate = it.gate ?? it.key;
+  // Ce qui est coupé pour tous ne s'ouvre à aucun rôle : cette raison passe avant les autres.
+  if (ctx.flags[gate] === false) return gate === "map" && it.key !== "map" ? "map" : "module";
+  return "role";
 }
 
 /** Les groupes d'une aire, réduits à ce que la session voit (groupes vides retirés). */

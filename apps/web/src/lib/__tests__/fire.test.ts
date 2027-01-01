@@ -251,12 +251,23 @@ describe("Le front gagne la grille par le temps minimal de parcours", () => {
     expect((seize.cells * 900) / (Math.PI * a * (a / b.lb))).toBeLessThan(0.6);
   });
 
-  it("le feu ne saute pas un bras d'eau, même étroit", () => {
-    // Un bras de mer d'une cellule de large coupe la grille du nord au sud.
-    const g = grille(101, 61, (x) => (x === 70 ? 0 : 50));
+  it("le feu ne saute pas un bras de mer, même étroit", () => {
+    // Un bras d'une cellule de large coupe la grille du nord au sud et tient à la mer, qui borde le sud.
+    const g = grille(101, 61, (x, y) => (x === 70 || y >= 45 ? 0 : 50));
     const sim = jouer(new FireSpread(g, 30, 50, 30, { ...CALME, windKmh: 40, windFromDeg: 270 }, 1e6));
     expect(sim.arrival[30 * 101 + 69]).toBeLessThan(Infinity);
     for (let y = 0; y < 61; y++) for (let x = 70; x < 101; x++) expect(sim.arrival[y * 101 + x]).toBe(Infinity);
+  });
+
+  it("une cuvette à l'altitude zéro n'est pas la mer : elle brûle comme le sol autour", () => {
+    // Le relief donne zéro à des cuvettes de plaine basse et à ses propres défauts : neuf cellules, loin de tout rivage.
+    const cuvette = (x: number, y: number) => x >= 58 && x <= 60 && y >= 29 && y <= 31;
+    const g = grille(101, 61, (x, y) => (cuvette(x, y) ? 0 : 50));
+    const sim = jouer(new FireSpread(g, 30, 50, 30, CALME, 1e6));
+    expect(sim.arrival[30 * 101 + 59]).toBeLessThan(Infinity);
+    expect(sim.cells).toBe(101 * 61);
+    // Et un allumage dans la cuvette prend.
+    expect(new FireSpread(g, 30, 59, 30, CALME, 1e6).done).toBe(false);
   });
 
   it("un combustible trop humide ne porte pas de front", () => {

@@ -21,6 +21,7 @@
 // ============================================================================
 
 import type { DemGrid } from "@/lib/flood/grid";
+import { seaMask } from "@/lib/flood/hydro";
 import type { PixelBox } from "@/lib/sim/spread";
 import type { FuelKind } from "@/lib/fire/fuels";
 import {
@@ -172,9 +173,6 @@ export function neighbours(reach: number): Neighbour[] {
 export const NEIGHBOUR_REACH = 8;
 const NEIGHBOURS = neighbours(NEIGHBOUR_REACH);
 
-/** Au niveau de la mer ou dessous : de l'eau, qui ne brûle pas. */
-const SEA_LEVEL_M = 0;
-
 /**
  * Le calcul lui-même : un temps minimal de parcours sur la grille, avançable
  * par tranches (`run`) pour ne pas figer l'écran. Une altitude inconnue ne
@@ -252,12 +250,15 @@ export class FireSpread {
     const to = Math.PI / 2 - (((this.params.windFromDeg + 180) % 360) * Math.PI) / 180;
     const wx = phiW * Math.cos(to);
     const wy = phiW * Math.sin(to);
+    // La mer, telle que la crue la reconnaît (ADR 0103) : une nappe d'un seul tenant à l'altitude zéro ou dessous.
+    // Une cuvette isolée à zéro, défaut courant du relief en plaine basse, est un sol comme un autre : elle brûle.
+    const sea = seaMask(elev, w, h, dx);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
         const z = elev[i];
-        // Inconnue, ou de l'eau : ne brûle pas.
-        if (!(z > SEA_LEVEL_M)) continue;
+        // Inconnue, ou en mer : ne brûle pas.
+        if (z !== z || sea[i] === 1) continue;
         // Le gradient du relief, par différences centrées ; au bord ou contre une cellule inconnue, d'un seul côté.
         const e = x + 1 < w && elev[i + 1] === elev[i + 1] ? elev[i + 1] : z;
         const o = x > 0 && elev[i - 1] === elev[i - 1] ? elev[i - 1] : z;

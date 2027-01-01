@@ -237,7 +237,7 @@ export const AR_DICT: Dict = {
     flood_sev_extreme: "فيضان شديد جدًا", flood_sev_severe: "فيضان شديد", flood_sev_above: "فوق المعتاد", flood_sev_none: "لا فيضان", flood_sev_unknown: "غير معروف",
     sim_pick: "انقر على الخريطة", sim_picking: "انقر على الخريطة…", sim_seed_none: "لم تُختر نقطة.",
     sim_running: "جارٍ الحساب…",
-    sim_clock: "t + {h} س {m}",
+    sim_clock: "ز + {h} س {m}",
     sim_impacts: "النقاط التي بُلغت", sim_none_hit: "لم يُبلغ أي مستشفى أو وحدة أو ملجأ أو مدينة على مدى الأفق.",
     sim_hospitals: "المستشفيات", sim_units: "الوحدات", sim_shelters: "الملاجئ", sim_cities: "المدن",
     sim_play: "تشغيل", sim_pause: "إيقاف مؤقت", sim_replay: "إعادة",
