@@ -28,6 +28,7 @@ import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { PointsModule } from "@/modules/points/points.module";
 import { ReleasesModule } from "@/modules/releases/releases.module";
 import { ExercisesModule } from "@/modules/exercises/exercises.module";
+import { SketchesModule } from "@/modules/sketches/sketches.module";
 import { TracingsModule } from "@/modules/tracings/tracings.module";
 import { SignalsModule } from "@/modules/signals/signals.module";
 import { DamageModule } from "@/modules/damage/damage.module";
@@ -79,6 +80,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     PointsModule,
     ReleasesModule,
     TracingsModule,
+    SketchesModule,
     ExercisesModule,
     PlansModule,
     TriageModule,

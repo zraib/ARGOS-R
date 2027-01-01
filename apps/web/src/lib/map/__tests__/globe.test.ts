@@ -64,7 +64,9 @@ describe("atmosphère", () => {
 
   it("le style interpole les MÊMES paliers que la fonction", () => {
     expect(GLOBE_SKY["atmosphere-blend"]).toEqual(["interpolate", ["linear"], ["zoom"], ...ATMOSPHERE_STOPS.flat()]);
-    expect(GLOBE_PROJECTION).toEqual({ type: "globe" });
+    // Le globe de loin, le plan à l'échelle d'une opération : le cadrage national est encore sur le globe.
+    expect(GLOBE_PROJECTION).toEqual({ type: ["interpolate", ["linear"], ["zoom"], 7.5, "vertical-perspective", 8.5, "mercator"] });
+    expect(NATIONAL_VIEW.zoom).toBeLessThan(7.5);
   });
 });
 

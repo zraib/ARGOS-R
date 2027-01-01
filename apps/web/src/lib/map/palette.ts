@@ -109,3 +109,13 @@ export const TRACING_COLOR = {
   evacuation: "#10B981",
   detour: "#CA8A04",
 } as const;
+
+/** Croquis : des teintes franches, sans consigne attachée ; son auteur choisit. */
+export const SKETCH_COLOR = {
+  blue: "#1D4ED8",
+  red: "#DC2626",
+  orange: "#EA580C",
+  green: "#15803D",
+  violet: "#7E22CE",
+  black: "#111827",
+} as const;

@@ -312,6 +312,20 @@
 .pin-name.est-choisi .pin-nom {
   font-size: 13px;
 }
+/* Un texte posé : dans sa couleur, sans puce. */
+.pin-name.est-ecrit .pin-nom {
+  color: var(--pin);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 17px;
+}
+.pin-name.est-ecrit .pin-nom::before {
+  display: none;
+}
+.carte-satellite .pin-name.est-ecrit .pin-nom {
+  color: var(--pin);
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 1px 2px #fff, 0 -1px 2px #fff, 1px 0 2px #fff, -1px 0 2px #fff;
+}
 /* Sans la place, le nom se tait : la forme reste, et se choisit toujours. */
 .carte-repere[data-niveau="dot"] .pin-name .pin-nom {
   display: none;
@@ -319,6 +333,43 @@
 .carte-repere[data-niveau="icon"] .pin-name .pin-nom {
   display: flex;
 }
+/* --- le dessin en cours : ses poignées ---------------------------------------- */
+.carte-sommet > div {
+  display: flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--pin);
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgb(10 16 20 / 0.45);
+  font: 800 10px/1 Inter, system-ui, sans-serif;
+  cursor: grab;
+}
+.carte-sommet > .est-petit {
+  width: 14px;
+  height: 14px;
+  font-size: 0;
+}
+.carte-sommet-texte {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--pin);
+  font: 800 14px/17px Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 1px 2px #fff, 0 -1px 2px #fff;
+  pointer-events: none;
+}
+/* Au doigt, la prise est plus large que la poignée. */
+.carte-sommet > div::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
 /* Hors de la carte (légende, recherche, listes) : plus plat, sur un fond uni. */
 .pin-hors-carte .pin-point {
   display: none;

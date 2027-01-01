@@ -490,6 +490,15 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/releases/{id}/return` | `releases:update` | Renvoyer à la Cellule communication, avec ce qu'il faut changer |
 | `POST` | `/api/releases/{id}/send` | `releases:create` | Envoyer un brouillon : aux militaires si le texte en parle ou si la Cellule le demande, sinon au Wali |
 
+## sketches
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/sketches` | `sketches:view` | Les croquis que ce compte voit sur la carte |
+| `POST` | `/api/sketches` | `sketches:create` | Dessiner un point, un trait, une flèche, une zone, un cercle ou un texte |
+| `DELETE` | `/api/sketches/{id}` | `sketches:update` | Effacer un croquis |
+| `PATCH` | `/api/sketches/{id}` | `sketches:update` | Reprendre un croquis : sa forme, son nom, sa couleur, qui le lit |
+
 ## exercises
 
 | Méthode | Route | Accès | Rôle |
@@ -587,7 +596,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-285 chemins · 371 opérations · 36 groupes.
+287 chemins · 375 opérations · 37 groupes.
 
 ## Modifier le contrat
 

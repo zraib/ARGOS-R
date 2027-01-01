@@ -37,6 +37,7 @@ import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { StockDict } from "@/lib/i18n/areas/stock.fr";
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
 import type { BonsDict } from "@/lib/i18n/areas/bons.fr";
+import type { CroquisDict } from "@/lib/i18n/areas/croquis.fr";
 import type { TracesDict } from "@/lib/i18n/areas/traces.fr";
 import type { SuiviDict } from "@/lib/i18n/areas/suivi.fr";
 import type { ExerciceDict } from "@/lib/i18n/areas/exercice.fr";
@@ -704,6 +705,7 @@ export interface ModulesDict {
   communiques: CommuniquesDict;
   bons: BonsDict;
   traces: TracesDict;
+  croquis: CroquisDict;
   suivi: SuiviDict;
   exercice: ExerciceDict;
   fenetres: FenetresDict;

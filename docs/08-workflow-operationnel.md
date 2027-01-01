@@ -651,6 +651,23 @@ s'annonce à ceux qui tiennent sa fiche, aux responsables de ses véhicules et a
 opérations et logistique de son côté. IRIS prévient ; il ne détourne ni n'arrête le convoi.
 Sans itinéraire inscrit, il ne sait pas par où le convoi passe et ne dit rien.
 
+### Sur la carte — un croquis
+
+Sous le zonage, le même outil **Dessiner** propose le croquis libre
+([ADR 0088](adr/0088-dessiner-librement-sur-la-carte.md)) : un repère, un texte, une flèche, un
+trait, un dessin à main levée, une zone, un cercle. Il montre ou prépare ; il ne prévient personne
+et n'interdit rien.
+
+| Geste | Qui |
+| --- | --- |
+| Dessiner | tous ceux qui lisent la carte, sauf l'Administration |
+| Lire | l'auteur seul, son côté, ou tous : c'est l'auteur qui choisit ; sur une opération, seulement ceux qui la voient |
+| Modifier | l'auteur |
+| Effacer | l'auteur ; sur une opération, le commandement de son côté |
+| En faire un périmètre, un itinéraire, un barrage | les fonctions qui tracent, depuis la fiche du croquis |
+
+Un croquis rattaché à une opération quitte la carte quand elle se clôt.
+
 ## 12. Les endpoints
 
 | Méthode | Route | Permission | Qui, en pratique |

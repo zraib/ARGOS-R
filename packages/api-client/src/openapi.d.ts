@@ -4613,6 +4613,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sketches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les croquis que ce compte voit sur la carte
+         * @description Les siens, ceux de son côté et ceux qu'on montre à tous. Ceux d'une opération close n'y sont plus.
+         */
+        get: operations["SketchesController_board"];
+        put?: never;
+        /** Dessiner un point, un trait, une flèche, une zone, un cercle ou un texte */
+        post: operations["SketchesController_draw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sketches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Effacer un croquis
+         * @description Le sien ; le chef de PC efface aussi ceux de son côté sur son opération.
+         */
+        delete: operations["SketchesController_erase"];
+        options?: never;
+        head?: never;
+        /**
+         * Reprendre un croquis : sa forme, son nom, sa couleur, qui le lit
+         * @description La forme se donne en entier. Un texte vide efface le nom, la remarque ou l'opération.
+         */
+        patch: operations["SketchesController_edit"];
+        trace?: never;
+    };
     "/api/exercises": {
         parameters: {
             query?: never;
@@ -5587,7 +5632,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "exercises" | "tracings" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "exercises" | "tracings" | "sketches" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -7519,6 +7564,81 @@ export interface components {
         };
         DropReleaseDto: {
             note?: string;
+        };
+        NewSketchDto: {
+            /**
+             * @description Point, trait, flèche, zone, cercle ou texte
+             * @enum {string}
+             */
+            kind: "point" | "line" | "arrow" | "zone" | "circle" | "text";
+            /**
+             * @description Le nom écrit à côté ; obligatoire pour un texte
+             * @example Effort principal
+             */
+            label?: string;
+            note?: string;
+            /** @enum {string} */
+            color: "blue" | "red" | "orange" | "green" | "violet" | "black";
+            /**
+             * @description Longitude et latitude : le point, le centre du cercle, le trait ou le contour
+             * @example [
+             *       [
+             *         -8.0823,
+             *         31.1701
+             *       ]
+             *     ]
+             */
+            points: [
+                number,
+                number
+            ][];
+            /** @description Le rayon d'un cercle, en mètres */
+            radiusM?: number;
+            /**
+             * @description L'opération qu'il concerne ; vide, aucune
+             * @example INC-2616
+             */
+            incidentId?: string;
+            /**
+             * @description Qui le lit : `me` son auteur, `side` son côté, `all` tous ceux qui voient la carte
+             * @enum {string}
+             */
+            audience: "me" | "side" | "all";
+        };
+        EditSketchDto: {
+            /**
+             * @description Le nom écrit à côté ; obligatoire pour un texte
+             * @example Effort principal
+             */
+            label?: string;
+            note?: string;
+            /** @enum {string} */
+            color?: "blue" | "red" | "orange" | "green" | "violet" | "black";
+            /**
+             * @description Longitude et latitude : le point, le centre du cercle, le trait ou le contour
+             * @example [
+             *       [
+             *         -8.0823,
+             *         31.1701
+             *       ]
+             *     ]
+             */
+            points?: [
+                number,
+                number
+            ][];
+            /** @description Le rayon d'un cercle, en mètres */
+            radiusM?: number;
+            /**
+             * @description L'opération qu'il concerne ; vide, aucune
+             * @example INC-2616
+             */
+            incidentId?: string;
+            /**
+             * @description Qui le lit : `me` son auteur, `side` son côté, `all` tous ceux qui voient la carte
+             * @enum {string}
+             */
+            audience?: "me" | "side" | "all";
         };
         NewExerciseDto: {
             /** @example Séisme de nuit à Al Haouz */
@@ -11483,7 +11603,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "exercises:archive" | "exercises:create" | "exercises:delete" | "exercises:update" | "exercises:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "exercises:archive" | "exercises:create" | "exercises:delete" | "exercises:update" | "exercises:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "sketches:archive" | "sketches:create" | "sketches:delete" | "sketches:update" | "sketches:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -12662,6 +12782,52 @@ export interface components {
             incidentIds?: string[];
             publishedAt: string;
         };
+        SketchActor: {
+            by: string;
+            byName: string;
+            byRole: string;
+        };
+        /** @enum {string} */
+        SketchSide: "civil" | "military";
+        /** @description Un croquis tel que l'écran le reçoit. */
+        SketchView: {
+            /** @description Ce compte l'a dessiné. */
+            mine: boolean;
+            /** @description Ce que ce compte peut en faire. */
+            may: ("edit" | "erase")[];
+            /** @description `CRQ-n`. */
+            id: string;
+            note?: string;
+            at: string;
+            /** @enum {string} */
+            kind: "arrow" | "circle" | "line" | "point" | "text" | "zone";
+            /** @description L'opération qu'il concerne. */
+            incidentId?: string;
+            by: string;
+            byName: string;
+            /** @description Qui l'a changé en dernier, et quand. */
+            edited?: components["schemas"]["SketchActor"] & {
+                at: string;
+            };
+            /** @description Le nom écrit à côté ; le texte lui-même pour un texte posé. */
+            label: string;
+            side: components["schemas"]["SketchSide"];
+            byRole: string;
+            /** @enum {string} */
+            audience: "all" | "me" | "side";
+            /** @enum {string} */
+            color: "black" | "blue" | "green" | "orange" | "red" | "violet";
+            /** @description Le point, le centre du cercle, le trait ou le contour. */
+            points: components["schemas"]["LngLat"][];
+            /** @description Le rayon d'un cercle, en mètres. */
+            radiusM?: number;
+        };
+        SketchesBoardView: {
+            /** @description Du plus récent au plus ancien. */
+            sketches: components["schemas"]["SketchView"][];
+            /** @description Ce compte dessine. */
+            draws: boolean;
+        };
         Sought: {
             lastName: string;
             firstName?: string;
@@ -13138,14 +13304,20 @@ export interface components {
             desk: "far" | "pco" | "pct";
             /** @description Du plus ancien au plus récent. */
             steps: components["schemas"]["TracingStep"][];
-            /** @enum {string} */
-            rule: "closed" | "detour" | "evacuate" | "evacuation" | "forbidden" | "rescue";
             /** @description Le contour, le centre du cercle, le barrage, ou les points de passage. */
-            points: components["schemas"]["LngLat"][];
+            points: [
+                number,
+                number
+            ][];
             /** @description Le rayon d'un périmètre tracé en cercle, en mètres. */
             radiusM?: number;
             /** @description La route suivie entre les points de passage, quand elle est connue. */
-            line?: components["schemas"]["LngLat"][];
+            line?: [
+                number,
+                number
+            ][];
+            /** @enum {string} */
+            rule: "closed" | "detour" | "evacuate" | "evacuation" | "forbidden" | "rescue";
         };
         TracingsBoardView: {
             /** @description Du plus récent au plus ancien. */
@@ -13484,11 +13656,11 @@ export interface components {
             body?: components["schemas"]["EntrustedBody"];
             bed?: components["schemas"]["BedRequest"];
             stage: components["schemas"]["TriageStage"];
+            color: components["schemas"]["TriageColor"];
             /** @description Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
             destination: string;
             /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
             tag: string;
-            color: components["schemas"]["TriageColor"];
             /** @description Le point de tri où la victime a été enregistrée. */
             pointId: string;
             /** @description Le service dont elle a besoin (clé des spécialités de soins). */
@@ -22313,6 +22485,109 @@ export interface operations {
             };
             /** @description Le communiqué n'en est plus là, ou son texte a changé. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SketchesController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SketchesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SketchesBoardView"];
+                };
+            };
+        };
+    };
+    SketchesController_draw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSketchDto"];
+            };
+        };
+        responses: {
+            /** @description SketchView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SketchView"];
+                };
+            };
+        };
+    };
+    SketchesController_erase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce croquis est celui d'un autre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SketchesController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditSketchDto"];
+            };
+        };
+        responses: {
+            /** @description SketchView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SketchView"];
+                };
+            };
+            /** @description Ce croquis est celui d'un autre. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

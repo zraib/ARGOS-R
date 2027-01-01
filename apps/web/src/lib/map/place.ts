@@ -7,7 +7,7 @@ import { unitsInPlace } from "@/lib/engagements";
 import { fieldLL } from "@/lib/map/markers";
 import type { MapSelection } from "@/lib/types";
 
-type Sources = Pick<ArgosState, "incidents" | "units" | "engagements" | "hospitals" | "morgues" | "shelters" | "movements" | "aircraft" | "posts" | "fieldHosps" | "trackers">;
+type Sources = Pick<ArgosState, "incidents" | "units" | "engagements" | "hospitals" | "morgues" | "shelters" | "movements" | "aircraft" | "posts" | "fieldHosps" | "trackers" | "sketchesBoard">;
 
 /** La position d'un élément choisi ; `null` s'il n'en a pas, ou s'il n'est pas encore lu. Un tracé n'a pas UN lieu. */
 export function placeOf(sel: MapSelection | null, st: Sources): [number, number] | null {
@@ -32,6 +32,12 @@ export function placeOf(sel: MapSelection | null, st: Sources): [number, number]
       return st.posts.find((x) => x.id === id)?.ll ?? null;
     case "track":
       return st.trackers.find((x) => x.id === id)?.last?.ll ?? null;
+    case "sketch": {
+      const s = st.sketchesBoard?.sketches.find((x) => x.id === id);
+      // Un trait ou une zone n'est pas UN lieu : sa fiche ne propose pas de mesurer depuis là.
+      const at = s && (s.kind === "point" || s.kind === "text" || s.kind === "circle") ? s.points[0] : undefined;
+      return at ? (at as [number, number]) : null;
+    }
     case "field": {
       const f = st.fieldHosps.find((x) => x.nom === id);
       return f ? fieldLL(f) : null;

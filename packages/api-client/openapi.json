@@ -13016,6 +13016,150 @@
         ]
       }
     },
+    "/api/sketches": {
+      "get": {
+        "description": "Les siens, ceux de son côté et ceux qu'on montre à tous. Ceux d'une opération close n'y sont plus.",
+        "operationId": "SketchesController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "SketchesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les croquis que ce compte voit sur la carte",
+        "tags": [
+          "sketches"
+        ]
+      },
+      "post": {
+        "operationId": "SketchesController_draw",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSketchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "SketchView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dessiner un point, un trait, une flèche, une zone, un cercle ou un texte",
+        "tags": [
+          "sketches"
+        ]
+      }
+    },
+    "/api/sketches/{id}": {
+      "patch": {
+        "description": "La forme se donne en entier. Un texte vide efface le nom, la remarque ou l'opération.",
+        "operationId": "SketchesController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditSketchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SketchView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SketchView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce croquis est celui d'un autre."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reprendre un croquis : sa forme, son nom, sa couleur, qui le lit",
+        "tags": [
+          "sketches"
+        ]
+      },
+      "delete": {
+        "description": "Le sien ; le chef de PC efface aussi ceux de son côté sur son opération.",
+        "operationId": "SketchesController_erase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Ce croquis est celui d'un autre."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Effacer un croquis",
+        "tags": [
+          "sketches"
+        ]
+      }
+    },
     "/api/exercises": {
       "get": {
         "operationId": "ExercisesController_board",
@@ -15772,6 +15916,7 @@
               "releases",
               "exercises",
               "tracings",
+              "sketches",
               "triage",
               "ics",
               "damage",
@@ -20667,6 +20812,152 @@
           "note": {
             "type": "string",
             "maxLength": 500
+          }
+        }
+      },
+      "NewSketchDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "point",
+              "line",
+              "arrow",
+              "zone",
+              "circle",
+              "text"
+            ],
+            "description": "Point, trait, flèche, zone, cercle ou texte"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Le nom écrit à côté ; obligatoire pour un texte",
+            "example": "Effort principal"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "red",
+              "orange",
+              "green",
+              "violet",
+              "black"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Longitude et latitude : le point, le centre du cercle, le trait ou le contour",
+            "example": [
+              [
+                -8.0823,
+                31.1701
+              ]
+            ]
+          },
+          "radiusM": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 200000,
+            "description": "Le rayon d'un cercle, en mètres"
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'opération qu'il concerne ; vide, aucune",
+            "example": "INC-2616"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "me",
+              "side",
+              "all"
+            ],
+            "description": "Qui le lit : `me` son auteur, `side` son côté, `all` tous ceux qui voient la carte"
+          }
+        },
+        "required": [
+          "kind",
+          "color",
+          "points",
+          "audience"
+        ]
+      },
+      "EditSketchDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Le nom écrit à côté ; obligatoire pour un texte",
+            "example": "Effort principal"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "red",
+              "orange",
+              "green",
+              "violet",
+              "black"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Longitude et latitude : le point, le centre du cercle, le trait ou le contour",
+            "example": [
+              [
+                -8.0823,
+                31.1701
+              ]
+            ]
+          },
+          "radiusM": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 200000,
+            "description": "Le rayon d'un cercle, en mètres"
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'opération qu'il concerne ; vide, aucune",
+            "example": "INC-2616"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "me",
+              "side",
+              "all"
+            ],
+            "description": "Qui le lit : `me` son auteur, `side` son côté, `all` tous ceux qui voient la carte"
           }
         }
       },
@@ -33235,6 +33526,11 @@
           "signals:delete",
           "signals:update",
           "signals:view",
+          "sketches:archive",
+          "sketches:create",
+          "sketches:delete",
+          "sketches:update",
+          "sketches:view",
           "subincidents:archive",
           "subincidents:create",
           "subincidents:delete",
@@ -37117,6 +37413,178 @@
           "publishedAt"
         ]
       },
+      "SketchActor": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "byRole": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "byName",
+          "byRole"
+        ]
+      },
+      "SketchSide": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "SketchView": {
+        "description": "Un croquis tel que l'écran le reçoit.",
+        "type": "object",
+        "properties": {
+          "mine": {
+            "type": "boolean",
+            "description": "Ce compte l'a dessiné."
+          },
+          "may": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "edit",
+                "erase"
+              ]
+            },
+            "description": "Ce que ce compte peut en faire."
+          },
+          "id": {
+            "type": "string",
+            "description": "`CRQ-n`."
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "arrow",
+              "circle",
+              "line",
+              "point",
+              "text",
+              "zone"
+            ]
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'opération qu'il concerne."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "edited": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SketchActor"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at"
+                ]
+              }
+            ],
+            "description": "Qui l'a changé en dernier, et quand."
+          },
+          "label": {
+            "type": "string",
+            "description": "Le nom écrit à côté ; le texte lui-même pour un texte posé."
+          },
+          "side": {
+            "$ref": "#/components/schemas/SketchSide"
+          },
+          "byRole": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "all",
+              "me",
+              "side"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "black",
+              "blue",
+              "green",
+              "orange",
+              "red",
+              "violet"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LngLat"
+            },
+            "description": "Le point, le centre du cercle, le trait ou le contour."
+          },
+          "radiusM": {
+            "type": "number",
+            "description": "Le rayon d'un cercle, en mètres."
+          }
+        },
+        "required": [
+          "mine",
+          "may",
+          "id",
+          "at",
+          "kind",
+          "by",
+          "byName",
+          "label",
+          "side",
+          "byRole",
+          "audience",
+          "color",
+          "points"
+        ]
+      },
+      "SketchesBoardView": {
+        "type": "object",
+        "properties": {
+          "sketches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SketchView"
+            },
+            "description": "Du plus récent au plus ancien."
+          },
+          "draws": {
+            "type": "boolean",
+            "description": "Ce compte dessine."
+          }
+        },
+        "required": [
+          "sketches",
+          "draws"
+        ]
+      },
       "Sought": {
         "type": "object",
         "properties": {
@@ -38494,21 +38962,15 @@
             },
             "description": "Du plus ancien au plus récent."
           },
-          "rule": {
-            "type": "string",
-            "enum": [
-              "closed",
-              "detour",
-              "evacuate",
-              "evacuation",
-              "forbidden",
-              "rescue"
-            ]
-          },
           "points": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LngLat"
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
             },
             "description": "Le contour, le centre du cercle, le barrage, ou les points de passage."
           },
@@ -38519,9 +38981,25 @@
           "line": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LngLat"
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
             },
             "description": "La route suivie entre les points de passage, quand elle est connue."
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "detour",
+              "evacuate",
+              "evacuation",
+              "forbidden",
+              "rescue"
+            ]
           }
         },
         "required": [
@@ -38533,8 +39011,8 @@
           "state",
           "desk",
           "steps",
-          "rule",
-          "points"
+          "points",
+          "rule"
         ]
       },
       "TracingsBoardView": {
@@ -39460,6 +39938,9 @@
           "stage": {
             "$ref": "#/components/schemas/TriageStage"
           },
+          "color": {
+            "$ref": "#/components/schemas/TriageColor"
+          },
           "destination": {
             "type": "string",
             "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
@@ -39467,9 +39948,6 @@
           "tag": {
             "type": "string",
             "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
-          },
-          "color": {
-            "$ref": "#/components/schemas/TriageColor"
           },
           "pointId": {
             "type": "string",
@@ -39502,9 +39980,9 @@
           "note",
           "updatedAt",
           "stage",
+          "color",
           "destination",
           "tag",
-          "color",
           "pointId",
           "triagedAt"
         ]

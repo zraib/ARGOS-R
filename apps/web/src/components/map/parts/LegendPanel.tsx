@@ -5,12 +5,12 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { HOSPITAL_KINDS, kindLong } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
-import { aircraftPin, convoyPin, incidentPin, morguePin, postPin, shelterPin, trackPin, unitPin } from "@/lib/map/markers";
+import { aircraftPin, convoyPin, incidentPin, morguePin, postPin, shelterPin, sketchIcon, trackPin, unitPin } from "@/lib/map/markers";
 import { PinIcon } from "@/components/map/PinIcon";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { POST_FILL } from "@/lib/posts";
 import type { AircraftRole, Severity } from "@/lib/types";
-import { FLOOD_SEVERITY_COLOR, MAP_GOLD, MAP_STATE, NRBC_LEVEL_COLOR, QUAKE_CLASS_COLOR, TRACING_COLOR } from "@/lib/map/palette";
+import { FLOOD_SEVERITY_COLOR, MAP_GOLD, MAP_STATE, NRBC_LEVEL_COLOR, QUAKE_CLASS_COLOR, SKETCH_COLOR, TRACING_COLOR } from "@/lib/map/palette";
 import { mayRead } from "@/lib/permissions";
 import { MAP_CREDITS, TILES_MODE } from "@/lib/map/tiles";
 import { TracingSymbol } from "@/components/tracings/TracingSymbol";
@@ -120,6 +120,22 @@ export function LegendPanel() {
           <Ligne symbole={<Trait color={TRACING_COLOR.detour} />}>{m.traces.legend.detour}</Ligne>
           <Ligne symbole={<Trait color={MAP_STATE.neutral} dashed />}>{m.traces.legend.planned}</Ligne>
           <Ligne symbole={<TracingSymbol kind="roadblock" rule="closed" size={18} />}>{m.traces.legend.roadblock}</Ligne>
+        </ul>
+      </PanelSection>
+
+      <PanelSection title={m.croquis.layer}>
+        <ul className="flex flex-col gap-0.5">
+          <Ligne
+            symbole={
+              <svg width={20} height={14} viewBox="0 0 20 14" aria-hidden="true">
+                <rect x={2} y={2} width={16} height={10} rx={2} fill={`${SKETCH_COLOR.blue}22`} stroke={SKETCH_COLOR.blue} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="0.1 3.7" />
+              </svg>
+            }
+          >
+            {m.croquis.legend.zone}
+          </Ligne>
+          <Ligne symbole={<Trait color={SKETCH_COLOR.blue} />}>{m.croquis.legend.line}</Ligne>
+          <Ligne symbole={<PinIcon spec={sketchIcon({ kind: "point", color: "blue" })} size={18} />}>{m.croquis.legend.point}</Ligne>
         </ul>
       </PanelSection>
 

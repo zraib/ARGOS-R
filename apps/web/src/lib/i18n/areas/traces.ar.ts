@@ -21,9 +21,6 @@ export const TRACES_AR: TracesDict = {
   val_km2: "{v} كم²",
 
   panel: {
-    place: "وضع على الخريطة",
-    none: "لا شيء مرسوم على عملياتكم.",
-    none_draw: "لا شيء مرسوم بعد. اختاروا ما تريدون وضعه.",
     failed: "تعذرت قراءة الرسوم.",
     lifted: "المرفوعة ({n})",
   },

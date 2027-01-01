@@ -39,6 +39,8 @@ export interface PinSpec {
   hollow?: boolean;
   /** Estompé : information ancienne. */
   faded?: boolean;
+  /** Un texte posé sur la carte (`name`) : écrit dans sa couleur, sans puce. */
+  written?: boolean;
   /** Cap, en degrés : le pictogramme tourne, le nom reste droit. */
   heading?: number;
 }
@@ -59,7 +61,7 @@ export const pinHeight = (p: Pick<PinSpec, "shape" | "size">): number => (p.shap
 export const nameWidth = (label: string): number => Math.min(200, 16 + label.length * 6.6);
 
 export function pinHTML(p: PinSpec): string {
-  if (p.shape === "name") return `<div class="pin pin-name ${p.selected ? "est-choisi" : ""}" style="--pin:${p.color}"><span class="pin-nom" dir="auto"><span>${esc(p.label ?? "")}</span></span></div>`;
+  if (p.shape === "name") return `<div class="pin pin-name ${p.selected ? "est-choisi" : ""} ${p.written ? "est-ecrit" : ""}" style="--pin:${p.color}"><span class="pin-nom" dir="auto"><span>${esc(p.label ?? "")}</span></span></div>`;
   const h = pinHeight(p);
   const turn = p.heading === undefined ? "" : ` style="transform:rotate(${Math.round(p.heading) % 360}deg)"`;
   const glyph = `<span class="pin-glyph"${turn}>${p.shape === "tag" ? esc(p.glyph) : svg(p.glyph, Math.round(p.size * 0.6))}</span>`;
@@ -146,6 +148,17 @@ export const GLYPH = {
   wildfire: evenodd("M12.6 1.8c.6 4.3 6.3 6.3 6.3 12.4a6.9 6.9 0 0 1-13.8 0c0-2.7 1.1-4.6 2.7-6.4.2 1.9 1 3 2.1 3.3-.1-3.7.4-6.9 2.7-9.3z M12.1 13.2c-1.5 1.4-2.3 2.4-2.3 3.8a2.3 2.3 0 0 0 4.6 0c0-1.4-.8-2.4-2.3-3.8z"),
   landslide: evenodd("M9.8 5.2L1.8 20h20.4L15.6 8.3l-2.5 3.6z M17.9 2.5a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2z"),
   industrial: fill("M2.5 20.5V9.3l5.3 3.9V9.3l5.3 3.9V3.5h6.4l1 17z"),
+} as const;
+
+/** Les sortes de croquis : la palette du dessin, les listes et les fiches. */
+export const SKETCH_GLYPH = {
+  point: `<path d="M7 21V4 M7 4.5h10.5l-2.8 3.7 2.8 3.8H7" ${LINE}/>`,
+  text: `<path d="M5 6.5V4.5h14v2 M12 4.5v15 M9 19.5h6" ${LINE}/>`,
+  arrow: `<path d="M5 19L18.5 5.5 M10 5h9v9" ${LINE}/>`,
+  line: `<path d="M4 18.5l5-8 5.5 4.5L20 5.5" ${LINE}/>`,
+  free: `<path d="M3.5 15c2.5-9 6-9 6-3.5s-3 7 0 7.5 4.5-8 7.5-8 1 6.5 3.5 5.5" ${LINE}/>`,
+  zone: `<path d="M12 3.8l8 5.6-2.6 10H6.6L4 9.4z" ${LINE}/>`,
+  circle: `<circle cx="12" cy="12" r="7.5" ${LINE}/>`,
 } as const;
 
 /** Les types livrés dont le pictogramme plein remplace le tracé au trait. */

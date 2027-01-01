@@ -33,6 +33,7 @@ import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
 import { STOCK_AR } from "@/lib/i18n/areas/stock.ar";
 import { COMMUNIQUES_AR } from "@/lib/i18n/areas/communiques.ar";
 import { BONS_AR } from "@/lib/i18n/areas/bons.ar";
+import { CROQUIS_AR } from "@/lib/i18n/areas/croquis.ar";
 import { TRACES_AR } from "@/lib/i18n/areas/traces.ar";
 import { SUIVI_AR } from "@/lib/i18n/areas/suivi.ar";
 import { EXERCICE_AR } from "@/lib/i18n/areas/exercice.ar";
@@ -406,6 +407,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   communiques: COMMUNIQUES_AR,
   bons: BONS_AR,
   traces: TRACES_AR,
+  croquis: CROQUIS_AR,
   suivi: SUIVI_AR,
   exercice: EXERCICE_AR,
   fenetres: FENETRES_AR,

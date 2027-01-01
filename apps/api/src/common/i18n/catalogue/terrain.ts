@@ -135,6 +135,62 @@ export const TERRAIN: Catalogue = {
     "The civil authorities will read this text, and it names \"{0}\". Choose the unit from the list instead.",
     "ستقرأ السلطات المدنية هذا النص، وهو يذكر «{0}». اختر الوحدة من القائمة بدلا من ذلك.",
   ],
+  "Vous avez déjà {0} croquis : effacez-en avant d'en dessiner d'autres.": [
+    "You already have {0} sketches: delete some before drawing more.",
+    "لديك بالفعل {0} رسمًا: احذف بعضها قبل رسم غيرها.",
+  ],
+  "Écrivez le texte à poser sur la carte.": [
+    "Write the text to place on the map.",
+    "اكتب النص الذي سيوضع على الخريطة.",
+  ],
+  "Ce croquis tient en un point.": [
+    "This sketch is a single point.",
+    "هذا الرسم نقطة واحدة.",
+  ],
+  "Une zone a au moins trois sommets.": [
+    "An area has at least three corners.",
+    "للمنطقة ثلاث زوايا على الأقل.",
+  ],
+  "Un trait a un début et une fin.": [
+    "A line has a start and an end.",
+    "للخط بداية ونهاية.",
+  ],
+  "Un croquis a {0} points au plus.": [
+    "A sketch has at most {0} points.",
+    "لا يتجاوز الرسم {0} نقطة.",
+  ],
+  "Un rayon ne va qu'avec un cercle.": [
+    "A radius only goes with a circle.",
+    "نصف القطر خاص بالدائرة فقط.",
+  ],
+  "Le rayon d'un cercle va de {0} m à {1} km.": [
+    "A circle's radius ranges from {0} m to {1} km.",
+    "يتراوح نصف قطر الدائرة بين {0} م و{1} كم.",
+  ],
+  "{0} n'est plus en cours : on n'y dessine plus.": [
+    "{0} is no longer under way: nothing more is drawn on it.",
+    "{0} لم تعد جارية: لا يُرسم عليها بعد الآن.",
+  ],
+  "Les autorités civiles liront ce texte, et il nomme « {0} ». Écrivez-le autrement, ou gardez ce croquis pour votre côté.": [
+    "The civil authorities will read this text, and it names \"{0}\". Word it differently, or keep this sketch for your side.",
+    "ستقرأ السلطات المدنية هذا النص، وهو يذكر «{0}». صغه بطريقة أخرى، أو احتفظ بهذا الرسم لجانبك.",
+  ],
+  "Ce croquis est repris par celui qui l'a dessiné.": [
+    "This sketch is edited by the person who drew it.",
+    "يعدّل هذا الرسم من رسمه.",
+  ],
+  "Ce croquis est effacé par celui qui l'a dessiné, ou par le chef de PC de l'opération.": [
+    "This sketch is deleted by the person who drew it, or by the operation's command post.",
+    "يحذف هذا الرسم من رسمه، أو مركز قيادة العملية.",
+  ],
+  "Ce croquis est celui d'un autre.": [
+    "This sketch belongs to someone else.",
+    "هذا الرسم لشخص آخر.",
+  ],
+  "Croquis introuvable : {0}": [
+    "Sketch not found: {0}",
+    "الرسم غير موجود: {0}",
+  ],
   "Tracé introuvable : {0}": [
     "Drawing not found: {0}",
     "الرسم غير موجود: {0}",

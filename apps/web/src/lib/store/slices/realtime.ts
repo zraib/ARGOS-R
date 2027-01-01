@@ -222,6 +222,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().tracingsBoard) void get().loadTracings();
           return;
         }
+        if (e.kind === "sketches") {
+          // Un croquis a été dessiné, repris ou effacé : même règle.
+          if (get().sketchesBoard) void get().loadSketches();
+          return;
+        }
         if (e.kind === "exercises") {
           // Un exercice s'est ouvert, fermé, ou quelqu'un y est entré : le menu du compte et la page le disent.
           void get().loadExercises();

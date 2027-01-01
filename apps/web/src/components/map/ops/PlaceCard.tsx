@@ -9,6 +9,7 @@ import { PinIcon } from "@/components/map/PinIcon";
 import { PanelBody, PanelFooter } from "@/components/map/parts/Panel";
 import type { SelInfo } from "@/components/map/parts/shared";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
+import { SketchGestures, hasSketchActs } from "@/components/sketches/SketchCard";
 import { TracingCard, TracingGestures } from "@/components/tracings/TracingCard";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
@@ -112,6 +113,7 @@ export function PlaceCard({ sel, onDraw }: { sel: SelInfo | null; /** Dessiner a
   const ll = useArgos((s) => s.mapPoint?.ll ?? placeOf(s.selMarker, s));
   const operation = useArgos((s) => marker?.kind === "inc" && s.incidents.some((i) => i.id === marker.id && isActiveIncident(i)));
   const traceActs = useArgos((s) => Boolean(sel?.trace && s.tracingsBoard?.tracings.some((x) => x.id === sel.trace && x.may.length > 0)));
+  const sketchActs = useArgos((s) => hasSketchActs(s, sel?.sketch));
   const [weather, setWeather] = useState(false);
 
   const gestures = (
@@ -185,9 +187,10 @@ export function PlaceCard({ sel, onDraw }: { sel: SelInfo | null; /** Dessiner a
         {ll && (operation || point) && <Nearest from={ll} />}
         {coords}
       </PanelBody>
-      {(sel?.remove || traceActs || (sel?.action && !ll)) && (
+      {(sel?.remove || traceActs || sketchActs || (sel?.action && !ll)) && (
         <PanelFooter>
           {sel?.trace && <TracingGestures key={sel.trace} id={sel.trace} />}
+          {sel?.sketch && <SketchGestures key={sel.sketch} id={sel.sketch} />}
           {sel?.action && !ll && (
             <button type="button" className="btn-secondaire min-h-11 flex-1 text-[13px] lg:min-h-9" onClick={sel.action}>
               {c.place_open}

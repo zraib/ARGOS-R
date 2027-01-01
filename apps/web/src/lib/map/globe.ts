@@ -19,8 +19,14 @@ import type { LightSpecification, ProjectionSpecification, SkySpecification } fr
 
 export type LngLat = [number, number];
 
-/** Projection de la carte opérationnelle et du globe d'accueil : toujours le globe. */
-export const GLOBE_PROJECTION: ProjectionSpecification = { type: "globe" };
+/**
+ * Projection de la carte opérationnelle et du globe d'accueil : le globe vu de
+ * loin, le plan dès qu'on travaille sur une région. Sur la sphère, la position
+ * d'un trait se calcule avec des sinus que certaines cartes graphiques arrondissent :
+ * à l'échelle d'une opération, une zone tombait à 400 m des points posés. La
+ * courbure, à ce zoom, ne se voit plus ; le passage se fait sans saut.
+ */
+export const GLOBE_PROJECTION: ProjectionSpecification = { type: ["interpolate", ["linear"], ["zoom"], 7.5, "vertical-perspective", 8.5, "mercator"] };
 
 /**
  * Le vide autour du globe : une encre profonde et NEUTRE. Pas le noir pur —

@@ -49,6 +49,8 @@ export interface TracingDraft {
   incidentId?: string;
   /** Le nom proposé, quand on sait déjà ce qu'on trace (l'isolement d'une substance). */
   name?: string;
+  /** Le croquis dont on part (ADR 0088) : il laisse la place au tracé enregistré. */
+  sketch?: string;
 }
 
 export function newDraft(kind: TracingKind, incidentId?: string): TracingDraft {

@@ -17,6 +17,8 @@ import { canEditMap } from "@/lib/roles";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import type { SelInfo } from "@/components/map/parts/shared";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
+import { useSketchWords } from "@/components/sketches/useSketchWords";
+import { sketchMeasure } from "@/lib/sketches";
 import { useTracingWords, STATE_BADGE } from "@/components/tracings/useTracingWords";
 import { heldByUnit } from "@/lib/tracings";
 import { roadTrouble } from "@/lib/transport";
@@ -58,7 +60,9 @@ export function useSelection(): SelInfo | null {
   const setSelHosp = useArgos((s) => s.setSelHosp);
   const tracings = useArgos((s) => s.tracingsBoard?.tracings);
   const trackers = useArgos((s) => s.trackers);
+  const sketches = useArgos((s) => s.sketchesBoard?.sketches);
   const words = useTracingWords();
+  const said = useSketchWords();
 
   if (!selMarker) return null;
   const { kind, id } = selMarker;
@@ -193,6 +197,26 @@ export function useSelection(): SelInfo | null {
         ...(measure ? [{ k: tr.kind === "route" ? m.traces.draw.length : m.traces.draw.surface, v: measure }] : []),
       ],
       trace: tr.id,
+    };
+  }
+
+  if (kind === "sketch") {
+    const s = sketches?.find((x) => x.id === id);
+    if (!s) return null;
+    const card = m.croquis.card;
+    const inc = incidents.find((i) => i.id === s.incidentId);
+    const measure = words.measure(sketchMeasure(s));
+    const at = (who: { byName: string; at: string }) => `${who.byName} · ${f.when(who.at)}`;
+    return {
+      titre: said.name(s), sub: s.note ?? "", badgeType: "low", badgeLabel: m.croquis.sketch,
+      lines: [
+        ...(s.incidentId ? [{ k: card.operation, v: inc ? `${inc.id} · ${inc.titre}` : s.incidentId, ...(inc ? { href: incidentHref(inc.id) } : {}) }] : []),
+        ...(measure ? [{ k: s.kind === "zone" || s.kind === "circle" ? m.traces.draw.surface : m.traces.draw.length, v: measure }] : []),
+        { k: card.readers, v: said.audience(s.audience, s.side) },
+        { k: card.author, v: at(s) },
+        ...(s.edited ? [{ k: card.edited, v: at(s.edited) }] : []),
+      ],
+      sketch: s.id,
     };
   }
 

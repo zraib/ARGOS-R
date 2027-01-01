@@ -15,7 +15,7 @@ import type { LayerState } from "@/lib/store";
 import type { MarkerKind } from "@/lib/types";
 
 /** La couche qui montre un genre de repère : le choisir l'allume, sinon on arriverait sur une carte vide. */
-const LAYER_OF: Partial<Record<MarkerKind, keyof LayerState>> = { unit: "units", post: "posts", veh: "vehicles", track: "trackers", field: "field", shelter: "shelters", morgue: "morgues", trace: "tracings" };
+const LAYER_OF: Partial<Record<MarkerKind, keyof LayerState>> = { unit: "units", post: "posts", veh: "vehicles", track: "trackers", field: "field", shelter: "shelters", morgue: "morgues", trace: "tracings", sketch: "sketches" };
 
 /**
  * Le champ de recherche de la carte : une opération, un moyen, une commune ou

@@ -21,9 +21,6 @@ export const TRACES_EN: TracesDict = {
   val_km2: "{v} km²",
 
   panel: {
-    place: "Place on the map",
-    none: "Nothing is drawn on your operations.",
-    none_draw: "Nothing is drawn yet. Choose what you are placing.",
     failed: "The drawings could not be read.",
     lifted: "Lifted ({n})",
   },

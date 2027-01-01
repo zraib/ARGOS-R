@@ -63,6 +63,7 @@ export const LEGACY_FEATURES = [
   "releases",   // Communiqués de presse
   "exercises",  // Mode exercice : un monde à part, où rien ne touche au réel
   "tracings",   // Périmètres, barrages et itinéraires tracés sur la carte
+  "sketches",   // Croquis dessinés sur la carte
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -125,6 +126,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   releases: "Communiqués de presse",
   exercises: "Exercices",
   tracings: "Périmètres, barrages et itinéraires",
+  sketches: "Croquis sur la carte",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -422,6 +424,9 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, ...a(V, MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "",
     ...a(AMV, ["far_chef", "far_planification", "far_operations", "pct_chef", "pct_securite", "pct_operations", "pco_operations"]),
   },
+  // Un croquis n'engage personne : qui lit la carte y dessine, et choisit qui le
+  // lit (ADR 0088). L'Administration ne conduit pas, elle lit.
+  sketches: { admin: V, ...a(AMV, MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "" },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne. Tant qu'aucun PC FAR ne conduit l'opération, avant
   // lui ou après lui, le PC opérationnel le tient (ADR 0063).
@@ -778,6 +783,32 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-resp_unit-tracking", role: "resp_unit", feature: "tracking" },
   { id: "2026-12-31-resp_hospital-tracking", role: "resp_hospital", feature: "tracking" },
   { id: "2026-12-31-resp_field_hospital-tracking", role: "resp_field_hospital", feature: "tracking" },
+  // Croquis : tous ceux qui lisent la carte y dessinent (ADR 0088).
+  { id: "2027-01-01-admin-sketches", role: "admin", feature: "sketches" },
+  { id: "2027-01-01-coia-sketches", role: "coia", feature: "sketches" },
+  { id: "2027-01-01-strategic-sketches", role: "strategic", feature: "sketches" },
+  { id: "2027-01-01-place_arme-sketches", role: "place_arme", feature: "sketches" },
+  { id: "2027-01-01-far_chef-sketches", role: "far_chef", feature: "sketches" },
+  { id: "2027-01-01-far_planification-sketches", role: "far_planification", feature: "sketches" },
+  { id: "2027-01-01-far_operations-sketches", role: "far_operations", feature: "sketches" },
+  { id: "2027-01-01-far_logistique-sketches", role: "far_logistique", feature: "sketches" },
+  { id: "2027-01-01-pct_chef-sketches", role: "pct_chef", feature: "sketches" },
+  { id: "2027-01-01-pct_securite-sketches", role: "pct_securite", feature: "sketches" },
+  { id: "2027-01-01-pct_operations-sketches", role: "pct_operations", feature: "sketches" },
+  { id: "2027-01-01-pct_logistique-sketches", role: "pct_logistique", feature: "sketches" },
+  { id: "2027-01-01-interieur-sketches", role: "interieur", feature: "sketches" },
+  { id: "2027-01-01-wali-sketches", role: "wali", feature: "sketches" },
+  { id: "2027-01-01-pco_secretariat-sketches", role: "pco_secretariat", feature: "sketches" },
+  { id: "2027-01-01-pco_operations-sketches", role: "pco_operations", feature: "sketches" },
+  { id: "2027-01-01-pco_logistique-sketches", role: "pco_logistique", feature: "sketches" },
+  { id: "2027-01-01-pco_technique-sketches", role: "pco_technique", feature: "sketches" },
+  { id: "2027-01-01-pco_communication-sketches", role: "pco_communication", feature: "sketches" },
+  { id: "2027-01-01-resp_hospital-sketches", role: "resp_hospital", feature: "sketches" },
+  { id: "2027-01-01-resp_field_hospital-sketches", role: "resp_field_hospital", feature: "sketches" },
+  { id: "2027-01-01-resp_shelter-sketches", role: "resp_shelter", feature: "sketches" },
+  { id: "2027-01-01-resp_morgue-sketches", role: "resp_morgue", feature: "sketches" },
+  { id: "2027-01-01-resp_mobile_morgue-sketches", role: "resp_mobile_morgue", feature: "sketches" },
+  { id: "2027-01-01-resp_unit-sketches", role: "resp_unit", feature: "sketches" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

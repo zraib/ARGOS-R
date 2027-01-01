@@ -13,15 +13,19 @@ import { MAP_CENTER } from "@/lib/map/style";
 export type LngLat = [number, number];
 
 let lireCentre: (() => LngLat) | null = null;
+let lireLargeur: (() => number) | null = null;
 
 /**
- * La carte montée publie la lecture de son centre. La fonction rendue la
+ * La carte montée publie la lecture de son centre et de sa largeur (en mètres). La fonction rendue la
  * retire au démontage — sauf si une autre carte a publié la sienne entre-temps.
  */
-export function publishMapCenter(lire: () => LngLat): () => void {
+export function publishMapCenter(lire: () => LngLat, largeur?: () => number): () => void {
   lireCentre = lire;
+  lireLargeur = largeur ?? null;
   return () => {
-    if (lireCentre === lire) lireCentre = null;
+    if (lireCentre !== lire) return;
+    lireCentre = null;
+    lireLargeur = null;
   };
 }
 
@@ -29,6 +33,9 @@ export function publishMapCenter(lire: () => LngLat): () => void {
 export function currentMapCenter(): LngLat {
   return lireCentre ? lireCentre() : MAP_CENTER;
 }
+
+/** Ce que la vue montre d'un bord à l'autre, en mètres : un premier cercle se voit en entier. */
+export const metresAcrossView = (): number => lireLargeur?.() ?? 5000;
 
 /** Les commandes de la carte montée, pour des boutons qui vivent hors d'elle. */
 export interface MapControls {
@@ -51,13 +58,16 @@ export function publishMapControls(c: MapControls): () => void {
 
 export const mapControls = (): MapControls | null => commandes;
 
+/** Ce que vaut un pixel, en mètres, à ce zoom et cette latitude. */
+export const metresPerPixel = (zoom: number, lat: number): number => (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+
 /**
  * L'échelle de la vue : la plus grande longueur ronde (1, 2 ou 5 × 10ⁿ mètres)
  * qui tient dans `maxPx`, et sa largeur à l'écran. Tuiles de 512 px : à
  * l'équateur, le zoom 0 met 78 271 m dans un pixel.
  */
 export function scaleBar(zoom: number, lat: number, maxPx = 90): { m: number; px: number } {
-  const mPerPx = (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  const mPerPx = metresPerPixel(zoom, lat);
   const max = mPerPx * maxPx;
   const ten = 10 ** Math.floor(Math.log10(max));
   const m = ten * ([5, 2, 1].find((k) => k * ten <= max) ?? 1);

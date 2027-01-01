@@ -23,9 +23,6 @@ export const TRACES_FR = {
   val_km2: "{v} km²",
 
   panel: {
-    place: "Placer sur la carte",
-    none: "Rien n'est tracé sur vos opérations.",
-    none_draw: "Rien n'est encore tracé. Choisissez ce que vous placez.",
     failed: "Les tracés n'ont pas pu être lus.",
     lifted: "Levés ({n})",
   },

@@ -11551,6 +11551,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "signals:delete",
       "signals:update",
       "signals:view",
+      "sketches:archive",
+      "sketches:create",
+      "sketches:delete",
+      "sketches:update",
+      "sketches:view",
       "subincidents:archive",
       "subincidents:create",
       "subincidents:delete",
@@ -15433,6 +15438,178 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "publishedAt"
     ]
   },
+  "SketchActor": {
+    "type": "object",
+    "properties": {
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "byName",
+      "byRole"
+    ]
+  },
+  "SketchSide": {
+    "type": "string",
+    "enum": [
+      "civil",
+      "military"
+    ]
+  },
+  "SketchView": {
+    "description": "Un croquis tel que l'écran le reçoit.",
+    "type": "object",
+    "properties": {
+      "mine": {
+        "type": "boolean",
+        "description": "Ce compte l'a dessiné."
+      },
+      "may": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "edit",
+            "erase"
+          ]
+        },
+        "description": "Ce que ce compte peut en faire."
+      },
+      "id": {
+        "type": "string",
+        "description": "`CRQ-n`."
+      },
+      "note": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "arrow",
+          "circle",
+          "line",
+          "point",
+          "text",
+          "zone"
+        ]
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération qu'il concerne."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "edited": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SketchActor"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at"
+            ]
+          }
+        ],
+        "description": "Qui l'a changé en dernier, et quand."
+      },
+      "label": {
+        "type": "string",
+        "description": "Le nom écrit à côté ; le texte lui-même pour un texte posé."
+      },
+      "side": {
+        "$ref": "#/components/schemas/SketchSide"
+      },
+      "byRole": {
+        "type": "string"
+      },
+      "audience": {
+        "type": "string",
+        "enum": [
+          "all",
+          "me",
+          "side"
+        ]
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "black",
+          "blue",
+          "green",
+          "orange",
+          "red",
+          "violet"
+        ]
+      },
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LngLat"
+        },
+        "description": "Le point, le centre du cercle, le trait ou le contour."
+      },
+      "radiusM": {
+        "type": "number",
+        "description": "Le rayon d'un cercle, en mètres."
+      }
+    },
+    "required": [
+      "mine",
+      "may",
+      "id",
+      "at",
+      "kind",
+      "by",
+      "byName",
+      "label",
+      "side",
+      "byRole",
+      "audience",
+      "color",
+      "points"
+    ]
+  },
+  "SketchesBoardView": {
+    "type": "object",
+    "properties": {
+      "sketches": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SketchView"
+        },
+        "description": "Du plus récent au plus ancien."
+      },
+      "draws": {
+        "type": "boolean",
+        "description": "Ce compte dessine."
+      }
+    },
+    "required": [
+      "sketches",
+      "draws"
+    ]
+  },
   "Sought": {
     "type": "object",
     "properties": {
@@ -16810,21 +16987,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Du plus ancien au plus récent."
       },
-      "rule": {
-        "type": "string",
-        "enum": [
-          "closed",
-          "detour",
-          "evacuate",
-          "evacuation",
-          "forbidden",
-          "rescue"
-        ]
-      },
       "points": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/LngLat"
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
         "description": "Le contour, le centre du cercle, le barrage, ou les points de passage."
       },
@@ -16835,9 +17006,25 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "line": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/LngLat"
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
         "description": "La route suivie entre les points de passage, quand elle est connue."
+      },
+      "rule": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "detour",
+          "evacuate",
+          "evacuation",
+          "forbidden",
+          "rescue"
+        ]
       }
     },
     "required": [
@@ -16849,8 +17036,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "state",
       "desk",
       "steps",
-      "rule",
-      "points"
+      "points",
+      "rule"
     ]
   },
   "TracingsBoardView": {
@@ -17776,6 +17963,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "stage": {
         "$ref": "#/components/schemas/TriageStage"
       },
+      "color": {
+        "$ref": "#/components/schemas/TriageColor"
+      },
       "destination": {
         "type": "string",
         "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
@@ -17783,9 +17973,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "tag": {
         "type": "string",
         "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
-      },
-      "color": {
-        "$ref": "#/components/schemas/TriageColor"
       },
       "pointId": {
         "type": "string",
@@ -17818,9 +18005,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "note",
       "updatedAt",
       "stage",
+      "color",
       "destination",
       "tag",
-      "color",
       "pointId",
       "triagedAt"
     ]
