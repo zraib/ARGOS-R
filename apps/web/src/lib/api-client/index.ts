@@ -88,6 +88,7 @@ export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["re
 export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
 export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
+export type RepairDamageBody = Json<NonNullable<paths["/api/damage/{id}/repair"]["post"]["requestBody"]>>;
 export type RelocateDamageBody = Json<NonNullable<paths["/api/damage/{id}/site"]["put"]["requestBody"]>>;
 export type NewArrivalBody = Json<NonNullable<paths["/api/arrivals"]["post"]["requestBody"]>>;
 export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["patch"]["requestBody"]>>;
@@ -579,8 +580,6 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // --- bons de travail (module orders) ---
     /** Les bons que ce compte suit, filtrables par statut, priorité, unité ou incident. */
     getOrders: (query: OrderListQuery = {}) => client.GET("/api/orders", { params: { query } }),
-    /** Indicateurs des tuiles : ouverts, en cours, en retard. */
-    getOrdersSummary: () => client.GET("/api/orders/summary", {}),
     /** Donne un bon à une unité, ou en demande un pour la sienne. */
     createOrder: (body: CreateOrderBody) => client.POST("/api/orders", { body }),
     /** Corrige un bon ; `incidentId` vide le détache de son opération. */
@@ -623,6 +622,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     announceArrival: (body: NewArrivalBody) => client.POST("/api/arrivals", { body }),
     /** Ceux qui manquent ne viendront plus. */
     closeArrival: (id: string) => client.POST("/api/arrivals/{id}/close", { params: { path: { id } } }),
+    /** Ouvre le bon de travail qui remet ce lieu en état (`workorders:create`). */
+    repairDamage: (id: string, body: RepairDamageBody) => client.POST("/api/damage/{id}/repair", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`damage:delete`). */
     deleteDamage: (id: string) => client.DELETE("/api/damage/{id}", { params: { path: { id } } }),
 

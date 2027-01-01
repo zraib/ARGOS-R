@@ -8,6 +8,7 @@
 // ============================================================================
 
 import { useEffect, useMemo, useState } from "react";
+import { OperationWorks } from "@/components/bons/OperationWorks";
 import { DispositifPanel } from "@/components/command/DispositifPanel";
 import { RegionMeansPanel } from "@/components/command/RegionMeansPanel";
 import { UnitChainLine } from "@/components/command/UnitChainLine";
@@ -203,27 +204,30 @@ export function MeansPart({ dash, stored }: { dash: Dash; stored?: Incident }) {
           )}
         </Panel>
 
-        {/* --- ordres donnés ------------------------------------------- */}
-        <Panel
-          title={t.idash_orders}
-          actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.orders_open, { n: n(dash.missions.open) })} /> : undefined}
-        >
-          {dash.missions.latest.length === 0 ? (
-            <EmptyState label={t.idash_orders_none} />
-          ) : (
-            <ul className="flex flex-col gap-1.5">
-              {dash.missions.latest.map((ms) => (
-                <li key={ms.id} className={`${ROW} flex items-center justify-between gap-3`}>
-                  <div className="min-w-0">
-                    <div className="font-mono text-[11px] text-fg-3">{ms.id}</div>
-                    <div dir="auto" className="break-words text-sm text-fg [text-align:match-parent]">{ms.label}</div>
-                  </div>
-                  <Pill tone={STATE_TONE[ms.state] ?? "gray"} label={stateLabel[ms.state] ?? ms.state} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+        {/* --- ordres donnés, et travaux ----------------------------- */}
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel
+            title={t.idash_orders}
+            actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.orders_open, { n: n(dash.missions.open) })} /> : undefined}
+          >
+            {dash.missions.latest.length === 0 ? (
+              <EmptyState label={t.idash_orders_none} />
+            ) : (
+              <ul className="flex flex-col gap-1.5">
+                {dash.missions.latest.map((ms) => (
+                  <li key={ms.id} className={`${ROW} flex items-center justify-between gap-3`}>
+                    <div className="min-w-0">
+                      <div className="font-mono text-[11px] text-fg-3">{ms.id}</div>
+                      <div dir="auto" className="break-words text-sm text-fg [text-align:match-parent]">{ms.label}</div>
+                    </div>
+                    <Pill tone={STATE_TONE[ms.state] ?? "gray"} label={stateLabel[ms.state] ?? ms.state} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <OperationWorks incident={i} />
+        </div>
       </div>
       {stored && <OperationPlans incident={stored} />}
       {stored && <RegionMeansPanel incident={stored} />}

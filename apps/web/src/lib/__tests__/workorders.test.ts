@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDeadline, deadlineOf, isLate, isOrderClosed, orderActs, unitsToOrder, type OrderStatus, type WorkOrder } from "@/lib/workorders";
+import { byDeadline, deadlineOf, isLate, isOrderClosed, orderActs, rankUnits, unitsToOrder, waitsFor, type OrderStatus, type WorkOrder } from "@/lib/workorders";
 import { hasPermission } from "@/lib/permissions";
 
 const bon = (status: OrderStatus, over: Partial<WorkOrder> = {}): WorkOrder =>
@@ -54,6 +54,22 @@ describe("bons de travail — unités proposées", () => {
     expect(ids("pco_logistique")).toEqual(["pc"]);
     expect(unitsToOrder(units, "far_logistique").asksItself).toBe(true);
     expect(unitsToOrder(units, "pco_logistique").asksItself).toBe(false);
+  });
+});
+
+describe("bons de travail — qui doit agir", () => {
+  it("la logistique approuve et contrôle, l'unité exécute, un bon clos n'attend personne", () => {
+    const waits = (["requested", "approved", "assigned", "inprogress", "done", "verified", "cancelled"] as const).map(waitsFor);
+    expect(waits).toEqual(["logistics", "unit", "unit", "unit", "logistics", null, null]);
+  });
+
+  it("propose d'abord l'unité qui sait faire, puis celle de l'opération, puis la plus proche", () => {
+    const u = (id: string, lon: number, ...capabilities: ("genie" | "medical")[]) => ({ id, capabilities, ll: [lon, 31] });
+    const units = [u("medical", -8, "medical"), u("genie-loin", -5, "genie"), u("genie-pres", -7.5, "genie"), u("genie-engagee", -4, "genie")];
+    const ranked = rankUnits(units, { caps: ["genie"], serving: ["genie-engagee", "medical"], at: [-8, 31] });
+    expect(ranked.map((x) => x.unit.id)).toEqual(["genie-engagee", "genie-pres", "genie-loin", "medical"]);
+    expect(ranked[3]).toMatchObject({ serves: true, km: 0 });
+    expect(rankUnits(units, { caps: [], serving: [] })[0]).toMatchObject({ km: null, serves: false });
   });
 });
 

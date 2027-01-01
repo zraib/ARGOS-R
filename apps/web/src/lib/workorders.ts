@@ -9,12 +9,13 @@
 
 import type { components } from "@/lib/api-client/openapi";
 import { assignableSides, isRequested, sideOfUnit } from "@/lib/sides";
+import { haversineKm } from "@/lib/map/routing";
+import type { LngLat } from "@/lib/map/vue";
+import type { Capability } from "@/lib/reco";
 import type { Role } from "@/lib/roles";
 
 /** Bon de travail tel que `/orders` le renvoie (contrat OpenAPI). */
 export type WorkOrder = components["schemas"]["OrderView"];
-/** Indicateurs des tuiles (`/orders/summary`). */
-export type OrderSummary = components["schemas"]["OrderSummary"];
 export type OrderStatus = WorkOrder["status"];
 export type OrderPriority = WorkOrder["priority"];
 
@@ -35,6 +36,18 @@ const NEXT: Record<OrderStatus, OrderStatus | null> = {
 };
 const UNIT_STEPS: readonly OrderStatus[] = ["assigned", "inprogress", "done"];
 const UNFINISHED: readonly OrderStatus[] = ["requested", "approved", "assigned", "inprogress"];
+
+/** Le tableau range les bons par ce qu'ils attendent : « approuvé » et « assigné » attendent le même geste, commencer. */
+export const ORDER_COLUMNS = [
+  { key: "ask", statuses: ["requested"], waits: "logistics" },
+  { key: "todo", statuses: ["approved", "assigned"], waits: "unit" },
+  { key: "doing", statuses: ["inprogress"], waits: "unit" },
+  { key: "check", statuses: ["done"], waits: "logistics" },
+  { key: "over", statuses: ["verified"], waits: null },
+] as const satisfies readonly { key: string; statuses: readonly OrderStatus[]; waits: OrderDesk | null }[];
+
+/** Qui doit agir pour que le bon avance ; `null` : plus personne. */
+export const waitsFor = (status: OrderStatus): OrderDesk | null => ORDER_COLUMNS.find((c) => (c.statuses as readonly OrderStatus[]).includes(status))?.waits ?? null;
 
 export const isOrderClosed = (status: OrderStatus): boolean => NEXT[status] === null;
 
@@ -82,6 +95,25 @@ export function byDeadline(a: WorkOrder, b: WorkOrder): number {
   if (rank(a) !== rank(b)) return rank(a) - rank(b);
   if (rank(a) === 2) return b.updatedAt.localeCompare(a.updatedAt);
   return (deadlineOf(a.sla) ?? Infinity) - (deadlineOf(b.sla) ?? Infinity) || a.id.localeCompare(b.id);
+}
+
+export interface RankedUnit<U> {
+  unit: U;
+  /** À vol d'oiseau, du lieu du travail. */
+  km: number | null;
+  /** Elle sert déjà l'opération du bon. */
+  serves: boolean;
+}
+
+/** Les unités à proposer : celles qui savent faire ce travail, puis celles de l'opération, puis les plus proches. */
+export function rankUnits<U extends { id: string; capabilities?: readonly Capability[]; ll?: readonly number[] | null }>(
+  units: readonly U[],
+  { caps, serving, at }: { caps: readonly Capability[]; serving: readonly string[]; at?: LngLat },
+): RankedUnit<U>[] {
+  const able = (u: U) => caps.filter((c) => u.capabilities?.includes(c)).length;
+  return units
+    .map((unit) => ({ unit, km: at && unit.ll ? haversineKm(at, [unit.ll[0], unit.ll[1]]) : null, serves: serving.includes(unit.id) }))
+    .sort((a, b) => able(b.unit) - able(a.unit) || Number(b.serves) - Number(a.serves) || (a.km ?? 1e9) - (b.km ?? 1e9));
 }
 
 /** Les unités à qui ce rôle donne un travail : celles de son côté, sauf la Gendarmerie, qui demande les siens. */

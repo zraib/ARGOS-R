@@ -30,6 +30,24 @@ export interface DamageHousing {
 }
 export const DAMAGE_HOUSING = Symbol("DAMAGE_HOUSING");
 
+/** Un travail qui remet un lieu en état : où il en est, et qui le fait. */
+export interface DamageWork {
+  id: string;
+  damageId: string;
+  status: "requested" | "approved" | "assigned" | "inprogress" | "done" | "verified";
+  /** Son dernier pas. */
+  at: string;
+  /** L'échéance. */
+  due: string;
+  unitId?: string;
+}
+
+/** Les travaux : le plus récent de chaque fiche d'abord, sans ceux qu'on a annulés. */
+export interface DamageWorks {
+  running(): Promise<DamageWork[]>;
+}
+export const DAMAGE_WORKS = Symbol("DAMAGE_WORKS");
+
 /** Prévient les postes ouverts que le relevé a changé. */
 export interface DamageEvents {
   changed(): void;

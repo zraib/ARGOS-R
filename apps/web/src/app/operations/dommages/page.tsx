@@ -203,7 +203,10 @@ function Damage() {
                         </span>
                       </span>
                     </td>
-                    <td className={TD}><Pill tone={STATE_TONE[d.habitability]} label={w.state(d.kind, d.habitability)} /></td>
+                    <td className={TD}>
+                      <Pill tone={STATE_TONE[d.habitability]} label={w.state(d.kind, d.habitability)} />
+                      {d.repair && <span className="mt-1 block text-xs text-fg-2">{tpl(c.work.said, { status: m.bons.status[d.repair.status].toLocaleLowerCase() })}</span>}
+                    </td>
                     <td className={TD}>
                       <span className="inline-flex items-center gap-1.5">
                         <Pill tone={GRADE_TONE[d.grade]} label={w.grade(d.grade)} />
@@ -233,6 +236,7 @@ function Damage() {
                         <Pill tone={GRADE_TONE[d.grade]} label={w.grade(d.grade)} />
                         <Trend d={d} />
                       </span>
+                      {d.repair && <span className="mt-1 block text-xs text-fg-2">{tpl(c.work.said, { status: m.bons.status[d.repair.status].toLocaleLowerCase() })}</span>}
                       {d.displaced > 0 && <span className="mt-1 block text-xs text-fg-2"><Homeless d={d} left={left(d)} named /></span>}
                     </span>
                   </button>

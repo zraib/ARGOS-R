@@ -67,6 +67,8 @@ export class AccountOrderEvents implements OrderEventPublisher {
   async publish(event: OrderEvent): Promise<void> {
     try {
       this.realtime?.emit({ kind: "workorders" });
+      // Ceux qui lisent le relevé ne lisent pas tous les bons : la fiche dit où en est le travail.
+      if (event.order.damageId) this.realtime?.emit({ kind: "damage" });
       const said = stepOf(event);
       if (said) this.tell(event, said);
     } catch (e) {

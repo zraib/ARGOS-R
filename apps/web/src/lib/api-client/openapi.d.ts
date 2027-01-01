@@ -4527,6 +4527,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/damage/{id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ouvrir le bon de travail qui remet ce lieu en état — 409 si un travail y est déjà en cours, ou si l'opération est close */
+        post: operations["DamageController_repair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelters/{id}/families": {
         parameters: {
             query?: never;
@@ -7933,6 +7950,27 @@ export interface components {
                 number
             ];
         };
+        RepairDto: {
+            /** @example Rétablir l'accès RP2010 (déblaiement) */
+            subject: string;
+            /**
+             * @description L'unité qui exécute
+             * @example U2
+             */
+            unitId: string;
+            /**
+             * @example high
+             * @enum {string}
+             */
+            priority: "low" | "medium" | "high" | "urgent";
+            /**
+             * @description L'échéance, à venir (ISO 8601)
+             * @example 2026-12-31T14:00:00.000Z
+             */
+            sla: string;
+            /** @example Adj. R. Rahmouni */
+            assignee?: string;
+        };
         NewHouseholdDto: {
             /** @description Nom du chef de famille */
             head: string;
@@ -9091,6 +9129,8 @@ export interface components {
             incidentId: string;
             /** @description ISO 8601. */
             at: string;
+            /** @description La fiche de dommages du bâtiment qu'ils quittent. */
+            damageId?: string;
             by: string;
             byName: string;
             /** @description D'où ils viennent, en clair : ce que l'abri lit. */
@@ -9098,8 +9138,6 @@ export interface components {
             /** @description Ceux que l'abri a inscrits. */
             received: number;
             shelterId: string;
-            /** @description La fiche de dommages du bâtiment qu'ils quittent. */
-            damageId?: string;
         };
         ArrivalsView: {
             /** @description Les annonces des opérations que ce compte voit, la plus récente d'abord. */
@@ -10003,6 +10041,7 @@ export interface components {
         };
         /** @description Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration). */
         DamageAssessmentView: {
+            repair?: components["schemas"]["DamageRepairView"];
             /** @description « EV-<n> », attribué par le serveur. */
             id: string;
             /** @description L'opération ; une fiche ouverte avant l'ADR 0092 peut n'en avoir aucune. */
@@ -10064,6 +10103,17 @@ export interface components {
          * @enum {number}
          */
         DamageGrade: 2 | 1 | 3 | 4 | 5;
+        /** @description Le travail qui remet le lieu en état ; l'unité ne se dit qu'à qui la voit. */
+        DamageRepairView: {
+            id: string;
+            /** @description Son dernier pas. */
+            at: string;
+            /** @enum {string} */
+            status: "approved" | "assigned" | "done" | "inprogress" | "requested" | "verified";
+            /** @description L'échéance. */
+            due: string;
+            unitId?: string;
+        };
         /** @description Statistiques de commandement (`GET /dashboard/stats`). */
         DashStats: {
             /**
@@ -11038,15 +11088,15 @@ export interface components {
             kind: components["schemas"]["IcsKind"];
             /** @description Gestes, du plus ancien au plus récent. */
             history: components["schemas"]["IcsEvent"][];
+            status: components["schemas"]["IcsStatus"];
+            /** @description L'approbation en cours ; null tant que le formulaire n'est pas approuvé. */
+            approved: components["schemas"]["IcsApproval"] | null;
             /** @description Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide. */
             period: string;
             /** @description Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit). */
             sections: {
                 [key: string]: string;
             };
-            status: components["schemas"]["IcsStatus"];
-            /** @description L'approbation en cours ; null tant que le formulaire n'est pas approuvé. */
-            approved: components["schemas"]["IcsApproval"] | null;
             /** @description Création (ISO 8601) et rédacteur. */
             createdAt: string;
             by: string;
@@ -12053,6 +12103,8 @@ export interface components {
             incidentId: string | null;
             note: string;
             at: string;
+            /** @description Le parc dont le stock a varié : celui qui reçoit pour une entrée, celui qui envoie sinon. */
+            unitId: string;
             by: string;
             byName: string;
             /** @description D'où vient le matériel, tel qu'affiché. */
@@ -12073,8 +12125,6 @@ export interface components {
             /** @description Sa désignation au moment du mouvement (l'article peut changer de nom ou sortir du parc). */
             item: string;
             cat: string;
-            /** @description Le parc dont le stock a varié : celui qui reçoit pour une entrée, celui qui envoie sinon. */
-            unitId: string;
             unitName: string;
             /** @description Variation du stock de l'article, signée (+ entrée, − sortie et transfert, ± correction). */
             delta: number;
@@ -12350,12 +12400,12 @@ export interface components {
             overdue: number;
             byStatus: {
                 done: number;
-                approved: number;
-                cancelled: number;
-                assigned: number;
                 requested: number;
+                approved: number;
+                assigned: number;
                 inprogress: number;
                 verified: number;
+                cancelled: number;
             };
         };
         /** @description Un bon tel qu'il est servi : l'opération que le lecteur ne voit pas se tait. */
@@ -12368,12 +12418,14 @@ export interface components {
             created: string;
             /** @description Incident de rattachement, si le bon découle d'une opération. */
             incidentId?: string;
+            /** @description La fiche de dommage que ce travail remet en état (ADR 0095). */
+            damageId?: string;
             /** @enum {string} */
             status: "approved" | "assigned" | "cancelled" | "done" | "inprogress" | "requested" | "verified";
-            /** @description Dernière modification (ISO 8601) — utile au tri et à la synchronisation. */
-            updatedAt: string;
             /** @description L'unité elle-même. Absente des seuls bons écrits avant l'ADR 0066. */
             unitId?: string;
+            /** @description Dernière modification (ISO 8601) — utile au tri et à la synchronisation. */
+            updatedAt: string;
             subject: string;
             /** @description Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné. */
             assignee: string;
@@ -23360,6 +23412,32 @@ export interface operations {
         responses: {
             /** @description DamageBoardView */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    DamageController_repair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepairDto"];
+            };
+        };
+        responses: {
+            /** @description DamageBoardView */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

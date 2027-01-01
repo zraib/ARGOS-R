@@ -92,7 +92,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
   const releves = engagements.rows.filter((r) => r.relief).length;
 
   const litBons = useReadsOrders();
-  const bons = useOrders(unit.id);
+  const bons = useOrders({ unitId: unit.id });
   const bonsAFaire = (bons.data ?? []).filter((o) => orderActs(o, "unit").assign);
 
   const faits: { label: string; value: ReactNode; signal?: Signal }[] = [

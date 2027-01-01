@@ -12,7 +12,7 @@
 // légende du code couleur, et un poste neuf doit pouvoir la lire.
 // ============================================================================
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
@@ -32,12 +32,15 @@ import { VictimsSection } from "./VictimsSection";
 export function TriageDesk({
   board: whole,
   place = null,
+  filter,
   opened,
   onOpen,
 }: {
   board: TriageBoardView;
   /** L'opération ou l'hôpital de campagne montré ; sans lui, tout ce que le compte lit. */
   place?: Pick<TriagePlace, "kind" | "id"> | null;
+  /** Le choix du lieu, posé au début de la rangée des gestes. */
+  filter?: ReactNode;
   /** La fiche ouverte, quand l'adresse de l'écran la porte. */
   opened?: string | null;
   onOpen?: (id: string | null) => void;
@@ -86,20 +89,23 @@ export function TriageDesk({
         ))}
       </ul>
 
-      {(mayOpen || kept.length > 0) && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {mayOpen && (
-            <button type="button" className={`${kept.length > 0 ? "btn-secondaire" : "btn-primaire"} text-sm max-lg:min-h-[44px]`} onClick={() => setPointModal({ kind: "new", ...(place ? { place } : {}) })}>
-              <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
-              {c.new_point}
-            </button>
-          )}
-          {kept.length > 0 && (
-            <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" onClick={() => setCreating(true)}>
-              <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
-              {c.new_victim}
-            </button>
-          )}
+      {(filter || mayOpen || kept.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {filter}
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+            {mayOpen && (
+              <button type="button" className={`${kept.length > 0 ? "btn-secondaire" : "btn-primaire"} text-sm max-lg:min-h-[44px]`} onClick={() => setPointModal({ kind: "new", ...(place ? { place } : {}) })}>
+                <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
+                {c.new_point}
+              </button>
+            )}
+            {kept.length > 0 && (
+              <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" onClick={() => setCreating(true)}>
+                <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
+                {c.new_victim}
+              </button>
+            )}
+          </div>
         </div>
       )}
 

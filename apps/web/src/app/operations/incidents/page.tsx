@@ -364,29 +364,7 @@ function IncidentsRegister() {
             { value: "archived", label: t.tab_archived, count: archivedList.length },
           ]}
         />
-        {/* Sur téléphone, les outils passent sous les onglets, sur toute la largeur :
-            à côté d'eux, il ne leur resterait qu'une demi-colonne. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-sm:basis-full">
-          {tab !== "signalements" && <SearchBox
-            className="min-w-[9rem] flex-1 max-sm:basis-full sm:min-w-[12rem] sm:max-w-xs"
-            value={q}
-            onChange={setQ}
-            onPick={(s) => { const inc = rows.find((i) => i.id === s.id); if (inc) setViewInc(inc); }}
-            suggestions={q.trim() ? rows.slice(0, 6).map((i) => ({ id: i.id, label: i.titre, sub: `${i.id} · ${i.region}` })) : []}
-            placeholder={t.search}
-            hint={rg.search_hint}
-            emptyLabel={rg.no_match}
-          />}
-          {tab !== "signalements" && <select
-            className="input-champ cible-tactile w-auto max-w-full flex-1 text-base sm:flex-none md:text-sm"
-            aria-label={t.sort_by}
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
-          >
-            {sortOptions.map(([v, label]) => (
-              <option key={v} value={v}>{tpl(rg.sort_option, { by: label })}</option>
-            ))}
-          </select>}
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full">
           <SignalButton className="max-sm:w-full" />
           {canDeclare && (
             <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm max-sm:w-full" onClick={() => openWizard()}>
@@ -414,15 +392,34 @@ function IncidentsRegister() {
         ))}
       </div>
 
-      <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
-        <span className="tabular-nums">{tpl(m.operations.mosaic.shown, { n: n(rows.length), total: n(base.length) })}</span>
-        {filtered && (
-          // La marge négative garde la ligne à sa hauteur : la cible tactile déborde sans la pousser.
-          <button type="button" className="cible-tactile -my-3.5 inline-flex items-center font-medium text-accent hover:underline" onClick={clearAll}>
-            {m.operations.mosaic.clear_filters}
-          </button>
-        )}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p role="status" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fg-2">
+          <span className="tabular-nums">{tpl(m.operations.mosaic.shown, { n: n(rows.length), total: n(base.length) })}</span>
+          {filtered && (
+            // La marge négative garde la ligne à sa hauteur : la cible tactile déborde sans la pousser.
+            <button type="button" className="cible-tactile -my-3.5 inline-flex items-center font-medium text-accent hover:underline" onClick={clearAll}>
+              {m.operations.mosaic.clear_filters}
+            </button>
+          )}
+        </p>
+        <div className="ms-auto flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full">
+          <SearchBox
+            className="min-w-0 max-sm:w-full sm:w-72"
+            value={q}
+            onChange={setQ}
+            onPick={(s) => { const inc = rows.find((i) => i.id === s.id); if (inc) setViewInc(inc); }}
+            suggestions={q.trim() ? rows.slice(0, 6).map((i) => ({ id: i.id, label: i.titre, sub: `${i.id} · ${i.region}` })) : []}
+            placeholder={t.search}
+            hint={rg.search_hint}
+            emptyLabel={rg.no_match}
+          />
+          <select className="input-champ cible-tactile w-auto text-base max-sm:w-full md:text-sm" aria-label={t.sort_by} value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}>
+            {sortOptions.map(([v, label]) => (
+              <option key={v} value={v}>{tpl(rg.sort_option, { by: label })}</option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {rows.length === 0 ? (
         !domainLoaded && incidents.length === 0 ? (

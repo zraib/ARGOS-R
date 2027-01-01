@@ -140,6 +140,7 @@ describe("relevé des dommages — ce que chaque constat appelle", () => {
   const now = Date.parse(AT) + 3_600_000;
   const ctx = { live: (id: string) => id === "INC-1", arrivals: [] as ArrivalView[], tracings: [] as TracingView[] | null, now };
   const suites = (d: DamageAssessment, over: Partial<typeof ctx> = {}) => followUps([d], { ...ctx, ...over }).map((x) => x.kind);
+  const travail = (status: NonNullable<DamageAssessment["repair"]>["status"], after = 60_000) => ({ id: "BT-1", status, at: new Date(Date.parse(AT) + after).toISOString(), due: AT });
   const trace = (over: Partial<TracingView>) => ({ id: "TR-1", incidentId: "INC-1", kind: "perimeter", state: "active", points: [[-8, 31]], radiusM: 200, ...over }) as TracingView;
 
   it("reloge d'abord, puis isole le bâtiment qui menace ; un périmètre en place l'a déjà fait, un tracé prévu non", () => {
@@ -151,11 +152,24 @@ describe("relevé des dommages — ce que chaque constat appelle", () => {
   });
 
   it("une route coupée appelle un barrage, qu'un barrage proche annonce déjà", () => {
-    const pont = fiche({ kind: "road", grade: 4, habitability: "no" });
+    const pont = fiche({ kind: "road", grade: 4, habitability: "no", repair: travail("inprogress") });
     expect(suites(pont)).toEqual(["block"]);
     expect(suites(pont, { tracings: [trace({ kind: "roadblock", points: [[-8.01, 31]] } as Partial<TracingView>)] })).toEqual([]);
     expect(suites(pont, { tracings: [trace({ kind: "roadblock", points: [[-8.1, 31]] } as Partial<TracingView>)] })).toEqual(["block"]);
     expect(suites({ ...pont, habitability: "restricted" })).toEqual([]);
+  });
+
+  it("ce qui est coupé appelle un travail, puis un nouveau constat quand le travail est contrôlé", () => {
+    const pont = (over: Partial<DamageAssessment>) => suites(fiche({ kind: "road", grade: 4, habitability: "no", ...over }), { tracings: null });
+    expect(pont({})).toEqual(["repair"]);
+    for (const status of ["requested", "approved", "assigned", "inprogress", "done"] as const) expect(pont({ repair: travail(status) })).toEqual([]);
+    expect(pont({ repair: travail("verified", 60_000) })).toEqual(["confirm"]);
+    expect(suites(fiche({ kind: "road", grade: 4, habitability: "no", repair: travail("verified", 60_000) }))).toEqual(["confirm"]);
+    // Repassé après le contrôle, et toujours coupé : un autre travail est à donner.
+    expect(pont({ repair: travail("verified", -60_000) })).toEqual(["repair"]);
+    expect(pont({ habitability: "ok", repair: travail("verified", 60_000) })).toEqual([]);
+    // Une maison inhabitable se reloge et s'isole ; on ne commande pas d'office sa reconstruction.
+    expect(pont({ kind: "housing" })).toEqual([]);
   });
 
   it("un accès restreint se revoit après une journée ; un constat sans opération se rattache ; une opération close n'appelle rien", () => {
@@ -167,7 +181,7 @@ describe("relevé des dommages — ce que chaque constat appelle", () => {
   });
 
   it("ne réclame pas un tracé à qui ne lit pas les tracés", () => {
-    expect(suites(fiche({ kind: "road", grade: 5, habitability: "no" }), { tracings: null })).toEqual([]);
+    expect(suites(fiche({ kind: "road", grade: 5, habitability: "no" }), { tracings: null })).toEqual(["repair"]);
   });
 });
 

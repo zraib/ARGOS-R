@@ -5,13 +5,11 @@
 // ce qui touche aux militaires, le Wali approuve (ADR 0055).
 
 export const COMMUNIQUES_FR = {
-  eyebrow: "Ce qui est dit au public",
-  waits: { none: "Rien ne vous attend ici.", one: "Un communiqué vous attend.", many: "{n} communiqués vous attendent." },
   write: "Rédiger un communiqué",
   rail: "Communiqués par étape",
   stages: { draft: "Brouillon", check: "En vérification", approval: "Chez le Wali", approved: "À diffuser", out: "Diffusé", dropped: "Abandonné" },
   back_to_write: "À reprendre",
-  metric: { check: "En vérification", approval: "Chez le Wali", approved: "À diffuser", out: "Diffusés" },
+  metric: { mine: "Vous attendent", review: "En relecture", approved: "À diffuser", out: "Diffusés" },
   none: "Aucun communiqué sur vos opérations.",
   none_write: "Aucun communiqué. Rédigez le premier : il partira au Wali, et au PC FAR s'il parle des militaires.",
   none_here: "Aucun communiqué à cette étape.",

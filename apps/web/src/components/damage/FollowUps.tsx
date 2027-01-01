@@ -13,6 +13,8 @@ const LOOK: Record<FollowUpKind, { icon: string; tint: string }> = {
   rehouse: { icon: NAV_ICONS.shelters, tint: "bg-danger-500/10 text-red-700 dark:text-danger-400" },
   block: { icon: UI_ICONS.outline, tint: "bg-danger-500/10 text-red-700 dark:text-danger-400" },
   cordon: { icon: UI_ICONS.outline, tint: "bg-amber-500/15 text-amber-800 dark:text-amber-400" },
+  repair: { icon: NAV_ICONS.dis, tint: "bg-amber-500/15 text-amber-800 dark:text-amber-400" },
+  confirm: { icon: UI_ICONS.check, tint: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-400" },
   attach: { icon: UI_ICONS.pin, tint: "bg-surface-3 text-fg-2" },
   recheck: { icon: UI_ICONS.clock, tint: "bg-surface-3 text-fg-2" },
 };

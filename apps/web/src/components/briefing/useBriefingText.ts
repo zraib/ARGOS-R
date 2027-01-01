@@ -152,7 +152,7 @@ export function useBriefingText(incident: Incident): BriefingText {
         out: summarise(survey.list).out,
         roads: survey.list.filter((d) => d.kind === "road" && d.habitability === "no").map(placed),
         homeless: survey.list.reduce((a, d) => a + survey.left(d), 0),
-        todo: survey.todo.flatMap((x) => (x.kind === "attach" || x.kind === "recheck" ? [] : [{ kind: x.kind, name: placed(x.damage), people: x.people ?? 0 }])),
+        todo: survey.todo.flatMap((x) => (x.kind === "attach" || x.kind === "recheck" || x.kind === "confirm" ? [] : [{ kind: x.kind, name: placed(x.damage), people: x.people ?? 0 }])),
       },
       care: chain?.totals,
       gaps: (chain?.gaps ?? []).map((g) => ({ text: `${tpl(m.chaine.gaps[g.kind], { n: f.n(g.count), m: f.n(g.minutes ?? 0) })}${g.nom ? ` (${g.nom})` : ""}`, civil: !g.nom || !hidden.includes(g.nom) })),

@@ -1927,6 +1927,8 @@ carte ([ADR 0092](adr/0092-un-dommage-est-un-lieu-et-appelle-une-suite.md)).
 | Inscrire les familles | le responsable de l'abri, et ceux qui tiennent les abris de ce côté | l'annonce baisse d'autant ; l'expéditeur voit combien sont arrivées |
 | « Ne viennent plus » | l'abri, ou ceux qui orientent | les places se libèrent, ces personnes redeviennent sans abri |
 | Tracer un périmètre, poser un barrage | ceux qui tracent pour cette opération | la carte s'ouvre, le tracé déjà posé au bon endroit |
+| Ouvrir un bon de travail | la logistique de ce côté ; le responsable d'une unité, pour la sienne | le bon part déjà rempli ; la fiche dit à tous où en est le travail ([ADR 0095](adr/0095-une-route-coupee-mene-a-un-travail.md)) |
+| Refaire le constat, le travail contrôlé | ceux qui relèvent | le lieu est rouvert, ou un autre travail est à donner |
 
 Une opération ne se clôt pas tant que des personnes sont sans abri.
 

@@ -482,6 +482,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/damage` | `damage:create` | Ouvrir une fiche d'évaluation sur une opération en cours (l'évaluateur est le compte de la session) — 409 si l'opération est close |
 | `DELETE` | `/api/damage/{id}` | `damage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
 | `PATCH` | `/api/damage/{id}` | `damage:update` | Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas |
+| `POST` | `/api/damage/{id}/repair` | `workorders:create` | Ouvrir le bon de travail qui remet ce lieu en état — 409 si un travail y est déjà en cours, ou si l'opération est close |
 | `PUT` | `/api/damage/{id}/site` | `damage:update` | Corriger ce qu'est une fiche, son point ou son opération, sans toucher au constat |
 
 ## shelters
@@ -635,7 +636,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-306 chemins · 399 opérations · 40 groupes.
+307 chemins · 400 opérations · 40 groupes.
 
 ## Modifier le contrat
 

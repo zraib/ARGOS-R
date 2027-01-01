@@ -3,13 +3,11 @@
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
 
 export const COMMUNIQUES_EN: CommuniquesDict = {
-  eyebrow: "What the public is told",
-  waits: { none: "Nothing is waiting for you here.", one: "One press release is waiting for you.", many: "{n} press releases are waiting for you." },
   write: "Write a press release",
   rail: "Press releases by step",
   stages: { draft: "Draft", check: "Being checked", approval: "With the Wali", approved: "To issue", out: "Issued", dropped: "Dropped" },
   back_to_write: "To rework",
-  metric: { check: "Being checked", approval: "With the Wali", approved: "To issue", out: "Issued" },
+  metric: { mine: "Waiting for you", review: "Under review", approved: "To issue", out: "Issued" },
   none: "No press release on your operations.",
   none_write: "No press release yet. Write the first one: it goes to the Wali, and to the FAR CP if it mentions the military.",
   none_here: "No press release at this step.",

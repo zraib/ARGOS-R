@@ -76,18 +76,14 @@ function Triage() {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {!scope && hospitals.length > 0 && (
-        <FilterChips
-          label={e.scope}
-          value={place?.id ?? "all"}
-          onChange={setHospital}
-          format={f.n}
-          options={[{ value: "all", label: e.scope_all, count: board.victims.length }, ...hospitals.map((p) => ({ value: p.id, code: p.id, label: p.nom, count: p.count }))]}
-        />
-      )}
-      <TriageDesk board={board} place={place} opened={asked.get("fiche")} onOpen={open} />
-    </div>
+  const filter = !scope && hospitals.length > 0 && (
+    <FilterChips
+      label={e.scope}
+      value={place?.id ?? "all"}
+      onChange={setHospital}
+      format={f.n}
+      options={[{ value: "all", label: e.scope_all, count: board.victims.length }, ...hospitals.map((p) => ({ value: p.id, code: p.id, label: p.nom, count: p.count }))]}
+    />
   );
+  return <TriageDesk board={board} place={place} filter={filter || undefined} opened={asked.get("fiche")} onOpen={open} />;
 }

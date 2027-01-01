@@ -130,6 +130,8 @@ export const workOrders = pgTable("work_orders", {
   createdLabel: text("created_label").notNull(),
   incidentId: text("incident_id"),
   cancelReason: text("cancel_reason"),
+  /** La fiche de dommage que le travail remet en état (ADR 0095). */
+  damageId: text("damage_id"),
   /** L'unité du registre ; vide pour les bons d'avant l'ADR 0066, qui n'avaient que son nom. */
   unitId: text("unit_id"),
   openedBy: text("opened_by"),

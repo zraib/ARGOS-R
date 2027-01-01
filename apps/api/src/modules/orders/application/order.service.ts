@@ -31,7 +31,7 @@ import {
   type OrderSnapshot,
   type OrderStatus,
 } from "@/modules/orders/domain/order";
-import { OrderNotFoundError, OrderRightError, OrderValidationError } from "@/modules/orders/domain/order-errors";
+import { OrderNotFoundError, OrderOverlapError, OrderRightError, OrderValidationError } from "@/modules/orders/domain/order-errors";
 import { CLOCK, type Clock } from "@/modules/orders/ports/clock.port";
 import { ORDER_ID_GENERATOR, type OrderIdGenerator } from "@/modules/orders/ports/order-id.port";
 import {
@@ -57,6 +57,8 @@ export interface CreateOrderInput {
   sla: string;
   assignee?: string;
   incidentId?: string;
+  /** La fiche de dommage que le travail remet en état : celui qui l'ouvre l'a vérifiée. */
+  damageId?: string;
 }
 
 /** Entrée du cas d'usage « corriger un bon de travail ». */
@@ -98,6 +100,10 @@ export class OrderService {
   /** Ouvre un bon : donné par la logistique, ou demandé par l'unité pour elle-même. */
   async create(input: CreateOrderInput, actor: OrderActor): Promise<OrderSnapshot> {
     const unit = this.unitFor(input.unitId, actor);
+    if (input.damageId) {
+      const running = (await this.repairs()).find((o) => o.damageId === input.damageId && o.status !== "verified");
+      if (running) throw new OrderOverlapError(running.id);
+    }
     const id = await this.ids.next();
     const order = WorkOrder.open({ ...input, id, unit: unit.name, openedBy: actor.username, desk: actor.desk }, this.clock.now());
     return this.commit(order, "order.created", actor.username);
@@ -160,6 +166,11 @@ export class OrderService {
       await this.commit(order, "order.late", undefined, o);
     }
     return late.length;
+  }
+
+  /** Les travaux qui remettent en état un dommage, le plus récent d'abord ; un bon annulé ne répare rien. */
+  async repairs(): Promise<OrderSnapshot[]> {
+    return (await this.orders.findAll()).filter((o) => o.damageId && o.status !== "cancelled");
   }
 
   /** Les bons qu'une opération tient encore ; `side` : ceux des unités de ce côté. */
