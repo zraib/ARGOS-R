@@ -11,6 +11,7 @@
 // Un exercice s'ouvre sur la fiche (ADR 0108) : il s'y inscrit seul.
 // ============================================================================
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
@@ -25,12 +26,19 @@ import { AreaField, ComposerModal, ComposerStep, RecordAction, RecordModal, Reco
 import { failureText } from "@/components/scenarios/failure";
 import { TrialTable } from "@/components/scenarios/TrialTable";
 import { mayPlay } from "@/lib/scenario-links";
+import { footprintOf } from "@/lib/scenario-footprint";
 import { trialHref } from "@/lib/trial";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
 import type { ScenariosResult } from "@/lib/store/slices/scenarios";
 import { SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioHazard, type ScenarioLink } from "@/lib/scenarios";
 import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFields";
 import { LinkFields, ScenarioLinksList, firstLink, useLinkRegisters } from "./ScenarioLinks";
+
+// La carte ne se charge que pour une fiche dont le résultat a laissé des contours.
+const FootprintMap = dynamic(() => import("@/components/scenarios/FootprintMap").then((x) => x.FootprintMap), {
+  ssr: false,
+  loading: () => <div aria-hidden className="h-56 w-full rounded-xl border border-line bg-surface-2/50 sm:h-64" />,
+});
 
 type Mode = "view" | "edit" | "lesson" | "link" | "remove";
 
@@ -221,6 +229,10 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
     );
 
   const r = s.result;
+  // Ce que le résultat a laissé de contours, rangé pour la carte de la fiche ; `null` quand il n'en a laissé aucun.
+  const fp = r ? footprintOf(r.zones, s.place.ll) : null;
+  const zoneText = (z: { key: string; km2?: number }) => `${w.zone({ key: z.key, ring: [] })}${z.km2 ? ` (${tpl(d.unit.km2, { v: f.n(Math.round(z.km2 * 10) / 10) })})` : ""}`;
+  const zoneNames = r ? r.zones.map(zoneText).join(" · ") : "";
   const toll = hasToll(s.toll);
   // Le modèle de l'aléa se joue sur la carte, avec l'hypothèse de cette fiche ; le résultat revient s'y enregistrer.
   const model = MODEL_SCREEN[s.hazard];
@@ -291,10 +303,25 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
                 )}
               </li>
             </ul>
-            {r.zones.length > 0 && (
-              <p className="text-xs text-fg-2">
-                {d.zones} : {r.zones.map((z) => `${w.zone(z)}${z.km2 ? ` (${tpl(d.unit.km2, { v: f.n(Math.round(z.km2 * 10) / 10) })})` : ""}`).join(" · ")}
-              </p>
+            {fp ? (
+              // L'emprise telle qu'elle a été enregistrée : on la lit ici, on la rejoue sur la carte du simulateur (ADR 0111).
+              <figure className="flex flex-col gap-2">
+                <FootprintMap footprint={fp} place={s.place.ll} placeLabel={tpl(d.footprint_place, { place: s.place.label || s.place.province || s.name })} label={tpl(d.footprint_alt, { zones: zoneNames })} />
+                <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-2">
+                  {[...fp.zones].reverse().map((z) => (
+                    <span key={z.key} className="flex items-center gap-1.5">
+                      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: z.color }} />
+                      {zoneText(z)}
+                    </span>
+                  ))}
+                </figcaption>
+              </figure>
+            ) : (
+              r.zones.length > 0 && (
+                <p className="text-xs text-fg-2">
+                  {d.zones} : {zoneNames}
+                </p>
+              )
             )}
             <div>
               <p className="surtitre mb-1.5">{d.reached}</p>

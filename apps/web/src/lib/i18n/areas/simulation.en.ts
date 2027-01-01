@@ -380,6 +380,8 @@ export const SIMULATION_EN: SimulationDict = {
     reach_undated: "with no delay",
     reach_now: "at once",
     zones: "Contours",
+    footprint_place: "Scenario location: {place}",
+    footprint_alt: "Map of the recorded footprint: {zones}",
     zone: { danger: "Danger zone", protection: "Protective action zone", vigilance: "Vigilance zone", flooded: "Flooded zone", burnt: "Burnt zone", intensity_5: "Intensity V and above", intensity_6: "Intensity VI and above", intensity_7: "Intensity VII and above", intensity_8: "Intensity VIII and above" },
 
     // --- lesson ---
