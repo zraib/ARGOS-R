@@ -9,7 +9,7 @@ import type { DashStats, Hospital, Incident, SeismicEvent, Unit } from "./source
 import type { TransportMovement } from "./sources";
 import type { Analytics, EquipItem } from "./sources";
 import type { LiveOrsecBoard } from "./sources";
-import type { RiskPrediction } from "./sources";
+import type { WatchView } from "./sources";
 
 export type AiIntent =
   | "reachability"
@@ -45,9 +45,9 @@ export type AiIntent =
   | "incidents_near_city"
   | "critical_concentration"
   | "riskiest_zone"
-  // --- Intents module IA prédictions risques (nouveau : module dashboard RiskPanel)
-  | "risks_prediction"
-  | "risks_zone"
+  // --- Ce que la vigilance annonce (ADR 0086)
+  | "outlook"
+  | "outlook_region"
   | "unknown";
 
 
@@ -235,8 +235,8 @@ export interface AiContext {
   quakes?: SeismicEvent[];
   currentPath?: string;
   currentIncidentId?: string | null;
-  /** Module prédictions risques IA (100% réel). Peut être vide si module désactivé. */
-  riskPredictions?: RiskPrediction[];
+  /** Le tableau de vigilance du compte ; `null` : il ne la lit pas, ou les sources tardent. */
+  watch?: WatchView | null;
   /** Module Analytique (100% réel, calculé DomainService NestJS). Données KPI
    *  + graphiques calculés temps réel → LLM peut répondre sur tendances 7 j,
    *  saturation hôpitaux TOP 6, temps de réponse, utilisation des moyens,

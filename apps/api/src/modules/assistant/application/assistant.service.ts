@@ -4,19 +4,17 @@
 // AVANT. Chaque navigateur parlait lui-même au runtime (Ollama), par le relais
 // `/llm` de Traefik : il choisissait le modèle, envoyait sa propre consigne, et
 // le relais lui ouvrait TOUTE l'API d'Ollama — y compris télécharger ou
-// effacer des modèles. Les calculs de fond (risques, situation) partaient de
-// chaque poste : dix opérateurs, dix fois le même calcul.
+// effacer des modèles.
 //
 // MAINTENANT. Le poste demande une tâche à l'API, sous sa session et ses
 // droits. Ce service :
 //   - choisit le modèle (réglage de la station, ou préférence d'un compte
 //     autorisé parmi les modèles installés) ;
 //   - place lui-même la consigne système de la tâche ;
-//   - borne les demandes (tailles, deux en cours par compte, délai) ;
-//   - donne la PRIORITÉ AUX OPÉRATEURS : le runtime sert un appel à la fois,
-//     alors un calcul de fond en cours est interrompu dès qu'une question
-//     arrive, et repart quand la voie est libre (mesuré quand le poste le
-//     faisait seul : 26,9 s de premier mot derrière un calcul, 3,5 s sans).
+//   - borne les demandes (tailles, deux en cours par compte, délai).
+//
+// Le modèle ne tourne QUE sur la demande d'un opérateur : aucun calcul de fond
+// (ADR 0086). Ce qui s'annonce vient de la vigilance, pas du modèle.
 // ============================================================================
 
 import { Inject, Injectable, Logger } from "@nestjs/common";
@@ -44,14 +42,12 @@ import type {
   AssistantStatus,
   AssistantStreamEvent,
 } from "@/modules/assistant/domain/views";
-import { LLM_RUNTIME, type LlmRuntime, type RuntimeChatResult, type RuntimeModel } from "@/modules/assistant/ports/llm-runtime.port";
+import { LLM_RUNTIME, type LlmRuntime, type RuntimeModel } from "@/modules/assistant/ports/llm-runtime.port";
 import { ASSISTANT_SETTINGS_STORE, type AssistantSettingsStore } from "@/modules/assistant/ports/settings-store.port";
 import { ASSISTANT_CONFIG, type AssistantConfig } from "@/modules/assistant/ports/assistant-config.port";
 
 /** Durée de validité de la liste des modèles installés (et de l'état « en ligne »). */
 const MODELS_TTL_MS = 20_000;
-/** Un calcul de fond attend au plus ce délai que les opérateurs soient servis. */
-const BACKGROUND_WAIT_MS = 120_000;
 
 /**
  * La conversation que le modèle du Copilot reçoit, bâtie par le serveur
@@ -70,11 +66,6 @@ export interface Caller {
   canChooseModel: boolean;
 }
 
-/** Un calcul de fond : le modèle employé et le résultat brut. */
-export interface BackgroundResult extends RuntimeChatResult {
-  model: string;
-}
-
 @Injectable()
 export class AssistantService {
   private readonly log = new Logger("Assistant");
@@ -82,10 +73,6 @@ export class AssistantService {
   private installed: { at: number; models: RuntimeModel[] | null } | null = null;
   private loadingModels: Promise<RuntimeModel[] | null> | null = null;
   private readonly inFlight = new Map<string, number>();
-  /** Questions d'opérateurs en cours : tant qu'il y en a, les calculs de fond attendent. */
-  private operatorCalls = 0;
-  /** Contrôleur du calcul de fond en cours — interrompu quand un opérateur demande. */
-  private backgroundCtrl: AbortController | null = null;
 
   constructor(
     @Inject(LLM_RUNTIME) private readonly runtime: LlmRuntime,
@@ -208,14 +195,10 @@ export class AssistantService {
       throw new AssistantError("busy", "Une demande à l'assistant est déjà en cours pour ce compte.");
     }
     this.inFlight.set(key, n + 1);
-    this.operatorCalls++;
-    // La question d'un opérateur passe avant tout calcul de fond.
-    this.backgroundCtrl?.abort();
     let released = false;
     return () => {
       if (released) return;
       released = true;
-      this.operatorCalls--;
       const left = (this.inFlight.get(key) ?? 1) - 1;
       if (left <= 0) this.inFlight.delete(key);
       else this.inFlight.set(key, left);
@@ -325,50 +308,5 @@ export class AssistantService {
     })().catch(() => {
       /* commodité : un échec ne casse rien */
     });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Calculs de fond (prédictions de risques, conscience situationnelle)
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Un appel de fond, qui cède la place aux opérateurs : il attend qu'aucune
-   * question ne soit en cours, puis part ; une question qui arrive pendant
-   * l'appel l'interrompt (`aborted`), à l'appelant de le relancer plus tard.
-   */
-  async background(systemPrompt: string, userPrompt: string, maxTokens: number): Promise<BackgroundResult> {
-    const { model } = await this.resolveModel();
-    if (!this.enabled) return { ok: false, text: "", model, error: "assistant désactivé sur cette station" };
-    const limit = Date.now() + BACKGROUND_WAIT_MS;
-    while ((this.operatorCalls > 0 || this.backgroundCtrl) && Date.now() < limit) {
-      await new Promise((r) => setTimeout(r, 400));
-    }
-    if (this.operatorCalls > 0 || this.backgroundCtrl) return { ok: false, text: "", model, aborted: true, error: "voie occupée" };
-    const ctrl = new AbortController();
-    this.backgroundCtrl = ctrl;
-    try {
-      const res = await this.runtime.chat({
-        model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        temperature: this.settings.temperature,
-        maxTokens,
-        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(this.config.timeoutMs)]),
-      });
-      if (res.modelMissing) this.installed = null;
-      // Interrompu par une question : ce n'est pas un échec du modèle, l'appelant
-      // relancera. Le délai dépassé, lui, en est un.
-      const preempted = ctrl.signal.aborted;
-      return { ...res, model, aborted: preempted, ...(res.aborted && !preempted ? { error: "délai dépassé" } : {}) };
-    } finally {
-      if (this.backgroundCtrl === ctrl) this.backgroundCtrl = null;
-    }
-  }
-
-  /** Vrai tant qu'une question d'opérateur est en cours (pour les tests et la planification). */
-  get busyWithOperators(): boolean {
-    return this.operatorCalls > 0;
   }
 }

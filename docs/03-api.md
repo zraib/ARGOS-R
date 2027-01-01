@@ -83,7 +83,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/catalog` | authentifié (soi-même) | Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide |
 | `GET` | `/api/comms/notices` | `comms:view` | Alertes adressées au compte connecté (incident déclaré dans sa région…) |
 | `GET` | `/api/comms/responsables` | `comms:view` | Qui tient quoi — titulaire de chaque entité affectée et de chaque poste déployé |
-| `GET` | `/api/dashboard/risk` | `dashboard:view` | Prédictions de risques (moteur déterministe, calculé côté serveur) |
 | `GET` | `/api/dashboard/stats` | `dashboard:view` | Statistiques de commandement : évolution 30 j, gravité, bilan humain, saturation hospitalière, posture des unités |
 | `GET` | `/api/deployable-posts` | `incidents:update` | Comptes déployables, avec leur affectation courante. |
 | `GET` | `/api/equipment-parks/{id}/items` | `equipment:view` | Parc d'équipement d'une unité |
@@ -382,9 +381,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `PUT` | `/api/assistant/settings` | `settings:update` | Modifier les réglages de l'assistant pour la station |
 | `GET` | `/api/assistant/status` | `assistant:view` | État de l'assistant : runtime joignable, modèle employé, ce que le compte peut régler |
 | `POST` | `/api/assistant/warm` | `assistant:view` | Préchauffe le modèle de la station (rien n'attend ce préchauffage) |
-| `POST` | `/api/forecasts/refresh` | `dashboard:view` | Demande au modèle de recalculer les prévisions, même si les données n'ont pas changé |
-| `GET` | `/api/forecasts/risk` | `dashboard:view` | Prédictions de risques : modèle de langage si son résultat est à jour, sinon moteur de règles |
-| `GET` | `/api/forecasts/situation` | `dashboard:view` | Conscience situationnelle : synthèse, menaces, tensions sur les moyens, recommandations |
 
 ## transport
 
@@ -424,6 +420,34 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/analytics` | `analytics:view` | Retour d'expérience sur treize mois : ce qui revient par région et par nature, les mois et les heures, le délai de chaque étape, la durée des opérations, et chaque opération que le compte voit, avec ce qu'on en a retenu |
+
+## anticipation
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/anticipation/forecast` | `seismic:view` | Prévision d'une région, province par province et oued par oued, avec les seuils |
+| `GET` | `/api/anticipation/projections` | `seismic:view` | Où vont les lits, la réanimation, les abris et les morgues au rythme des douze dernières heures — chaque série selon les droits du compte |
+| `GET` | `/api/anticipation/quakes` | `seismic:view` | Séismes du Maroc et de ses abords sur trente jours, avec le chef-lieu le plus proche et l'intensité qui y est estimée |
+| `GET` | `/api/anticipation/quakes/{id}` | `seismic:view` | Ce qu'un séisme a pu toucher (provinces, moyens lisibles par le compte, opérations proches) et la probabilité de répliques |
+| `GET` | `/api/anticipation/watch` | `seismic:view` | Tableau de vigilance : sept aléas, douze régions, sept jours — le niveau, la mesure qui le donne, les moyens et les plans de la région (selon les droits du compte), ce qui manque et ce qui a changé |
+
+## plans
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/plans` | `plans:view` | Registre des plans : les déclenchés d'abord, puis par état et par nom |
+| `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) — une action au moins pour l'inscrire en vigueur |
+| `DELETE` | `/api/plans/{id}` | `plans:delete` | Retirer un plan (inscription en double) — Super Administrateur seulement |
+| `PATCH` | `/api/plans/{id}` | `plans:create` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
+| `POST` | `/api/plans/{id}/actions/{actionId}` | `plans:view` | Cocher une action d'un plan déclenché, ou la décocher — 403 si elle revient à une autre fonction |
+| `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher un plan en vigueur, pour une opération ou à titre préventif, ou le lever — 409 si déjà dans cet état |
+| `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis, si le plan est déclenché, ou s'il n'a ni action ni territoire |
+
+## capacity
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/capacity/history` | authentifié (soi-même) | Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils |
 
 ## damage
 
@@ -476,18 +500,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/exercises/{id}/close` | `exercises:update` | Fermer l'exercice, avec ce qu'on en retient |
 | `POST` | `/api/exercises/{id}/enter` | `exercises:view` | Entrer dans l'exercice ouvert, avec son rôle du moment |
 | `POST` | `/api/exercises/{id}/reopen` | `exercises:update` | Rouvrir un exercice là où il s'était arrêté |
-
-## plans
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/plans` | `plans:view` | Registre des plans : les déclenchés d'abord, puis par état et par nom |
-| `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) — une action au moins pour l'inscrire en vigueur |
-| `DELETE` | `/api/plans/{id}` | `plans:delete` | Retirer un plan (inscription en double) — Super Administrateur seulement |
-| `PATCH` | `/api/plans/{id}` | `plans:create` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
-| `POST` | `/api/plans/{id}/actions/{actionId}` | `plans:view` | Cocher une action d'un plan déclenché, ou la décocher — 403 si elle revient à une autre fonction |
-| `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher un plan en vigueur, pour une opération ou à titre préventif, ou le lever — 409 si déjà dans cet état |
-| `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis, si le plan est déclenché, ou s'il n'a ni action ni territoire |
 
 ## shelters
 
@@ -562,22 +574,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/engagements` | `assignments:create` | Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien |
 | `POST` | `/api/engagements/release` | `assignments:update` | Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc |
 
-## capacity
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/capacity/history` | authentifié (soi-même) | Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils |
-
-## anticipation
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/anticipation/forecast` | `seismic:view` | Prévision d'une région, province par province et oued par oued, avec les seuils |
-| `GET` | `/api/anticipation/projections` | `seismic:view` | Où vont les lits, la réanimation, les abris et les morgues au rythme des douze dernières heures — chaque série selon les droits du compte |
-| `GET` | `/api/anticipation/quakes` | `seismic:view` | Séismes du Maroc et de ses abords sur trente jours, avec le chef-lieu le plus proche et l'intensité qui y est estimée |
-| `GET` | `/api/anticipation/quakes/{id}` | `seismic:view` | Ce qu'un séisme a pu toucher (provinces, moyens lisibles par le compte, opérations proches) et la probabilité de répliques |
-| `GET` | `/api/anticipation/watch` | `seismic:view` | Tableau de vigilance : sept aléas, douze régions, sept jours — le niveau, la mesure qui le donne, les moyens et les plans de la région (selon les droits du compte), ce qui manque et ce qui a changé |
-
 ## Exemple de bout en bout
 
 ```bash
@@ -591,7 +587,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-289 chemins · 375 opérations · 36 groupes.
+285 chemins · 371 opérations · 36 groupes.
 
 ## Modifier le contrat
 

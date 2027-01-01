@@ -29,7 +29,7 @@ const article = (id: string, stock: number, threshold: number, cond: EquipItem["
 
 const data = (over: Partial<CopilotData> = {}): CopilotData => ({
   incidents: [], units: [], hospitals: [], shelters: [], movements: [], equipment: [], quakes: [],
-  dashStats: null, alertLevel: 2, orsecBoard: null, riskPredictions: [], analytics: null, ...over,
+  dashStats: null, alertLevel: 2, orsecBoard: null, watch: null, analytics: null, ...over,
 });
 
 const ask = (question: string, d: CopilotData) => runLayer1({ question, turns: [], lang: "fr" }, d);

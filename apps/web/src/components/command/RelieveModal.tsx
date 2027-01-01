@@ -43,7 +43,7 @@ export function RelieveModal({ incident, matricule, name, role, onClose }: { inc
     if (!res) return setError(d.failure.network);
     if (!res.response.ok) return setError(res.response.status === 403 ? d.failure.denied : d.failure.conflict);
     showToast(next ? tpl(c.replaced, { name: next.nom }) : tpl(d.panel.withdrawn, { name }));
-    await loadDomain({ ai: false });
+    await loadDomain();
     onClose();
   };
 

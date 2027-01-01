@@ -154,7 +154,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           set({ rtNotices: mergeNotice(s.rtNotices, n) });
           const dit = noticeText(n, s.dict, s.lang, s.modulesDict);
           s.showToast(`${dit.what} — ${dit.title}${n.kind === "password_reset_requested" ? ` (${n.matricule})` : ""}`);
-          if (n.kind === "incident_declared" || n.kind === "command") void get().loadDomain({ ai: false });
+          if (n.kind === "incident_declared" || n.kind === "command") void get().loadDomain();
           if (n.kind === "order") void get().loadMissions();
           if (n.kind === "alert_level") void get().loadPosture();
           if (n.kind === "signal") void get().loadSignals();
@@ -166,11 +166,6 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
         }
         if (CARE_EVENTS.has(e.kind)) set((x) => ({ careTurn: x.careTurn + 1, heldTurn: x.heldTurn + 1 }));
         if (HELD_EVENTS.has(e.kind)) set((x) => ({ heldTurn: x.heldTurn + 1 }));
-        if (e.kind === "forecasts") {
-          // Le modèle a fini de recalculer les prévisions (ou y a renoncé) : on relit.
-          void get().loadForecasts();
-          return;
-        }
         if (e.kind === "anticipation") {
           // La vigie a vu un niveau changer : le tableau se relit, et les écrans de détail avec lui.
           get().refreshWatch();

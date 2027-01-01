@@ -499,8 +499,8 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   module `assistant` de l'API ; le navigateur n'en connaît ni l'adresse ni la
   clé, et Traefik ne publie plus de relais `/llm`. Chaque tâche est gardée par
   le droit de son écran (`assistant:view` pour le Copilot, `incidents:create`
-  pour le brouillon, `hospinet:view` pour les synthèses, `dashboard:view` pour
-  les prévisions, `settings:update` pour les réglages). Les consignes système
+  pour le brouillon, `hospinet:view` pour les synthèses, `settings:update`
+  pour les réglages). Les consignes système
   sont écrites côté serveur et une consigne envoyée par le poste est refusée ;
   la question passe par la détection d'injection (français, anglais, arabe)
   avant tout appel ; tailles bornées, deux demandes en cours par compte
@@ -509,9 +509,10 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   ne s'ouvre pas sur le réseau. Depuis l'ADR 0030, le Copilot n'envoie que sa
   question : le serveur la lit sur les données que le compte a le droit de
   lire, chaque liste sous le droit de sa route (`incidents:view` et la
-  doctrine de visibilité, `hospinet:view`, `teams:view`, `orsec:view`…), et
-  construit lui-même le message du modèle. Un compte ne peut donc pas obtenir
-  par le Copilot une donnée que son écran ne lui montre pas.
+  doctrine de visibilité, `hospinet:view`, `teams:view`, `orsec:view`,
+  `seismic:view` pour la vigilance…), et construit lui-même le message du
+  modèle. Un compte ne peut donc pas obtenir par le Copilot une donnée que son
+  écran ne lui montre pas.
 - Les flux externes (EMSC, Open-Meteo) sont **proxifiés par l'API**, avec cache
   et dégradation gracieuse. Le navigateur ne contacte jamais une source tierce.
 - **Exposition temporaire par tunnel** (ADR 0013, `deploy/scripts/tunnel.ps1`) :
@@ -563,7 +564,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des missions, cycle de vie via HTTP ; un ordre militaire ne se refuse pas (403), un niveau inférieur ne reprend pas l'unité d'un niveau supérieur (409), un civil ne lit pas l'ordre militaire (404), l'unité lit l'incident où un ordre l'envoie et cesse de le lire quand l'ordre tombe |
 | `comms/http/comms.authz.spec.ts` · `comms/domain/*.spec.ts` · `realtime/presence.spec.ts` | un compte civil ne lit aucun canal militaire (liste, adresse, envoi, recherche, pièce jointe, flux : 404 ou rien) ; un message n'est poussé qu'aux postes de ceux qui lisent le canal ; canal privé lu par ses membres et le superadministrateur seulement ; suppression par l'auteur seul, texte gardé pour le contrôle ; partage vers le canal commun selon la fonction ; l'annuaire et la liste des présents taisent à un civil qui tient un moyen militaire ; pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin (ADR 0052) |
-| `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle ni lecture des données, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` ; Copilot : ancien champ `messages`, échange `system`, plus de 15 échanges ou incident mal formé refusés (400), données lues sous les droits du compte (un rôle sans Hospinet ni incidents n'en reçoit aucun), incidents cités tous visibles par `GET /incidents` |
+| `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle ni lecture des données, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` ; Copilot : ancien champ `messages`, échange `system`, plus de 15 échanges ou incident mal formé refusés (400), données lues sous les droits du compte (un rôle sans Hospinet ni incidents n'en reçoit aucun), vigilance rendue au seul compte qui la lit, incidents cités tous visibles par `GET /incidents` |
 | `orsec/http/orsec.authz.spec.ts` · `orsec/application/orsec.service.spec.ts` | 401 sans jeton, lecture refusée sans `orsec:view`, décision sans `orsec:create`, plan sans `orsec:update`, listes sans `orsec_roster:update`, échelon inconnu ; auteur et heure d'une décision pris de la session et du serveur, champ en trop refusé ; pas de modification ni de suppression d'une entrée de la main courante |
 | `damage/http/damage.authz.spec.ts` · `damage/application/damage.service.spec.ts` · `iam/feature-grants.spec.ts` | 401 sans jeton, lecture refusée sans `damage:view`, fiche ouverte sans `damage:create`, réévaluation sans `damage:update`, retrait par un autre que le Super Administrateur ; évaluateur et heure pris de la session et du serveur, champ en trop refusé, grade 5 déclaré habitable ; une case de menu rouverte après que le Super Administrateur l'a refermée |
 | `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu sans `plans:create`, mise en vigueur sans `plans:archive`, déclenchement sans `orsec:update`, retrait par un autre que le Super Administrateur ; plan d'une autre région ou national décidé par un compte de région, action cochée par une autre fonction (403) ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan sans action ni territoire mis en vigueur, plan déclenché changé d'état ou retiré (409) ; opération que le compte ne voit pas tue dans le plan et son historique ; déclenchement, actions et levée inscrits dans la main courante ORSEC |

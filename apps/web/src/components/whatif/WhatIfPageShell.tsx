@@ -102,7 +102,7 @@ export function WhatIfPageShell() {
 
     let windKmh = 12;
     let rain24Mm = 4;
-    // Prédictions météo éventuelles depuis RiskPredictions si dispo
+    // La météo de l'incident, quand elle a été lue.
     try {
       const w = (incident as Incident & { _weather?: { current?: { wind?: unknown }; daily?: { precipSum?: unknown }[] } })._weather;
       if (typeof w?.current?.wind === "number") windKmh = w.current.wind;

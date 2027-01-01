@@ -1817,7 +1817,22 @@ délais viennent des ordres et du triage, les enseignements de la clôture et de
 | Les natures d'opération qui durent plus d'un jour | prévoir la relève dès le départ |
 | Ce que l'officier qui a clos a écrit | le relire avant une opération du même genre |
 
-## 27. Limite connue
+## 27. Savoir ce qui vient sur une opération
+
+La vigilance de la section Anticipation se lit aussi là où l'on conduit
+([ADR 0086](adr/0086-une-seule-vigilance-partout.md)).
+
+| Où | Ce qu'on y lit | Ce qu'on en fait |
+| --- | --- | --- |
+| Registre des incidents | l'aléa le plus grave annoncé chez chaque opération, et son jour | repérer celle qui va se compliquer |
+| Fiche de l'opération, « Ce qui s'annonce ici » | tous les aléas de sa province sur sept jours ; « complique cette opération » quand la nature s'y prête | abriter, replier, demander un renfort avant ce jour |
+| Situation nationale, « Ce qui vient » | toutes les opérations face à la semaine, et ce qui manque dans leurs régions | rédiger ou déclencher le plan, prépositionner une unité |
+| Copilot | « Ce qui s'annonce ? », « Quel risque à Chefchaouen ? » | avoir la mesure, le lieu et le jour en une phrase |
+
+Ces niveaux viennent de mesures et de seuils publiés. Aucun écran ne donne de note ni de
+probabilité.
+
+## 28. Limite connue
 
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas

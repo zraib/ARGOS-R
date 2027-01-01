@@ -32,7 +32,7 @@ const inLayer = (layer: string) => files.filter((f) => f.includes(`/assistant/${
 
 describe("Architecture du module assistant — règle de dépendance", () => {
   it("le module contient ses couches", () => {
-    for (const layer of ["domain", "ports", "application", "infrastructure", "http", "forecasts", "copilot"]) {
+    for (const layer of ["domain", "ports", "application", "infrastructure", "http", "copilot"]) {
       expect(inLayer(layer).length).toBeGreaterThan(0);
     }
   });
@@ -53,16 +53,6 @@ describe("Architecture du module assistant — règle de dépendance", () => {
     const forbidden = [/^node:/, /\/infrastructure\//, /\/http\//, /^@nestjs\/(?!common$)/, /class-validator/, /class-transformer/, /^express$/];
     for (const file of inLayer("application")) {
       for (const spec of importsOf(file)) for (const bad of forbidden) expect(spec).not.toMatch(bad);
-    }
-  });
-
-  it("les calculs de prévision sont PURS : ni Nest, ni runtime, ni réseau", () => {
-    for (const file of inLayer("forecasts")) {
-      for (const spec of importsOf(file)) {
-        expect(spec).not.toMatch(/^@nestjs\//);
-        expect(spec).not.toMatch(/^node:/);
-        expect(spec).not.toMatch(/\/assistant\/(application|infrastructure|http|ports)\//);
-      }
     }
   });
 

@@ -221,8 +221,6 @@ export function createArgosClient(opts: ArgosClientOptions) {
     removeSubIncident: (id: string, subId: string) =>
       client.DELETE("/api/incidents/{id}/sub-incidents/{subId}", { params: { path: { id, subId } } }),
     getDashboardStats: () => client.GET("/api/dashboard/stats"),
-    /** Prédictions risques calculées côté serveur (moteur déterministe, F-04). */
-    getDashboardRisk: () => client.GET("/api/dashboard/risk"),
     // --- assistant IA, derrière l'API (le poste ne joint jamais le modèle) ---
     getAssistantStatus: () => client.GET("/api/assistant/status"),
     getAssistantModels: (refresh = false) => client.GET("/api/assistant/models", { params: { query: refresh ? { refresh: "1" } : {} } }),
@@ -233,10 +231,6 @@ export function createArgosClient(opts: ArgosClientOptions) {
     justifyHospitals: (prompt: string, signal?: AbortSignal) => client.POST("/api/assistant/hospital-justification", { body: { prompt }, signal }),
     getAssistantSettings: () => client.GET("/api/assistant/settings"),
     updateAssistantSettings: (body: { model?: string; temperature?: number; systemPrompt?: string }) => client.PUT("/api/assistant/settings", { body }),
-    // --- prévisions (risques, situation), calculées une fois par le serveur ---
-    getRiskForecast: () => client.GET("/api/forecasts/risk"),
-    getSituationForecast: () => client.GET("/api/forecasts/situation"),
-    refreshForecasts: () => client.POST("/api/forecasts/refresh"),
     createIncident: (body: CreateIncidentBody) => client.POST("/api/incidents", { body }),
     /**
      * Ouvrir un abri (OPSnet). Comme pour les unités, la création d'une entité

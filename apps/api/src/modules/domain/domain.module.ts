@@ -12,7 +12,6 @@ import { IamModule } from "@/modules/iam/iam.module";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
-import { RiskService } from "@/modules/domain/risk.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
 import { IncidentTypesService } from "@/modules/domain/incident-types.service";
 import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.service";
@@ -68,7 +67,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
       useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
         config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
-    DomainService, VisibilityService, MeansViewService, DeploymentService, AssignmentsService, ClosingService, CommandService, ReportNotices, ReportReminders, MeansNotices, BodyNotices, DeathsService, DeclarationService, LeadsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
-  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, AssignmentsService, ClosingService, CommandService, DeclarationService, LeadsService, MeansNotices, BodyNotices, DeathsService, RiskService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+    DomainService, VisibilityService, MeansViewService, DeploymentService, AssignmentsService, ClosingService, CommandService, ReportNotices, ReportReminders, MeansNotices, BodyNotices, DeathsService, DeclarationService, LeadsService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, MeansViewService, DeploymentService, AssignmentsService, ClosingService, CommandService, DeclarationService, LeadsService, MeansNotices, BodyNotices, DeathsService, CatalogService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
 })
 export class DomainModule {}

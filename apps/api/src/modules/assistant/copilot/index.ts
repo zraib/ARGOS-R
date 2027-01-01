@@ -26,14 +26,14 @@ import {
   type Hospital,
   type Incident,
   type OrsecBoardView,
-  type RiskPrediction,
   type SeismicEvent,
   type Shelter,
   type TransportMovement,
   type Unit,
+  type WatchView,
   withDeclaredLabel,
 } from "./sources";
-import type { AiAnswer, AiContext, AiIntent, AiSuggestion } from "./types";
+import type { AiContext, AiIntent, AiSuggestion } from "./types";
 
 export { DEFAULT_TIME_ZONE, readTimeZone } from "./clock";
 export type { Layer1Shortcut, CopilotBlocks } from "./blocks";
@@ -82,7 +82,8 @@ export interface CopilotData {
   dashStats: DashStats | null;
   alertLevel: AlertLevel["level"];
   orsecBoard: OrsecBoardView | null;
-  riskPredictions: RiskPrediction[];
+  /** Le tableau de vigilance, réduit aux droits du compte. */
+  watch: WatchView | null;
   analytics: Analytics | null;
 }
 
@@ -135,7 +136,7 @@ function contextOf(data: CopilotData, q: CopilotQuestion, targetIncidentId: stri
     }),
     currentPath: q.path,
     currentIncidentId: targetIncidentId || pathIncident || q.incidentId || undefined,
-    riskPredictions: data.riskPredictions,
+    watch: data.watch,
     analytics: data.analytics,
   };
 }
@@ -162,13 +163,9 @@ export function runLayer1(q: CopilotQuestion, data: CopilotData): Layer1Run {
       ...(ctx.currentIncidentId ? { incidentId: ctx.currentIncidentId } : {}),
     };
     if (shortcut) return { answer: view, query: enriched.query, messages: [] };
-    // Les prédictions de risque voyagent HORS du JSON de données : le
-    // constructeur d'invite les rend en contexte naturel.
-    const withRisk = answer as AiAnswer & { _riskCtx?: RiskPrediction[] };
-    withRisk._riskCtx = data.riskPredictions;
     const messages: LlmMessage[] = [
       ...buildLlmHistory([...q.turns]),
-      { role: "user", content: buildLlmUserMessage(enriched.query, withRisk, q.lang, ctx) },
+      { role: "user", content: buildLlmUserMessage(enriched.query, answer, q.lang, ctx) },
     ];
     return { answer: view, query: enriched.query, messages };
   });

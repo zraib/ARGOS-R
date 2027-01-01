@@ -18,7 +18,7 @@ export interface Dict {
   /** Libellé accessible du bouton d'envoi de message. */
   send: string;
   // --- tableau de bord : onglets + analyse IA ---
-  dash_tab_ops: string; dash_tab_ai: string; dash_ai_title: string;
+  dash_tab_ops: string;
   // --- chiffres sans source : occupation non déclarée, incidents sans date, moyens vides ---
   /** Établissement qui n'a pas déclaré son occupation (`reportedAt` absent). */
   hosp_not_reported: string;
@@ -28,7 +28,6 @@ export interface Dict {
   dash_undated: string;
   /** Tuile « moyens » sans aucune unité enregistrée. */
   dash_moyens_empty: string;
-  sa_init: string;
   // --- Copilot : chrome de l'assistant ---
   cp_title: string; cp_open: string; cp_ready: string; cp_det_only: string;
   cp_checking: string; cp_settings: string; cp_settings_show: string; cp_settings_hide: string;
@@ -200,8 +199,6 @@ export interface Dict {
   nav_reports: string;
   nav_analytics: string;
   nav_simulation: string;
-  /** En-tête de la colonne de prédiction d'évolution (page incidents, branche IA). */
-  col_evo: string;
   nav_dispatch: string;
   nav_assistant: string;
   nav_users: string;

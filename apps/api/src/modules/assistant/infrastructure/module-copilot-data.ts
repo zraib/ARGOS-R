@@ -13,7 +13,7 @@
 //   statistiques   dashboard:view   `/dashboard/stats`
 //   niveau         missions:view    `/alert-level` (1 sinon)
 //   ORSEC          orsec:view       `/orsec`
-//   risques        dashboard:view   `/forecasts/risk`
+//   vigilance      seismic:view     `/anticipation/watch`
 //   indicateurs    analytics:view   `/analytics`
 // Une lecture fermée au rôle arrive vide : la première couche répond alors
 // « aucune donnée », comme le poste le faisait.
@@ -29,14 +29,15 @@ import type { SeismicEvent, SeismicService } from "@/modules/domain/seismic.serv
 import type { TransportService } from "@/modules/transport/application/transport.service";
 import type { OrsecService } from "@/modules/orsec/application/orsec.service";
 import type { AnalyticsService } from "@/modules/analytics/application/analytics.service";
-import type { ForecastsService } from "@/modules/assistant/application/forecasts.service";
+import type { AnticipationService } from "@/modules/anticipation/application/anticipation.service";
+import { watchReader } from "@/modules/anticipation/infrastructure/reader";
 import type { CopilotData } from "@/modules/assistant/copilot";
 import type { CopilotDataSource, CopilotViewer } from "@/modules/assistant/ports/copilot-data.port";
 import type { Permission } from "@/shared/permissions";
 import { servingForReader } from "@/modules/domain/incident-reach";
 
-/** Le flux sismique vient d'une source externe : on ne l'attend pas plus que ça. */
-const QUAKES_WAIT_MS = 1_500;
+/** Les séismes et la météo viennent de sources externes : on ne les attend pas plus que ça. */
+const SOURCE_WAIT_MS = 1_500;
 
 /** Les services lus, tels que la racine de composition les injecte. */
 export interface CopilotModules {
@@ -48,7 +49,7 @@ export interface CopilotModules {
   transport: TransportService;
   orsec: OrsecService;
   analytics: AnalyticsService;
-  forecasts: ForecastsService;
+  anticipation: AnticipationService;
 }
 
 export class ModuleCopilotData implements CopilotDataSource {
@@ -83,19 +84,14 @@ export class ModuleCopilotData implements CopilotDataSource {
     const alertLevel = holds("missions:view") ? domain.getAlertLevel() : 1;
     const orsecBoard = holds("orsec:view") ? this.m.orsec.view({ canRecord: holds("orsec:create"), canManage: holds("orsec:update"), canOrganise: holds("orsec_roster:update") }) : null;
 
-    let riskPredictions: CopilotData["riskPredictions"] = [];
-    if (holds("dashboard:view")) {
-      const forecast = this.m.forecasts.riskForecast();
-      riskPredictions = forecast.predictions.map((p) => ({ ...p, origin: p.origin ?? forecast.origin }));
-    }
-
-    const [movements, quakes, analytics] = await Promise.all([
+    const [movements, quakes, analytics, watch] = await Promise.all([
       holds("dispatch:view") ? this.movements(viewer, scope, means) : Promise.resolve([]),
       holds("seismic:view") ? this.quakes() : Promise.resolve([]),
       holds("analytics:view") ? this.m.analytics.indicators(means.sees).catch(() => null) : Promise.resolve(null),
+      holds("seismic:view") ? this.watch(viewer) : Promise.resolve(null),
     ]);
 
-    return { incidents, units, hospitals, shelters, movements, equipment, quakes, dashStats, alertLevel, orsecBoard, riskPredictions, analytics };
+    return { incidents, units, hospitals, shelters, movements, equipment, quakes, dashStats, alertLevel, orsecBoard, watch, analytics };
   }
 
   /** Les mouvements des incidents que le compte voit (même lecteur que `/transport/movements`). */
@@ -123,6 +119,23 @@ export class ModuleCopilotData implements CopilotDataSource {
     return board.movements;
   }
 
+  /** Le tableau de vigilance, sous les droits du compte ; `null` si ses sources tardent à leur toute première lecture. */
+  private async watch(viewer: CopilotViewer): Promise<CopilotData["watch"]> {
+    const user = viewer as unknown as AuthUser;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), SOURCE_WAIT_MS);
+    });
+    try {
+      return await Promise.race([this.m.anticipation.watch(watchReader(user, this.m)), late]);
+    } catch (e) {
+      this.log.warn(`vigilance indisponible : ${(e as Error).message}`);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /** Séismes récents ; si la source tarde, les derniers reçus (elle les rafraîchira au passage suivant). */
   private async quakes(): Promise<SeismicEvent[]> {
     const fresh = this.m.seismic
@@ -137,7 +150,7 @@ export class ModuleCopilotData implements CopilotDataSource {
       });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<SeismicEvent[]>((resolve) => {
-      timer = setTimeout(() => resolve(this.lastQuakes), QUAKES_WAIT_MS);
+      timer = setTimeout(() => resolve(this.lastQuakes), SOURCE_WAIT_MS);
     });
     try {
       return await Promise.race([fresh, late]);

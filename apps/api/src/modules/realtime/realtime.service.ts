@@ -42,7 +42,6 @@ export type RealtimeEvent =
   /** Le domaine a changé (incident, victime, unité, hôpital, abri, morgue…) : chaque poste relit ce qu'il a le droit de voir. */
   | { kind: "domain" }
   /** Les prévisions (risques, situation) ont été recalculées par le modèle : les écrans qui les montrent relisent. */
-  | { kind: "forecasts" }
   /** La vigilance a changé quelque part : le poste relit le tableau (`GET /anticipation/watch`). */
   | { kind: "anticipation" }
   /** Le tableau ORSEC a changé (activation, organisation, permanence, main courante) : les écrans qui le montrent relisent. */

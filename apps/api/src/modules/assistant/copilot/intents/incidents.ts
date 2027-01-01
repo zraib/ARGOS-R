@@ -7,7 +7,7 @@
 
 import { sumTolls, tollOf, tollText } from "@/shared/casualties";
 import { resolveTarget } from "../enrich";
-import { buildZones } from "./risk";
+import { buildZones } from "./zones";
 import { CITY_COORDS, DISPO_LABEL, INCIDENT_PLACE, SEV_LABEL, ST_LABEL, norm } from "../labels";
 import { incidentRow, toAiRow } from "../rows";
 import { exampleIncidentId, suggestionsForIncident, withValidIncident } from "./guard";

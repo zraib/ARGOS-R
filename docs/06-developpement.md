@@ -238,7 +238,7 @@ npm run test:web      # 602 tests, 80 fichiers
 | --- | --- |
 | `iam/authz.spec.ts` · `iam/authz-coverage.spec.ts` · `iam/scope.spec.ts` · `iam/users.spec.ts` | gate de sécurité default-deny, couverture des gardes, cantonnement ABAC, comptes |
 | `domain/visibility.spec.ts` · `domain/deployment.spec.ts` · `domain/governance.authz.spec.ts` | doctrine de visibilité, déploiement, qui supprime quoi |
-| `domain/sitrep.spec.ts` · `domain/dvi.spec.ts` · `domain/seed.spec.ts` · `domain/risk.engine.spec.ts` | comptes rendus, identification des victimes, jeu de démonstration, moteur de risques |
+| `domain/sitrep.spec.ts` · `domain/dvi.spec.ts` · `domain/seed.spec.ts` | comptes rendus, identification des victimes, jeu de démonstration |
 | `domain/demo-data.spec.ts` · `domain/seed.reconcile.spec.ts` · `domain/domain.analytics.spec.ts` | `SEED_DEMO_DATA` (station neuve, passage à `off`, montée de version), lignes semées, statistiques et analytique sans chiffre inventé |
 | `incident-dashboard/incident-dashboard.spec.ts` | tableau de bord d'une opération |
 | `missions/**` (5 suites) · `orders/**` (4 suites) | cas d'usage **sans base ni conteneur**, contrat des ports, RBAC via HTTP, règle de dépendance hexagonale |

@@ -143,8 +143,6 @@ function serveurNominal(options: { permissions?: Record<string, readonly string[
       const jeton = appel.auth?.replace("Bearer ", "") ?? "";
       return { status: 200, body: { username: "x.test", role: "pct_operations", permissions: options.permissions?.[jeton] ?? "*" } };
     }
-    // Un changement de poste relit aussi les prévisions : le serveur les sert vides.
-    if (appel.path.startsWith("/api/forecasts/")) return { status: 200, body: { predictions: [], origin: "rules" } };
     if (appel.path === "/api/auth/logout") return { status: 200, body: { ok: true } };
     if (appel.method === "GET" && Object.values(ROUTES_DOMAINE).includes(appel.path)) return { status: 200, body: corpsDomaine(appel.path) };
     return { status: 200, body: {} };
@@ -613,7 +611,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
 
   it("le Super Administrateur (joker) lit les dix-huit routes", async () => {
     ouvrirSession("superadmin");
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(routesLues()).toEqual(toutes);
     const s = useArgos.getState();
     expect(s.domainLoaded).toBe(true);
@@ -632,7 +630,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     const jeton = nouveauJeton();
     serveurNominal({ permissions: { [jeton]: ["incidents:view", "map:view", "hospinet:view", "comms:view", "morgue:view"] } });
     ouvrirSession("resp_hospital", jeton);
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(routesLues()).toEqual(
       [
         "/api/incidents", "/api/feed", "/api/incident-types", "/api/hospitals", "/api/field-hospitals",
@@ -655,12 +653,12 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     const etroit = nouveauJeton();
     serveurNominal({ permissions: { [large]: "*", [etroit]: ["incidents:view"] } });
     ouvrirSession("superadmin", large);
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(useArgos.getState().catalog).toMatchObject({ marque: "catalogue du serveur" });
 
     useArgos.getState().chooseRole(etroit, "resp_hospital");
     serveur.appels.length = 0;
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(routesLues()).toEqual(["/api/catalog", "/api/feed", "/api/incident-types", "/api/incidents", "/api/reference"]);
     const s = useArgos.getState();
     // Lectures ouvertes : relues.
@@ -692,7 +690,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
   it("permissions inconnues (`/iam/me` muet) : tout est tenté, et un refus garde la valeur en place", async () => {
     const jeton = nouveauJeton();
     ouvrirSession("superadmin", jeton);
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(useArgos.getState().shelters).toHaveLength(1);
 
     const autre = nouveauJeton();
@@ -702,16 +700,16 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     });
     useArgos.getState().chooseRole(autre, "pct_operations");
     serveur.appels.length = 0;
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(routesLues()).toEqual(toutes);
     expect(useArgos.getState().shelters).toHaveLength(1);
   });
 
   it("une lecture ouverte qui échoue garde la valeur en place (liaison coupée)", async () => {
     ouvrirSession("superadmin");
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     serveurNominal({ surcharge: (a) => (a.path === "/api/incidents" ? "panne" : undefined) });
-    await useArgos.getState().loadDomain({ ai: false });
+    await useArgos.getState().loadDomain();
     expect(useArgos.getState().incidents).toHaveLength(1);
   });
 });

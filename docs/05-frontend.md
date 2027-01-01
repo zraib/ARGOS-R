@@ -94,7 +94,7 @@ apps/web/src/
 │   │                         page) + wizard/ (lieu, moyens, NRBC, brouillon IA,
 │   │                         hooks de formulaire et de localisation), hazard/
 │   │                         (le danger d'un incident NRBC : distances et gestes)
-│   ├── dashboard/            tableau de bord + situational/ (conscience situationnelle)
+│   ├── dashboard/            tableau de bord de la situation nationale
 │   ├── health/               Hospinet : HospinetIAPanel + parts/, affecteur IA
 │   ├── opsnet/               OPSnet (unités et abris), pendant d'Hospinet
 │   ├── abris/maquette/       maquette 3D d'un abri (volet de la fiche, aperçu
@@ -136,7 +136,7 @@ apps/web/src/
     │                         plateforme), loader.ts (chargement paresseux EN/AR)
     ├── ai/                   copilot/ (tour de parole, réponse de la première
     │                         couche lue par le serveur) · draft/ (brouillon
-    │                         d'incident) · risk/ · situational/ · whatif/
+    │                         d'incident) · whatif/
     │                         · client.ts (demandes à /api/assistant) · config.ts
     ├── charts/ · dashboards/  calculs purs des graphiques (échelles, flux,
     │                         projection) et des tableaux de bord de Capacité
@@ -200,9 +200,9 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |
 | `/operations` | mosaïque des incidents en cours |
-| `/operations/incidents` | registre : liste, recherche, sous-incidents, édition, archivage |
+| `/operations/incidents` | registre : liste, recherche, sous-incidents, édition, archivage ; ce que la vigilance annonce au lieu de chaque opération (`components/anticipation/IncidentAhead`, ADR 0086) |
 | `/operations/incidents/[id]` | tableau de bord d'une opération, avec sa chaîne de prise en charge en vue éclatée (`components/care-chain/`, `GET /incidents/{id}/care-chain`, ADR 0049), ce qu'elle tient encore dès que sa clôture est proposée (`components/command/StandingList`, `GET /incidents/{id}/standing`, ADR 0061), les moyens que la Place d'Armes met à la disposition du PC FAR (`components/command/RegionMeansPanel`, ADR 0068), et son bilan (`components/incidents/victims/`, ADR 0050) |
-| `/operations/situation` | situation nationale, évolution ; « Dispositif militaire par région » pour le COIA et l'État-major (`components/command/CommandBoard`, ADR 0068) |
+| `/operations/situation` | situation nationale, évolution ; « Ce qui vient » : les opérations en cours face à la semaine, les manques de leurs régions, les capacités à 24 heures (`components/anticipation/OperationsAhead`, ADR 0086) ; « Dispositif militaire par région » pour le COIA et l'État-major (`components/command/CommandBoard`, ADR 0068) |
 | `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, moyens suivis (ADR 0067), séismes, météo ; outil « Périmètres, barrages et itinéraires » (ADR 0057) : dessiner, prévoir, mettre en place, déplacer, lever |
 | `/operations/repartition` | répartiteur (`?incident=` ouvre sur une opération, `?vue=mouvements` sur les convois) : recommandations explicables, selon la nature du besoin (ADR 0081) ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, le régler, le transmettre au-dessus ou le refuser avec motif ; un besoin revient quand son ordre tombe), parcours et délai de chaque demande, besoins sortis de la file (ADR 0024, 0045) ; vue « Engagements » : les unités empêchées d'abord, à trancher, relever ou réaffecter (ADR 0046) ; vue « Mouvements » : les mouvements de transport tenus par le serveur, à suivre ou terminés, fiche de chaque mouvement (avancement, arrivée attendue, retard, position du moment et sa source, historique) et ses gestes (inscrire, départ, point de situation, arrivée, modifier, annuler avec motif) selon les droits (ADR 0028) |
 | `/operations/triage` | triage de masse tenu par le serveur : compteurs START déduits des fiches, parcours des victimes, points de tri (ouvrir, fermer, renommer), une fiche par étiquette (enregistrer, retrier, demander un lit, lancer le départ, confirmer l'arrivée, laisser libre), historique de chaque fiche ; filtre par opération ou hôpital de campagne, `?fiche=` ouvre une victime ; le même poste de tri (`components/triage/TriageDesk`) sert l'entrée d'un hôpital de campagne, et l'onglet « Arrivées » d'un établissement répond aux demandes de lit (ADR 0021 et 0048) |
@@ -248,7 +248,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
 | `realtime` | liaison SSE, présence, canal sous les yeux ; passe les messages, accusés et changements de canaux à `comms`, les événements `voice` et `voiceSignal` aux appels, et quitte l'appel à la déconnexion |
 | `comms` | canaux, invitations et fils ouverts (`loadComms`, `openThread`), envoi, suppression, partage, canaux privés, annuaire. Les noms, le rangement et le plan des transmissions se calculent dans `lib/comms/channels.ts`, pur |
-| `ai` | journal du Copilot, état de l'assistant et modèle préféré, prévisions de risque et de situation lues sur l'API |
+| `ai` | journal du Copilot, état de l'assistant et modèle préféré |
 | `aviation` | aéronefs inscrits et positions |
 | `chat` | conversations flottantes (têtes et fenêtres) |
 | `flood` | crues : prévisions et simulateur d'inondation (ADR 0010) |
@@ -285,11 +285,11 @@ Trois règles tenues par les tests et le typecheck :
 - **le cœur** (`translations.{fr,en,ar}.ts`, `useDict()`) porte la coquille et
   les écrans historiques ; **les modules** (`modules.{fr,en,ar}.ts`,
   `useModules()`) portent les écrans opérationnels par section — `copilot`,
-  `wizard`, `situational`, `whatif`, `hospinet`, … ;
+  `wizard`, `whatif`, `hospinet`, … ;
 - **une donnée ne porte jamais un libellé, elle porte une clé** (`labelKey`,
   `unitKey`, `NIV_KEY`, `occLabelKey`) résolue à l'affichage : une table de
   configuration reste valable dans les trois langues ;
-- **une phrase chiffrée est un gabarit** : `tpl(m.situational.fb_beds, { n })`
+- **une phrase chiffrée est un gabarit** : `tpl(m.veille.ops.quiet, { n })`
   (`lib/i18n/format.ts`), jamais une chaîne de gabarit JavaScript en français.
 
 `i18n.test.ts` refuse une clé absente d'une langue ou une valeur vide ;
@@ -341,13 +341,11 @@ température et la consigne du Copilot, dans `/administration/parametres`
 | `ai/client.ts` | les demandes à l'API : état, modèles installés, préchauffage, tâches en un message (`runAssistantTask`), Copilot au fil de l'eau en NDJSON (`askCopilot`) |
 | `ai/copilot/` | le tour de parole : derniers échanges renvoyés avec la question et purge du fil (`history.ts`), types de la réponse de la première couche venus du contrat (`answer.ts`), flux cadencé, garde-fou de fuite d'invite et verdict (`turn.ts`) |
 | `ai/draft/` | moteur de brouillon d'incident : lexique, groupes sémantiques, réserves de formulations, choix reproductible par `salt` — **n'invente aucun fait** |
-| `ai/risk/` · `ai/situational/` · `ai/whatif/` | types et écriture des prévisions **calculées par le serveur** (risques, conscience situationnelle), évolution d'un incident, simulation |
+| `ai/whatif/` | simulation « Et si » |
 
-Les prévisions de risque et de situation arrivent de
-`/api/forecasts/*` : le résultat des règles tout de suite, celui du
-modèle quand il est prêt (`pending`). Le magasin les relit sur l'événement
-temps réel `forecasts`, et à intervalle croissant tant qu'un calcul est en
-cours.
+Rien ici ne prédit. Ce qui s'annonce vient de la vigilance mesurée par le
+serveur (`lib/anticipation/`, ADR 0083 et 0086) ; `lib/anticipation/ahead.ts`
+la croise avec le lieu et la nature d'une opération.
 
 Le Copilot envoie la **question**, pas le message du modèle (ADR 0030) :
 `question`, les 15 derniers échanges, la page ouverte, l'incident sélectionné

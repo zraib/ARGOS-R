@@ -51,7 +51,7 @@ export interface WhatIfSubMetric {
 export type WhatIfProbabilityKind = "worsening" | "residual" | "future";
 
 export interface WhatIfHorizon {
-  score: number; // 0..100 (comme incidentEvolution score risque)
+  score: number; // 0..100
   probability: number; // 0..100 % valeur numérique brute (sigmoïde centrée 45)
   probabilityKind: WhatIfProbabilityKind;
   deltaScore: number; // ± baseline

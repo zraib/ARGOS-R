@@ -9,6 +9,7 @@
 // ============================================================================
 
 import { aggregateCasualties, filterActiveIncidents, freeBeds, freeIcuBeds, isReported } from "./sources";
+import { outlookFacts } from "./intents/outlook";
 import type { AiContext } from "./types";
 
 interface CasualtyPerTypeLight {
@@ -141,6 +142,8 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
           abris_actifs: o.sheltersActive,
         }
       : null,
+    // `null` : le compte ne lit pas la vigilance, ou ses sources tardent.
+    vigilance_sept_jours: outlookFacts(ctx, false),
     intentions_possibles_depuis_catalogue: [
       "situation globale / synthèse multi-domaines",
       "liste / détail / statut / gravité / localisation des incidents",
@@ -151,6 +154,7 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
       "tendance 24 h / aujourd'hui vs hier / pics d'activité",
       "zones impactées / concentration critique",
       "inventaire des équipements / ruptures critiques",
+      "vigilance sur sept jours : régions, aléas, manques",
       "ORSEC : niveau, plan déclenché ou non, moyens, victimes, décisions",
       "analyse croisée pour un incident (unités + hôpitaux + équipements)",
     ],
