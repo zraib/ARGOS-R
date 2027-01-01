@@ -1,7 +1,7 @@
 // ============================================================================
 // IRIS — adaptateur HTTP du registre des scénarios (ADR 0100)
 //
-// Lire, et poser une épreuve des moyens hors de toute fiche (ADR 0106) :
+// Lire, et poser une épreuve des moyens hors de toute fiche (ADR 0107) :
 // `scenarios:view`. Inscrire, modifier, calculer, conclure :
 // `scenarios:create`. Archiver et rouvrir : `scenarios:update`. Retirer :
 // `scenarios:delete` (le seul Super Administrateur). Un compte de région ne

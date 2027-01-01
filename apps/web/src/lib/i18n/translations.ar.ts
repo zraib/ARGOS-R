@@ -17,7 +17,7 @@ export const AR_DICT: Dict = {
     acft_no_signal: "بلا إشارة", acft_feed_down: "تدفق المواقع غير متاح.", acft_add_refused: "رُفض التسجيل. تحقق من رمز الطائرة.", acft_last_contact: "الارتفاع · عمر آخر اتصال فعلي", lg_aircraft: "الطائرات المتتبعة",
     acft_role_waterbomber: "قاذفة مياه", acft_role_helicopter: "مروحية",
     acft_role_observation: "استطلاع", acft_role_transport: "نقل", acft_role_medevac: "إخلاء طبي",
-    nav_open: "فتح التنقل", nav_simulation: "سيناريو «ماذا لو»", send: "إرسال",
+    nav_open: "فتح التنقل", nav_simulation: "اختبار الوسائل", send: "إرسال",
     dash_tab_ops: "العرض العملياتي", hosp_not_reported: "غير مُصرَّح به", kpi_beds_unreported: "المؤسسات غير المُصرِّحة: {n}", dash_undated: "حوادث بلا تاريخ تصريح، خارج السلسلة: {n}", dash_moyens_empty: "لا توجد وحدة مسجلة حاليًا.",
     cp_title: "مساعد IRIS",
     cp_open: "فتح مساعد IRIS ‏(⌘K)", cp_ready: "المساعد جاهز", cp_det_only: "النموذج غير متصل: إجابات من البيانات فقط",

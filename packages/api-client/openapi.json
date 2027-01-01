@@ -16358,6 +16358,103 @@
         ]
       }
     },
+    "/api/scenarios/trial": {
+      "get": {
+        "description": "Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).",
+        "operationId": "ScenariosController_trial",
+        "parameters": [
+          {
+            "name": "region",
+            "required": true,
+            "in": "query",
+            "description": "Nom exact de la région (« Marrakech-Safi »).",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "injured",
+            "required": false,
+            "in": "query",
+            "description": "Blessés à hospitaliser, urgences absolues comprises. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "urgent",
+            "required": false,
+            "in": "query",
+            "description": "Urgences absolues, comprises dans les blessés. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "dead",
+            "required": false,
+            "in": "query",
+            "description": "Morts. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sheltered",
+            "required": false,
+            "in": "query",
+            "description": "Personnes à héberger. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "units",
+            "required": false,
+            "in": "query",
+            "description": "Unités à engager. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TrialReport",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Région inconnue, ou bilan hors bornes"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
     "/api/scenarios/{id}": {
       "patch": {
         "description": "Des chiffres tenus sous une autre hypothèse seraient un mensonge de fiche : le scénario redevient à calculer.",
@@ -43871,6 +43968,72 @@
           "unread"
         ]
       },
+      "TrialElsewhere": {
+        "description": "Une autre région qui a de quoi répondre à un besoin que la première ne couvre pas.",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "beds",
+              "intensive",
+              "morgue",
+              "shelter",
+              "units"
+            ]
+          },
+          "region": {
+            "type": "string"
+          },
+          "free": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "region",
+          "free"
+        ]
+      },
+      "TrialHolder": {
+        "description": "Un moyen de la région qui répond à un besoin : lequel, et ce qu'il a de libre.",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "beds",
+              "intensive",
+              "morgue",
+              "shelter",
+              "units"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MeansKind"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "town": {
+            "type": "string",
+            "description": "Sa ville, quand sa fiche la porte."
+          },
+          "free": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "id",
+          "name",
+          "free"
+        ]
+      },
       "TrialLine": {
         "description": "Une ligne de l'épreuve : ce qu'il faut, ce qu'il y a, ce qui manque.",
         "type": "object",
@@ -43921,6 +44084,45 @@
           "gapCountry",
           "counted",
           "silent"
+        ]
+      },
+      "TrialReport": {
+        "description": "Une épreuve posée hors de toute fiche (ADR 0107) : le bilan face aux moyens,\npuis où ils sont. `holders` nomme, pour chaque besoin demandé, les moyens de\nla région qui y répondent, les mieux pourvus d'abord ; `elsewhere` nomme,\npour chaque besoin que la région ne couvre pas, les régions qui en ont le plus.",
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "toll": {
+            "$ref": "#/components/schemas/ScenarioToll"
+          },
+          "trial": {
+            "$ref": "#/components/schemas/Trial"
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrialHolder"
+            }
+          },
+          "elsewhere": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrialElsewhere"
+            }
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Le compte ne voit pas tous les moyens (un civil ne lit pas les moyens\nmilitaires, ADR 0041) : « le pays » est alors ce que LUI en voit, et l'écran le dit."
+          }
+        },
+        "required": [
+          "region",
+          "toll",
+          "trial",
+          "holders",
+          "elsewhere",
+          "partial"
         ]
       },
       "Unit": {

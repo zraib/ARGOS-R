@@ -27,7 +27,19 @@ export function trialRows(trial: Trial): TrialLine[] {
   });
 }
 
-export function TrialTable({ trial, region, hasToll }: { trial: Trial; /** La région du scénario, pour l'en-tête de colonne. */ region: string | null; hasToll: boolean }) {
+export function TrialTable({
+  trial,
+  region,
+  hasToll,
+  conclusion = true,
+}: {
+  trial: Trial;
+  /** La région du scénario, pour l'en-tête de colonne. */
+  region: string | null;
+  hasToll: boolean;
+  /** La phrase qui conclut sous le tableau ; absente quand l'écran la dit déjà au-dessus. */
+  conclusion?: boolean;
+}) {
   const d = useModules().simu.scen;
   const w = useScenarioWords();
   const f = useFormat();
@@ -82,13 +94,15 @@ export function TrialTable({ trial, region, hasToll }: { trial: Trial; /** La r�
           </tbody>
         </table>
       </div>
-      <p className="text-xs leading-snug text-fg-2">
-        {countryGaps.length > 0
-          ? tpl(d.trial_country_gap, { n: f.n(countryGaps.length) })
-          : regionGaps.length > 0
-            ? tpl(d.trial_region_gap, { n: f.n(regionGaps.length) })
-            : d.trial_holds}
-      </p>
+      {conclusion && (
+        <p className="text-xs leading-snug text-fg-2">
+          {countryGaps.length > 0
+            ? tpl(d.trial_country_gap, { n: f.n(countryGaps.length) })
+            : regionGaps.length > 0
+              ? tpl(d.trial_region_gap, { n: f.n(regionGaps.length) })
+              : d.trial_holds}
+        </p>
+      )}
       {silent > 0 && <p className="text-xs leading-snug text-fg-3">{tpl(d.trial_silent, { n: f.n(silent) })}</p>}
       {trial.unread.length > 0 && <p className="text-xs leading-snug text-fg-3">{tpl(d.trial_unread, { list: trial.unread.map((k) => d.trial_kind[k]).join(", ") })}</p>}
     </div>

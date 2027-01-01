@@ -19729,6 +19729,72 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unread"
     ]
   },
+  "TrialElsewhere": {
+    "description": "Une autre région qui a de quoi répondre à un besoin que la première ne couvre pas.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "enum": [
+          "beds",
+          "intensive",
+          "morgue",
+          "shelter",
+          "units"
+        ]
+      },
+      "region": {
+        "type": "string"
+      },
+      "free": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "region",
+      "free"
+    ]
+  },
+  "TrialHolder": {
+    "description": "Un moyen de la région qui répond à un besoin : lequel, et ce qu'il a de libre.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "enum": [
+          "beds",
+          "intensive",
+          "morgue",
+          "shelter",
+          "units"
+        ]
+      },
+      "kind": {
+        "$ref": "#/components/schemas/MeansKind"
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "town": {
+        "type": "string",
+        "description": "Sa ville, quand sa fiche la porte."
+      },
+      "free": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "kind",
+      "id",
+      "name",
+      "free"
+    ]
+  },
   "TrialLine": {
     "description": "Une ligne de l'épreuve : ce qu'il faut, ce qu'il y a, ce qui manque.",
     "type": "object",
@@ -19779,6 +19845,45 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "gapCountry",
       "counted",
       "silent"
+    ]
+  },
+  "TrialReport": {
+    "description": "Une épreuve posée hors de toute fiche (ADR 0107) : le bilan face aux moyens,\npuis où ils sont. `holders` nomme, pour chaque besoin demandé, les moyens de\nla région qui y répondent, les mieux pourvus d'abord ; `elsewhere` nomme,\npour chaque besoin que la région ne couvre pas, les régions qui en ont le plus.",
+    "type": "object",
+    "properties": {
+      "region": {
+        "type": "string"
+      },
+      "toll": {
+        "$ref": "#/components/schemas/ScenarioToll"
+      },
+      "trial": {
+        "$ref": "#/components/schemas/Trial"
+      },
+      "holders": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrialHolder"
+        }
+      },
+      "elsewhere": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrialElsewhere"
+        }
+      },
+      "partial": {
+        "type": "boolean",
+        "description": "Le compte ne voit pas tous les moyens (un civil ne lit pas les moyens\nmilitaires, ADR 0041) : « le pays » est alors ce que LUI en voit, et l'écran le dit."
+      }
+    },
+    "required": [
+      "region",
+      "toll",
+      "trial",
+      "holders",
+      "elsewhere",
+      "partial"
     ]
   },
   "Unit": {

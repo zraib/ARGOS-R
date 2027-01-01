@@ -93,6 +93,9 @@ describe("Le rapport d'une épreuve dit où sont les moyens (ADR 0107)", () => {
     expect(report.region).toBe(REGION);
     expect(report.toll).toEqual(toll);
     expect(report.trial).toEqual(trialOf(toll, means, REGION, ALL));
+    // Dit par l'appelant : le compte voit-il tous les moyens ?
+    expect(report.partial).toBe(false);
+    expect(reportOf(toll, means, REGION, ALL, true).partial).toBe(true);
   });
 
   it("nomme les moyens de la région qui répondent à chaque besoin, les mieux pourvus d'abord", () => {
@@ -104,6 +107,13 @@ describe("Le rapport d'une épreuve dit où sont les moyens (ADR 0107)", () => {
     // Un hôpital sans place de réanimation ne répond pas à l'urgence absolue.
     expect(holders.filter((h) => h.key === "intensive").map((h) => h.id)).toEqual(["H1"]);
     expect(holders.filter((h) => h.key === "units")).toEqual([{ key: "units", kind: "unit", id: "U1", name: "U1", free: 1 }]);
+  });
+
+  it("nomme un moyen avec sa ville, quand sa fiche la porte", () => {
+    const twins = [{ ...hospital("H1", 80, 4), name: "Hôpital Mohammed V", town: "Safi" }, { ...hospital("H2", 60, 2), name: "Hôpital Mohammed V", town: "Essaouira" }, hospital("H3", 10, 0)];
+    const { holders } = reportOf({ ...EMPTY_TOLL, injured: 500 }, twins, REGION, ALL);
+    expect(holders.map((h) => h.town)).toEqual(["Safi", "Essaouira", undefined]);
+    expect("town" in holders[2]).toBe(false);
   });
 
   it("ne nomme ni un moyen plein, ni un moyen qui n'a rien déclaré", () => {

@@ -52,8 +52,9 @@ apps/web/src/
 │   ├── operations/           accueil (carte et liste), incidents
 │   │                         (+ [id]), carte, répartition, triage, bons de
 │   │                         travail, dommages, ICS, rapports, communication
-│   ├── simulation/           simulateurs (accueil), nrbc, feux, crues,
-│   │                         trafic-aérien, what-if, substances
+│   ├── simulation/           simulateurs (accueil), scénarios, nrbc, feux,
+│   │                         crues, séisme, tsunami, trafic-aérien, épreuve
+│   │                         des moyens, exercice, substances
 │   ├── administration/       utilisateurs, paramètres
 │   └── profil/
 ├── components/
@@ -103,7 +104,10 @@ apps/web/src/
 │   │                         à la création) ; scene/ = three.js, à la demande
 │   ├── abris/plan/           plan 2D d'un abri : feuille, encres, lecture
 │   ├── abris/composeur/      configurateur : palette, plan à composer, réglages
-│   ├── whatif/               WhatIfPageShell + parts/ (simulation)
+│   ├── scenarios/            ce que le registre des scénarios partage : le
+│   │                         tableau de l'épreuve des moyens, les mots d'une fiche
+│   ├── simulation/           l'habillage commun des simulateurs (SimWorkspace)
+│   │                         et leurs panneaux
 │   ├── poste/                poste d'un responsable : la fiche de son entité
 │   │                         (EntityRecord) et ses onglets Aujourd'hui,
 │   │                         Demandes, Comptes rendus (ADR 0043) ; passage
@@ -138,7 +142,7 @@ apps/web/src/
     │                         plateforme), loader.ts (chargement paresseux EN/AR)
     ├── ai/                   copilot/ (tour de parole, réponse de la première
     │                         couche lue par le serveur) · draft/ (brouillon
-    │                         d'incident) · whatif/
+    │                         d'incident)
     │                         · client.ts (demandes à /api/assistant) · config.ts
     ├── charts/ · dashboards/  calculs purs des graphiques (échelles, flux,
     │                         projection) et des tableaux de bord de Capacité
@@ -217,9 +221,10 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/communiques` | communiqués de presse (ADR 0055) : la liste, ce qui attend le lecteur en tête, le texte ouvert avec son circuit et les gestes du moment ; la cloche, l'accueil et la fiche d'incident ouvrent `?cp=` |
 | **Simulation** | |
 | `/simulation` | les simulateurs |
-| `/simulation/nrbc` · `/feux` · `/crues` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, aéronefs) |
+| `/simulation/scenarios` | registre des scénarios (ADR 0100) : hypothèse, résultat du modèle, épreuve des moyens, leçon ; fiche `?scenario=SIM-n` |
+| `/simulation/nrbc` · `/feux` · `/crues` · `/seisme` · `/tsunami` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, séisme, tsunami, aéronefs) ; `?scenario=SIM-n` joue une fiche du registre |
 | `/simulation/exercice` | mode exercice (ADR 0060) : l'exercice ouvert et la porte pour y entrer, ceux qui sont fermés avec leur bilan ; fiche `?ex=EX-n` |
-| `/simulation/what-if` | effet d'un scénario sur la situation globale |
+| `/simulation/epreuve` | épreuve des moyens hors de toute fiche (ADR 0107) : une région et le bilan qui s'y ajouterait ; ce qui manque, où sont les moyens, quelles régions peuvent renforcer ; `?region=&injured=&urgent=&dead=&sheltered=&units=` |
 | `/simulation/substances` | bibliothèque des substances dangereuses |
 | **Administration** | |
 | `/administration` | accueil de l'administration |
@@ -288,7 +293,7 @@ Trois règles tenues par les tests et le typecheck :
 - **le cœur** (`translations.{fr,en,ar}.ts`, `useDict()`) porte la coquille et
   les écrans historiques ; **les modules** (`modules.{fr,en,ar}.ts`,
   `useModules()`) portent les écrans opérationnels par section — `copilot`,
-  `wizard`, `whatif`, `hospinet`, … ;
+  `wizard`, `hospinet`, … ;
 - **une donnée ne porte jamais un libellé, elle porte une clé** (`labelKey`,
   `unitKey`, `NIV_KEY`, `occLabelKey`) résolue à l'affichage : une table de
   configuration reste valable dans les trois langues ;
@@ -351,7 +356,6 @@ température et la consigne du Copilot, dans `/administration/parametres`
 | `ai/client.ts` | les demandes à l'API : état, modèles installés, préchauffage, tâches en un message (`runAssistantTask`), Copilot au fil de l'eau en NDJSON (`askCopilot`) |
 | `ai/copilot/` | le tour de parole : derniers échanges renvoyés avec la question et purge du fil (`history.ts`), types de la réponse de la première couche venus du contrat (`answer.ts`), flux cadencé, garde-fou de fuite d'invite et verdict (`turn.ts`) |
 | `ai/draft/` | moteur de brouillon d'incident : lexique, groupes sémantiques, réserves de formulations, choix reproductible par `salt` — **n'invente aucun fait** |
-| `ai/whatif/` | simulation « Et si » |
 
 Rien ici ne prédit. Ce qui s'annonce vient de la vigilance mesurée par le
 serveur (`lib/anticipation/`, ADR 0083 et 0086) ; `lib/anticipation/ahead.ts`

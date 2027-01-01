@@ -113,7 +113,7 @@ describe("chemins", () => {
     expect(keyForPath("/operations")).toBe("mosaic");
     expect(keyForPath("/operations/carte")).toBe("map");
     expect(keyForPath("/simulation")).toBe("simulators");
-    expect(keyForPath("/simulation/what-if")).toBe("simulation");
+    expect(keyForPath("/simulation/epreuve")).toBe("simulation");
   });
 
   it("areaForPath donne la section d'un chemin, rien pour l'accueil et le profil", () => {
@@ -202,6 +202,12 @@ describe("visibilité", () => {
     expect(itemVisible(sismo, avec("pct_logistique", ["incidents:view", "map:view"]))).toBe(false);
     expect(itemVisible(sismo, avec("pco_operations", ["seismic:view"]))).toBe(true);
     expect(itemVisible(sismo, avec("superadmin", "*"))).toBe(true);
+    // L'épreuve des moyens se pose avec le droit de lire les scénarios, quel que soit le rôle (ADR 0107).
+    const epreuve = navItem("simulation")!;
+    expect(epreuve.href).toBe("/simulation/epreuve");
+    expect(itemVisible(epreuve, avec("wali", ["scenarios:view"]))).toBe(true);
+    expect(itemVisible(epreuve, avec("pct_logistique", ["scenarios:view"]))).toBe(true);
+    expect(itemVisible(epreuve, avec("resp_hospital", ["hospinet:view"]))).toBe(false);
     expect(itemVisible(air, avec("resp_unit", ["map:view"]))).toBe(false);
     expect(itemVisible(air, avec("pco_operations", ["map:view", "aviation:view"]))).toBe(true);
   });

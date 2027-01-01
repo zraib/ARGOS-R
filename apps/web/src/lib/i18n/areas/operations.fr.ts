@@ -32,7 +32,6 @@ export const OPERATIONS_FR = {
     kpi_critical: "Critiques",
     filter_sev: "Filtrer par gravité",
     sev_all: "Toutes",
-    all_types: "Tous les types",
     search_hint: "↑ ↓ pour choisir · Entrée pour ouvrir la fiche",
     search_empty: "Aucun incident actif ne correspond.",
     shown: "Incidents affichés : {n} sur {total}",

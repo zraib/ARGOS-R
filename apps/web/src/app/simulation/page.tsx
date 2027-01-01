@@ -160,13 +160,13 @@ export default function SimulationPage() {
   const feed = useArgos((st) => st.aircraftFeed);
   const { n } = useFormat();
 
-  const whatif = navItem("simulation")!;
+  const trial = navItem("simulation")!;
   const chemlib = navItem("chemlib")!;
   const airOpen = itemVisible(navItem("simAir")!, ctx);
   const chemOpen = itemVisible(chemlib, ctx);
   // Tant que les permissions ne sont pas lues, on n'interroge pas la bibliothèque.
   const litNrbc = useCan("nrbc:view");
-  const whatifOpen = itemVisible(whatif, ctx);
+  const trialOpen = itemVisible(trial, ctx);
 
   // Aéronefs inscrits. La carte tient ce compte à jour quand elle est ouverte ;
   // sinon on lit la seule liste des inscrits — sans interroger le flux de
@@ -222,7 +222,6 @@ export default function SimulationPage() {
     air: count(aircraft, s.air),
   };
 
-  const replayable = incidents.filter((i) => !i.archived).length;
   const mosaicOpen = itemVisible(navItem("mosaic")!, ctx);
 
   return (
@@ -283,15 +282,10 @@ export default function SimulationPage() {
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
-        {whatifOpen ? (
-          <ScreenCard
-            href={whatif.href}
-            icon={whatif.icon}
-            label={navLabel("simulation", t)}
-            meta={domainLoaded && replayable > 0 ? <Meta>{replayable === 1 ? s.whatif_meta_one : tpl(s.whatif_meta_many, { n: n(replayable) })}</Meta> : undefined}
-          />
+        {trialOpen ? (
+          <ScreenCard href={trial.href} icon={trial.icon} label={navLabel("simulation", t)} />
         ) : (
-          <LockedEntry icon={whatif.icon} label={navLabel("simulation", t)} reason={lockReason(whatif, ctx, s)} />
+          <LockedEntry icon={trial.icon} label={navLabel("simulation", t)} reason={lockReason(trial, ctx, s)} />
         )}
         {chemOpen ? (
           <ScreenCard

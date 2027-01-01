@@ -82,7 +82,7 @@ des `ports` ; `infrastructure` implémente les ports ; `http` n'appelle que
 | `/capacite` · `/capacite/…` | tableau de bord de la section ; unités, personnel, OPSnet, traceurs GPS (N-2), Hospinet, morgue, moyens, abris, ma-responsabilité(/gestion), supervision |
 | `/operations` · `/operations/incidents` · `/operations/incidents/[id]` | carte et liste des opérations, dispositif, ce qui vient, bilan national ; registre et déclaration ; tableau de bord d'une opération |
 | `/operations/…` | carte (2D/3D, satellite, couches, météo), répartition, triage, bons de travail, dommages, ICS, rapports, communication temps réel |
-| `/simulation/…` | mode exercice, simulateurs sur la carte (NRBC, feux, crues, trafic aérien), What-If, substances dangereuses (N-3/N-5) |
+| `/simulation/…` | mode exercice, registre des scénarios, simulateurs sur la carte (NRBC, feux, crues, séisme, tsunami, trafic aérien), épreuve des moyens, substances dangereuses (N-3/N-5) |
 | `/administration/…` · `/profil` | utilisateurs, paramètres (Super Admin) ; profil |
 
 Le détail est dans [05-frontend.md § 3](05-frontend.md#3-écrans). Les adresses
@@ -109,7 +109,6 @@ lib/i18n/     trois langues, fichiers séparés, parité vérifiée par test
 | `store/` | `shared.ts` + `slices/{session,ui,domain,seismic,map,missions,nrbc,realtime,ai,aviation}.ts` | — (comportement couvert par les écrans) |
 | `ai/copilot/` | `history.ts` · `answer.ts` · `turn.ts` (la première couche est sur le serveur : `apps/api/src/modules/assistant/copilot/`) | copilot.test, client.test |
 | `ai/draft/` | `lexicon.ts` · `semantic.ts` · `pools.ts` · `proposal.ts` | draft.test |
-| `ai/whatif/` | moteur de simulation « Et si » | — |
 | `anticipation/` | `vigilance` (lire le tableau), `ahead` (ce qui s'annonce au lieu d'une opération), cellules de la carte | vigilance, ahead |
 | `map/` | `canvas/{dem,weather-raster,weather-grid,weather-render,quakes,plume}.ts`, `wind.ts`, style, marqueurs | canvas.test, wind.test |
 | `charts/` | calculs des graphiques : `scale` (graduations, repères de temps, tracés, étiquettes), `flow` (flux entité → opération), `project` (croquis des sites) | charts-scale |

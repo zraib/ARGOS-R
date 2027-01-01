@@ -25,6 +25,8 @@ export interface MeansFact {
   kind: MeansKind;
   id: string;
   name: string;
+  /** La ville où il se trouve : deux hôpitaux peuvent porter le même nom. */
+  town?: string;
   region: string | undefined;
   /** Lits libres, places libres, ou effectif prêt. */
   free: number;
@@ -129,6 +131,8 @@ export interface TrialHolder {
   kind: MeansKind;
   id: string;
   name: string;
+  /** Sa ville, quand sa fiche la porte. */
+  town?: string;
   free: number;
 }
 
@@ -151,13 +155,18 @@ export interface TrialReport {
   trial: Trial;
   holders: TrialHolder[];
   elsewhere: TrialElsewhere[];
+  /**
+   * Le compte ne voit pas tous les moyens (un civil ne lit pas les moyens
+   * militaires, ADR 0041) : « le pays » est alors ce que LUI en voit, et l'écran le dit.
+   */
+  partial: boolean;
 }
 
 /** Ce qu'un rapport nomme au plus par besoin : assez pour décider, pas un registre. */
 export const TRIAL_REPORT_LIMITS = { holders: 5, elsewhere: 3 } as const;
 
 /** Le rapport d'une épreuve : ses lignes, puis où sont les moyens qui y répondent. */
-export function reportOf(toll: ScenarioToll, means: readonly MeansFact[], region: string, reach: MeansReach): TrialReport {
+export function reportOf(toll: ScenarioToll, means: readonly MeansFact[], region: string, reach: MeansReach, partial = false): TrialReport {
   const trial = trialOf(toll, means, region, reach);
   const holders: TrialHolder[] = [];
   const elsewhere: TrialElsewhere[] = [];
@@ -170,7 +179,7 @@ export function reportOf(toll: ScenarioToll, means: readonly MeansFact[], region
         .filter((m) => m.region === region && freeFor(line.key, m) > 0)
         .sort((a, b) => freeFor(line.key, b) - freeFor(line.key, a) || a.name.localeCompare(b.name, "fr"))
         .slice(0, TRIAL_REPORT_LIMITS.holders)
-        .map((m) => ({ key: line.key, kind, id: m.id, name: m.name, free: freeFor(line.key, m) })),
+        .map((m) => ({ key: line.key, kind, id: m.id, name: m.name, ...(m.town ? { town: m.town } : {}), free: freeFor(line.key, m) })),
     );
     if (line.gapRegion === 0) continue;
     const by = new Map<string, number>();
@@ -186,7 +195,7 @@ export function reportOf(toll: ScenarioToll, means: readonly MeansFact[], region
         .map(([name, free]) => ({ key: line.key, region: name, free })),
     );
   }
-  return { region, toll, trial, holders, elsewhere };
+  return { region, toll, trial, holders, elsewhere, partial };
 }
 
 /** Le scénario tient-il avec ce que le pays a ? Faux dès qu'un besoin n'est pas couvert. */

@@ -27,7 +27,6 @@ export const OPERATIONS_AR: OperationsDict = {
     kpi_critical: "حرجة",
     filter_sev: "التصفية حسب الخطورة",
     sev_all: "الكل",
-    all_types: "كل الأنواع",
     search_hint: "↑ ↓ للاختيار · Enter لفتح بطاقة الحادث",
     search_empty: "لا يوجد حادث نشط مطابق.",
     shown: "الحوادث المعروضة: {n} من {total}",

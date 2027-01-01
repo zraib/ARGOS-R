@@ -7,6 +7,7 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { DomainService } from "@/modules/domain/domain.service";
 import { UsersService } from "@/modules/iam/users.service";
 
 describe("Scénarios — droits et gestes via HTTP", () => {
@@ -180,6 +181,113 @@ describe("Scénarios — droits et gestes via HTTP", () => {
       expect(beds(civil).counted).toBeLessThan(beds(militaire).counted);
       expect(beds(civil).country).toBeLessThan(beds(militaire).country);
     }
+  });
+
+  // --- L'épreuve des moyens posée hors de toute fiche (ADR 0107) -----------------
+
+  type Rapport = {
+    region: string;
+    toll: Record<string, number>;
+    trial: { lines: { key: string; need: number; region: number; country: number; gapRegion: number; counted: number }[]; unread: string[] };
+    holders: { key: string; kind: string; id: string; name: string; free: number }[];
+    elsewhere: { key: string; region: string; free: number }[];
+    partial: boolean;
+  };
+  const epreuve = async (role: string, query: Record<string, string | number>, status = 200) =>
+    (await base().get("/api/scenarios/trial").query(query).set(await auth(role)).expect(status)).body as Rapport;
+  const pose = { region: "Marrakech-Safi", injured: 400, urgent: 40, dead: 30, sheltered: 2_000, units: 6 };
+
+  it("l'épreuve hors fiche : sans session 401, sans le droit de lire les scénarios 403", async () => {
+    await base().get("/api/scenarios/trial").query(pose).expect(401);
+    for (const role of ["resp_hospital", "resp_unit", "resp_shelter"]) await epreuve(role, pose, 403);
+  });
+
+  it("elle rend le bilan posé face aux moyens de la région, puis du pays, et ne garde rien", async () => {
+    const avant = (await base().get("/api/scenarios").set(await auth("coia")).expect(200)).body.scenarios.length;
+    const r = await epreuve("coia", pose);
+    expect(r.region).toBe("Marrakech-Safi");
+    expect(r.toll).toEqual({ injured: 400, urgent: 40, dead: 30, sheltered: 2_000, units: 6 });
+    expect(r.trial.lines.map((l) => [l.key, l.need])).toEqual([["beds", 400], ["intensive", 40], ["morgue", 30], ["shelter", 2_000], ["units", 6]]);
+    expect(r.trial.unread).toEqual([]);
+    for (const l of r.trial.lines) {
+      expect(l.country).toBeGreaterThanOrEqual(l.region);
+      expect(l.gapRegion).toBe(Math.max(0, l.need - l.region));
+    }
+    const apres = (await base().get("/api/scenarios").set(await auth("coia")).expect(200)).body.scenarios.length;
+    expect(apres).toBe(avant);
+  });
+
+  it("elle nomme les moyens de la région, cinq au plus par besoin, et jamais ceux d'une autre", async () => {
+    const r = await epreuve("coia", pose);
+    expect(r.holders.length).toBeGreaterThan(0);
+    for (const key of ["beds", "intensive", "morgue", "shelter", "units"]) {
+      const named = r.holders.filter((h) => h.key === key);
+      expect(named.length).toBeLessThanOrEqual(5);
+      // Les mieux pourvus d'abord, et leur somme ne dépasse pas ce que la ligne compte dans la région.
+      expect(named.map((h) => h.free)).toEqual([...named.map((h) => h.free)].sort((a, b) => b - a));
+      expect(named.reduce((n, h) => n + h.free, 0)).toBeLessThanOrEqual(r.trial.lines.find((l) => l.key === key)!.region);
+    }
+    for (const e of r.elsewhere) {
+      expect(e.region).not.toBe("Marrakech-Safi");
+      expect(r.trial.lines.find((l) => l.key === e.key)!.gapRegion).toBeGreaterThan(0);
+    }
+  });
+
+  it("un bilan vide se lit sans rien nommer ; les nombres arrivent en texte et se lisent en nombres", async () => {
+    const vide = await epreuve("coia", { region: "Souss-Massa" });
+    expect(vide.toll).toEqual({ injured: 0, urgent: 0, dead: 0, sheltered: 0, units: 0 });
+    expect(vide.holders).toEqual([]);
+    expect(vide.elsewhere).toEqual([]);
+    const texte = await epreuve("coia", { region: "Souss-Massa", injured: "12" });
+    expect(texte.toll.injured).toBe(12);
+  });
+
+  it("une région inconnue, un bilan hors bornes ou incohérent, un champ inconnu : 400", async () => {
+    await epreuve("coia", { ...pose, region: "Atlantide" }, 400);
+    await epreuve("coia", { injured: 10 }, 400);
+    await epreuve("coia", { ...pose, injured: -1 }, 400);
+    await epreuve("coia", { ...pose, injured: 2.5 }, 400);
+    await epreuve("coia", { ...pose, injured: 200_001 }, 400);
+    await epreuve("coia", { ...pose, units: 501 }, 400);
+    await epreuve("coia", { ...pose, injured: 10, urgent: 11 }, 400);
+    await epreuve("coia", { ...pose, score: 82 }, 400);
+  });
+
+  // ADR 0041 : l'épreuve d'un civil ne compte ni ne nomme un moyen militaire.
+  it("un compte civil n'y lit aucun moyen militaire : ni compté, ni nommé", async () => {
+    const domain = app.get(DomainService);
+    const question = { region: "Marrakech-Safi", injured: 5_000, urgent: 500, units: 200 };
+    const militaire = await epreuve("coia", question);
+    const ligne = (r: Rapport, key: string) => r.trial.lines.find((l) => l.key === key)!;
+    const cote = (h: Rapport["holders"][number]) => domain.sideOf(h.kind as "hospital" | "unit" | "shelter" | "morgue", h.id);
+    // Le commandement lit des moyens militaires parmi ceux qui répondent : l'essai ne vaut que s'il y en a.
+    const caches = militaire.holders.filter((h) => cote(h) === "military");
+    expect(caches.length).toBeGreaterThan(0);
+    expect(militaire.partial).toBe(false);
+    for (const role of ["wali", "interieur", "pco_technique", "pco_operations"]) {
+      const civil = await epreuve(role, question);
+      expect(civil.holders.length).toBeGreaterThan(0);
+      // Le rapport dit lui-même qu'il ne compte pas tout : l'écran n'écrira pas « le pays entier ».
+      expect(civil.partial).toBe(true);
+      expect(civil.holders.filter((h) => cote(h) !== "civil")).toEqual([]);
+      for (const m of caches) expect(JSON.stringify(civil)).not.toContain(m.name);
+      expect(JSON.stringify(civil)).not.toContain("Militaire");
+      expect(ligne(civil, "beds").counted).toBeLessThan(ligne(militaire, "beds").counted);
+      expect(ligne(civil, "beds").country).toBeLessThan(ligne(militaire, "beds").country);
+      expect(ligne(civil, "units").counted).toBeLessThan(ligne(militaire, "units").counted);
+      expect(ligne(civil, "units").region).toBeLessThan(ligne(militaire, "units").region);
+      // Ce qu'une autre région peut fournir ne compte, lui aussi, que ce que le compte voit.
+      for (const e of civil.elsewhere) {
+        const autre = militaire.elsewhere.find((x) => x.key === e.key && x.region === e.region);
+        if (autre) expect(e.free).toBeLessThanOrEqual(autre.free);
+      }
+    }
+  });
+
+  it("un compte de région pose l'épreuve d'une autre région : lire n'est pas jouer", async () => {
+    const sud = await auth("wali", "w.essai-sim");
+    const r = (await base().get("/api/scenarios/trial").query(pose).set(sud).expect(200)).body as Rapport;
+    expect(r.region).toBe("Marrakech-Safi");
   });
 
   it("archiver : `scenarios:update` ; retirer : le seul Super Administrateur", async () => {

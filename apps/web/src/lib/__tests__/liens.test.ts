@@ -21,7 +21,6 @@ const SANS_DEMANDER: Record<string, string> = {
   "components/poste/EntitySwitch.tsx": "le poste, d'une entité à l'autre",
   "components/releases/IncidentReleases.tsx": "un communiqué que le serveur a servi à ce compte",
   "components/shell/UserMenu.tsx": "le poste, montré au seul responsable",
-  "components/whatif/WhatIfPageShell.tsx": "l'accueil des simulateurs, depuis l'un d'eux",
 };
 
 const SRC = join(__dirname, "../..");

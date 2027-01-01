@@ -423,7 +423,7 @@ function clean(value: unknown, max: number): string {
 }
 
 /**
- * Un bilan posé hors de toute fiche, pour une épreuve des moyens (ADR 0106) :
+ * Un bilan posé hors de toute fiche, pour une épreuve des moyens (ADR 0107) :
  * les mêmes règles que celui d'un scénario, et une région connue.
  */
 export function trialQuestion(raw: { region?: unknown; toll?: unknown }): { region: string; toll: ScenarioToll } {

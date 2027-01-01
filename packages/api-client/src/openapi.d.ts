@@ -5798,6 +5798,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scenarios/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer
+         * @description Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).
+         */
+        get: operations["ScenariosController_trial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scenarios/{id}": {
         parameters: {
             query?: never;
@@ -14966,6 +14986,24 @@ export interface components {
             /** @description Registres que le compte ne lit pas : leurs lignes sont absentes, pas à zéro. */
             unread: components["schemas"]["MeansKind"][];
         };
+        /** @description Une autre région qui a de quoi répondre à un besoin que la première ne couvre pas. */
+        TrialElsewhere: {
+            /** @enum {string} */
+            key: "beds" | "intensive" | "morgue" | "shelter" | "units";
+            region: string;
+            free: number;
+        };
+        /** @description Un moyen de la région qui répond à un besoin : lequel, et ce qu'il a de libre. */
+        TrialHolder: {
+            /** @enum {string} */
+            key: "beds" | "intensive" | "morgue" | "shelter" | "units";
+            kind: components["schemas"]["MeansKind"];
+            id: string;
+            name: string;
+            /** @description Sa ville, quand sa fiche la porte. */
+            town?: string;
+            free: number;
+        };
         /** @description Une ligne de l'épreuve : ce qu'il faut, ce qu'il y a, ce qui manque. */
         TrialLine: {
             /** @enum {string} */
@@ -14982,6 +15020,24 @@ export interface components {
             /** @description Entités comptées, et entités qui n'ont rien déclaré. */
             counted: number;
             silent: number;
+        };
+        /**
+         * @description Une épreuve posée hors de toute fiche (ADR 0107) : le bilan face aux moyens,
+         *     puis où ils sont. `holders` nomme, pour chaque besoin demandé, les moyens de
+         *     la région qui y répondent, les mieux pourvus d'abord ; `elsewhere` nomme,
+         *     pour chaque besoin que la région ne couvre pas, les régions qui en ont le plus.
+         */
+        TrialReport: {
+            region: string;
+            toll: components["schemas"]["ScenarioToll"];
+            trial: components["schemas"]["Trial"];
+            holders: components["schemas"]["TrialHolder"][];
+            elsewhere: components["schemas"]["TrialElsewhere"][];
+            /**
+             * @description Le compte ne voit pas tous les moyens (un civil ne lit pas les moyens
+             *     militaires, ADR 0041) : « le pays » est alors ce que LUI en voit, et l'écran le dit.
+             */
+            partial: boolean;
         };
         Unit: {
             id: string;
@@ -26006,6 +26062,46 @@ export interface operations {
                 };
             };
             /** @description Paramètre manquant pour cet aléa, ou bilan hors bornes. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScenariosController_trial: {
+        parameters: {
+            query: {
+                /** @description Nom exact de la région (« Marrakech-Safi »). */
+                region: string;
+                /** @description Blessés à hospitaliser, urgences absolues comprises. Défaut : 0. */
+                injured?: number;
+                /** @description Urgences absolues, comprises dans les blessés. Défaut : 0. */
+                urgent?: number;
+                /** @description Morts. Défaut : 0. */
+                dead?: number;
+                /** @description Personnes à héberger. Défaut : 0. */
+                sheltered?: number;
+                /** @description Unités à engager. Défaut : 0. */
+                units?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TrialReport */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialReport"];
+                };
+            };
+            /** @description Région inconnue, ou bilan hors bornes */
             400: {
                 headers: {
                     [name: string]: unknown;

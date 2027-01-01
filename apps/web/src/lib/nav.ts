@@ -124,11 +124,6 @@ export interface NavArea {
 
 /** Les responsables d'entité : leur écran est « Ma responsabilité ». */
 const RESPONSABLES: Role[] = ROLES.filter((r) => RESPONSIBILITY_OF_ROLE[r] !== undefined);
-/** Ceux qui préparent une décision jouent des scénarios : la conduite, la planification et les risques. */
-const PREPARENT: Role[] = [
-  "superadmin", "admin", "coia", "strategic", "far_chef", "far_planification", "pct_chef",
-  "interieur", "wali", "pco_secretariat", "pco_operations", "pco_technique",
-];
 
 /**
  * Clés qui ne sont qu'un module de la matrice, sans écran à elles : les unités
@@ -182,7 +177,7 @@ export const HREF: Record<ScreenKey, string> = {
   simTsunami: "/simulation/tsunami",
   simQuake: "/simulation/seisme",
   simAir: "/simulation/trafic-aerien",
-  simulation: "/simulation/what-if",
+  simulation: "/simulation/epreuve",
   exercises: "/simulation/exercice",
   chemlib: "/simulation/substances",
   // --- Administration ---
@@ -442,7 +437,8 @@ export const AREAS: NavArea[] = [
         items: [
           // Le registre : ce que la station a joué, et ce qu'elle en a retenu.
           item("scenarios", { needs: "scenarios:view" }),
-          item("simulation", { roles: PREPARENT }),
+          // L'épreuve des moyens hors de toute fiche : qui lit les scénarios la pose (ADR 0107).
+          item("simulation", { needs: "scenarios:view" }),
         ],
       },
       {
@@ -589,7 +585,7 @@ export const FLAGGABLE_KEYS: NavKey[] = [
 ];
 
 export const DEFAULT_FLAGS: Record<string, boolean> = Object.fromEntries(
-  FLAGGABLE_KEYS.map((k) => [k, (k === "assistant" || k === "simulation") ? AI_ENABLED : true]),
+  FLAGGABLE_KEYS.map((k) => [k, k === "assistant" ? AI_ENABLED : true]),
 );
 
 /**

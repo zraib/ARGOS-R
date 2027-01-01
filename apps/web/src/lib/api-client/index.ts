@@ -631,6 +631,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // --- registre des scénarios (ADR 0100) ---
     /** Les scénarios, le travail en cours d'abord, chacun avec son épreuve des moyens (`scenarios:view`). */
     getScenarios: () => client.GET("/api/scenarios"),
+    /** L'épreuve des moyens d'un bilan posé dans une région, hors de toute fiche : rien n'est gardé (`scenarios:view`, ADR 0107). */
+    getScenarioTrial: (query: operations["ScenariosController_trial"]["parameters"]["query"]) => client.GET("/api/scenarios/trial", { params: { query } }),
     /** Inscrit un scénario ; la province et la région se déduisent du point (`scenarios:create`). */
     createScenario: (body: ScenarioContentBody) => client.POST("/api/scenarios", { body }),
     /** Modifie l'hypothèse ; changer l'aléa, le lieu ou les paramètres retire le résultat (`scenarios:create`). */
