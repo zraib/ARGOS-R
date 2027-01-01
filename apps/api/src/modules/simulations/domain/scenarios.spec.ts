@@ -7,9 +7,11 @@ import {
   MODELS_OF,
   ScenarioStateError,
   ScenarioValidationError,
+  SMALL_SPILL_KG,
   createScenario,
   editScenario,
   emptyScenariosState,
+  legacyPlume,
   legacyQuake,
   linkScenario,
   naturalStatus,
@@ -332,6 +334,49 @@ describe("Une crue porte ce que sa source exige, et rien d'autre", () => {
   });
 });
 
+describe("Un rejet toxique se décrit par ce que ses gabarits lisent", () => {
+  const site = { label: "Zone industrielle, Mohammédia", province: "Mohammadia", region: "Casablanca-Settat", ll: [-7.38, 33.69] as [number, number] };
+  const plume = (params: ScenarioInput["params"]): ScenarioInput => quake({ name: "Fuite d'ammoniac à Mohammédia", hazard: "plume", place: site, params });
+
+  it("garde l'ampleur, le vent, la nuit et la substance du catalogue", () => {
+    const params = { spill: "large", windKmh: 18, windFromDeg: 315, night: true, substanceId: "ammonia", substanceName: "Ammoniac anhydre" } as const;
+    expect(one(createScenario(emptyScenariosState(), plume(params), actor, at)).params).toEqual(params);
+  });
+
+  it("la substance est facultative : sans elle, le gabarit générique suffit", () => {
+    const state = createScenario(emptyScenariosState(), plume({ spill: "small", windKmh: 6, windFromDeg: 0 }), actor, at);
+    expect(one(state).params).toEqual({ spill: "small", windKmh: 6, windFromDeg: 0 });
+  });
+
+  it("exige l'ampleur et le vent, et refuse ce qui sort de leurs domaines", () => {
+    const refused = (params: ScenarioInput["params"]) => () => createScenario(emptyScenariosState(), plume(params), actor, at);
+    expect(refused({ windKmh: 18, windFromDeg: 315 })).toThrow(/spill.*manquant/);
+    expect(refused({ spill: "large", windFromDeg: 315 })).toThrow(/windKmh.*manquant/);
+    expect(refused({ spill: "citerne" as never, windKmh: 18, windFromDeg: 315 })).toThrow("Ampleur du déversement inconnue.");
+    expect(refused({ spill: "large", windKmh: 18, windFromDeg: 360 })).toThrow(/windFromDeg.*hors bornes/);
+    expect(refused({ spill: "large", windKmh: 240, windFromDeg: 0 })).toThrow(/windKmh.*hors bornes/);
+  });
+
+  it("ce qui décrivait l'ancienne hypothèse ne reste pas sur la fiche", () => {
+    const state = createScenario(emptyScenariosState(), plume({ spill: "large", windKmh: 18, windFromDeg: 315, quantityKg: 20_000, release: "continuous" } as never), actor, at);
+    expect(one(state).params).toEqual({ spill: "large", windKmh: 18, windFromDeg: 315 });
+  });
+
+  it("son résultat nomme le référentiel retenu : distances du guide, ou gabarit générique", () => {
+    const state = createScenario(emptyScenariosState(), plume({ spill: "large", windKmh: 18, windFromDeg: 315, substanceId: "ammonia" }), actor, at);
+    const ring: [number, number][] = [[-7.38, 33.69], [-7.37, 33.69], [-7.37, 33.68], [-7.38, 33.69]];
+    const erg: ResultInput = {
+      model: "erg",
+      figures: [{ key: "isolate_m", value: 305, unit: "m" }, { key: "protect_km", value: 1.61, unit: "km" }],
+      reached: [{ kind: "hospital", id: "H9", name: "Hôpital Moulay Abdellah, Mohammédia", minutes: 4, value: 1.2, unit: "km" }],
+      zones: [{ key: "danger", ring }, { key: "protection", ring }],
+    };
+    expect(one(recordResult(state, "SIM-001", erg, actor, at)).result).toMatchObject({ model: "erg", exposed: null });
+    expect(one(recordResult(state, "SIM-001", { ...erg, model: "atp45", figures: [{ key: "danger_km", value: 2, unit: "km" }] }, actor, at)).result?.model).toBe("atp45");
+    expect(() => recordResult(state, "SIM-001", { ...erg, model: "rothermel" }, actor, at)).toThrow("Ce modèle ne va pas avec cet aléa.");
+  });
+});
+
 describe("L'état enregistré se relit", () => {
   it("garde les fiches lisibles, écarte les autres, et ne réattribue jamais un numéro", () => {
     const state = restoreScenariosState({
@@ -371,6 +416,18 @@ describe("L'état enregistré se relit", () => {
     const body = { model: "inertial", figures: [{ key: "flooded_km2", value: 12, unit: "km2" }], reached: [], zones: [] } as const;
     expect(() => recordResult(state, "SIM-002", body, actor, at)).not.toThrow();
     expect(() => editScenario(state, "SIM-002", { name: "Crue de projet", hazard: "flood", place, params: state.scenarios[0].params, toll: EMPTY_TOLL }, actor, at)).not.toThrow();
+  });
+
+  it("un rejet d'avant, décrit par une masse et un mode, se relit par l'ampleur que les gabarits lisent", () => {
+    const kept = (params: Record<string, unknown>) =>
+      restoreScenariosState({ seq: 1, scenarios: [{ id: scenarioId(1), name: "Rejet ancien", hazard: "plume", place, params, toll: EMPTY_TOLL, status: "draft", createdAt: at, updatedAt: at, history: [] }] }).scenarios[0]?.params;
+    // Le guide sépare petit et grand déversement à 208 litres, un fût : 200 kg tient la même ligne.
+    expect(kept({ substanceName: "Ammoniac", quantityKg: 20_000, release: "continuous", windKmh: 18, windFromDeg: 315 })).toEqual({ substanceName: "Ammoniac", spill: "large", windKmh: 18, windFromDeg: 315 });
+    expect(kept({ quantityKg: SMALL_SPILL_KG, release: "instant", windKmh: 5, windFromDeg: 90 })).toEqual({ spill: "small", windKmh: 5, windFromDeg: 90 });
+    expect(kept({ quantityKg: SMALL_SPILL_KG + 1, release: "instant", windKmh: 5, windFromDeg: 90 })).toEqual({ spill: "large", windKmh: 5, windFromDeg: 90 });
+    // Une fiche d'aujourd'hui ne bouge pas, et une fiche sans vent reste illisible.
+    expect(legacyPlume({ spill: "small", windKmh: 5, windFromDeg: 90 })).toEqual({ spill: "small", windKmh: 5, windFromDeg: 90 });
+    expect(kept({ quantityKg: 500, release: "instant" })).toBeUndefined();
   });
 
   it("un séisme écrit avant ses bornes d'aujourd'hui se relit ramené à la plus proche, au lieu de disparaître", () => {

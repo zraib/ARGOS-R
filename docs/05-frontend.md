@@ -85,8 +85,7 @@ apps/web/src/
 │   │                         (useView), les relevés (useCapacityHistory)
 │   ├── map/                  ops/ (la carte opérationnelle : OpsMap, recherche,
 │   │                         pastilles, outils, fiche de lieu, couches),
-│   │                         MapWorkspace (la même carte pour les simulateurs),
-│   │                         parts/ (panneaux), MapCanvas (MapLibre : carte,
+│   │                         parts/ (pièces de panneau), MapCanvas (MapLibre : carte,
 │   │                         contrôles, événements, effets) ; layers/ = une couche par
 │   │                         fichier (marqueurs, aérien, séismes, boucles,
 │   │                         mesure, panache, météo, fond) ; calculs purs

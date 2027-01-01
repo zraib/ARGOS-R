@@ -7,7 +7,7 @@
 // ============================================================================
 
 import createClient, { type Middleware } from "openapi-fetch";
-import type { paths } from "./openapi";
+import type { operations, paths } from "./openapi";
 
 /** Corps de la demande de jeton dev, dérivé du contrat OpenAPI. */
 export type DevTokenBody = NonNullable<paths["/api/auth/dev-token"]["post"]["requestBody"]>["content"]["application/json"];
@@ -960,6 +960,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.GET("/api/nrbc/plume/{incidentId}", {
         params: { path: { incidentId }, query: { models, hour: String(hour) } },
       }),
+    /** Panache d'une hypothèse : un point, une substance, une ampleur, un vent donnés (ADR 0105). */
+    getNrbcPlumeFor: (query: operations["NrbcController_plumeFor"]["parameters"]["query"]) => client.GET("/api/nrbc/plume", { params: { query } }),
     getWeatherCities: () => client.GET("/api/weather/cities"),
     getWeatherGrid: () => client.GET("/api/weather/grid"),
     // --- crues : Google Flood Hub par le courtier de l'API (ADR 0010) ---

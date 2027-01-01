@@ -44,11 +44,9 @@ export interface Dict {
   // --- suivi aérien (feux de forêt) ---
   acft_panel: string; acft_code: string; acft_code_ph: string; acft_label: string; acft_label_ph: string;
   acft_role: string; acft_track: string; acft_untrack: string; acft_empty: string; acft_no_signal: string; acft_feed_down: string; acft_add_refused: string;
-  acft_last_contact: string; fam_air: string; lg_aircraft: string;
+  acft_last_contact: string; lg_aircraft: string;
   acft_role_waterbomber: string; acft_role_helicopter: string; acft_role_observation: string;
   acft_role_transport: string; acft_role_medevac: string;
-  nav_weather: string;
-  nav_inc: string;
   nav_units: string;
   nav_hosp: string;
   report: string;
@@ -287,8 +285,6 @@ export interface Dict {
   si_loc_hint: string;
   map_measure: string;
   map_alt: string;
-  fam_forces: string;
-  fam_health: string;
   map_measure_hint: string;
   map_route: string;
   map_direct: string;

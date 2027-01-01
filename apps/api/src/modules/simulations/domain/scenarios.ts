@@ -49,15 +49,27 @@ export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]
 };
 
 /**
+ * Les modèles qu'un aléa emploie aujourd'hui : le premier de sa liste, les
+ * suivants ne servant qu'à lire les fiches qu'ils ont calculées. Le panache
+ * fait exception : ses deux référentiels se tracent ensemble, et la fiche
+ * enregistre celui qu'on retient (ADR 0105).
+ */
+export const currentModels = (hazard: ScenarioHazard): readonly ScenarioModel[] => (hazard === "plume" ? MODELS_OF.plume : MODELS_OF[hazard].slice(0, 1));
+
+/**
  * Les combustibles d'un feu : dix des treize lits normalisés (Anderson 1982),
  * ceux de la forêt méditerranéenne. Le poste en tient les valeurs.
  */
 export const FUEL_KINDS = ["grass", "savanna", "crops", "scrub", "matorral", "maquis", "understory", "litter", "litter_loose", "forest"] as const;
 export type FuelKind = (typeof FUEL_KINDS)[number];
 
-/** Nature d'un rejet de substance. */
-export const RELEASE_KINDS = ["instant", "continuous"] as const;
-export type ReleaseKind = (typeof RELEASE_KINDS)[number];
+/**
+ * Ampleur d'un déversement, au sens du guide ERG 2024 : petit (un fût, une
+ * bouteille, une petite fuite) ou grand (une citerne, plusieurs colis). C'est
+ * elle, et non une masse, que la table des distances demande (ADR 0105).
+ */
+export const SPILL_KINDS = ["small", "large"] as const;
+export type SpillKind = (typeof SPILL_KINDS)[number];
 
 /** D'où vient l'eau d'une crue simulée. */
 export const FLOOD_SOURCES = ["river", "lake", "dam"] as const;
@@ -110,14 +122,17 @@ export interface ScenarioParams {
   // --- séisme ---
   magnitude?: number;
   depthKm?: number;
-  /** De nuit : les gens sont chez eux. Change l'exposition, pas le calcul. */
+  /**
+   * De nuit. Pour un séisme, les gens sont chez eux : l'exposition change, pas
+   * le calcul. Pour un panache, l'air est stable et le nuage porte plus loin :
+   * la table des distances a une colonne pour la nuit.
+   */
   night?: boolean;
   // --- panache ---
-  /** Fiche de la bibliothèque des substances, quand elle en vient. */
+  /** Fiche de la bibliothèque des substances, quand elle en vient : c'est elle qui donne les distances de l'ERG. */
   substanceId?: string;
   substanceName?: string;
-  quantityKg?: number;
-  release?: ReleaseKind;
+  spill?: SpillKind;
   // --- panache, feu ---
   windKmh?: number;
   /** Direction D'OÙ vient le vent, en degrés (0 = nord). */
@@ -344,7 +359,7 @@ export const requiredParams = (hazard: ScenarioHazard): readonly (keyof Scenario
     case "quake":
       return ["magnitude", "depthKm"];
     case "plume":
-      return ["quantityKg", "release", "windKmh", "windFromDeg"];
+      return ["spill", "windKmh", "windFromDeg"];
     case "fire":
       return ["fuel", "windKmh", "windFromDeg", "horizonH"];
     case "flood":
@@ -383,7 +398,6 @@ export const FLOOD_NEEDS: Readonly<Record<FloodSource, readonly (keyof ScenarioP
 const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> = {
   magnitude: [3, 9],
   depthKm: [0, 200],
-  quantityKg: [1, 5_000_000],
   windKmh: [0, 200],
   windFromDeg: [0, 359],
   tempC: [-20, 55],
@@ -429,7 +443,7 @@ export function cleanParams(hazard: ScenarioHazard, raw: ScenarioParams): Scenar
     const value = raw[key];
     if (value === undefined || value === null || value === "") continue;
     if (key === "night") out.night = value === true;
-    else if (key === "release") out.release = pick(value, RELEASE_KINDS, "Nature du rejet inconnue.");
+    else if (key === "spill") out.spill = pick(value, SPILL_KINDS, "Ampleur du déversement inconnue.");
     else if (key === "source") out.source = pick(value, FLOOD_SOURCES, "Source de la crue inconnue.");
     else if (key === "fault") out.fault = pick(value, TSUNAMI_FAULTS, "Faille du tsunami inconnue.");
     else if (key === "mechanism") out.mechanism = pick(value, FAULT_MECHANISMS, "Mécanisme de la faille inconnu.");
@@ -527,10 +541,28 @@ function floodParams(out: ScenarioParams): ScenarioParams {
   return out;
 }
 
+/**
+ * Au-dessous de quoi une quantité se relit « petit déversement » : l'ordre de
+ * grandeur du fût de 208 litres par lequel l'ERG définit le petit déversement.
+ */
+export const SMALL_SPILL_KG = 200;
+
+/**
+ * Un panache écrit avant l'ADR 0105 donnait une masse et une nature de rejet,
+ * que les gabarits n'ont jamais lues. Il se relit par l'ampleur que sa masse
+ * désigne ; sans masse, le grand déversement, l'hypothèse prudente.
+ */
+export function legacyPlume(raw: ScenarioParams): ScenarioParams {
+  if (raw.spill !== undefined) return raw;
+  const kg = (raw as { quantityKg?: unknown }).quantityKg;
+  return { ...raw, spill: isNum(kg) && kg <= SMALL_SPILL_KG ? "small" : "large" };
+}
+
 /** Une hypothèse écrite sous d'anciennes règles, relue dans celles d'aujourd'hui. */
 function legacyParams(hazard: ScenarioHazard, raw: ScenarioParams): ScenarioParams {
   if (hazard === "flood") return legacyFlood(raw);
   if (hazard === "quake") return legacyQuake(raw);
+  if (hazard === "plume") return legacyPlume(raw);
   return raw;
 }
 
@@ -540,7 +572,7 @@ function optionalParams(hazard: ScenarioHazard): readonly (keyof ScenarioParams)
     case "quake":
       return ["night"];
     case "plume":
-      return ["substanceId", "substanceName"];
+      return ["night", "substanceId", "substanceName"];
     case "fire":
       return ["tempC", "humidityPct", "livePct"];
     case "flood":

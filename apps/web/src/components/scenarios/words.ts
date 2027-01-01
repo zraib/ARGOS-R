@@ -11,7 +11,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { localeOf, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Tone } from "@/components/ui/Pill";
-import { ALL_FIELDS } from "@/lib/scenarios";
+import { ALL_FIELDS, currentModels } from "@/lib/scenarios";
 import type {
   ParamField,
   Scenario,
@@ -34,6 +34,8 @@ export interface ScenarioWords {
   hazard: (h: ScenarioHazard) => string;
   status: (s: ScenarioStatus) => string;
   model: (m: ScenarioModel) => string;
+  /** Le ou les modèles qu'un aléa emploie aujourd'hui (« ATP-45 (OTAN) · ERG 2024 »). */
+  models: (h: ScenarioHazard) => string;
   /** Le nom d'un paramètre de l'hypothèse. */
   param: (key: keyof ScenarioParams) => string;
   /** Sa valeur, avec son unité (« 6,5 », « 15 km », « Rejet continu »). */
@@ -61,6 +63,7 @@ export interface ScenarioWords {
 export function useScenarioWords(): ScenarioWords {
   const m = useModules();
   const lang = useArgos((s) => s.lang);
+  const substances = useArgos((s) => s.nrbcSubstances);
   const f = useFormat();
   return useMemo(() => {
     const d = m.simu.scen;
@@ -73,7 +76,9 @@ export function useScenarioWords(): ScenarioWords {
     const paramValue: ScenarioWords["paramValue"] = (key, params, field = fieldOf(String(key))) => {
       const raw = (params as Record<string, unknown>)[key];
       if (raw === undefined || raw === null) return "—";
-      if (key === "release") return str(d.release_kind, String(raw));
+      if (key === "spill") return str(d.spill_kind, String(raw));
+      // Une substance du catalogue se lit dans la langue de l'écran ; sinon, telle qu'elle a été écrite.
+      if (key === "substanceName") return substances.find((x) => x.id === params.substanceId)?.labels[lang] ?? String(raw);
       if (key === "source") return str(d.flood_source, String(raw));
       if (key === "fuel") return str(d.fuel_kind, String(raw));
       if (key === "night") return raw ? d.moment.night : d.moment.day;
@@ -83,13 +88,14 @@ export function useScenarioWords(): ScenarioWords {
       return unit(field?.unit ?? "", f.n(raw));
     };
     /** Un choix se lit sans son libellé (« de nuit », « rejet continu ») ; un nombre, avec (« magnitude 6,8 »). */
-    const CHOICES = ["release", "source", "fuel", "night", "substanceName", "fault", "mechanism"];
+    const CHOICES = ["spill", "source", "fuel", "night", "substanceName", "fault", "mechanism"];
     const low = (word: string) => word.toLocaleLowerCase(localeOf(lang));
 
     return {
       hazard: (h) => d.hazard[h],
       status: (s) => d.status[s],
       model: (mo) => str(d.model, mo),
+      models: (h) => currentModels(h).map((mo) => str(d.model, mo)).join(" · "),
       param: (key) => str(d.param, String(key)),
       paramValue,
       params: (s) =>
@@ -126,13 +132,13 @@ export function useScenarioWords(): ScenarioWords {
       event: (e) => d.event[e.kind],
       minutes,
     };
-  }, [m, lang, f]);
+  }, [m, lang, f, substances]);
 }
 
 /** L'ordre dans lequel on écrit les paramètres d'un aléa sur une ligne. */
 const PARAM_ORDER: Record<ScenarioHazard, readonly string[]> = {
   quake: ["magnitude", "depthKm", "night"],
-  plume: ["substanceName", "quantityKg", "release", "windKmh", "windFromDeg"],
+  plume: ["substanceName", "spill", "windKmh", "windFromDeg", "night"],
   fire: ["fuel", "windKmh", "windFromDeg", "tempC", "humidityPct", "livePct", "horizonH"],
   flood: ["source", "flow", "volumeHm3", "damHeightM", "durationH", "horizonH"],
   tsunami: ["fault", "magnitude", "mechanism", "srcLat", "srcLng", "strikeDeg", "dipDeg", "topKm", "horizonH"],

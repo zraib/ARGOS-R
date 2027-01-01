@@ -5,7 +5,6 @@ export const CARTE_AR: CarteDict = {
   title: "الخريطة والمحاكيات",
 
   tools: "أدوات الخريطة",
-  view_group: "عرض مسطّح أو مجسّم",
   view_2d: "2D",
   view_3d: "3D",
   view_2d_hint: "عرض مسطّح",
@@ -26,7 +25,6 @@ export const CARTE_AR: CarteDict = {
   val_min: "{v} د",
   val_m: "{v} م",
   more: "المزيد",
-  more_menu: "أوامر أخرى للخريطة",
 
   map_canvas: "الخريطة",
   map_marker: "علامة على الخريطة",
@@ -50,8 +48,6 @@ export const CARTE_AR: CarteDict = {
   fold_panel: "طيّ لوحة {nom} لرؤية الخريطة",
   selection: "التحديد",
   deselect: "إغلاق البطاقة وإلغاء التحديد",
-  layer_items: "عناصر طبقة {nom}",
-  layer_family: "كل طبقات فئة {nom}",
   layers_feeds: "التدفقات الخارجية",
   acft_add: "تتبّع طائرة",
   acft_airborne: "في الجو",
@@ -82,7 +78,6 @@ export const CARTE_AR: CarteDict = {
   sel_shelter_supplies: "التموين",
 
   sim_chip: "محاكاة",
-  sim_note_nrbc: "السحابة المرسومة قالب تخطيط: تقدير وليست قياسًا.",
   sim_note_air: "بين اتصالين يُستكمل موضع الطائرة بالحساب: تقدير وليس رصدًا.",
   sim_reset: "إعادة التهيئة",
   sim_cancel_pick: "إلغاء اختيار النقطة",
@@ -103,7 +98,6 @@ export const CARTE_AR: CarteDict = {
   nrbc_loading: "جارٍ حساب السحابة…",
   nrbc_failed: "تعذّر حساب السحابة. تحقّق من الاتصال بخادم IRIS ثم أعد المحاولة.",
   nrbc_retry: "إعادة الحساب",
-  nrbc_hide: "إخفاء السحابة",
   nrbc_zone_none: "غير محسوبة",
   nrbc_zone_hidden: "مخفية",
   nrbc_zone_reach: "حتى {km} كم باتجاه الريح",

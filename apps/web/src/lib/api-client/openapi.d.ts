@@ -2455,6 +2455,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nrbc/plume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Panache chimique d'une hypothèse : un point, une substance, une ampleur, un vent (GeoJSON).
+         * @description Les mêmes gabarits ATP-45 et ERG 2024 que pour un incident, tracés pour un rejet qu'on suppose : c'est ce que joue une fiche du registre des scénarios (ADR 0105). Rien n'est lu d'une prévision : le vent est celui qu'on donne, et `wind.time` est nul. Le calcul ne garde rien.
+         */
+        get: operations["NrbcController_plumeFor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tracking/trackers": {
         parameters: {
             query?: never;
@@ -8610,19 +8630,17 @@ export interface components {
             magnitude?: number;
             /** @description Séisme : profondeur du foyer (km). */
             depthKm?: number;
-            /** @description Séisme : de nuit (les gens sont chez eux). */
+            /** @description Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin). */
             night?: boolean;
             /** @description Panache : fiche de la bibliothèque des substances. */
             substanceId?: string;
             /** @description Panache : nom de la substance, tel qu'il s'affiche. */
             substanceName?: string;
-            /** @description Panache : quantité rejetée (kg). */
-            quantityKg?: number;
             /**
-             * @description Panache : rejet instantané ou continu.
+             * @description Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis).
              * @enum {string}
              */
-            release?: "instant" | "continuous";
+            spill?: "small" | "large";
             /** @description Panache, feu : vitesse du vent (km/h). */
             windKmh?: number;
             /** @description Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord). */
@@ -12864,7 +12882,8 @@ export interface components {
             };
             /** @description Vent du pas retenu — absent si la prévision est indisponible. */
             wind: components["schemas"]["PlumeWind"] | null;
-            incidentId: string;
+            /** @description L'incident dont c'est le panache ; `null` : une hypothèse. */
+            incidentId: string | null;
             substance: ({
                 id: string;
                 /**
@@ -12905,8 +12924,8 @@ export interface components {
             speedKmh: number;
             /** @description Direction MÉTÉO (d'où vient le vent), degrés depuis le nord. */
             fromDeg: number;
-            /** @description Heure UTC du pas de prévision utilisé (ISO). */
-            time: string;
+            /** @description Heure UTC du pas de prévision utilisé (ISO) ; `null` : le vent est celui d'une hypothèse, pas d'une prévision. */
+            time: string | null;
             /** @description Jour (7 h–19 h locales) ou nuit — choisit la distance ERG applicable. */
             isDay: boolean;
         };
@@ -13540,14 +13559,17 @@ export interface components {
         ScenarioParams: {
             magnitude?: number;
             depthKm?: number;
-            /** @description De nuit : les gens sont chez eux. Change l'exposition, pas le calcul. */
+            /**
+             * @description De nuit. Pour un séisme, les gens sont chez eux : l'exposition change, pas
+             *     le calcul. Pour un panache, l'air est stable et le nuage porte plus loin :
+             *     la table des distances a une colonne pour la nuit.
+             */
             night?: boolean;
-            /** @description Fiche de la bibliothèque des substances, quand elle en vient. */
+            /** @description Fiche de la bibliothèque des substances, quand elle en vient : c'est elle qui donne les distances de l'ERG. */
             substanceId?: string;
             substanceName?: string;
-            quantityKg?: number;
             /** @enum {string} */
-            release?: "continuous" | "instant";
+            spill?: "large" | "small";
             windKmh?: number;
             /** @description Direction D'OÙ vient le vent, en degrés (0 = nord). */
             windFromDeg?: number;
@@ -19542,6 +19564,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PlumeView"];
                 };
+            };
+        };
+    };
+    NrbcController_plumeFor: {
+        parameters: {
+            query: {
+                /** @description Point du rejet : longitude et latitude, séparées par une virgule. */
+                ll: string;
+                /** @description Vitesse du vent à 10 m, de 0 à 200 km/h. */
+                windKmh: string;
+                /** @description Direction d'où vient le vent, de 0 à 359 degrés depuis le nord. */
+                windFromDeg: string;
+                /** @description Ampleur du déversement. Défaut : grand, l'hypothèse prudente. */
+                spill?: "small" | "large";
+                /** @description « true » : de nuit, l'ERG porte plus loin. Défaut : de jour. */
+                night?: string;
+                /** @description Fiche du catalogue. Sans elle, seul le gabarit ATP-45 se trace. */
+                substanceId?: string;
+                /** @description Référentiels, séparés par des virgules (atp45,erg). Défaut : les deux. */
+                models?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PlumeView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlumeView"];
+                };
+            };
+            /** @description Point, vent ou ampleur hors de ce qui se calcule, ou substance inconnue. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

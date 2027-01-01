@@ -24,13 +24,13 @@ import { failureText } from "@/components/scenarios/failure";
 import { TrialTable } from "@/components/scenarios/TrialTable";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
 import type { ScenariosResult } from "@/lib/store/slices/scenarios";
-import { MODELS_OF, SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioHazard, type ScenarioLink } from "@/lib/scenarios";
+import { SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioHazard, type ScenarioLink } from "@/lib/scenarios";
 import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFields";
 
 type Mode = "view" | "edit" | "lesson" | "link" | "remove";
 
 /** L'écran où le modèle d'un aléa se joue avec l'hypothèse d'une fiche (`?scenario=`). */
-const MODEL_SCREEN: Partial<Record<ScenarioHazard, string>> = { quake: HREF.simQuake, tsunami: HREF.simTsunami, fire: HREF.simFire, flood: HREF.simFlood };
+const MODEL_SCREEN: Record<ScenarioHazard, string> = { quake: HREF.simQuake, plume: HREF.simNrbc, tsunami: HREF.simTsunami, fire: HREF.simFire, flood: HREF.simFlood };
 
 /** Le contenu a-t-il changé ? Sans changement, le serveur refuse la modification. */
 function changed(draft: ScenarioDraft, from: Scenario): boolean {
@@ -243,7 +243,7 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
       )}
       {!s.mayWrite && register.region && <RecordNote>{tpl(d.region_only, { region: register.region })}</RecordNote>}
 
-      <RecordSection title={d.result} side={r ? w.model(r.model) : w.model(MODELS_OF[s.hazard][0])}>
+      <RecordSection title={d.result} side={r ? w.model(r.model) : w.models(s.hazard)}>
         {r === null ? (
           <p className="text-[13px] leading-relaxed text-fg-2">{s.history.some((e) => e.kind === "computed") ? `${d.result_stale} ${d.result_none_body}` : d.result_none_body}</p>
         ) : (
@@ -282,7 +282,7 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
                     <li key={`${x.kind}-${x.id}`} className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
                       <span dir="auto" className="min-w-0 break-words text-[13px] leading-snug text-fg [text-align:match-parent]">{w.reach(x)}</span>
                       <span className="shrink-0 text-xs tabular-nums text-fg-2">
-                        {[w.reachValue(x), x.minutes === null ? "" : tpl(d.reach_at, { d: w.minutes(x.minutes) })].filter(Boolean).join(" · ") || d.reach_undated}
+                        {[w.reachValue(x), x.minutes === null ? "" : x.minutes === 0 ? d.reach_now : tpl(d.reach_at, { d: w.minutes(x.minutes) })].filter(Boolean).join(" · ") || d.reach_undated}
                       </span>
                     </li>
                   ))}

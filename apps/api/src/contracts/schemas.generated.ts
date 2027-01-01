@@ -13283,7 +13283,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "description": "Vent du pas retenu — absent si la prévision est indisponible."
       },
       "incidentId": {
-        "type": "string"
+        "type": "string",
+        "nullable": true,
+        "description": "L'incident dont c'est le panache ; `null` : une hypothèse."
       },
       "substance": {
         "allOf": [
@@ -13396,7 +13398,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "time": {
         "type": "string",
-        "description": "Heure UTC du pas de prévision utilisé (ISO)."
+        "nullable": true,
+        "description": "Heure UTC du pas de prévision utilisé (ISO) ; `null` : le vent est celui d'une hypothèse, pas d'une prévision."
       },
       "isDay": {
         "type": "boolean",
@@ -15615,23 +15618,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "night": {
         "type": "boolean",
-        "description": "De nuit : les gens sont chez eux. Change l'exposition, pas le calcul."
+        "description": "De nuit. Pour un séisme, les gens sont chez eux : l'exposition change, pas\nle calcul. Pour un panache, l'air est stable et le nuage porte plus loin :\nla table des distances a une colonne pour la nuit."
       },
       "substanceId": {
         "type": "string",
-        "description": "Fiche de la bibliothèque des substances, quand elle en vient."
+        "description": "Fiche de la bibliothèque des substances, quand elle en vient : c'est elle qui donne les distances de l'ERG."
       },
       "substanceName": {
         "type": "string"
       },
-      "quantityKg": {
-        "type": "number"
-      },
-      "release": {
+      "spill": {
         "type": "string",
         "enum": [
-          "continuous",
-          "instant"
+          "large",
+          "small"
         ]
       },
       "windKmh": {

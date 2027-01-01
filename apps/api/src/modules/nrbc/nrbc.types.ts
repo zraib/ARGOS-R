@@ -187,15 +187,19 @@ export interface PlumeWind {
   speedKmh: number;
   /** Direction MÉTÉO (d'où vient le vent), degrés depuis le nord. */
   fromDeg: number;
-  /** Heure UTC du pas de prévision utilisé (ISO). */
-  time: string;
+  /** Heure UTC du pas de prévision utilisé (ISO) ; `null` : le vent est celui d'une hypothèse, pas d'une prévision. */
+  time: string | null;
   /** Jour (7 h–19 h locales) ou nuit — choisit la distance ERG applicable. */
   isDay: boolean;
 }
 
-/** Panache complet d'un incident à une échéance donnée. */
+/**
+ * Panache complet : celui d'un incident à une échéance donnée, ou celui d'une
+ * hypothèse (ADR 0105), qui n'a ni incident ni prévision.
+ */
 export interface PlumeResult {
-  incidentId: string;
+  /** L'incident dont c'est le panache ; `null` : une hypothèse. */
+  incidentId: string | null;
   substance: (Pick<Substance, "id" | "un" | "ergGuide" | "labels" | "ergVerified"> & { hasErgDistances: boolean }) | null;
   spill: NrbcSpill;
   /** Échéance : H+0 … H+6 (heures de prévision). */
@@ -207,6 +211,27 @@ export interface PlumeResult {
   models: PlumeModelId[];
   generatedAt: string;
 }
+
+/**
+ * Ce qu'on suppose d'un rejet pour en tracer le panache sans incident : où,
+ * quoi, combien, et le vent. Tout est donné ; rien n'est lu d'une prévision.
+ */
+export interface PlumeHypothesis {
+  /** Point du rejet, [lon, lat]. */
+  ll: [number, number];
+  /** Vitesse du vent à 10 m, km/h. */
+  windKmh: number;
+  /** Direction MÉTÉO (d'où vient le vent), degrés depuis le nord. */
+  windFromDeg: number;
+  spill: NrbcSpill;
+  /** De nuit : la table de l'ERG a une colonne pour elle. */
+  night: boolean;
+  /** Fiche du catalogue ; sans elle, seul le gabarit ATP-45 se trace. */
+  substanceId?: string;
+}
+
+/** Bornes d'une hypothèse de vent : les mêmes que le registre des scénarios. */
+export const PLUME_WIND_MAX_KMH = 200;
 
 /** Catalogue des substances, tel que `GET /nrbc/substances` le sert. */
 export interface SubstanceList {

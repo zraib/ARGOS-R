@@ -7,7 +7,6 @@ export const CARTE_FR = {
 
   // --- habillage de la carte -------------------------------------------------
   tools: "Outils de la carte",
-  view_group: "Vue à plat ou en relief",
   view_2d: "2D",
   view_3d: "3D",
   view_2d_hint: "Vue à plat",
@@ -28,7 +27,6 @@ export const CARTE_FR = {
   val_min: "{v}\u00a0min",
   val_m: "{v}\u00a0m",
   more: "Plus",
-  more_menu: "Autres commandes de la carte",
 
   // --- noms des éléments natifs du moteur de carte -----------------------------
   map_canvas: "Carte",
@@ -56,8 +54,6 @@ export const CARTE_FR = {
   fold_panel: "Replier le panneau {nom} pour voir la carte",
   selection: "Sélection",
   deselect: "Fermer la fiche et désélectionner",
-  layer_items: "Éléments de la couche {nom}",
-  layer_family: "Toutes les couches de la famille {nom}",
   layers_feeds: "Flux externes",
   acft_add: "Suivre un aéronef",
   acft_airborne: "en vol",
@@ -91,7 +87,6 @@ export const CARTE_FR = {
   // --- simulateurs -----------------------------------------------------------
   /** Pastille permanente d'un écran de simulation. */
   sim_chip: "Simulation",
-  sim_note_nrbc: "Le panache tracé est un gabarit de planification : une estimation, pas une mesure.",
   sim_note_air: "Entre deux contacts, la position d'un aéronef est extrapolée : une estimation, pas un relevé.",
   sim_reset: "Réinitialiser",
   sim_cancel_pick: "Annuler le choix du point",
@@ -112,7 +107,6 @@ export const CARTE_FR = {
   nrbc_loading: "Calcul du panache…",
   nrbc_failed: "Le panache n'a pas pu être calculé. Vérifiez la liaison au serveur IRIS, puis réessayez.",
   nrbc_retry: "Recalculer",
-  nrbc_hide: "Masquer le panache",
   nrbc_zone_none: "non calculée",
   nrbc_zone_hidden: "masquée",
   nrbc_zone_reach: "jusqu'à {km}\u00a0km sous le vent",

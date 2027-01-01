@@ -138,11 +138,14 @@ export function WindRose() {
           <span className="text-fg-3">·</span>
           <span className="text-fg-2">{isDay ? t.nrbc_day : t.nrbc_night}</span>
         </div>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-none text-fg-3">
-          <span className="font-mono tabular-nums">{time.slice(11, 16)} UTC</span>
-          <span>·</span>
-          <span>{t.nrbc_hour} +{plumeHour}h</span>
-        </div>
+        {/* Le vent d'une prévision porte son heure ; celui d'une hypothèse n'en a pas (ADR 0105). */}
+        {time && (
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-none text-fg-3">
+            <span className="font-mono tabular-nums">{time.slice(11, 16)} UTC</span>
+            <span>·</span>
+            <span>{t.nrbc_hour} +{plumeHour}h</span>
+          </div>
+        )}
       </div>
 
       {/* Régime de vent faible : la doctrine change (nappe élargie, pas de

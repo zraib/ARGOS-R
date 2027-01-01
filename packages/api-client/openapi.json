@@ -6587,6 +6587,105 @@
         ]
       }
     },
+    "/api/nrbc/plume": {
+      "get": {
+        "description": "Les mêmes gabarits ATP-45 et ERG 2024 que pour un incident, tracés pour un rejet qu'on suppose : c'est ce que joue une fiche du registre des scénarios (ADR 0105). Rien n'est lu d'une prévision : le vent est celui qu'on donne, et `wind.time` est nul. Le calcul ne garde rien.",
+        "operationId": "NrbcController_plumeFor",
+        "parameters": [
+          {
+            "name": "ll",
+            "required": true,
+            "in": "query",
+            "description": "Point du rejet : longitude et latitude, séparées par une virgule.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "windKmh",
+            "required": true,
+            "in": "query",
+            "description": "Vitesse du vent à 10 m, de 0 à 200 km/h.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "windFromDeg",
+            "required": true,
+            "in": "query",
+            "description": "Direction d'où vient le vent, de 0 à 359 degrés depuis le nord.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "spill",
+            "required": false,
+            "in": "query",
+            "description": "Ampleur du déversement. Défaut : grand, l'hypothèse prudente.",
+            "schema": {
+              "enum": [
+                "small",
+                "large"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "night",
+            "required": false,
+            "in": "query",
+            "description": "« true » : de nuit, l'ERG porte plus loin. Défaut : de jour.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "substanceId",
+            "required": false,
+            "in": "query",
+            "description": "Fiche du catalogue. Sans elle, seul le gabarit ATP-45 se trace.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "models",
+            "required": false,
+            "in": "query",
+            "description": "Référentiels, séparés par des virgules (atp45,erg). Défaut : les deux.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PlumeView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlumeView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Point, vent ou ampleur hors de ce qui se calcule, ou substance inconnue."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Panache chimique d'une hypothèse : un point, une substance, une ampleur, un vent (GeoJSON).",
+        "tags": [
+          "nrbc"
+        ]
+      }
+    },
     "/api/tracking/trackers": {
       "get": {
         "description": "`last` est la dernière position EXPLOITABLE ; `lastSeenAt` le dernier contact, fix ou non. Les deux sont distincts à dessein : un boîtier peut émettre fidèlement depuis un sous-sol sans jamais se localiser, et le confondre avec un boîtier muet enverrait chercher une panne qui n'existe pas.",
@@ -23580,7 +23679,7 @@
           },
           "night": {
             "type": "boolean",
-            "description": "Séisme : de nuit (les gens sont chez eux)."
+            "description": "Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin)."
           },
           "substanceId": {
             "type": "string",
@@ -23590,18 +23689,13 @@
             "type": "string",
             "description": "Panache : nom de la substance, tel qu'il s'affiche."
           },
-          "quantityKg": {
-            "type": "number",
-            "minimum": 1,
-            "description": "Panache : quantité rejetée (kg)."
-          },
-          "release": {
+          "spill": {
             "type": "string",
             "enum": [
-              "instant",
-              "continuous"
+              "small",
+              "large"
             ],
-            "description": "Panache : rejet instantané ou continu."
+            "description": "Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis)."
           },
           "windKmh": {
             "type": "number",
@@ -37331,7 +37425,9 @@
             "description": "Vent du pas retenu — absent si la prévision est indisponible."
           },
           "incidentId": {
-            "type": "string"
+            "type": "string",
+            "nullable": true,
+            "description": "L'incident dont c'est le panache ; `null` : une hypothèse."
           },
           "substance": {
             "allOf": [
@@ -37444,7 +37540,8 @@
           },
           "time": {
             "type": "string",
-            "description": "Heure UTC du pas de prévision utilisé (ISO)."
+            "nullable": true,
+            "description": "Heure UTC du pas de prévision utilisé (ISO) ; `null` : le vent est celui d'une hypothèse, pas d'une prévision."
           },
           "isDay": {
             "type": "boolean",
@@ -39663,23 +39760,20 @@
           },
           "night": {
             "type": "boolean",
-            "description": "De nuit : les gens sont chez eux. Change l'exposition, pas le calcul."
+            "description": "De nuit. Pour un séisme, les gens sont chez eux : l'exposition change, pas\nle calcul. Pour un panache, l'air est stable et le nuage porte plus loin :\nla table des distances a une colonne pour la nuit."
           },
           "substanceId": {
             "type": "string",
-            "description": "Fiche de la bibliothèque des substances, quand elle en vient."
+            "description": "Fiche de la bibliothèque des substances, quand elle en vient : c'est elle qui donne les distances de l'ERG."
           },
           "substanceName": {
             "type": "string"
           },
-          "quantityKg": {
-            "type": "number"
-          },
-          "release": {
+          "spill": {
             "type": "string",
             "enum": [
-              "continuous",
-              "instant"
+              "large",
+              "small"
             ]
           },
           "windKmh": {

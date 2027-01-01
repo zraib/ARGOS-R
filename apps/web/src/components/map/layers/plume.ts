@@ -5,12 +5,18 @@
 // prudente, nappe volumique inclinée, nappe de fumée (lot N-4), lecture animée
 // des échéances. L'état entre deux images tient dans `PlumeRuntime`.
 // Code déplacé verbatim depuis MapCanvas.tsx (R-7).
+//
+// Le panache tracé est celui d'un incident en cours (`plumeIncidentId`) ou,
+// sur l'écran du simulateur, celui d'une hypothèse (`leakShown`, ADR 0105) :
+// mêmes couches, mêmes règles de dessin. Seuls changent le point du rejet et
+// le référentiel rempli, que l'hypothèse choisit.
 // ============================================================================
 
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { SmokeLayer } from "@/lib/map/smoke";
 import { interpolatePlume, PLUME_LEVEL_COLOR } from "@/lib/map/canvas/plume";
+import { leadOf } from "@/lib/nrbc/leak";
 import type { NrbcPlume } from "@/lib/types";
 import { NRBC_LEVEL_COLOR, NRBC_SMOKE_COLOR } from "@/lib/map/palette";
 import { framePadding, screenIsRtl } from "@/lib/map/vue";
@@ -18,8 +24,10 @@ import { RELIEF_PITCH } from "@/lib/map/globe";
 
 export class PlumeRuntime {
   smoke: SmokeLayer | null = null;
-  /** Identifiant de l'incident déjà cadré : on ne recadre qu'une fois par panache. */
+  /** Ce qui est déjà cadré, l'incident ou le point d'une hypothèse : on ne recadre qu'une fois par panache. */
   fitFor: string | null = null;
+  /** L'emprise cadrée pour une hypothèse : un réglage qui porte le panache au-delà recadre. */
+  fitBox: [number, number, number, number] | null = null;
   /** Échéance fractionnaire pendant la lecture (ex. 2,4) ; null hors lecture. */
   frame: number | null = null;
   raf = 0;
@@ -35,40 +43,60 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
   if (!map) return;
   const src = map.getSource("nrbc-plume") as maplibregl.GeoJSONSource | undefined;
   if (!src || !map.getLayer("nrbc-plume-fill")) return;
-  const { plumeData, plumeModels, plumeEnvelope, plumeIncidentId, plumeSteps, plume3d } = useArgos.getState();
+  const { plumeData, plumeModels, plumeEnvelope, plumeIncidentId, plumeSteps, plume3d, leakShown, leakRun, leakLead } = useArgos.getState();
   const empty = { type: "FeatureCollection" as const, features: [] };
+  /** Le panache d'une hypothèse : il n'a pas d'incident, et son point est celui qu'on a posé. */
+  const leak = plumeIncidentId === null && leakShown && plumeData !== null && leakRun?.view === plumeData ? leakRun : null;
+  /** Ce qui est tracé : un incident, une hypothèse (nommée par son point), ou rien. */
+  const shown = plumeIncidentId ?? (leak ? `rejet:${leak.point.join()}` : null);
 
   // Pendant la lecture, la géométrie est INTERPOLÉE entre deux échéances :
   // le triangle pivote avec le vent au lieu de sauter d'heure en heure.
   // `plumeFrameRef` porte l'échéance fractionnaire courante (ex. 2,4).
   const frame = rt.frame;
   const interpolated = frame !== null ? interpolatePlume(plumeSteps, frame) : null;
-  const data = interpolated ?? (plumeIncidentId && plumeData ? (plumeData.fc as GeoJSON.FeatureCollection) : empty);
+  const data = interpolated ?? (shown && plumeData ? (plumeData.fc as GeoJSON.FeatureCollection) : empty);
   src.setData(data);
 
   // Cadrage sur l'emprise RÉELLE des zones, une seule fois par panache : à
   // l'échelle nationale un panache de quelques kilomètres est un point
   // invisible. On ne recadre pas aux changements d'échéance ou de
   // référentiel — l'opérateur garde la main sur sa caméra ensuite.
-  if (plumeIncidentId && plumeData && rt.fitFor !== plumeIncidentId) {
+  //
+  // Une hypothèse se règle : un vent qui tourne ou qui tombe porte le panache
+  // hors de ce qui a été cadré (un secteur de 10 km ailleurs, une vigilance
+  // tout autour). On recadre alors, et seulement alors : un réglage qui laisse
+  // le panache dans l'emprise déjà montrée ne touche pas à la caméra.
+  if (shown && plumeData) {
     const rings = plumeData.fc.features.flatMap((f) => f.geometry.coordinates[0]);
-    if (rings.length > 0) {
-      const lons = rings.map((p) => p[0]);
-      const lats = rings.map((p) => p[1]);
+    const lons = rings.map((p) => p[0]);
+    const lats = rings.map((p) => p[1]);
+    const box: [number, number, number, number] | null = rings.length > 0 ? [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)] : null;
+    const was = rt.fitBox;
+    const outgrown = leak !== null && box !== null && was !== null && (box[0] < was[0] - 1e-6 || box[1] < was[1] - 1e-6 || box[2] > was[2] + 1e-6 || box[3] > was[3] + 1e-6);
+    if (box && (rt.fitFor !== shown || outgrown)) {
+      const wide = map.getContainer().clientWidth >= 1024;
       map.fitBounds(
         [
-          [Math.min(...lons), Math.min(...lats)],
-          [Math.max(...lons), Math.max(...lats)],
+          [box[0], box[1]],
+          [box[2], box[3]],
         ],
-        // Marge du côté du panneau : le rail d'outils et le panneau NRBC (400 px) recouvrent la carte au-delà de `lg`.
-        { padding: framePadding({ top: 80, bottom: 80, start: map.getContainer().clientWidth >= 1024 ? 420 : 60, end: 60 }, screenIsRtl()), duration: 900, maxZoom: 13 },
+        // Au bureau, le panneau (400 px) recouvre la carte du côté où la lecture commence ; le haut porte les filtres
+        // et la note, le bas la barre d'outils. Au téléphone, le panneau est une feuille qui monte à mi-écran : le
+        // panache se cadre dans ce qui reste au-dessus d'elle.
+        { padding: framePadding(wide ? { top: 120, bottom: 110, start: 420, end: 60 } : { top: 180, bottom: Math.round(map.getContainer().clientHeight * 0.5), start: 24, end: 24 }, screenIsRtl()), duration: 900, maxZoom: 13 },
       );
-      rt.fitFor = plumeIncidentId;
+      rt.fitFor = shown;
+      rt.fitBox = box;
     }
   }
-  if (!plumeIncidentId) rt.fitFor = null;
+  if (!shown) {
+    rt.fitFor = null;
+    rt.fitBox = null;
+  }
   // Primaire = premier référentiel actif (ordre de l'ADR : ATP-45 puis ERG).
-  const primary = plumeModels.atp45 ? "atp45" : "erg";
+  // Une hypothèse choisit le sien : celui qu'elle retient est celui qu'on enregistre.
+  const primary = leak ? leadOf(leak.view, leakLead) : plumeModels.atp45 ? "atp45" : "erg";
 
   // --- nappe d'AXE sous le seuil de vent (lot N-4e) -------------------------
   // Elle dit la direction la plus probable, PAS un périmètre à poser. Elle est
@@ -113,7 +141,7 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
 
   // --- nappe de fumée (lots N-4 et N-4b) -----------------------------------
   const { plumeSmoke } = useArgos.getState();
-  const smokeOn = plumeSmoke && !!plumeIncidentId && !!plumeData;
+  const smokeOn = plumeSmoke && !!shown && !!plumeData;
   if (rt.smoke) {
     // UN SEUL POLYGONE : celui de DIFFUSION — la zone qui dépend du vent.
     // Le cercle d'ISOLEMENT reste vide : c'est un rayon qu'on POSE autour du
@@ -140,7 +168,7 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
     const { core, tail } = NRBC_SMOKE_COLOR[plumeEnvelope ? "envelope" : level];
     rt.smoke.set({
       ring: smokeOn ? (ring ?? null) : null,
-      source: (inc?.ll as [number, number] | undefined) ?? null,
+      source: leak ? leak.point : ((inc?.ll as [number, number] | undefined) ?? null),
       windFromDeg: plumeData?.wind?.fromDeg ?? null,
       windSpeedKmh: plumeData?.wind?.speedKmh ?? null,
       core,
@@ -161,7 +189,7 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
   // rien et masquerait les remplissages.
   if (map.getLayer("nrbc-plume-3d")) {
     const tilted = map.getPitch() > 30;
-    map.setLayoutProperty("nrbc-plume-3d", "visibility", plume3d && tilted && plumeIncidentId ? "visible" : "none");
+    map.setLayoutProperty("nrbc-plume-3d", "visibility", plume3d && tilted && shown ? "visible" : "none");
     map.setFilter("nrbc-plume-3d", withVigilance(plumeEnvelope ? null : ["==", ["get", "model"], primary]));
     map.setPaintProperty("nrbc-plume-3d", "fill-extrusion-color", plumeEnvelope ? NRBC_LEVEL_COLOR.danger : PLUME_LEVEL_COLOR);
     // Les deux se complètent : la nappe volumique donne la HAUTEUR du nuage —
