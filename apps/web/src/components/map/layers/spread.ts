@@ -92,7 +92,8 @@ function retirerSource(rt: SpreadRuntime, map: maplibregl.Map, ids: SpreadLayerI
 /**
  * L'emprise simulée : un canevas entre les coins du relief, retiré quand il
  * n'y a plus de course. La source est déclarée `animate` : MapLibre relit le
- * canevas à chaque image tant qu'elle joue ; en pause, `pause()` fige l'image.
+ * canevas à chaque image tant qu'elle joue ; en pause, l'image est relue une
+ * fois à chaque avancement demandé, puis figée.
  */
 export function applySpreadSim(
   rt: SpreadRuntime,
@@ -119,8 +120,11 @@ export function applySpreadSim(
     existante.setCoordinates(coins);
     if (playing) existante.play();
     else {
+      // MapLibre ne relit le canevas que pendant la lecture, et `pause()` ne
+      // le relit que si elle jouait : on la rouvre le temps d'une image, sans
+      // quoi le curseur du temps déplacé en pause laisserait l'ancienne image.
+      existante.play();
       existante.pause();
-      // Un dernier rendu pour que l'image en pause soit celle de l'avancement demandé.
       map.triggerRepaint();
     }
     return;
