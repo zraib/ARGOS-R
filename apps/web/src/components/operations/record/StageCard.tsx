@@ -31,7 +31,7 @@ function useNotes(state: OperationState): Partial<Record<Stage, string>> {
       : vacantChief(i) ? c.tactical_no_chief
       : grounds === 1 ? c.far_tactical_one
       : tpl(c.far_tactical_many, { n: f.n(grounds) }),
-    engage: state.unseen ? c.unseen : units.total === 0 ? c.no_units : i.st === "closed" ? tpl(c.served, { n: f.n(units.total) }) : tpl(units.total === 1 ? c.unit_one : c.units, { n: f.n(units.total), site: f.n(units.onSite) }),
+    engage: state.unseen ? c.unseen : units.total === 0 ? c.no_units : i.st === "closed" && !state.civil ? tpl(c.served, { n: f.n(units.total) }) : tpl(state.civil ? c.units_seen : units.total === 1 ? c.unit_one : c.units, { n: f.n(units.total), site: f.n(units.onSite) }),
     ...(last ? { conduct: tpl(c.point, { when: f.when(last) }) } : readsPoints ? { conduct: c.no_point } : {}),
     close: i.st === "closed" ? (validated ? tpl(c.closed, { when: f.when(validated.at) }) : "") : proposed ? tpl(c.proposed, { when: f.when(proposed.at) }) : c.not_proposed,
   };

@@ -20,6 +20,8 @@ export const REPARTITION_FR = {
     reinforce: "Renforcer une opération",
     units: "Unités sur place ou en route : {n}",
     no_units: "Aucune unité engagée",
+    units_civil: "Unités que vous voyez, sur place ou en route : {n}",
+    no_units_civil: "Aucune unité civile engagée",
     late: "Sans réponse",
     by: "Demandé par {who}",
     by_at: "Demandé par {who}, {time}",

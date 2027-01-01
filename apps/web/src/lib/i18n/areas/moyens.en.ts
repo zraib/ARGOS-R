@@ -12,6 +12,8 @@ export const MOYENS_EN: MoyensDict = {
   account_civil: "Civilian partner",
   account_civil_hint: "Of the military assets, this account only sees those the FAR CP shares with it.",
   hidden_unit: "Military asset",
+  hidden_hospital: "Military hospital",
+  hidden_morgue: "Military morgue",
 
   share: {
     title: "Sharing with civilians",

@@ -31,6 +31,12 @@ export const CHAINE_AR: ChaineDict = {
     care: "لا مؤسسة.",
     after: "لا مأوى ولا مشرحة.",
   },
+  civil: {
+    rescue: "لا وحدة مدنية مكلّفة.",
+    care: "لا مؤسسة مدنية.",
+    after: "لا مأوى مدني ولا مشرحة مدنية.",
+    no_morgue: "لا مشرحة مدنية تخدم العملية، المتوفّون: {n}",
+  },
   unit: {
     eff: "العدد: {n}",
     states: { named: "مكلّفة", ordered: "أُبلغت", moving: "في الطريق", on_site: "في الميدان", impeded: "متعذّرة" },

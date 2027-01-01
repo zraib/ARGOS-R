@@ -32,7 +32,7 @@ const FACTS: BriefingFacts = {
   lead: "Col. Mansouri",
   zones: ["rive gauche"],
   units: [{ corps: "FAR", onSite: true, civil: false }, { corps: "FAR", onSite: false, civil: false }, { corps: "PC", onSite: true, civil: true }],
-  unitsUnseen: false,
+  forCivils: false,
   sites: [{ name: "HMC Tikht", free: 0, tight: true, civil: false }, { name: "CHU", free: 20, tight: false, civil: true }],
   shelters: [{ name: "Foyer Asni", occupants: 80, capacity: 100, civil: true }],
   traces: [{ label: "Zone de Tikht (zone interdite)", planned: false }, { label: "Barrage d'Asni (fermé)", planned: true }],
@@ -116,11 +116,21 @@ describe("ce que les civils en lisent", () => {
     expect(all).toContain("Ouvrir les abris");
     expect(all).toContain("Rouges sans lit demandé");
   });
-  it("les unités tues sont dites menées par le PC FAR, jamais absentes", () => {
-    expect(civil.concept).toContain("Une unité engagée, 1 sur zone : PC 1.");
+  it("les chiffres sont ceux qu'ils voient, et le disent", () => {
+    expect(civil.concept).toContain("Unités civiles ou partagées : 1, dont 1 sur zone (PC 1).");
     expect(civil.concept).toContain(BRIEFING_FR.line.units_led);
-    const none = buildBriefing(forCivil({ ...FACTS, units: FACTS.units.filter((u) => !u.civil) }), words).concept;
-    expect(none).not.toContain(BRIEFING_FR.line.units_none);
+    expect(all).toContain("Hôpitaux civils ou partagés : 20 lits libres.");
+  });
+  it("rien n'y trahit une unité cachée : qu'il y en ait ou non, le texte est le même", () => {
+    const military = FACTS.units.filter((u) => !u.civil);
+    for (const far of [true, false]) {
+      const hidden = buildBriefing(forCivil({ ...FACTS, far, units: military }), words);
+      const none = buildBriefing(forCivil({ ...FACTS, far, units: [] }), words);
+      expect(hidden).toEqual(none);
+      expect(hidden.concept).toContain(BRIEFING_FR.line.units_none_civil);
+      expect(hidden.concept).not.toContain(BRIEFING_FR.line.units_none);
+    }
+    expect(buildBriefing(forCivil(FACTS), words)).toEqual(buildBriefing(forCivil({ ...FACTS, units: FACTS.units.filter((u) => u.civil) }), words));
   });
   it("le texte proposé garde la main de l'officier, sans ce que la plateforme n'écrit qu'aux militaires ni un nom caché", () => {
     const signed: PartTexts = { ...textsOf(own), next: `${textsOf(own).next}\nRassembler les familles à Asni\nRenforcer HMC Tikht` };

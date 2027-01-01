@@ -233,10 +233,9 @@ export class MissionService {
     return this.repo.findAll(query);
   }
 
-  /** Cette boucle attend-elle un geste de cet acteur, ou l'a-t-il émise ? */
+  /** Cette boucle est-elle la sienne, même hors de sa portée ? */
   concerns(snapshot: MissionSnapshot, actor: MissionActor): boolean {
-    const mission = Mission.restore(snapshot);
-    return mission.isFor(actor) || mission.isFrom(actor);
+    return Mission.restore(snapshot).names(actor);
   }
 
   /** Une mission par son identifiant. Lève si elle n'existe pas. */

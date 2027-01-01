@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useModules } from "@/lib/store";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { DashPanel } from "@/components/dashboards/DashPanel";
@@ -12,7 +13,9 @@ import { useCareChain } from "./useCareChain";
 
 /** La chaîne de prise en charge d'une opération : ce qui manque en une phrase, la vue éclatée, et le même contenu en tableau. */
 export function CareChainPanel({ incidentId, title, actions, className }: { incidentId: string; title?: string; actions?: ReactNode; className?: string }) {
-  const c = useModules().chaine;
+  const m = useModules();
+  const c = m.chaine;
+  const civil = useAccountSide() === "civil";
   const { n } = useFormat();
   const factsOf = usePieceFacts();
   const { chain, failed, retry } = useCareChain(incidentId);
@@ -43,7 +46,10 @@ export function CareChainPanel({ incidentId, title, actions, className }: { inci
       table={chain ? { headers: [c.table.piece, c.table.stage, c.table.state, c.table.victims], rows: rows(chain) } : undefined}
     >
       {chain ? (
-        <ExplodedChain key={incidentId} chain={chain} />
+        <>
+          {civil && <p className="mb-3 text-xs leading-snug text-fg-2">{m.moyens.civil_view}</p>}
+          <ExplodedChain key={incidentId} chain={chain} civil={civil} />
+        </>
       ) : failed ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 py-6 text-sm text-fg-2">
           {c.failed}

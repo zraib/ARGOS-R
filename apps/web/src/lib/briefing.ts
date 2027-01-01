@@ -66,8 +66,8 @@ export interface BriefingFacts {
   lead?: string;
   zones: string[];
   units: { corps: string; onSite: boolean; civil: boolean }[];
-  /** Des unités existent que ce compte ne voit pas. */
-  unitsUnseen: boolean;
+  /** Le lecteur est civil : ses unités sont celles qu'il voit, et le texte le dit de la même façon qu'il y en ait d'autres ou non (ADR 0099). */
+  forCivils: boolean;
   sites: { name: string; free: number | null; tight: boolean; civil: boolean }[];
   shelters: { name: string; occupants: number; capacity: number; civil: boolean }[];
   traces: { label: string; planned: boolean }[];
@@ -89,7 +89,7 @@ export function forCivil(f: BriefingFacts): BriefingFacts {
     gaps: seen(f.gaps),
     reports: seen(f.reports),
     units,
-    unitsUnseen: f.unitsUnseen || units.length < f.units.length,
+    forCivils: true,
     sites: seen(f.sites),
     shelters: seen(f.shelters),
     plans: f.plans.map((p) => ({ ...p, left: seen(p.left) })),
@@ -138,12 +138,12 @@ export function resumeLines(f: BriefingFacts, { d, n }: BriefingWords) {
     hazards: f.hazards.map((h) => [tpl(l.hazard, { hazard: h.name, level: h.level, day: h.day, value: h.value ? `${sep}${h.value}` : "" }), h.worsens ? l.worsens : ""].filter(Boolean).join(" ")),
     calm: some(f.hazards.length === 0 && !!f.calmIn, () => tpl(l.calm, { province: f.calmIn! })),
     possible: some(f.possible.length > 0, () => tpl(l.possible, { list: list(f.possible) })),
-    beds: some(f.sites.some((s) => s.free !== null), () => [tpl(l.beds, { free: n(free) }), tight.length > 0 ? tpl(l.beds_tight, { list: list(tight) }) : ""].filter(Boolean).join(" ")),
+    beds: some(f.sites.some((s) => s.free !== null), () => [tpl(f.forCivils ? l.beds_seen : l.beds, { free: n(free) }), tight.length > 0 ? tpl(l.beds_tight, { list: list(tight) }) : ""].filter(Boolean).join(" ")),
     effort: some(critical.length > 0, () => tpl(l.effort, { list: list(critical) })),
     units:
       f.units.length > 0
-        ? tpl(f.units.length === 1 ? l.unit_one : l.units, { n: n(f.units.length), site: n(f.units.filter((u) => u.onSite).length), corps: [...corps].map(([c, k]) => `${c} ${n(k)}`).join(sep) })
-        : some(!f.unitsUnseen, () => l.units_none),
+        ? tpl(f.forCivils ? l.units_seen : f.units.length === 1 ? l.unit_one : l.units, { n: n(f.units.length), site: n(f.units.filter((u) => u.onSite).length), corps: [...corps].map(([c, k]) => `${c} ${n(k)}`).join(sep) })
+        : f.forCivils ? l.units_none_civil : l.units_none,
     careSites: some(f.sites.length > 0, () => tpl(l.care_sites, { list: list(f.sites.map((s) => s.name)) })),
     shelters: some(f.shelters.length > 0, () => tpl(l.shelters, { list: list(f.shelters.map((s) => s.name)) })),
     traces: some(standing.length > 0, () => tpl(l.traces, { list: list(standing) })),
@@ -208,7 +208,7 @@ export function buildBriefing(f: BriefingFacts, words: BriefingWords): PartLines
     f.zones.length > 0 && tpl(f.zones.length === 1 ? l.tactical_one : l.tactical_many, { n: n(f.zones.length), zones: list(f.zones) }),
     r.effort,
     r.units,
-    f.unitsUnseen && f.far && l.units_led,
+    f.forCivils && f.far && l.units_led,
     r.careSites,
     r.shelters,
     r.traces,
@@ -236,7 +236,7 @@ export function buildBriefing(f: BriefingFacts, words: BriefingWords): PartLines
     ahead: ahead.length > 0 ? kept(ahead) : [l.ahead_none],
     aims: kept(aims),
     concept: kept(concept),
-    next: next.length > 0 ? kept(next) : [l.next_none],
+    next: next.length > 0 ? kept(next) : [f.forCivils ? l.next_none_civil : l.next_none],
   };
 }
 

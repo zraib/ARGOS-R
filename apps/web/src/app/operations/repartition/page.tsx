@@ -37,6 +37,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { isOpen, type MovementDraft } from "@/lib/transport";
 import type { Incident } from "@/lib/types";
 import { unitCounts } from "@/lib/units";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { useAssigner } from "@/lib/useAssigner";
 import { EngagedView } from "./_parts/EngagedView";
 import { MovementFormModal } from "./_parts/MovementFormModal";
@@ -68,6 +69,9 @@ export default function RepartitionPage() {
 function RepartitionDesk() {
   const r = useModules().repartition;
   const c = useModules().conduite.dispatch;
+  const { visible } = useModules().journal;
+  // Un compte civil ne compte que ce qu'il voit : ses tuiles le disent.
+  const seen = useAccountSide() === "civil" ? visible : undefined;
   const f = useFormat();
   const units = useArgos((s) => s.units);
   const incidents = useArgos((s) => s.incidents);
@@ -144,9 +148,9 @@ function RepartitionDesk() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatTile label={r.figures.mine} value={f.n(groups.mine.length)} icon={NAV_ICONS.dispatch} tint={groups.mine.length > 0 ? "amber" : "gray"} />
-        <StatTile label={r.figures.free} value={f.n(counts.ready)} sub={counts.standby > 0 ? tpl(r.figures.standby, { n: f.n(counts.standby) }) : undefined} icon={NAV_ICONS.res} tint="green" />
-        <StatTile label={r.figures.engaged} value={f.n(engaged.length)} icon={KPI_ICONS.units} tint="blue" />
-        <StatTile label={r.figures.convoys} value={f.n(convoys.filter((x) => x.status === "en_route").length)} icon={UI_ICONS.truck} tint="blue" />
+        <StatTile label={r.figures.free} value={f.n(counts.ready)} sub={counts.standby > 0 ? tpl(r.figures.standby, { n: f.n(counts.standby) }) : seen} icon={NAV_ICONS.res} tint="green" />
+        <StatTile label={r.figures.engaged} value={f.n(engaged.length)} sub={seen} icon={KPI_ICONS.units} tint="blue" />
+        <StatTile label={r.figures.convoys} value={f.n(convoys.filter((x) => x.status === "en_route").length)} sub={seen} icon={UI_ICONS.truck} tint="blue" />
       </div>
 
       <Segmented<View>

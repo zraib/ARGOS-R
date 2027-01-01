@@ -113,11 +113,11 @@ export function MeansPart({ dash, stored }: { dash: Dash; stored?: Incident }) {
               {m.journal.links.dispatch}
             </ScreenLink>
           }
-          subtitle={tpl(d.vehicles, { amb: n(dash.engagement.ambulances), heli: n(dash.engagement.helicopteres) })}
+          subtitle={tpl(civil ? d.vehicles_seen : d.vehicles, { amb: n(dash.engagement.ambulances), heli: n(dash.engagement.helicopteres) })}
         >
           {civil && <p className="mb-3 text-xs leading-snug text-fg-2">{m.moyens.civil_view}</p>}
           {noMeans ? (
-            <EmptyState label={opens(HREF.dispatch) ? tpl(d.means_none, { screen: t.nav_dispatch }) : d.means_none_read} />
+            <EmptyState label={opens(HREF.dispatch) ? tpl(civil ? d.means_none_civil : d.means_none, { screen: t.nav_dispatch }) : civil ? d.means_none_read_civil : d.means_none_read} />
           ) : (
             <div className="flex flex-col gap-4">
               {dash.engagement.units.length > 0 && (
@@ -211,7 +211,7 @@ export function MeansPart({ dash, stored }: { dash: Dash; stored?: Incident }) {
             actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.orders_open, { n: n(dash.missions.open) })} /> : undefined}
           >
             {dash.missions.latest.length === 0 ? (
-              <EmptyState label={t.idash_orders_none} />
+              <EmptyState label={civil ? d.orders_none_civil : t.idash_orders_none} />
             ) : (
               <ul className="flex flex-col gap-1.5">
                 {dash.missions.latest.map((ms) => (

@@ -236,6 +236,18 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     expect(await cloche(u3)).toEqual(expect.arrayContaining(["received", "maintained"]));
   });
 
+  it("un PC opérationnel ne lit ni ne relève les ordres de celui d'une autre région (ADR 0099)", async () => {
+    const list = async (tok: string, route = "") => (await base().get(`/api/missions${route}`).set("Authorization", `Bearer ${tok}`).expect(200)).body.missions as { id: string; incidentId: string; gestures: string[] }[];
+    const marrakech = await devToken("o.chraibi", "pco_operations");
+    const reach = ((await base().get("/api/incidents").set("Authorization", `Bearer ${marrakech}`).expect(200)).body as { id: string }[]).map((i) => i.id);
+    // L'ordre de démonstration du Détroit est signé d'une fonction, sans nom : le PC opérationnel de Marrakech-Safi n'en est pas l'auteur.
+    const elsewhere = (await list(await devToken("a.berrami", "coia"))).find((m) => m.incidentId === "INC-2618")!;
+    expect(elsewhere).toBeDefined();
+    for (const route of ["", "/inbox", "/outbox"]) expect((await list(marrakech, route)).filter((m) => !reach.includes(m.incidentId))).toEqual([]);
+    await base().get(`/api/missions/${elsewhere.id}`).set("Authorization", `Bearer ${marrakech}`).expect(404);
+    await base().post(`/api/missions/${elsewhere.id}/cancel`).set("Authorization", `Bearer ${marrakech}`).send({ reason: "Pas à moi" }).expect(404);
+  });
+
   it("une unité sans compte répond à la radio : le PC qui l'a affectée le note (ADR 0096)", async () => {
     const [far, pct, pco] = [await devToken("t.mansouri", "far_chef"), await devToken("m.kettani", "pct_chef"), await devToken("o.chraibi", "pco_operations")];
     const note = (tok: string, id: string, step: string) => base().post(`/api/missions/${id}/radio`).set("Authorization", `Bearer ${tok}`).send({ step });

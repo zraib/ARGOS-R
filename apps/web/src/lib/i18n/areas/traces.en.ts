@@ -106,6 +106,7 @@ export const TRACES_EN: TracesDict = {
     step_who_hint: "A unit engaged on the operation",
     nobody: "Nobody for now",
     no_units: "No unit is engaged on this operation.",
+    no_units_civil: "No civilian unit is engaged on this operation.",
     step_when: "Where things stand",
     when: "State",
     planned: "Planned",

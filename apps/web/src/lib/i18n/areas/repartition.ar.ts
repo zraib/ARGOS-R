@@ -19,6 +19,8 @@ export const REPARTITION_AR: RepartitionDict = {
     reinforce: "تعزيز عملية",
     units: "الوحدات في المكان أو في الطريق: {n}",
     no_units: "لا وحدة منخرطة",
+    units_civil: "الوحدات الظاهرة لك، في المكان أو في الطريق: {n}",
+    no_units_civil: "لا وحدة مدنية منخرطة",
     late: "بلا رد",
     by: "طلبه {who}",
     by_at: "طلبه {who}، {time}",

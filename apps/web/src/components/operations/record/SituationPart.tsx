@@ -65,7 +65,7 @@ export function SituationPart({ dash, stored, state, go }: { dash: Dash; stored?
         <button {...open("moyens")}><StatTile label={t.det_personnel} value={n(dash.engagement.personnel)} icon={UI_ICONS.shield} tint="blue" sub={civil ? m.journal.visible : undefined} /></button>
         {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}
         <div className="col-span-2 grid xl:col-span-1">
-          <button {...open("moyens")}><StatTile label={t.idash_orders} value={n(dash.missions.total)} icon={UI_ICONS.send} tint="gray" sub={tpl(m.operations.incident.orders_open, { n: n(dash.missions.open) })} /></button>
+          <button {...open("moyens")}><StatTile label={t.idash_orders} value={n(dash.missions.total)} icon={UI_ICONS.send} tint="gray" sub={civil ? m.journal.visible : tpl(m.operations.incident.orders_open, { n: n(dash.missions.open) })} /></button>
         </div>
       </div>
 

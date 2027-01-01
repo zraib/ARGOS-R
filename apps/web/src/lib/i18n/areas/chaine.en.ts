@@ -31,6 +31,12 @@ export const CHAINE_EN: ChaineDict = {
     care: "No facility.",
     after: "No shelter, no morgue.",
   },
+  civil: {
+    rescue: "No civilian unit assigned.",
+    care: "No civilian facility.",
+    after: "No civilian shelter, no civilian morgue.",
+    no_morgue: "No civilian morgue serves the operation, deceased: {n}",
+  },
   unit: {
     eff: "Strength: {n}",
     states: { named: "Assigned", ordered: "Notified", moving: "On the way", on_site: "On site", impeded: "Held up" },

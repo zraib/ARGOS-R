@@ -9,7 +9,7 @@
 // ============================================================================
 
 import type { FieldHospital, Hospital, HospitalKind } from "@/lib/types";
-import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
+import { SANTE_FR, type SanteDict } from "@/lib/i18n/areas/sante.fr";
 import { MAP_GOLD } from "@/lib/map/palette";
 
 /** Descripteur visuel et textuel d'une catégorie d'établissement. */
@@ -51,7 +51,10 @@ export function kindDef(k: HospitalKind | undefined): HospitalKindDef {
 }
 
 /** Libellés traduits des catégories : l'aire « sante » du dictionnaire. */
-export type KindWording = Pick<SanteDict, "kind_short" | "kind_long">;
+export type KindWording = Pick<SanteDict, "kind_short" | "kind_long" | "echelon">;
+
+/** Les échelons que le registre écrit en français : l'écran les lit dans sa langue. */
+const ECHELONS = new Map(Object.entries(SANTE_FR.echelon).map(([key, label]) => [label, key as keyof SanteDict["echelon"]]));
 
 /** Libellé court d'une catégorie (puces de filtre, légendes), dans la langue de l'interface. */
 export function kindLabel(k: HospitalKind | undefined, d: KindWording): string {
@@ -65,12 +68,14 @@ export function kindLong(k: HospitalKind | undefined, d: KindWording): string {
 
 /**
  * Type affiché d'un établissement fixe. Un `type` saisi librement est une
- * donnée : il s'affiche tel quel. Un `type` absent, ou égal au libellé français
- * par défaut d'une catégorie, se lit dans la langue de l'interface.
+ * donnée : il s'affiche tel quel. Un `type` absent, un échelon du réseau ou le
+ * libellé français d'une catégorie se lisent dans la langue de l'interface.
  */
 export function hospitalTypeLabel(h: Pick<Hospital, "kind" | "nom" | "type">, d: KindWording): string {
   const type = h.type?.trim();
   if (!type) return kindLong(hospKind(h), d);
+  const echelon = ECHELONS.get(type);
+  if (echelon) return d.echelon[echelon];
   const known = HOSPITAL_KINDS.find((k) => k.long === type);
   return known ? d.kind_long[known.kind] : type;
 }

@@ -132,7 +132,7 @@ export function writeForm(kind: IcsKind, f: IcsFacts, words: IcsWords, subject?:
       objectives: fit(numbered(f.lines.aims)),
       actions: fit([...f.lines.taken.slice(-6), ...f.lines.next.map((x) => tpl(w.todo, { text: x }))]),
       organization: fit([far, ...posts, civil]),
-      resources: fit([...f.units.map(unit), b.unitsUnseen && l.units_led, ...hospitals, ...shelters]),
+      resources: fit([...f.units.map(unit), b.forCivils && b.far && l.units_led, ...hospitals, ...shelters]),
     }),
     "202": () => ({
       objectives: fit(numbered(f.lines.aims)),
@@ -170,7 +170,7 @@ export function writeForm(kind: IcsKind, f: IcsFacts, words: IcsWords, subject?:
       summary: fit(f.lines.situation),
       casualties: fit([r.toll, r.losses, r.care, r.homeless]),
       threats: fit([...r.hazards, r.calm, r.possible, r.damage, r.cut]),
-      resources: fit([r.units, b.unitsUnseen && l.units_led, r.careSites, r.shelters]),
+      resources: fit([r.units, b.forCivils && b.far && l.units_led, r.careSites, r.shelters]),
       outlook: fit([...f.lines.next, r.beds]),
     }),
     "214": () => {

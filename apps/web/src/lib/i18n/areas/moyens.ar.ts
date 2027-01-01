@@ -12,6 +12,8 @@ export const MOYENS_AR: MoyensDict = {
   account_civil: "متعاون مدني",
   account_civil_hint: "لا يرى هذا الحساب من الوسائل العسكرية إلا ما يشاركه معه مركز قيادة القوات المسلحة الملكية.",
   hidden_unit: "وسيلة عسكرية",
+  hidden_hospital: "مستشفى عسكري",
+  hidden_morgue: "مشرحة عسكرية",
 
   share: {
     title: "المشاركة مع المدنيين",

@@ -377,6 +377,15 @@ export class Mission {
     return partyMatches(this._from, actor);
   }
 
+  /**
+   * La boucle est-elle la sienne en propre : c'est lui qu'elle nomme, ou l'entité
+   * qu'il tient ? Une fonction seule ne suffit pas : chaque région a son PC
+   * opérationnel, et la boucle de l'un n'est pas celle de l'autre.
+   */
+  names(actor: MissionActor): boolean {
+    return [this._from, this._to].some((p) => !!(p.userId || p.entity) && partyMatches(p, actor));
+  }
+
   /** L'acteur tranche-t-il sur cette mission : il l'a émise, il en tient la fonction, ou il est au-dessus ? */
   answersTo(actor: MissionActor): boolean {
     return this.isFrom(actor) || (this.concernsUnit && commands(actor.role, this._from.role));

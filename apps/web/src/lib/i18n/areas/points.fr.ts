@@ -9,7 +9,7 @@ export const POINTS_FR = {
   title: "Points de l'opération",
   write: "Rédiger un point",
   all: "Tous les points",
-  empty: "Aucun point publié.",
+  empty: "Aucun point à lire.",
   empty_hint: "Le PC FAR tire des comptes rendus une synthèse pour le COIA et un point de situation pour les autorités civiles. Tant qu'il n'y a pas de PC FAR, le PC opérationnel les écrit.",
   empty_mine: "Vous n'avez encore publié aucun point sur cette opération.",
   audience: { coia: "Synthèse au COIA", civil: "Point aux autorités civiles" },

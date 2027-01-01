@@ -115,6 +115,8 @@ describe("libellés des catégories d'établissement", () => {
   it("traduisent le type par défaut, gardent un type saisi librement", () => {
     expect(hospitalTypeLabel(hop("H", { kind: "mil" }), SANTE_EN)).toBe("Military hospital");
     expect(hospitalTypeLabel(hop("H", { kind: "mil", type: "Hôpital militaire" }), SANTE_EN)).toBe("Military hospital");
+    expect(hospitalTypeLabel(hop("H", { kind: "mil", type: "Hôpital militaire général" }), SANTE_EN)).toBe("Military general hospital");
+    expect(hospitalTypeLabel(hop("H", { kind: "civ", type: "Centre hospitalier provincial (CHP)" }), SANTE_EN)).toBe("Provincial hospital (CHP)");
     expect(hospitalTypeLabel(hop("H", { kind: "civ", type: "Clinique privée" }), SANTE_EN)).toBe("Clinique privée");
   });
 });

@@ -22,6 +22,7 @@ import { STANDING_FATES, standingHref, standingLines, type StandingFate, type St
 import { useArgos, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 import { useNavContext } from "@/lib/useNavContext";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { useReading, type Reading } from "@/lib/useReading";
 
 const ICONS: Record<StandingItem["kind"], string> = {
@@ -63,9 +64,19 @@ export function useStanding(incidentId: string, scope: StandingScope = "operatio
 export function StandingList({ items, incident, scope = "operation", links = false }: { items: readonly StandingItem[]; incident: Incident; scope?: StandingScope; links?: boolean }) {
   const c = useModules().cloture;
   const far = scope === "far";
+  const civil = useAccountSide() === "civil";
   const titleOf = (fate: StandingFate) => (far ? c.fates_far : incident.st === "closed" ? { blocks: c.still, ends: c.still, stays: c.still } : c.fates)[fate];
   const blocks = STANDING_FATES.map((fate) => ({ fate, lines: standingLines(items, fate) })).filter((b) => b.lines.length > 0);
-  if (blocks.length === 0) return <p className="text-sm text-fg-2">{far ? c.nothing_far : c.nothing}</p>;
+  // Un civil clôt aussi des opérations où servent des militaires : la liste lui dit ce qu'elle tait (ADR 0099).
+  const aside = civil && !far && incident.st !== "closed" && <p className="text-xs leading-snug text-fg-2">{c.civil_view}</p>;
+  if (blocks.length === 0) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-fg-2">{far ? c.nothing_far : civil ? c.nothing_civil : c.nothing}</p>
+        {aside}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-3">
       {blocks.map(({ fate, lines }) => (
@@ -78,6 +89,7 @@ export function StandingList({ items, incident, scope = "operation", links = fal
           </ul>
         </section>
       ))}
+      {aside}
     </div>
   );
 }

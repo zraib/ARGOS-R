@@ -22,6 +22,17 @@ export const SANTE_AR: SanteDict = {
     civ: "مستشفى مدني",
     civ_field: "مستشفى ميداني مدني",
   },
+  echelon: {
+    chu: "مركز استشفائي جامعي (CHU)",
+    chir: "مركز استشفائي بين جهوي (CHIR)",
+    chr: "مركز استشفائي جهوي (CHR)",
+    chp: "مركز استشفائي إقليمي (CHP)",
+    local: "مستشفى محلي",
+    psychiatric: "مستشفى للأمراض العقلية",
+    mil_teaching: "مستشفى عسكري للتكوين (CHU)",
+    mil_general: "مستشفى عسكري عام",
+    mil_regional: "مستشفى عسكري جهوي",
+  },
 
   // --- Hospinet : الشاشة ---
   hn_reset_filters: "مسح عوامل التصفية",

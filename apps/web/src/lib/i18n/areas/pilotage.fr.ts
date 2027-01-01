@@ -18,9 +18,12 @@ export const PILOTAGE_FR = {
   /** Les cinq étapes d'une opération. */
   stages: { alert: "Alerte", command: "Dispositif", engage: "Engagement", conduct: "Conduite", close: "Clôture" },
   stage_at: "Étape {n} sur {total} : {stage}",
+  /** Un compte civil ne voit pas les moyens militaires : au-delà de cette étape, on ne lui dit rien plutôt qu'une chose fausse. */
+  stage_unseen: "{stage}, suite non visible",
   /** Ce qu'une opération attend, et de qui. */
   next: {
     calm: "Conduite en cours, rien n'est en attente.",
+    led: "Le PC FAR conduit l'opération.",
     what: {
       closure: "Valider la clôture proposée",
       end: "Mettre fin au PC FAR, comme proposé",
@@ -30,6 +33,7 @@ export const PILOTAGE_FR = {
       tactical: "Installer un PC tactique",
       pct_chief: "Désigner un chef au PC tactique",
       units: "Affecter des unités",
+      units_civil: "Voir s'il faut des unités civiles",
       answer: "Obtenir la réponse des unités alertées",
       point: "Écrire le point de situation",
     },
@@ -42,6 +46,7 @@ export const PILOTAGE_FR = {
       tactical: "PC FAR",
       pct_chief: "COIA ou chef du PC FAR",
       units: "COIA, PC FAR ou PC opérationnel",
+      units_civil: "PC opérationnel",
       answer: "Responsables d'unité",
       point: "PC FAR",
     },
@@ -57,7 +62,8 @@ export const PILOTAGE_FR = {
     show: "Voir sur la carte",
     show_named: "Voir sur la carte : {name}",
     units: "Unités : {n}, dont {site} sur zone",
-    units_unseen: "Unités menées par le PC FAR",
+    units_seen: "Unités que vous voyez : {n}, dont {site} sur zone",
+    units_unseen: "Aucune unité civile engagée",
   },
   /** L'opération suivie : les écrans de la section ne montrent qu'elle. */
   follow: {

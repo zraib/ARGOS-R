@@ -101,12 +101,31 @@ describe("ce que l'opération attend", () => {
 
 describe("vu d'un compte civil", () => {
   const led = op({ command: { far, tactical: [post] } });
-  it("un PC FAR dont il ne voit aucune unité conduit quand même l'opération", () => {
-    expect(stageOf(led, facts({ civil: true }))).toBe("conduct");
-    expect(nextStep(led, facts({ civil: true }), reader)?.key).not.toBe("units");
-    expect(nextStep(led, facts(), reader)?.key).toBe("units");
+  const civil = facts({ civil: true });
+  it("sans unité visible, la suite n'est ni faite ni à faire : on s'arrête à la dernière étape connue", () => {
+    for (const o of [led, op(), op({ command: { far } }), op({ sev: "high" })]) {
+      expect(stagesOf(o, civil)).toMatchObject({ engage: "unseen", conduct: "unseen", close: "todo" });
+      expect(stageOf(o, civil)).toBe("command");
+    }
+    // Ce que tous voient reste dit : une clôture proposée, une opération close.
+    expect(stageOf(op({ closure: { proposed: act } }), civil)).toBe("close");
+    expect(stagesOf(op({ st: "closed" }), civil)).toMatchObject({ engage: "unseen", conduct: "done", close: "done" });
   });
-  it("sans PC FAR, l'opération attend bien des unités", () => {
-    expect(nextStep(op(), facts({ civil: true }), reader)?.key).toBe("units");
+  it("il ne lit pas qu'il manque des unités, mais qui conduit ou ce que les civils ont à voir", () => {
+    expect(nextStep(led, civil, reader)).toEqual({ key: "conduct", pressing: false, led: true });
+    expect(nextStep(op(), civil, reader)).toEqual({ key: "units_civil", pressing: true });
+    // Un militaire, lui, voit tout : il manque bien des unités.
+    expect(nextStep(led, facts(), reader)?.key).toBe("units");
+    expect(nextStep(op(), facts(), reader)?.key).toBe("units");
+  });
+  it("il ne réclame pas au PC FAR un point que celui-ci a pu écrire au COIA", () => {
+    const seen = { engagements: [order("U7", "in_progress", true)] };
+    expect(nextStep(led, facts(seen), reader)?.key).toBe("point");
+    expect(nextStep(led, facts({ ...seen, civil: true }), reader)).toEqual({ key: "conduct", pressing: false, led: true });
+  });
+  it("avec ses unités, il suit l'opération comme tout le monde", () => {
+    const seen = facts({ civil: true, engagements: [order("U7", "in_progress", true)] });
+    expect(stageOf(op(), seen)).toBe("conduct");
+    expect(nextStep(op(), seen, reader)).toEqual({ key: "conduct", pressing: false });
   });
 });

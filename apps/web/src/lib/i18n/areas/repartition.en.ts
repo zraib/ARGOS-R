@@ -19,6 +19,8 @@ export const REPARTITION_EN: RepartitionDict = {
     reinforce: "Reinforce an operation",
     units: "Units on site or on their way: {n}",
     no_units: "No unit engaged",
+    units_civil: "Units you can see, on site or on their way: {n}",
+    no_units_civil: "No civilian unit engaged",
     late: "Unanswered",
     by: "Asked by {who}",
     by_at: "Asked by {who}, {time}",

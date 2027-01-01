@@ -22,6 +22,17 @@ export const SANTE_EN: SanteDict = {
     civ: "Civilian hospital",
     civ_field: "Civilian field hospital",
   },
+  echelon: {
+    chu: "University hospital (CHU)",
+    chir: "Inter-regional hospital (CHIR)",
+    chr: "Regional hospital (CHR)",
+    chp: "Provincial hospital (CHP)",
+    local: "Local hospital",
+    psychiatric: "Psychiatric hospital",
+    mil_teaching: "Military teaching hospital (CHU)",
+    mil_general: "Military general hospital",
+    mil_regional: "Military regional hospital",
+  },
 
   // --- Hospinet: screen ---
   hn_reset_filters: "Clear filters",
