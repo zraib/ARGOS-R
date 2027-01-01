@@ -8,13 +8,16 @@
 // Ouvert depuis une fiche (`?scenario=SIM-002`), il joue l'hypothèse de cette
 // fiche, au point qu'elle pose, et le résultat s'enregistre dessus : une fiche
 // et son calcul ne peuvent pas se contredire. Ouvert alors que la carte porte
-// le panache d'un incident en cours, il s'ouvre sur ses réglages.
+// le panache d'un incident en cours, il s'ouvre sur ses réglages. Ouvert depuis
+// la fiche d'une substance (`?substance=chlorine`, ADR 0109), il pose cette
+// substance sur une hypothèse libre et attend le point du rejet.
 // ============================================================================
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PlumePanel, type PlumeMode } from "@/components/simulation/PlumePanel";
 import { SimWorkspace } from "@/components/simulation/SimWorkspace";
+import { api } from "@/lib/api";
 import { resolvePoint } from "@/lib/geo";
 import { tpl } from "@/lib/i18n/format";
 import { UI_ICONS } from "@/lib/icons";
@@ -53,6 +56,8 @@ export function PlumeWorkspace() {
   const x = m.simu.plume;
   const query = useSearchParams();
   const asked = query.get("scenario");
+  /** La substance d'où l'on vient ; une fiche du registre demandée passe avant. */
+  const from = asked ? null : query.get("substance");
   const permissions = useArgos((s) => s.permissions);
   const loadScenarios = useArgos((s) => s.loadScenarios);
   const scenario = useArgos((s) => (asked ? (s.scenariosRegister?.scenarios.find((k) => k.id === asked && k.hazard === "plume") ?? null) : null));
@@ -86,6 +91,29 @@ export function PlumeWorkspace() {
     // `hypothesis` dit tout ce qui compte de la fiche : ses paramètres et son point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenario?.id, hypothesis, playScenario]);
+
+  // Venu de la fiche d'une substance : l'hypothèse part d'elle, puis l'adresse redevient celle de l'écran —
+  // la recharger ne doit pas reposer la substance par-dessus ce qu'on a réglé depuis.
+  useEffect(() => {
+    if (!from) return;
+    let alive = true;
+    void (async () => {
+      await useArgos.getState().ensureNrbcSubstances();
+      const known = useArgos.getState().nrbcSubstances.find((k) => k.id === from) ?? (await api.getSubstance(from)).data ?? null;
+      if (!alive) return;
+      const st = useArgos.getState();
+      setMode("leak");
+      if (known) {
+        const name = known.labels[st.lang] || known.labels.fr;
+        st.leakFromSubstance(known.id, name);
+        if (!st.leakPoint) st.showToast(tpl(x.from_sheet, { name }));
+      } else st.showToast(x.substance_gone);
+      window.history.replaceState(null, "", window.location.pathname);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [from, x]);
 
   return (
     <>

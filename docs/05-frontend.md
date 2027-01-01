@@ -226,10 +226,10 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | **Simulation** | |
 | `/simulation` | les simulateurs |
 | `/simulation/scenarios` | registre des scénarios (ADR 0100) : hypothèse, résultat du modèle, épreuve des moyens, leçon, plans et exercices reliés ; fiche `?scenario=SIM-n`, d'où un exercice s'ouvre (ADR 0108) |
-| `/simulation/nrbc` · `/feux` · `/crues` · `/seisme` · `/tsunami` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, séisme, tsunami, aéronefs) ; `?scenario=SIM-n` joue une fiche du registre |
+| `/simulation/nrbc` · `/feux` · `/crues` · `/seisme` · `/tsunami` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, séisme, tsunami, aéronefs) ; `?scenario=SIM-n` joue une fiche du registre ; `/simulation/nrbc?substance=<id>` ouvre le panache sur une substance du référentiel (ADR 0109) |
 | `/simulation/exercice` | mode exercice (ADR 0060) : l'exercice ouvert et la porte pour y entrer, ceux qui sont fermés avec leur bilan ; fiche `?ex=EX-n` ; `?scenario=SIM-n` ouvre la fenêtre d'ouverture sur ce scénario (ADR 0108) |
 | `/simulation/epreuve` | épreuve des moyens hors de toute fiche (ADR 0107) : une région et le bilan qui s'y ajouterait ; ce qui manque, où sont les moyens, quelles régions peuvent renforcer ; `?region=&injured=&urgent=&dead=&sheltered=&units=` |
-| `/simulation/substances` | bibliothèque des substances dangereuses |
+| `/simulation/substances` | bibliothèque des substances dangereuses ; fiche `?fiche=<id>`, d'où un panache se trace (ADR 0109) |
 | **Administration** | |
 | `/administration` | accueil de l'administration |
 | `/administration/utilisateurs` | comptes + onglet « Rôles & fonctionnalités » |

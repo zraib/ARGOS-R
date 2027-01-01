@@ -112,6 +112,7 @@ dépendance runtime.
 | [0106](0106-un-seisme-dit-qui-il-secoue.md) | Chaque commune porte ses habitants au recensement de 2024 ; un séisme simulé les compte au degré qu'il donne à chacune, en deux lectures (estimation, secousse forte d'un écart type) ; Al Haouz 2023 et Al Hoceïma 2004 se rejouent avec leur bilan réel et servent de repère ; plus forte réplique attendue (loi de Båth) ; ni morts ni blessés calculés | Accepté |
 | [0107](0107-l-epreuve-des-moyens-se-pose-sans-fiche.md) | Une épreuve des moyens se pose sans fiche : une région et le bilan qui s'y ajouterait ; le serveur rend ce qui manque, où sont les moyens et quelles régions peuvent renforcer, sans rien garder ni noter. L'écran « Et si » et ses notes sur cent sont retirés | Accepté |
 | [0108](0108-un-exercice-joue-un-scenario.md) | Un exercice s'ouvre sur un scénario du registre : il en emporte la fiche dans son monde, le bandeau y mène, et la fiche du scénario garde la trace de l'exercice et de son bilan ; un plan ou un exercice se relie en le choisissant au registre ; le registre des exercices passe par le regard du compte (ADR 0041) | Accepté |
+| [0109](0109-une-substance-mene-a-son-panache.md) | La fiche d'une substance offre « Tracer un panache » et le simulateur s'ouvre sur elle ; le simulateur et la fiche d'un scénario de rejet offrent « Lire la fiche » ; la fiche a une adresse (`?fiche=`) et prend l'habit commun des fiches (ADR 0059) | Accepté |
 
 ## Écrire un ADR
 

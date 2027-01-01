@@ -55,9 +55,12 @@ export function MapPanel({
 }) {
   const c = useModules().carte;
   // Échap ferme le panneau. L'événement s'arrête ici : il ne quitte pas aussi
-  // le plein écran de la carte, qui écoute la même touche.
+  // le plein écran de la carte, qui écoute la même touche. Une fenêtre ouverte
+  // depuis le panneau (la fiche d'une substance) vit ailleurs dans la page, mais
+  // ses touches remontent jusqu'ici par l'arbre React : Échap n'y ferme qu'elle.
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (!e.currentTarget.contains(e.target as Node)) return;
     e.stopPropagation();
     onClose();
   };

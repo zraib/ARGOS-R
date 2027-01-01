@@ -25,6 +25,17 @@ export type SubstanceDetail = Schemas["Substance"];
  */
 export type Substance = Schemas["SubstanceSummary"] | SubstanceDetail;
 
+/**
+ * Ce qu'un panache dit de sa substance : de quoi la nommer et ouvrir sa fiche,
+ * pas la fiche. Ses distances ne se lisent qu'une fois la fiche arrivée.
+ */
+export type SubstanceRef = Pick<SubstanceDetail, "id" | "labels" | "ergGuide" | "ergVerified"> & { un?: string };
+
+/** Une entrée de la bibliothèque ou une fiche, par opposition à la simple référence d'un panache. */
+export function isRead(s: Substance | SubstanceRef): s is Substance {
+  return "state" in s;
+}
+
 /** Classe ADR → pictogramme réglementaire (lot N-1). */
 export function pictogramFor(s: Pick<Substance, "hazardClass">): HazardKind {
   if (s.hazardClass === "7") return "radioactive";

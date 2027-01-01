@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { LEAK_DEFAULTS, downwindDeg, hasErg, inRing, kmBetween, leadOf, paramsOf, perimeters, playedFor, queryOf, reached, resultOf, setupOf, tidy, type LeakRun, type LeakSetup, type PlumeLevel, type PlumeModel } from "@/lib/nrbc/leak";
 import type { SpreadPoi } from "@/lib/sim/spread";
+import { useArgos } from "@/lib/store";
 import type { NrbcPlume } from "@/lib/types";
 
 // Un rejet à l'origine d'un repère simple : 0,01° de longitude à l'équateur
@@ -146,5 +147,33 @@ describe("Un rejet supposé — la boucle avec une fiche", () => {
     expect(playedFor(r, sheet({ spill: "small" }))).toBe(false);
     expect(playedFor(r, sheet({ night: true }))).toBe(false);
     expect(playedFor(r, sheet({}, [0.01, 0]))).toBe(false);
+  });
+});
+
+describe("Un rejet supposé — parti de la fiche d'une substance (ADR 0109)", () => {
+  afterEach(() => useArgos.setState(useArgos.getInitialState(), true));
+
+  it("l'hypothèse prend la substance, et la carte attend le point du rejet", () => {
+    useArgos.getState().leakFromSubstance("chlorine", "Chlore");
+    const st = useArgos.getState();
+    expect(st.leakSetup).toMatchObject({ substanceId: "chlorine", substanceName: "Chlore" });
+    expect(st.simPicking).toBe("leak");
+  });
+
+  it("quitte la fiche qu'on jouait et rend au référentiel retenu son défaut, sans toucher au reste de l'hypothèse", () => {
+    useArgos.setState({ leakFor: "SIM-002", leakLead: "atp45", leakSetup: { ...LEAK_DEFAULTS, windKmh: 22, night: true, substanceId: "ammonia", substanceName: "Ammoniac anhydre" } });
+    useArgos.getState().leakFromSubstance("chlorine", "Chlore");
+    const st = useArgos.getState();
+    expect(st.leakFor).toBeNull();
+    expect(st.leakLead).toBeNull();
+    expect(st.leakSetup).toMatchObject({ windKmh: 22, night: true, substanceId: "chlorine", substanceName: "Chlore" });
+  });
+
+  it("un rejet déjà posé garde son point : la carte n'attend rien", () => {
+    useArgos.setState({ leakPoint: [-7.39, 33.7] });
+    useArgos.getState().leakFromSubstance("chlorine", "Chlore");
+    const st = useArgos.getState();
+    expect(st.leakPoint).toEqual([-7.39, 33.7]);
+    expect(st.simPicking).toBeNull();
   });
 });

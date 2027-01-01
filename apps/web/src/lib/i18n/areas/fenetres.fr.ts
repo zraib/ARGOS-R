@@ -40,6 +40,7 @@ export const FENETRES_FR = {
     scenario: "Simulation · scénario du registre",
     lesson: "Scénario · ce qu'il apprend",
     scenario_link: "Scénario · ce qu'il a fait écrire",
+    substance: "Simulation · substance du référentiel",
   },
   step: {
     job: "Fonction et compétences",

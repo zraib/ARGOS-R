@@ -246,6 +246,16 @@ export function scenarioHref(id: string): string {
   return `${HREF.scenarios}?scenario=${encodeURIComponent(id)}`;
 }
 
+/** La fiche d'une substance, ouverte dans le référentiel (ADR 0109). */
+export function substanceHref(id: string): string {
+  return `${HREF.chemlib}?fiche=${encodeURIComponent(id)}`;
+}
+
+/** Le simulateur de panache, ouvert sur une hypothèse qui part de cette substance (ADR 0109). */
+export function plumeHref(substanceId: string): string {
+  return `${HREF.simNrbc}?substance=${encodeURIComponent(substanceId)}`;
+}
+
 /** La fiche d'une morgue, au service morgue. */
 export function morgueHref(id: string): string {
   return `${HREF.morgue}?site=${encodeURIComponent(id)}`;

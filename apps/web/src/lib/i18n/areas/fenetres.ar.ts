@@ -37,6 +37,7 @@ export const FENETRES_AR: FenetresDict = {
     scenario: "المحاكاة · سيناريو من السجل",
     lesson: "السيناريو · ما يعلّمه",
     scenario_link: "السيناريو · ما أملاه",
+    substance: "المحاكاة · مادة من المرجع",
   },
   step: {
     job: "الوظيفة والكفاءات",

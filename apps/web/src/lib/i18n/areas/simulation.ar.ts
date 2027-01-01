@@ -397,6 +397,7 @@ export const SIMULATION_AR: SimulationDict = {
     links: "ما أملاه السيناريو كتابةً أو تمرينًا",
     links_none: "لم يُكتب ولم يُنفَّذ بعدُ أي شيء انطلاقًا من هذا السيناريو.",
     play: "تنفيذه في تمرين",
+    substance_sheet: "قراءة بطاقة المادة",
     link_pick: { plan: "مخطط من السجل", exercise: "تمرين من السجل" },
     link_other: "مرجع آخر، يُكتب يدويًا",
     link_typed: { plan: "لم يبق في سجل المخططات ما يُربط: اكتب المرجع.", exercise: "لا تمرين آخر للربط: اكتب المرجع." },
@@ -513,6 +514,10 @@ export const SIMULATION_AR: SimulationDict = {
     erg_ok: "مسافات مأخوذة من الدليل",
     erg_check: "مسافات تحتاج إلى تأكيد",
     erg_none: "دون مسافات",
+    trace: "رسم سحابة",
+    plume_with: "لرسم سحابة",
+    plume_erg: "ERG 2024 و ATP-45",
+    plume_atp: "ATP-45 وحده",
     list_label: "المواد التي عُثر عليها",
     count: "المواد: {n}",
     letter_count: "الحرف {l}، المواد: {n}",
@@ -550,6 +555,7 @@ export const SIMULATION_AR: SimulationDict = {
     grp_response: "قيادة التدخل",
     grp_identify: "التعرف على المادة",
     sheet_loading: "جارٍ قراءة البطاقة…",
+    sheet_unknown: "هذه المادة ليست في المرجع.",
   },
   // ما تتقاسمه كل النماذج: البطاقة التي تُشغَّل فرضيتها، الحساب، والنتيجة المحفوظة.
   model: {
@@ -683,6 +689,9 @@ export const SIMULATION_AR: SimulationDict = {
     new_name: "انبعاث {substance}، {place}",
     new_name_bare: "انبعاث كيميائي، {place}",
     new_nowhere: "نقطة على الخريطة",
+    read_sheet: "قراءة البطاقة",
+    substance_gone: "هذه المادة ليست في المرجع: تبقى الفرضية دون مادة.",
+    from_sheet: "فُتحت الفرضية على {name}: ضع الانبعاث على الخريطة.",
   },
   // --- محاكي التسونامي (ADR 0101) ---
   tsu: {

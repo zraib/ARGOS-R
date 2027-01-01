@@ -5,6 +5,7 @@ import { PanelBody, PanelFooter, PanelSection } from "@/components/map/parts/Pan
 import { SwitchRow } from "@/components/map/parts/Switch";
 import { Curseur, Encart, Methode, PointDepart, Reglage, fixe, lbl } from "@/components/map/parts/simui";
 import { Fact, KeepResult, ScenarioLock } from "@/components/simulation/parts";
+import { SubstanceSheetModal } from "@/components/substances/SubstanceSheetModal";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { Icon } from "@/components/ui/Icon";
@@ -104,6 +105,16 @@ export function PlumePanel({
   return mode === "incident" ? <IncidentPlume head={head} /> : <LeakPlume head={head} onRegister={onRegister} />;
 }
 
+/** « Lire la fiche » : la fiche de la substance s'ouvre par-dessus le simulateur, sans le quitter (ADR 0109). */
+function ReadSheet({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className="btn-discret min-h-11 self-start px-0 text-[12px] text-accent hover:text-accent lg:min-h-7" onClick={onClick}>
+      <Icon path={UI_ICONS.file} size={13} />
+      {label}
+    </button>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Une hypothèse
 // ---------------------------------------------------------------------------
@@ -154,6 +165,8 @@ function LeakPlume({ head, onRegister }: { head: React.ReactNode; onRegister: ()
   const shelters = useArgos((s) => s.shelters);
   const cities = useArgos((s) => s.cities);
   const [allPlaces, setAllPlaces] = useState(false);
+  /** La fiche de la substance, lue par-dessus le simulateur. */
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     void ensureSubstances();
@@ -171,6 +184,8 @@ function LeakPlume({ head, onRegister }: { head: React.ReactNode; onRegister: ()
   const pois = useMemo(() => stationPlaces({ hospitals, units, incidents, engagements, shelters, cities }), [hospitals, units, incidents, engagements, shelters, cities]);
   const places = useMemo(() => (run && lead ? reached(run, lead, pois) : []), [run, lead, pois]);
   const substance = substances.find((s) => s.id === setup.substanceId) ?? null;
+  // De quoi ouvrir la fiche : le catalogue d'abord ; à défaut, la substance que le serveur a rendue avec le calcul de cette hypothèse.
+  const readable = substance ?? (run && run.setup.substanceId === setup.substanceId ? run.view.substance : null);
   const zone = (level: PlumeLevel) => (run && lead ? zoneAt(run.view, lead, level) : null);
   const danger = zone("danger");
   const protection = zone("protection");
@@ -317,6 +332,11 @@ function LeakPlume({ head, onRegister }: { head: React.ReactNode; onRegister: ()
               <Fact label={d.param.substanceName} value={<bdi>{substance?.labels[lang] || setup.substanceName || d.substance_none}</bdi>} sub={substance?.un ? <bdi dir="ltr">UN {substance.un}</bdi> : undefined} />
               <Fact label={d.param.spill} value={d.spill_kind[setup.spill]} sub={setup.night ? d.moment.night : d.moment.day} />
               <Fact label={t.nrbc_wind} value={tpl(d.unit.kmh, { v: f.n(setup.windKmh) })} sub={`${x.wind_from} ${cardinal(setup.windFromDeg, lang)} (${tpl(d.unit.deg, { v: f.n(setup.windFromDeg) })})`} />
+              {readable && (
+                <div className="col-span-2">
+                  <ReadSheet label={x.read_sheet} onClick={() => setSheet(true)} />
+                </div>
+              )}
             </dl>
           ) : (
             <>
@@ -342,6 +362,7 @@ function LeakPlume({ head, onRegister }: { head: React.ReactNode; onRegister: ()
                 </select>
               </label>
               <p className="text-[11.5px] leading-snug text-fg-3">{substance ? (substance.small && substance.large ? d.substance_erg : d.substance_no_erg) : d.substance_hint}</p>
+              {readable && <ReadSheet label={x.read_sheet} onClick={() => setSheet(true)} />}
 
               <div className={lbl}>{d.param.spill}</div>
               <Pair<"small" | "large"> label={d.param.spill} value={setup.spill} options={[{ value: "small", label: d.spill_kind.small }, { value: "large", label: d.spill_kind.large }]} onChange={(spill) => setSetup({ spill })} />
@@ -394,6 +415,7 @@ function LeakPlume({ head, onRegister }: { head: React.ReactNode; onRegister: ()
           )}
         </PanelFooter>
       )}
+      {sheet && readable && <SubstanceSheetModal summary={readable} inPlume onClose={() => setSheet(false)} />}
     </>
   );
 }
@@ -410,7 +432,10 @@ function LeakPlume({ head, onRegister }: { head: React.ReactNode; onRegister: ()
  */
 function IncidentPlume({ head }: { head: React.ReactNode }) {
   const t = useDict();
-  const c = useModules().carte;
+  const m = useModules();
+  const c = m.carte;
+  /** La fiche de la substance de l'incident, lue par-dessus le simulateur. */
+  const [sheet, setSheet] = useState(false);
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const incidents = useArgos((s) => s.incidents);
@@ -516,6 +541,7 @@ function IncidentPlume({ head }: { head: React.ReactNode }) {
           {plumeData?.substance && !plumeData.substance.ergVerified && (
             <span className="text-[11.5px] font-medium text-amber-800 dark:text-amber-400">{t.nrbc_unverified}</span>
           )}
+          {plumeData?.substance && <ReadSheet label={m.simu.plume.read_sheet} onClick={() => setSheet(true)} />}
           {!plumeData && plumeBusy && (
             <span role="status" className="text-[12px] text-fg-3">
               {c.nrbc_loading}
@@ -641,6 +667,7 @@ function IncidentPlume({ head }: { head: React.ReactNode }) {
           {c.sim_reset}
         </button>
       </PanelFooter>
+      {sheet && plumeData?.substance && <SubstanceSheetModal summary={plumeData.substance} inPlume onClose={() => setSheet(false)} />}
     </>
   );
 }

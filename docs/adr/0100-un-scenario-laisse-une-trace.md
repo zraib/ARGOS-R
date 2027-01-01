@@ -85,7 +85,8 @@ Routes : `GET /scenarios`, `POST /scenarios`, `PATCH /scenarios/:id`,
   résultat, son épreuve des moyens et sa leçon.
 - **Modélisation** : un seul espace de travail, une carte et quatre modèles. On y
   arrive d'un scénario pour le calculer, ou à vide pour essayer.
-- **Substances dangereuses** : le référentiel, d'où part un panache.
+- **Substances dangereuses** : le référentiel, d'où part un panache (fait par
+  l'ADR 0109 : la fiche mène au simulateur, et le simulateur à la fiche).
 - **Exercices** : le mode exercice (ADR 0060), qui peut partir d'un scénario.
 
 ## Conséquences
