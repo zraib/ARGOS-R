@@ -85,6 +85,7 @@ export const SHELL_FR = {
     dispatch: "Engagement des unités, recommandations",
     triage: "START, zones de triage, flux des victimes",
     relatives: "Familles qui appellent, abris, hôpitaux, disparus, morgues",
+    briefing: "Situation, objectifs, concept d'opération, présentation",
     releases: "Presse, circuit, Wali, PC FAR, population, rectificatif",
     workorders: "Bons de travail, avancement",
     damage: "EMS-98, habitabilité",

@@ -178,7 +178,7 @@ function IncidentRecord() {
   // Une partie dont ce compte n'ouvrirait rien ne se propose pas.
   const views = RECORD_VIEWS.filter((v) =>
     v === "terrain" ? opens(HREF.map) || incident.type === "nrbc" || !!incident.nrbc
-    : v === "documents" ? opens(HREF.releases) || opens(HREF.reports) || opens(HREF.ics)
+    : v === "documents" ? opens(HREF.briefing) || opens(HREF.releases) || opens(HREF.reports) || opens(HREF.ics)
     : true,
   );
   const view = views.includes(asked) ? asked : "situation";

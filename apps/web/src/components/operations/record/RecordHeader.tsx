@@ -19,12 +19,13 @@ import { Badge } from "@/components/ui/Badge";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { formatIncidentTime, getIncidentDate } from "@/lib/derive";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
 import { hazardLabel, sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { HREF } from "@/lib/nav";
+import { briefingHref, HREF } from "@/lib/nav";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 import { useOpens } from "@/lib/useNavContext";
@@ -104,6 +105,12 @@ export function RecordHeader({ incident: i, state }: { incident: Incident; state
               <Icon path={NAV_ICONS.map} size={15} />
               {op.incident.open_map}
             </button>
+          )}
+          {stored && (
+            <ScreenLink href={briefingHref(i.id)} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
+              <Icon path={UI_ICONS.easel} size={15} />
+              {m.briefing.title}
+            </ScreenLink>
           )}
           {stored && (
             <button type="button" aria-pressed={followed} title={follow.hint} className={`${followed ? "border-sec/40 bg-sec/10 text-fg" : ""} btn-secondaire cible-tactile whitespace-nowrap text-sm`} onClick={() => setFollowed(followed ? null : i.id)}>

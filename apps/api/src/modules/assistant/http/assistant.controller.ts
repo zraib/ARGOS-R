@@ -4,7 +4,7 @@
 // Une route par TÂCHE, chacune sous le droit de l'écran qui la demande : le
 // Copilot sous `assistant:view`, le brouillon d'incident sous
 // `incidents:create`, la synthèse et la justification Hospinet sous
-// `hospinet:view`. Le poste n'envoie jamais de consigne système ni d'adresse
+// `hospinet:view`, la rédaction d'un briefing sous `logbook:create`. Le poste n'envoie jamais de consigne système ni d'adresse
 // de runtime : le serveur les choisit.
 //
 // Le Copilot répond au fil de l'eau en NDJSON (`application/x-ndjson`) : une
@@ -183,6 +183,16 @@ export class AssistantController {
   @ApiResponse({ status: 429, description: "Deux demandes à l'assistant sont déjà en cours pour ce compte." })
   async hospitalJustification(@Body() dto: AssistantPromptDto, @CurrentUser() user: AuthUser, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AssistantAnswer> {
     return this.assistant.answer("hospital_justification", dto.prompt, caller(user), clientGone(req, res)).catch(toHttp);
+  }
+
+  @Post("briefing-draft")
+  @HttpCode(200)
+  @RequirePermission("logbook:create")
+  @ApiReturns("AssistantAnswer")
+  @ApiOperation({ summary: "Rédaction d'un briefing : les mêmes faits, en phrases", description: "Six parties, chacune ouverte par une ligne « #1 » à « #6 » ; la réponse garde ces repères." })
+  @ApiResponse({ status: 429, description: "Deux demandes à l'assistant sont déjà en cours pour ce compte." })
+  async briefingDraft(@Body() dto: AssistantPromptDto, @CurrentUser() user: AuthUser, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AssistantAnswer> {
+    return this.assistant.answer("briefing_draft", dto.prompt, caller(user), clientGone(req, res)).catch(toHttp);
   }
 
   // Un signal, pas un acte : répété à chaque ouverture de session, hors du journal d'audit.

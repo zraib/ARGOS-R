@@ -991,6 +991,8 @@ input[type="search"]::-webkit-search-decoration {
   .print-sheet h2 { break-after: avoid; font-size: 11.5pt; font-weight: 700; margin: 10pt 0 3pt; }
   .print-sheet small { color: #444; font-size: 8.5pt; }
   .print-sheet ul { list-style: disc; padding-inline-start: 14pt; }
+  .print-sheet ol { list-style: decimal; padding-inline-start: 16pt; }
+  .print-sheet li { break-inside: avoid; }
   .print-sheet table { border-collapse: collapse; width: 100%; }
   .print-sheet thead { display: table-header-group; }
   .print-sheet tr { break-inside: avoid; }

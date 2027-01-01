@@ -89,7 +89,7 @@ export function warmAssistant(lang: AssistantLang): void {
 }
 
 /** Les tâches en un seul message, chacune sous le droit de son écran. */
-export type AssistantTask = "incident-draft" | "incident-paraphrase" | "hospinet-summary" | "hospital-justification";
+export type AssistantTask = "briefing-draft" | "incident-draft" | "incident-paraphrase" | "hospinet-summary" | "hospital-justification";
 
 /**
  * Une tâche en un message : réponse complète, ou `ok: false` avec le motif
@@ -110,7 +110,9 @@ export async function runAssistantTask(task: AssistantTask, prompt: string, sign
         ? await api.draftIncident(task === "incident-draft" ? "draft" : "paraphrase", prompt, signal)
         : task === "hospinet-summary"
           ? await api.summarizeHospinet(prompt, signal)
-          : await api.justifyHospitals(prompt, signal);
+          : task === "briefing-draft"
+            ? await api.draftBriefing(prompt, signal)
+            : await api.justifyHospitals(prompt, signal);
     if (res.data) return res.data;
     const status = res.response.status;
     return { ...failed(apiError(res.error, status)), ...(status === 429 ? { busy: true } : {}) };

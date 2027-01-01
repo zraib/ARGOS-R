@@ -184,7 +184,7 @@ export const EN_DICT: Dict = {
     trk_last_seen: "Last contact", trk_never_seen: "Never seen since declaration",
     trk_sats: "sat.",
     // OPSnet — operational network (units + shelters)
-    nav_opsnet: "OPSnet", nav_morgue: "Mortuaries", nav_relatives: "Search for a relative", nav_releases: "Press releases", lg_morgues: "Mortuary sites",
+    nav_opsnet: "OPSnet", nav_morgue: "Mortuaries", nav_relatives: "Search for a relative", nav_releases: "Press releases", nav_briefing: "Briefing", lg_morgues: "Mortuary sites",
     ops_composition: "Sheltered population", ops_no_census: "No age census has been recorded for these shelters yet.",
     ops_ready: "Ready", ops_deployed: "Deployed",
     ops_unit: "Unit", ops_shelter: "Shelter", ops_commander: "Commander",

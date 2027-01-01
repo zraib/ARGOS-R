@@ -20,8 +20,10 @@ import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel } from "@/components/map/parts/Panel";
 import { useSelection } from "@/components/map/parts/useSelection";
 import { WindRose } from "@/components/map/WindRose";
+import { mosaicOrder } from "@/components/incidents/incidentView";
 import { useFollowed } from "@/components/operations/useFollowed";
 import { Icon } from "@/components/ui/Icon";
+import { filterActiveIncidents } from "@/lib/derive";
 import { UI_ICONS } from "@/lib/icons";
 import { MAP_SURFACE } from "@/lib/map/overlay";
 import { TILES_AVAILABLE } from "@/lib/map/tiles";
@@ -56,7 +58,7 @@ const RIGHT = `${BOTTOM_SHEET} lg:end-[62px] lg:top-3 lg:w-[330px] lg:max-h-[cal
  */
 export function OpsMap({ home = false }: { home?: boolean }) {
   const t = useDict();
-  const { carte: c, croquis } = useModules();
+  const { carte: c, croquis, briefing } = useModules();
   const role = useArgos((s) => s.role);
   const permissions = useArgos((s) => s.permissions);
   const selMarker = useArgos((s) => s.selMarker);
@@ -141,6 +143,10 @@ export function OpsMap({ home = false }: { home?: boolean }) {
     drawAroundRef.current(tracingFor);
   }, [tracingFor, openTracingTool]);
 
+  const briefingFor = useArgos((s) => s.briefingFor);
+  const openBriefing = useArgos((s) => s.openBriefing);
+  const operations = useArgos((s) => s.incidents.length);
+
   // Une opération est suivie : la carte s'ouvre sur elle, sauf si l'on y vient pour autre chose. Une fois.
   const followed = useFollowed();
   const focusIncident = useArgos((s) => s.focusIncident);
@@ -205,6 +211,21 @@ export function OpsMap({ home = false }: { home?: boolean }) {
         setMeasure(() => ({ on: !measuring, pts: [], route: null }));
       },
     },
+    // Le briefing de l'opération choisie, sinon de celle qu'on suit, sinon de la plus grave.
+    ...(mayRead(permissions, "logbook:view") && operations > 0
+      ? [{
+          key: "briefing",
+          icon: UI_ICONS.easel,
+          label: briefing.title,
+          on: briefingFor !== null,
+          onPick: () => {
+            const all = filterActiveIncidents(useArgos.getState().incidents);
+            const chosen = selMarker?.kind === "inc" ? all.find((i) => i.id === selMarker.id) : undefined;
+            openBriefing(briefingFor ? null : ((chosen ?? followed ?? [...all].sort(mosaicOrder)[0])?.id ?? null));
+          },
+          compact: true,
+        }]
+      : []),
     // Poser un poste est réservé à qui l'API laisse écrire sur la carte.
     ...(canEditMap(role) ? [{ key: "posts", icon: UI_ICONS.flag, label: c.dock_posts, on: tool === "posts", onPick: () => openTool(tool === "posts" ? null : "posts"), compact: true }] : []),
   ];

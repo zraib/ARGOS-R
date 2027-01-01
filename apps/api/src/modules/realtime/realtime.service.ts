@@ -69,6 +69,8 @@ export type RealtimeEvent =
   | { kind: "sketches" }
   /** Une ligne de main courante a été inscrite, corrigée ou rayée : la fiche ouverte relit la sienne. */
   | { kind: "logbook" }
+  /** Un briefing est signé, donné ou retiré : les écrans qui le montrent relisent. */
+  | { kind: "briefings" }
   /** Un exercice s'ouvre, se ferme, ou quelqu'un y entre. */
   | { kind: "exercises" }
   /** Le registre des scénarios a changé (inscrit, modifié, calculé, conclu, archivé) : les écrans qui le montrent relisent. */
@@ -280,6 +282,18 @@ export interface PointNotice extends NoticeBase {
   byName: string;
 }
 
+/** Un briefing vient d'être signé de votre côté, ou l'autre côté vous en donne une version (ADR 0091). */
+export interface BriefingNotice extends NoticeBase {
+  kind: "briefing";
+  briefingId: string;
+  n: number;
+  incidentId: string;
+  titre: string;
+  /** Donné par l'autre côté. */
+  given: boolean;
+  byName: string;
+}
+
 /** La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051). */
 export interface RelativeNotice extends NoticeBase {
   kind: "relative";
@@ -443,7 +457,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | BriefingNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

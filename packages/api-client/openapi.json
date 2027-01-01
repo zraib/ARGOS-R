@@ -10821,6 +10821,47 @@
         ]
       }
     },
+    "/api/assistant/briefing-draft": {
+      "post": {
+        "description": "Six parties, chacune ouverte par une ligne « #1 » à « #6 » ; la réponse garde ces repères.",
+        "operationId": "AssistantController_briefingDraft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantPromptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AssistantAnswer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Deux demandes à l'assistant sont déjà en cours pour ce compte."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rédaction d'un briefing : les mêmes faits, en phrases",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/assistant/warm": {
       "post": {
         "operationId": "AssistantController_warm",
@@ -13362,6 +13403,240 @@
         "summary": "Rayer une ligne, avec son motif",
         "tags": [
           "logbook"
+        ]
+      }
+    },
+    "/api/briefings": {
+      "get": {
+        "operationId": "BriefingsController_index",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "BriefingsIndexView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingsIndexView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Le dernier briefing de chaque opération, sans son texte",
+        "tags": [
+          "briefings"
+        ]
+      }
+    },
+    "/api/incidents/{incidentId}/briefings": {
+      "get": {
+        "description": "Ceux de son côté, et ceux que l'autre lui a donnés, dans le texte choisi pour lui.",
+        "operationId": "BriefingsController_board",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BriefingsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les briefings d'une opération, du plus récent au plus ancien",
+        "tags": [
+          "briefings"
+        ]
+      },
+      "post": {
+        "description": "Il prend le numéro suivant de son côté. Il ne se réécrit pas : le suivant le remplace.",
+        "operationId": "BriefingsController_fix",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefingPartsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "BriefingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Opération close, ou briefing qui ne dit pas la situation."
+          },
+          "403": {
+            "description": "Ce compte ne tient pas la main courante."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Signer un briefing",
+        "tags": [
+          "briefings"
+        ]
+      }
+    },
+    "/api/incidents/{incidentId}/briefings/{id}/give": {
+      "post": {
+        "description": "La redonner remplace ce qu'il lisait. Donnée aux civils, elle ne nomme aucun moyen militaire qu'ils ne voient pas.",
+        "operationId": "BriefingsController_give",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefingPartsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BriefingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Opération close, briefing retiré, ou texte qui nomme un moyen militaire que les civils ne voient pas."
+          },
+          "403": {
+            "description": "Le briefing est celui de l'autre côté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Donner une version du briefing à l'autre côté",
+        "tags": [
+          "briefings"
+        ]
+      }
+    },
+    "/api/incidents/{incidentId}/briefings/{id}/withdraw": {
+      "post": {
+        "description": "Il reste au registre et ne fait plus foi.",
+        "operationId": "BriefingsController_withdraw",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawBriefingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BriefingView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le briefing est celui de l'autre côté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un briefing, avec son motif",
+        "tags": [
+          "briefings"
         ]
       }
     },
@@ -21549,6 +21824,57 @@
           "reason"
         ]
       },
+      "BriefingPartsDto": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "Où en est l'opération ; une ligne par point"
+          },
+          "taken": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "Les actions entreprises"
+          },
+          "ahead": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "L'anticipation : ce qui s'annonce"
+          },
+          "aims": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "Les objectifs"
+          },
+          "concept": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "Le concept d'opération"
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "Les actions à entreprendre, la plus pressante d'abord"
+          }
+        },
+        "required": [
+          "situation"
+        ]
+      },
+      "WithdrawBriefingDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Pourquoi ce briefing est retiré"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "NewExerciseDto": {
         "type": "object",
         "properties": {
@@ -25193,6 +25519,275 @@
         "required": [
           "kind",
           "label"
+        ]
+      },
+      "BriefingGiftView": {
+        "description": "Ce que l'autre côté lit d'un briefing ; son texte n'est rendu qu'au côté qui l'a donné.",
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/BriefingParts"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "byRole": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "byName",
+          "byRole"
+        ]
+      },
+      "BriefingHead": {
+        "description": "Le dernier briefing d'une opération, sans son texte.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "n": {
+            "type": "number"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/BriefingSide"
+          },
+          "at": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "n",
+          "incidentId",
+          "side",
+          "at",
+          "byName"
+        ]
+      },
+      "BriefingNotice": {
+        "description": "Un briefing vient d'être signé de votre côté, ou l'autre côté vous en donne une version (ADR 0091).",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "briefing"
+            ]
+          },
+          "briefingId": {
+            "type": "string"
+          },
+          "n": {
+            "type": "number"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "given": {
+            "type": "boolean",
+            "description": "Donné par l'autre côté."
+          },
+          "byName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "about": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+          }
+        },
+        "required": [
+          "kind",
+          "briefingId",
+          "n",
+          "incidentId",
+          "titre",
+          "given",
+          "byName",
+          "id",
+          "at"
+        ]
+      },
+      "BriefingParts": {
+        "type": "object",
+        "properties": {
+          "taken": {
+            "type": "string"
+          },
+          "situation": {
+            "type": "string"
+          },
+          "ahead": {
+            "type": "string"
+          },
+          "aims": {
+            "type": "string"
+          },
+          "concept": {
+            "type": "string"
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "taken",
+          "situation",
+          "ahead",
+          "aims",
+          "concept",
+          "next"
+        ]
+      },
+      "BriefingSide": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "BriefingView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "n": {
+            "type": "number"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/BriefingSide"
+          },
+          "at": {
+            "type": "string"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/BriefingParts"
+          },
+          "given": {
+            "$ref": "#/components/schemas/BriefingGiftView"
+          },
+          "withdrawn": {
+            "$ref": "#/components/schemas/BriefingWithdrawalView"
+          },
+          "mayChange": {
+            "type": "boolean",
+            "description": "Ce compte peut en donner une version à l'autre côté, et le retirer."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "byRole": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "n",
+          "incidentId",
+          "side",
+          "at",
+          "parts",
+          "mayChange",
+          "by",
+          "byName",
+          "byRole"
+        ]
+      },
+      "BriefingWithdrawalView": {
+        "description": "Un briefing retiré ; le motif reste de son côté.",
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "byName"
+        ]
+      },
+      "BriefingsBoardView": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string"
+          },
+          "briefings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BriefingView"
+            },
+            "description": "Du plus récent au plus ancien."
+          },
+          "writes": {
+            "type": "boolean",
+            "description": "Ce compte signe le prochain."
+          }
+        },
+        "required": [
+          "incidentId",
+          "briefings",
+          "writes"
+        ]
+      },
+      "BriefingsIndexView": {
+        "type": "object",
+        "properties": {
+          "latest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BriefingHead"
+            },
+            "description": "Pour chaque opération que ce compte voit, le dernier de son côté ; à défaut, le dernier que l'autre lui a donné."
+          }
+        },
+        "required": [
+          "latest"
         ]
       },
       "Caller": {
@@ -33671,6 +34266,9 @@
           },
           {
             "$ref": "#/components/schemas/PointNotice"
+          },
+          {
+            "$ref": "#/components/schemas/BriefingNotice"
           },
           {
             "$ref": "#/components/schemas/AlertLevelNotice"

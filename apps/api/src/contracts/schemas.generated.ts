@@ -2216,6 +2216,275 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "label"
     ]
   },
+  "BriefingGiftView": {
+    "description": "Ce que l'autre côté lit d'un briefing ; son texte n'est rendu qu'au côté qui l'a donné.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "parts": {
+        "$ref": "#/components/schemas/BriefingParts"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "by",
+      "byName",
+      "byRole"
+    ]
+  },
+  "BriefingHead": {
+    "description": "Le dernier briefing d'une opération, sans son texte.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "n": {
+        "type": "number"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "side": {
+        "$ref": "#/components/schemas/BriefingSide"
+      },
+      "at": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "n",
+      "incidentId",
+      "side",
+      "at",
+      "byName"
+    ]
+  },
+  "BriefingNotice": {
+    "description": "Un briefing vient d'être signé de votre côté, ou l'autre côté vous en donne une version (ADR 0091).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "briefing"
+        ]
+      },
+      "briefingId": {
+        "type": "string"
+      },
+      "n": {
+        "type": "number"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "given": {
+        "type": "boolean",
+        "description": "Donné par l'autre côté."
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "briefingId",
+      "n",
+      "incidentId",
+      "titre",
+      "given",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "BriefingParts": {
+    "type": "object",
+    "properties": {
+      "taken": {
+        "type": "string"
+      },
+      "situation": {
+        "type": "string"
+      },
+      "ahead": {
+        "type": "string"
+      },
+      "aims": {
+        "type": "string"
+      },
+      "concept": {
+        "type": "string"
+      },
+      "next": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "taken",
+      "situation",
+      "ahead",
+      "aims",
+      "concept",
+      "next"
+    ]
+  },
+  "BriefingSide": {
+    "type": "string",
+    "enum": [
+      "civil",
+      "military"
+    ]
+  },
+  "BriefingView": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "n": {
+        "type": "number"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "side": {
+        "$ref": "#/components/schemas/BriefingSide"
+      },
+      "at": {
+        "type": "string"
+      },
+      "parts": {
+        "$ref": "#/components/schemas/BriefingParts"
+      },
+      "given": {
+        "$ref": "#/components/schemas/BriefingGiftView"
+      },
+      "withdrawn": {
+        "$ref": "#/components/schemas/BriefingWithdrawalView"
+      },
+      "mayChange": {
+        "type": "boolean",
+        "description": "Ce compte peut en donner une version à l'autre côté, et le retirer."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "n",
+      "incidentId",
+      "side",
+      "at",
+      "parts",
+      "mayChange",
+      "by",
+      "byName",
+      "byRole"
+    ]
+  },
+  "BriefingWithdrawalView": {
+    "description": "Un briefing retiré ; le motif reste de son côté.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "BriefingsBoardView": {
+    "type": "object",
+    "properties": {
+      "incidentId": {
+        "type": "string"
+      },
+      "briefings": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BriefingView"
+        },
+        "description": "Du plus récent au plus ancien."
+      },
+      "writes": {
+        "type": "boolean",
+        "description": "Ce compte signe le prochain."
+      }
+    },
+    "required": [
+      "incidentId",
+      "briefings",
+      "writes"
+    ]
+  },
+  "BriefingsIndexView": {
+    "type": "object",
+    "properties": {
+      "latest": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/BriefingHead"
+        },
+        "description": "Pour chaque opération que ce compte voit, le dernier de son côté ; à défaut, le dernier que l'autre lui a donné."
+      }
+    },
+    "required": [
+      "latest"
+    ]
+  },
   "Caller": {
     "type": "object",
     "properties": {
@@ -10692,6 +10961,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/PointNotice"
+      },
+      {
+        "$ref": "#/components/schemas/BriefingNotice"
       },
       {
         "$ref": "#/components/schemas/AlertLevelNotice"

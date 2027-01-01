@@ -1883,7 +1883,24 @@ d'elle-même ([ADR 0090](adr/0090-une-fiche-en-six-parties-et-sa-main-courante.m
 
 L'opération close, la main courante se lit et s'imprime ; plus rien ne s'y inscrit.
 
-## 30. Limite connue
+## 30. Briefer
+
+Menu « Briefing », ou le bouton du même nom sur la fiche, sur la carte et dans l'encadré d'une
+opération ([ADR 0091](adr/0091-le-briefing-etabli-signe-presente-donne.md)).
+
+| Geste | Qui | Ce qui se passe |
+| --- | --- | --- |
+| Lire les données en direct | tous ceux qui lisent la main courante | les six parties, établies à l'instant sur les registres |
+| Signer un briefing | COIA, PC FAR, PC tactique ; PC opérationnel (secrétariat, opérations, logistique) | le texte relu est figé, avec son numéro, l'heure et le nom ; son côté reçoit un avis |
+| Resserrer la rédaction | les mêmes, pendant la relecture | l'assistant propose ; une partie dont un chiffre a changé est refusée |
+| Présenter | tous ceux qui le lisent | plein écran, une idée par page ; flèches pour avancer, Échap pour sortir |
+| Donner aux civils, aux militaires | ceux qui signent de ce côté | la version proposée tait ce que l'autre côté ne voit pas ; relue, elle part avec un avis |
+| Retirer | les mêmes | il reste au registre, barré, avec son motif ; l'autre côté le voit retiré sans le motif |
+| Imprimer | tous ceux qui le lisent | une feuille aux six parties, signée |
+
+L'opération close, ses briefings se lisent et s'impriment ; on n'en signe plus.
+
+## 31. Limite connue
 
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas

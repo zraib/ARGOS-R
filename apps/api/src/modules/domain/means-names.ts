@@ -20,12 +20,20 @@ export function militaryNameIn(domain: Names, text: string): string | undefined 
 
 /** Le nom d'un moyen militaire que les autorités civiles de cette opération ne voient pas. */
 export function hiddenNameIn(domain: Names, incidentId: string, text: string): string | undefined {
-  const shared = new Set((domain.findIncident(incidentId)?.shares ?? []).map((s) => `${s.kind}:${s.id}`));
-  return named(domain, text, (key) => !shared.has(key));
+  return hiddenNamesIn(domain, incidentId, text)[0];
 }
 
-function named(domain: Names, text: string, counts: (key: string) => boolean): string | undefined {
+/** Tous ces noms, pour un texte long : les corriger un par un, refus après refus, n'en finirait pas. */
+export function hiddenNamesIn(domain: Names, incidentId: string, text: string): string[] {
+  const shared = new Set((domain.findIncident(incidentId)?.shares ?? []).map((s) => `${s.kind}:${s.id}`));
+  return allNamed(domain, text, (key) => !shared.has(key));
+}
+
+const named = (domain: Names, text: string, counts: (key: string) => boolean): string | undefined => allNamed(domain, text, counts)[0];
+
+function allNamed(domain: Names, text: string, counts: (key: string) => boolean): string[] {
   return domain
     .listMeansNames()
-    .find((m) => m.nom.length >= SHORTEST_NAME && text.includes(m.nom) && counts(`${m.kind}:${m.id}`) && domain.sideOf(m.kind, m.id) !== "civil")?.nom;
+    .filter((m) => m.nom.length >= SHORTEST_NAME && text.includes(m.nom) && counts(`${m.kind}:${m.id}`) && domain.sideOf(m.kind, m.id) !== "civil")
+    .map((m) => m.nom);
 }

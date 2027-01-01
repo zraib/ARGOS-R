@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, forecastHref, incidentHref, morgueHref, movementHref, planHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, forecastHref, incidentHref, morgueHref, movementHref, planHref, needHref, orderHref, relativeHref, briefingHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
@@ -55,6 +55,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   sitrep: { icon: NAV_ICONS.reports, urgent: false },
   sitrep_due: { icon: UI_ICONS.clock, urgent: true },
   point: { icon: NAV_ICONS.reports, urgent: false },
+  briefing: { icon: UI_ICONS.easel, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
   relative: { icon: UI_ICONS.search, urgent: false },
   release: { icon: UI_ICONS.megaphone, urgent: false },
@@ -183,6 +184,10 @@ export function NotificationBell() {
       router.push(n.kind === "sitrep" ? reportHref(n.sitrepId, "cr") : reportHref(n.pointId, "point"));
       return;
     }
+    if (n.kind === "briefing") {
+      router.push(briefingHref(n.incidentId, n.briefingId));
+      return;
+    }
     if (n.kind === "channel_invite") {
       // Acceptée, l'invitation est devenue un canal ; sinon, elle attend en tête du centre.
       router.push(channels.some((c) => c.id === n.channelId) ? channelHref(n.channelId) : HREF.comms);
@@ -263,6 +268,7 @@ export function NotificationBell() {
     sitrep: m.points.notice.open,
     sitrep_due: ordres.notice.open,
     point: m.points.notice.open,
+    briefing: m.briefing.notice.open,
     command: dispositif.open_incident,
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,

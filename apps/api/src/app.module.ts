@@ -28,6 +28,7 @@ import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { PointsModule } from "@/modules/points/points.module";
 import { ReleasesModule } from "@/modules/releases/releases.module";
 import { ExercisesModule } from "@/modules/exercises/exercises.module";
+import { BriefingsModule } from "@/modules/briefings/briefings.module";
 import { LogbookModule } from "@/modules/logbook/logbook.module";
 import { SketchesModule } from "@/modules/sketches/sketches.module";
 import { TracingsModule } from "@/modules/tracings/tracings.module";
@@ -84,6 +85,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     TracingsModule,
     SketchesModule,
     LogbookModule,
+    BriefingsModule,
     ExercisesModule,
     PlansModule,
     TriageModule,

@@ -74,6 +74,7 @@ export const SHELL_EN: ShellDict = {
     dispatch: "Unit commitment, recommendations",
     triage: "START, triage zones, casualty flow",
     relatives: "Families calling, shelters, hospitals, missing, mortuaries",
+    briefing: "Situation, objectives, concept of operations, presentation",
     releases: "Press, approval, Wali, FAR CP, public, correction",
     workorders: "Work orders, progress",
     damage: "EMS-98, habitability",

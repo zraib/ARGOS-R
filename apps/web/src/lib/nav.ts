@@ -47,6 +47,8 @@ export type NavKey =
   | "relatives"
   // Communiqués de presse (ADR 0055).
   | "releases"
+  // Le briefing d'une opération (ADR 0091).
+  | "briefing"
   // --- écrans nés avec les quatre sections ---
   /** Accueil d'Anticipation : la veille (vigilance, manques à traiter, couverture par les plans). */
   | "watch"
@@ -161,6 +163,7 @@ export const HREF: Record<ScreenKey, string> = {
   mosaic: "/operations",
   incidents: "/operations/incidents",
   map: "/operations/carte",
+  briefing: "/operations/briefing",
   dispatch: "/operations/repartition",
   triage: "/operations/triage",
   relatives: "/operations/proches",
@@ -246,6 +249,9 @@ export function relativeHref(id: string): string {
   return `${HREF.relatives}?demande=${encodeURIComponent(id)}`;
 }
 
+/** Le briefing d'une opération, ou l'un de ceux qui y sont signés. */
+export const briefingHref = (incidentId: string, id?: string): string => `${HREF.briefing}?incident=${encodeURIComponent(incidentId)}${id ? `&briefing=${encodeURIComponent(id)}` : ""}`;
+
 /** Un communiqué, ouvert dans le registre. */
 export function releaseHref(id: string): string {
   return `${HREF.releases}?cp=${encodeURIComponent(id)}`;
@@ -310,6 +316,7 @@ const ICONS: Record<NavKey, string> = {
   triage: NAV_ICONS.triage,
   relatives: UI_ICONS.search,
   releases: UI_ICONS.megaphone,
+  briefing: UI_ICONS.easel,
   workorders: NAV_ICONS.dis,
   damage: NAV_ICONS.damage,
   ics: NAV_ICONS.plans,
@@ -400,7 +407,7 @@ export const AREAS: NavArea[] = [
     // Dans l'ordre d'une opération : la conduire, lui donner des moyens, prendre
     // en charge les victimes, rendre compte, se parler.
     groups: [
-      { key: "conduite", items: [item("map", { bleed: true, hidesMenu: true }), item("incidents")] },
+      { key: "conduite", items: [item("map", { bleed: true, hidesMenu: true }), item("incidents"), item("briefing", { needs: "logbook:view", follows: true })] },
       { key: "moyens", items: [item("dispatch", { follows: true }), item("workorders")] },
       { key: "victimes", items: [item("triage", { follows: true }), item("relatives", { needs: "relatives:view", follows: true })] },
       { key: "suivi", items: [item("reports", { follows: true }), item("damage"), item("ics", { follows: true })] },
@@ -614,7 +621,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   equip: "nav_equip", units: "nav_units", personnel: "nav_pers", workorders: "nav_wo",
   hospitals: "nav_hosp", ics: "nav_ics", damage: "nav_damage", shelters: "nav_shelters",
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
-  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives", releases: "nav_releases",
+  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives", releases: "nav_releases", briefing: "nav_briefing",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
   simulators: "nav_simulators", scenarios: "nav_scenarios", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air", exercises: "nav_exercises",
   admin: "nav_admin_home",

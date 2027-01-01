@@ -14,6 +14,7 @@ import { FormModal } from "@/app/operations/ics/_parts/FormModal";
 import { NewFormModal } from "@/app/operations/ics/_parts/NewFormModal";
 import { STATUS } from "@/app/operations/ics/_parts/tones";
 import { STATE_TONE } from "@/components/poste/tones";
+import { SignedBriefings } from "@/components/briefing/SignedBriefings";
 import { IncidentReleases } from "@/components/releases/IncidentReleases";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
@@ -39,6 +40,7 @@ export function DocumentsPart({ incident }: { incident: Incident }) {
   const opens = useOpens();
   return (
     <div className="flex flex-col gap-4">
+      {opens(HREF.briefing) && <SignedBriefings incident={incident} />}
       <IncidentReleases incidentId={incident.id} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {opens(HREF.reports) && <Reports incidentId={incident.id} />}

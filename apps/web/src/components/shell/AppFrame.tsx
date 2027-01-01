@@ -47,6 +47,9 @@ const CommandWindows = dynamic(() => import("@/components/command/CommandWindows
   ssr: false,
 });
 
+// Le briefing flottant : on le garde sous les yeux d'un écran à l'autre.
+const BriefingWindow = dynamic(() => import("@/components/briefing/BriefingWindow").then((mod) => mod.BriefingWindow), { ssr: false });
+
 /**
  * Écran de blocage. Deux raisons, deux messages : le module est désactivé pour
  * toute la station (`station`), ou l'écran n'est pas ouvert au rôle actif.
@@ -116,6 +119,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const navOpen = useArgos((s) => s.navOpen);
   const wizOpen = useArgos((s) => s.wizOpen);
   const commandOpen = useArgos((s) => s.commandWindow !== null);
+  const briefingOpen = useArgos((s) => s.briefingFor !== null);
   const closeNav = useArgos((s) => s.closeNav);
   const m = useModules();
   const t = useDict();
@@ -392,6 +396,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       {wizOpen && <IncidentWizard />}
+      {briefingOpen && <BriefingWindow />}
       {commandOpen && <CommandWindows />}
       <QuakeAlert />
       <Toast />
