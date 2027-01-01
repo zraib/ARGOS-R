@@ -4,11 +4,13 @@
 
 import {
   EMPTY_TOLL,
+  MODELS_OF,
   ScenarioStateError,
   ScenarioValidationError,
   createScenario,
   editScenario,
   emptyScenariosState,
+  legacyQuake,
   linkScenario,
   naturalStatus,
   recordResult,
@@ -37,9 +39,9 @@ const quake = (over: Partial<ScenarioInput> = {}): ScenarioInput => ({
 });
 
 const result: ResultInput = {
-  model: "bakun-wentworth",
-  figures: [{ key: "intensity_max", value: 8.1, unit: "ems" }],
-  reached: [{ kind: "province", id: "Al Haouz", name: "Al Haouz", minutes: null, value: 8.1, unit: "ems" }],
+  model: "allen-2012",
+  figures: [{ key: "intensity_max", value: 7.4, unit: "ems" }],
+  reached: [{ kind: "province", id: "Al Haouz", name: "Al Haouz", minutes: null, value: 6.2, unit: "ems" }],
   zones: [],
   exposed: 412_000,
 };
@@ -79,6 +81,21 @@ describe("Un scénario s'inscrit", () => {
 
   it("refuse une magnitude hors bornes", () => {
     expect(() => createScenario(emptyScenariosState(), quake({ params: { magnitude: 12, depthKm: 10 } }), actor, at)).toThrow(/magnitude/);
+  });
+
+  it("un séisme reste dans ce que son équation sait dire : magnitude 5 à 7,9, foyer à 5 km ou plus", () => {
+    const empty = emptyScenariosState();
+    expect(() => createScenario(empty, quake({ params: { magnitude: 4.4, depthKm: 10 } }), actor, at)).toThrow(/magnitude de 5 à 7.9/);
+    expect(() => createScenario(empty, quake({ params: { magnitude: 8.4, depthKm: 10 } }), actor, at)).toThrow(/magnitude de 5 à 7.9/);
+    expect(() => createScenario(empty, quake({ params: { magnitude: 6, depthKm: 2 } }), actor, at)).toThrow(/profondeur de 5 à 200/);
+    expect(one(createScenario(empty, quake({ params: { magnitude: 5, depthKm: 5, night: true } }), actor, at)).params).toEqual({ magnitude: 5, depthKm: 5, night: true });
+  });
+
+  it("le résultat d'un séisme porte le modèle d'aujourd'hui, ou celui d'avant pour les fiches qu'il a calculées", () => {
+    expect(MODELS_OF.quake).toEqual(["allen-2012", "bakun-wentworth"]);
+    const state = createScenario(emptyScenariosState(), quake(), actor, at);
+    expect(() => recordResult(state, "SIM-001", { ...result, model: "bakun-wentworth" }, actor, at)).not.toThrow();
+    expect(() => recordResult(state, "SIM-001", { ...result, model: "rothermel" }, actor, at)).toThrow(/modèle/);
   });
 
   it("refuse des urgences absolues plus nombreuses que les blessés", () => {
@@ -177,7 +194,7 @@ describe("Le cycle d'un scénario", () => {
   it("enregistrer un résultat le rend « calculé »", () => {
     const state = recordResult(start(), "SIM-001", result, actor, at);
     expect(one(state).status).toBe("computed");
-    expect(one(state).result?.model).toBe("bakun-wentworth");
+    expect(one(state).result?.model).toBe("allen-2012");
     expect(one(state).result?.exposed).toBe(412_000);
   });
 
@@ -354,6 +371,17 @@ describe("L'état enregistré se relit", () => {
     const body = { model: "inertial", figures: [{ key: "flooded_km2", value: 12, unit: "km2" }], reached: [], zones: [] } as const;
     expect(() => recordResult(state, "SIM-002", body, actor, at)).not.toThrow();
     expect(() => editScenario(state, "SIM-002", { name: "Crue de projet", hazard: "flood", place, params: state.scenarios[0].params, toll: EMPTY_TOLL }, actor, at)).not.toThrow();
+  });
+
+  it("un séisme écrit avant ses bornes d'aujourd'hui se relit ramené à la plus proche, au lieu de disparaître", () => {
+    const kept = (params: Record<string, unknown>) =>
+      restoreScenariosState({ seq: 1, scenarios: [{ id: scenarioId(1), name: "Séisme ancien", hazard: "quake", place, params, toll: EMPTY_TOLL, status: "draft", createdAt: at, updatedAt: at, history: [] }] }).scenarios[0]?.params;
+    expect(kept({ magnitude: 4.2, depthKm: 2, night: true })).toEqual({ magnitude: 5, depthKm: 5, night: true });
+    expect(kept({ magnitude: 8.6, depthKm: 30 })).toEqual({ magnitude: 7.9, depthKm: 30 });
+    expect(kept({ magnitude: 6.8, depthKm: 18.5 })).toEqual({ magnitude: 6.8, depthKm: 18.5 });
+    expect(legacyQuake({ magnitude: 6.8, depthKm: 18.5 })).toEqual({ magnitude: 6.8, depthKm: 18.5 });
+    // Une fiche sans profondeur n'est pas complétée : elle reste illisible, comme avant.
+    expect(kept({ magnitude: 6 })).toBeUndefined();
   });
 
   it("un instantané vide rend un registre vide", () => {

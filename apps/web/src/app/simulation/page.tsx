@@ -15,7 +15,8 @@ import Link from "next/link";
 import { useCan } from "@/lib/usePermissions";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Pill } from "@/components/ui/Pill";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules, type ArgosState } from "@/lib/store";
+import type { ScenarioHazard } from "@/lib/scenarios";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead } from "@/lib/permissions";
 import { tpl } from "@/lib/i18n/format";
@@ -29,12 +30,13 @@ import { HREF, itemVisible, navItem, navLabel, type NavContext, type NavItem, ty
 import { useNavContext } from "@/lib/useNavContext";
 import { RegisterBand } from "./_parts/RegisterBand";
 
-type SimKey = "nrbc" | "fire" | "flood" | "tsunami" | "air";
+type SimKey = "nrbc" | "fire" | "flood" | "quake" | "tsunami" | "air";
 
 const SIMULATORS: { sim: SimKey; nav: NavKey }[] = [
   { sim: "nrbc", nav: "simNrbc" },
   { sim: "fire", nav: "simFire" },
   { sim: "flood", nav: "simFlood" },
+  { sim: "quake", nav: "simQuake" },
   { sim: "tsunami", nav: "simTsunami" },
   { sim: "air", nav: "simAir" },
 ];
@@ -201,7 +203,10 @@ export default function SimulationPage() {
   const exercises = navItem("exercises")!;
   const running = useArgos((st) => st.exercisesBoard?.open ?? null);
 
-  const tsunamiDrafts = useArgos((st) => (st.scenariosRegister ? st.scenariosRegister.scenarios.filter((k) => k.hazard === "tsunami" && k.status === "draft").length : null));
+  const drafts = (hazard: ScenarioHazard) => (st: ArgosState) =>
+    st.scenariosRegister ? st.scenariosRegister.scenarios.filter((k) => k.hazard === hazard && k.status === "draft").length : null;
+  const quakeDrafts = useArgos(drafts("quake"));
+  const tsunamiDrafts = useArgos(drafts("tsunami"));
   const active = incidents.filter(isActiveIncident);
   const critical = active.filter((i) => i.sev === "high").length;
   const count = (v: number | null, c: { live_none: string; live_one: string; live_many: string }) =>
@@ -211,7 +216,8 @@ export default function SimulationPage() {
     nrbc: count(fromIncidents(active.filter(isPlumeCandidate).length), s.nrbc),
     fire: count(fromIncidents(active.filter((i) => isFireType(i.type)).length), s.fire),
     flood: count(fromIncidents(active.filter((i) => isFloodType(i.type)).length), s.flood),
-    // Le tsunami n'a pas d'incident en cours à lire : il dit ce que le registre attend de lui.
+    // Ni le séisme ni le tsunami n'ont d'incident en cours à lire : ils disent ce que le registre attend d'eux.
+    quake: count(quakeDrafts, s.quake),
     tsunami: count(tsunamiDrafts, s.tsunami),
     air: count(aircraft, s.air),
   };

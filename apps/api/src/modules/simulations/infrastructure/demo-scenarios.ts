@@ -23,6 +23,25 @@ type Seed = Pick<Scenario, "id" | "name" | "hazard" | "place" | "params" | "toll
   author: [string, string];
 };
 
+/** L'épicentre du séisme du 8 septembre 2023, tel que l'USGS l'a publié. */
+const HAOUZ: [number, number] = [-8.407, 31.073];
+
+/** Le cercle à `km` d'un point, sur la sphère : le contour d'une zone d'égale intensité, tel que le simulateur l'enregistre. */
+function ringAround(center: [number, number], km: number, steps = 64): [number, number][] {
+  const rad = Math.PI / 180;
+  const d = km / 6371;
+  const lat1 = center[1] * rad;
+  const ring: [number, number][] = [];
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * 2 * Math.PI;
+    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(t));
+    const lng2 = center[0] * rad + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+    ring.push([Math.round((lng2 / rad) * 1e5) / 1e5, Math.round((lat2 / rad) * 1e5) / 1e5]);
+  }
+  ring.push(ring[0]);
+  return ring;
+}
+
 export function demoScenariosState(now: Date): ScenariosState {
   const days = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60_000).toISOString();
   const planif: [string, string] = ["demo-planif", DEMO_PEOPLE.farPlanification];
@@ -33,28 +52,70 @@ export function demoScenariosState(now: Date): ScenariosState {
       id: "SIM-001",
       name: "Séisme du Haut Atlas rejoué",
       hazard: "quake",
-      place: { label: "Ighil, Haut Atlas", province: "Al Haouz", region: "Marrakech-Safi", ll: [-8.39, 31.06] },
-      params: { magnitude: 6.8, depthKm: 18.5, night: true },
+      place: { label: "Ighil, Haut Atlas", province: "Al Haouz", region: "Marrakech-Safi", ll: HAOUZ },
+      params: { magnitude: 6.8, depthKm: 19, night: true },
       toll: { injured: 2100, urgent: 320, dead: 700, sheltered: 18_000, units: 14 },
-      note: "Hypothèse calée sur l'épisode du 8 septembre 2023 : même foyer, même heure de la nuit. Sert de référence aux autres scénarios de montagne.",
+      note: "Hypothèse calée sur le séisme du 8 septembre 2023 tel que l'USGS l'a publié : même épicentre, même profondeur, même heure de la nuit. Sert de référence aux autres scénarios de montagne.",
       status: "used",
       daysAgo: 96,
       author: planif,
+      // Ce résultat est celui du modèle pour cette hypothèse (ADR 0104) : aucun chiffre n'est posé à la main.
+      // L'équation donne VII à l'épicentre, là où le séisme de 2023 a atteint IX : c'est sa limite près de la faille (ADR 0104).
       result: {
-        model: "bakun-wentworth",
-        exposed: 412_000,
+        model: "allen-2012",
+        exposed: null,
         figures: [
-          { key: "intensity_max", value: 8.1, unit: "ems" },
-          { key: "provinces_felt", value: 9, unit: "provinces" },
-          { key: "radius_vii", value: 42, unit: "km" },
+          { key: "intensity_max", value: 7.4, unit: "ems" },
+          { key: "radius_vi", value: 89, unit: "km" },
+          { key: "radius_vii", value: 37, unit: "km" },
+          { key: "provinces_felt", value: 31, unit: "provinces" },
+          { key: "provinces_damage", value: 4, unit: "provinces" },
         ],
         reached: [
-          { kind: "province", id: "Al Haouz", name: "Al Haouz", minutes: null, value: 8.1, unit: "ems" },
-          { kind: "province", id: "Marrakech", name: "Marrakech", minutes: null, value: 6.4, unit: "ems" },
-          { kind: "province", id: "Taroudant", name: "Taroudant", minutes: null, value: 6.1, unit: "ems" },
-          { kind: "province", id: "Chichaoua", name: "Chichaoua", minutes: null, value: 5.6, unit: "ems" },
+          { kind: "province", id: "Al Haouz", name: "Al Haouz", minutes: null, value: 6.1, unit: "ems" },
+          { kind: "province", id: "Chichaoua", name: "Chichaoua", minutes: null, value: 5.9, unit: "ems" },
+          { kind: "province", id: "Marrakech", name: "Marrakech", minutes: null, value: 5.8, unit: "ems" },
+          { kind: "province", id: "Taroudant", name: "Taroudant", minutes: null, value: 5.6, unit: "ems" },
+          { kind: "province", id: "Youssoufia", name: "Youssoufia", minutes: null, value: 5, unit: "ems" },
+          { kind: "province", id: "Chtouka-Aït Baha", name: "Chtouka-Aït Baha", minutes: null, value: 5, unit: "ems" },
+          { kind: "province", id: "Inezgane-Aït Melloul", name: "Inezgane-Aït Melloul", minutes: null, value: 5, unit: "ems" },
+          { kind: "province", id: "Agadir Ida-Outanane", name: "Agadir Ida-Outanane", minutes: null, value: 5, unit: "ems" },
+          { kind: "province", id: "Rehamna", name: "Rehamna", minutes: null, value: 5, unit: "ems" },
+          { kind: "province", id: "Essaouira", name: "Essaouira", minutes: null, value: 4.9, unit: "ems" },
+          { kind: "province", id: "El Kelâa des Sraghna", name: "El Kelâa des Sraghna", minutes: null, value: 4.9, unit: "ems" },
+          { kind: "province", id: "Ouarzazate", name: "Ouarzazate", minutes: null, value: 4.9, unit: "ems" },
+          { kind: "province", id: "Tata", name: "Tata", minutes: null, value: 4.8, unit: "ems" },
+          { kind: "province", id: "Safi", name: "Safi", minutes: null, value: 4.8, unit: "ems" },
+          { kind: "province", id: "Sidi Bennour", name: "Sidi Bennour", minutes: null, value: 4.6, unit: "ems" },
+          { kind: "province", id: "Tiznit", name: "Tiznit", minutes: null, value: 4.5, unit: "ems" },
+          { kind: "province", id: "Azilal", name: "Azilal", minutes: null, value: 4.5, unit: "ems" },
+          { kind: "province", id: "Fquih Ben Salah", name: "Fquih Ben Salah", minutes: null, value: 4.3, unit: "ems" },
+          { kind: "province", id: "Settat", name: "Settat", minutes: null, value: 4.3, unit: "ems" },
+          { kind: "province", id: "Béni Mellal", name: "Béni Mellal", minutes: null, value: 4.2, unit: "ems" },
+          { kind: "province", id: "El Jadida", name: "El Jadida", minutes: null, value: 4.2, unit: "ems" },
+          { kind: "province", id: "Khouribga", name: "Khouribga", minutes: null, value: 4.2, unit: "ems" },
+          { kind: "province", id: "Sidi Ifni", name: "Sidi Ifni", minutes: null, value: 4.2, unit: "ems" },
+          { kind: "province", id: "Berrechid", name: "Berrechid", minutes: null, value: 4.1, unit: "ems" },
+          { kind: "province", id: "Zagora", name: "Zagora", minutes: null, value: 4.1, unit: "ems" },
+          { kind: "province", id: "Nouaceur", name: "Nouaceur", minutes: null, value: 4.1, unit: "ems" },
+          { kind: "province", id: "Médiouna", name: "Médiouna", minutes: null, value: 4, unit: "ems" },
+          { kind: "province", id: "Tinghir", name: "Tinghir", minutes: null, value: 4, unit: "ems" },
+          { kind: "province", id: "Guelmim", name: "Guelmim", minutes: null, value: 4, unit: "ems" },
+          { kind: "province", id: "Casablanca", name: "Casablanca", minutes: null, value: 4, unit: "ems" },
+          { kind: "province", id: "Assa-Zag", name: "Assa-Zag", minutes: null, value: 4, unit: "ems" },
+          { kind: "hospital", id: "h:HC076", name: "Hôpital Mohammed V, Tahannaout", minutes: null, value: 6.1, unit: "ems" },
+          { kind: "hospital", id: "h:HC077", name: "Hôpital Mohammed V, Chichaoua", minutes: null, value: 5.9, unit: "ems" },
+          { kind: "hospital", id: "h:HC074", name: "CHU Mohammed VI — Hôpital Mère-Enfant, Marrakech", minutes: null, value: 5.8, unit: "ems" },
+          { kind: "hospital", id: "h:HC072", name: "CHU Mohammed VI — Hôpital Arrazi, Marrakech", minutes: null, value: 5.8, unit: "ems" },
+          { kind: "hospital", id: "h:HC073", name: "CHU Mohammed VI — Hôpital Ibn Tofail, Marrakech", minutes: null, value: 5.7, unit: "ems" },
+          { kind: "hospital", id: "h:H4", name: "Hôpital Militaire Avicenne, Marrakech", minutes: null, value: 5.7, unit: "ems" },
+          { kind: "hospital", id: "h:HC091", name: "Hôpital Mohammed V, Taroudant", minutes: null, value: 5.6, unit: "ems" },
         ],
-        zones: [],
+        zones: [
+          { key: "intensity_7", ring: ringAround(HAOUZ, 37.4) },
+          { key: "intensity_6", ring: ringAround(HAOUZ, 89.4) },
+          { key: "intensity_5", ring: ringAround(HAOUZ, 195) },
+        ],
       },
       lesson: {
         text: "Les vallées au sud d'Ighil restent sans accès routier pendant huit heures : il faut un module héliporté en alerte à Marrakech et deux hôpitaux de campagne prépositionnés. Les places d'abri manquent de 4 000 à l'échelle de la région.",

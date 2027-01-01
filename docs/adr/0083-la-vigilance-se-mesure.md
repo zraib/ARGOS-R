@@ -1,6 +1,7 @@
 # ADR 0083 — La vigilance se mesure, et elle dit ce qui manque
 
-**Statut** : accepté
+**Statut** : accepté ; l'équation d'intensité du séisme (Bakun et Wentworth) et
+ses seuils (4, 6 et 7,5) sont remplacés par l'ADR 0104, le reste tient
 
 ## Contexte
 

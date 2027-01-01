@@ -142,6 +142,46 @@ describe("Scénarios — droits et gestes via HTTP", () => {
     }
   });
 
+  // ADR 0041 : un compte civil ne voit rien des moyens militaires que le PC FAR n'a pas partagés.
+  it("un compte civil ne lit rien des moyens militaires : ni dans ce qu'un calcul a atteint, ni dans un texte, ni dans l'épreuve", async () => {
+    const id = await inscrire();
+    const head = await auth("far_planification");
+    const result = {
+      model: "inertial",
+      figures: [{ key: "flooded_km2", value: 12.5, unit: "km2" }],
+      reached: [
+        { kind: "hospital", id: "h:H4", name: "Hôpital Militaire Avicenne, Marrakech", minutes: 30 },
+        { kind: "hospital", id: "h:HC072", name: "CHU Mohammed VI — Hôpital Arrazi, Marrakech", minutes: 45 },
+        // Un résultat enregistré avant que l'identifiant soit celui de la fiche : il se juge sur son nom.
+        { kind: "hospital", id: "h:Hôpital Militaire Avicenne", name: "Hôpital Militaire Avicenne", minutes: 50 },
+        { kind: "hospital", id: "h:Clinique du pont", name: "Clinique du pont", minutes: 55 },
+        { kind: "city", id: "c:Chichaoua", name: "Chichaoua", minutes: 120 },
+      ],
+      zones: [],
+      exposed: null,
+    };
+    await base().post(`/api/scenarios/${id}/result`).set(head).send(result).expect(200);
+    await base().post(`/api/scenarios/${id}/lesson`).set(head).send({ text: "Renforcer l'Hôpital Militaire Avicenne avant la crue." }).expect(200);
+
+    type Lu = { result: { reached: { id: string }[] }; lesson: { text: string }; trial: { lines: { key: string; country: number; counted: number }[] } };
+    const fiche = async (role: string) => lu((await base().get("/api/scenarios").set(await auth(role)).expect(200)).body, id) as unknown as Lu;
+    const beds = (f: Lu) => f.trial.lines.find((l) => l.key === "beds")!;
+
+    const militaire = await fiche("coia");
+    expect(militaire.result.reached.map((r) => r.id)).toEqual(["h:H4", "h:HC072", "h:Hôpital Militaire Avicenne", "h:Clinique du pont", "c:Chichaoua"]);
+    expect(militaire.lesson.text).toContain("Hôpital Militaire Avicenne");
+
+    for (const role of ["wali", "interieur", "pco_technique"]) {
+      const civil = await fiche(role);
+      expect(civil.result.reached.map((r) => r.id)).toEqual(["h:HC072", "h:Clinique du pont", "c:Chichaoua"]);
+      expect(JSON.stringify(civil)).not.toContain("Militaire Avicenne");
+      expect(civil.lesson.text).toBe("Renforcer l'Moyen militaire avant la crue.");
+      // L'épreuve d'un civil ne compte que les établissements qu'il voit.
+      expect(beds(civil).counted).toBeLessThan(beds(militaire).counted);
+      expect(beds(civil).country).toBeLessThan(beds(militaire).country);
+    }
+  });
+
   it("archiver : `scenarios:update` ; retirer : le seul Super Administrateur", async () => {
     const id = await inscrire();
     await base().post(`/api/scenarios/${id}/status`).set(await auth("far_logistique")).send({ status: "archived" }).expect(403);

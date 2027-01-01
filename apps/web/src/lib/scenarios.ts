@@ -84,7 +84,7 @@ export const WATCHED_AS: Readonly<Record<ScenarioHazard, HazardKind | null>> = {
 
 /** Le modèle qu'un aléa emploie ; le premier est celui par défaut. */
 export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]>> = {
-  quake: ["bakun-wentworth"],
+  quake: ["allen-2012", "bakun-wentworth"],
   plume: ["atp45", "erg"],
   fire: ["rothermel", "front"],
   flood: ["inertial", "runoff"],
@@ -105,8 +105,9 @@ export interface ParamField {
 /** Ce que chaque aléa demande, dans l'ordre du geste. Mêmes bornes que le serveur. */
 export const PARAMS_OF: Readonly<Record<ScenarioHazard, readonly ParamField[]>> = {
   quake: [
-    { key: "magnitude", unit: "", min: 3, max: 9, step: 0.1, preset: 6.5 },
-    { key: "depthKm", unit: "km", min: 0, max: 200, step: 0.5, preset: 15 },
+    // Le domaine sur lequel l'équation d'intensité a été ajustée (ADR 0104).
+    { key: "magnitude", unit: "", min: 5, max: 7.9, step: 0.1, preset: 6.5 },
+    { key: "depthKm", unit: "km", min: 5, max: 200, step: 1, preset: 15 },
   ],
   plume: [
     { key: "quantityKg", unit: "kg", min: 1, max: 5_000_000, step: 100, preset: 5_000 },

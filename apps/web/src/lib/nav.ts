@@ -62,7 +62,7 @@ export type NavKey =
   | "simulators"
   /** Le registre des scénarios (ADR 0100). */
   | "scenarios"
-  | "simNrbc" | "simFire" | "simFlood" | "simTsunami" | "simAir"
+  | "simNrbc" | "simFire" | "simFlood" | "simTsunami" | "simQuake" | "simAir"
   /** Le mode exercice (ADR 0060). */
   | "exercises"
   /** Accueil de l'administration. */
@@ -180,6 +180,7 @@ export const HREF: Record<ScreenKey, string> = {
   simFire: "/simulation/feux",
   simFlood: "/simulation/crues",
   simTsunami: "/simulation/tsunami",
+  simQuake: "/simulation/seisme",
   simAir: "/simulation/trafic-aerien",
   simulation: "/simulation/what-if",
   exercises: "/simulation/exercice",
@@ -223,6 +224,11 @@ export function planGapHref(hazard: string, region: string): string {
 /** Un séisme suivi, ouvert dans Sismologie. */
 export function quakeHref(id: string): string {
   return `${HREF.seismic}?seisme=${encodeURIComponent(id)}`;
+}
+
+/** Un séisme à rejouer dans le simulateur : son épicentre, sa magnitude, la profondeur de son foyer. */
+export function simQuakeHref(q: { ll: readonly [number, number]; mag: number; depth: number }): string {
+  return `${HREF.simQuake}?ll=${q.ll[0]},${q.ll[1]}&m=${q.mag}&h=${q.depth}`;
 }
 
 /** Un point d'opération, ou un compte rendu, ouvert dans les rapports. */
@@ -335,6 +341,7 @@ const ICONS: Record<NavKey, string> = {
   simFire: TYPE_ICONS.wildfire,
   simFlood: TYPE_ICONS.flood,
   simTsunami: TYPE_ICONS.tsunami,
+  simQuake: TYPE_ICONS.earthquake,
   simAir: UI_ICONS.plane,
   simulation: UI_ICONS.sliders,
   exercises: UI_ICONS.flag,
@@ -446,6 +453,7 @@ export const AREAS: NavArea[] = [
           item("simFire", { gate: "map", bleed: true, hidesMenu: true }),
           item("simFlood", { gate: "map", bleed: true, hidesMenu: true }),
           // L'espace de modélisation : la carte prend la place, le menu glisse par-dessus (ADR 0101).
+          item("simQuake", { gate: "map", bleed: true, hidesMenu: true }),
           item("simTsunami", { gate: "map", bleed: true, hidesMenu: true }),
           item("simAir", { gate: "map", needs: "aviation:view", bleed: true }),
         ],
@@ -633,7 +641,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
   chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives", releases: "nav_releases", briefing: "nav_briefing",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
-  simulators: "nav_simulators", scenarios: "nav_scenarios", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simTsunami: "nav_sim_tsunami", simAir: "nav_sim_air", exercises: "nav_exercises",
+  simulators: "nav_simulators", scenarios: "nav_scenarios", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simTsunami: "nav_sim_tsunami", simQuake: "nav_sim_quake", simAir: "nav_sim_air", exercises: "nav_exercises",
   admin: "nav_admin_home",
 };
 

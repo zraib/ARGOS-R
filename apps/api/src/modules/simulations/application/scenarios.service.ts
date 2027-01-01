@@ -10,6 +10,9 @@
 // L'ÉPREUVE DES MOYENS n'est jamais enregistrée : elle est recalculée à chaque
 // lecture, sur les moyens du moment. Des places libres gardées dans une fiche
 // seraient fausses le lendemain.
+//
+// Un compte civil ne lit rien des moyens militaires (ADR 0041) : ni dans
+// l'épreuve, ni dans ce qu'un calcul dit avoir atteint, ni dans un texte.
 // ============================================================================
 
 import { Inject, Injectable } from "@nestjs/common";
@@ -30,10 +33,11 @@ import {
   type ScenarioActor,
   type ScenarioInput,
   type ScenarioLink,
+  type ScenarioReach,
   type ScenarioStatus,
   type ScenariosState,
 } from "@/modules/simulations/domain/scenarios";
-import { trialOf, type MeansReach, type Trial } from "@/modules/simulations/domain/trial";
+import { trialOf, type MeansKind, type MeansReach, type Trial } from "@/modules/simulations/domain/trial";
 import {
   SCENARIOS_CLOCK,
   SCENARIOS_DIRECTORY,
@@ -50,6 +54,20 @@ import {
 /** Le geste est refusé à ce compte (région, ou droit qui ne va pas avec le geste). */
 export class ScenarioForbiddenError extends Error {}
 
+/**
+ * Ce que le compte voit des moyens. Un compte civil ne voit rien des moyens
+ * militaires que le PC FAR n'a pas partagés (ADR 0041) : le registre les lui
+ * tait, dans l'épreuve comme dans ce qu'un calcul a enregistré.
+ */
+export interface MeansSight {
+  /** Le compte voit-il ce moyen ? */
+  sees(kind: MeansKind, id: string): boolean;
+  /** Ce texte nomme-t-il un moyen que le compte ne voit pas ? */
+  cites(text: string): boolean;
+  /** Le même contenu, ces noms remplacés. */
+  mask<T>(value: T): T;
+}
+
 /** Ce que le compte de la session a le droit de faire, et ce qu'il lit des moyens. */
 export interface ScenariosReader {
   canWrite: boolean;
@@ -58,7 +76,11 @@ export interface ScenariosReader {
   /** Région du compte, quand il n'en tient qu'une : il ne joue que chez lui. */
   region?: string;
   means: MeansReach;
+  sight: MeansSight;
 }
+
+/** Ce qu'un calcul dit avoir atteint porte la nature du moyen et l'identifiant de sa fiche (`h:H4`, `u:U7`, `a:AB-01`). */
+const REACH_KIND: Partial<Record<ScenarioReach["kind"], MeansKind>> = { hospital: "hospital", unit: "unit", shelter: "shelter" };
 
 /** Un scénario tel que l'écran le reçoit : sa fiche, son épreuve, ce qu'on peut en faire. */
 export interface ScenarioView extends Omit<Scenario, "seeded" | "before"> {
@@ -183,12 +205,31 @@ export class ScenariosService {
 
   private viewOf(s: Scenario, reader: ScenariosReader, means: ReturnType<ScenariosRegisters["means"]>): ScenarioView {
     const { seeded: _seeded, before: _before, ...rest } = s;
-    return {
+    const { sight } = reader;
+    // L'épreuve ne compte que les moyens que le compte voit : un civil n'y lit pas la capacité militaire.
+    const seen = means.filter((m) => sight.sees(m.kind, m.id));
+    const result = s.result ? { ...s.result, reached: s.result.reached.filter((r) => this.shows(r, sight, means)) } : null;
+    // Un nom resté dans un texte libre (nom du scénario, note, leçon) est remplacé : la fiche reste lisible sans lui.
+    return sight.mask({
       ...rest,
-      trial: trialOf(s.toll, means, s.place.region, reader.means),
+      result,
+      trial: trialOf(s.toll, seen, s.place.region, reader.means),
       mayWrite: reader.canWrite && this.sameRegion(s.place.region, reader),
       reopensAs: naturalStatus(s),
-    };
+    });
+  }
+
+  /**
+   * Ce compte lit-il ce que le calcul a atteint ? Un hôpital, une unité ou un
+   * abri se jugent sur leur fiche ; ce qui n'en a plus (moyen retiré, résultat
+   * enregistré avant que l'identifiant soit celui de la fiche) se juge sur son nom.
+   */
+  private shows(r: ScenarioReach, sight: MeansSight, means: ReturnType<ScenariosRegisters["means"]>): boolean {
+    if (sight.cites(r.name)) return false;
+    const kind = REACH_KIND[r.kind];
+    if (!kind) return true;
+    const id = r.id.replace(/^[a-z]:/, "");
+    return !means.some((m) => m.kind === kind && m.id === id) || sight.sees(kind, id);
   }
 
   /** La province et la région du point, quand la saisie ne les donne pas : c'est le territoire qui tranche. */

@@ -14,14 +14,16 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenLink } from "@/components/ui/ScreenLink";
-import { HREF, incidentHref } from "@/lib/nav";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { HREF, incidentHref, simQuakeHref } from "@/lib/nav";
+import { NAV_ICONS, TYPE_ICONS, UI_ICONS } from "@/lib/icons";
 import { BulletRows } from "@/components/charts/BulletRows";
 import { HeatMatrix } from "@/components/charts/HeatMatrix";
 import { SIGNAL_TEXT } from "@/components/console/signal";
 import { DashPanel, SPAN } from "@/components/dashboards/DashPanel";
 import { LEVEL_SIGNAL } from "@/components/anticipation/parts";
-import { intensityLevel } from "@/components/anticipation/quakes";
+import { INTENSITY, intensityLevel } from "@/components/anticipation/quakes";
+import { FITTED_KM } from "@/lib/quake/intensity";
+import { replayable } from "@/lib/quake/result";
 import type { QuakeImpactView } from "@/lib/anticipation/vigilance";
 
 const PROVINCES = 8;
@@ -38,12 +40,14 @@ export function QuakeSheet({ view, onMap }: { view: QuakeImpactView; /** Absent 
   const { quake, reach, provinces, sites, kinds, aftershocks, operations, plans } = view;
   const one = (x: number) => n(x, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const km = (x: number) => tpl(q.km, { n: n(Math.round(x)) });
+  /** Une portée : nulle part, une distance, ou « plus de 300 km » au-delà de ce que l'équation a mesuré. */
+  const upTo = (x: number) => (x <= 0 ? s.nowhere : x > FITTED_KM ? tpl(s.beyond, { km: km(FITTED_KM) }) : km(x));
   const felt = reach.felt > 0;
   const level = intensityLevel(quake.intensity);
   const facts = [
     { label: s.near, value: one(quake.intensity), cls: level > 1 ? SIGNAL_TEXT[LEVEL_SIGNAL[level]] : "text-fg" },
-    { label: s.felt_to, value: reach.felt > 0 ? km(reach.felt) : s.nowhere, cls: "text-fg" },
-    { label: s.damage_to, value: reach.damage > 0 ? km(reach.damage) : s.nowhere, cls: reach.damage > 0 ? SIGNAL_TEXT.high : "text-fg" },
+    { label: s.felt_to, value: upTo(reach.felt), cls: "text-fg" },
+    { label: s.damage_to, value: upTo(reach.damage), cls: reach.damage > 0 ? SIGNAL_TEXT.high : "text-fg" },
     { label: s.provinces_hit, value: n(provinces.length), cls: "text-fg" },
   ];
   // La réplique qui compte : la plus forte sous la magnitude du choc.
@@ -55,11 +59,21 @@ export function QuakeSheet({ view, onMap }: { view: QuakeImpactView; /** Absent 
       <DashPanel
         title={tpl(s.sheet_title, { m: one(quake.mag), place: quake.place })}
         insight={tpl(s.sheet_when, { time: dayTime(quake.time), depth: km(quake.depth), km: n(quake.km), province: quake.province })}
-        actions={onMap && (
-          <button type="button" className="btn-discret min-h-[36px] text-[13px] max-lg:min-h-[44px]" onClick={onMap}>
-            <Icon path={UI_ICONS.map} size={14} /> {s.on_map}
-          </button>
-        )}
+        actions={
+          <>
+            {/* Le simulateur rejoue ce séisme sur la grande carte, avec les moyens : d'autres hypothèses s'y essaient, et un scénario s'en tire. */}
+            {replayable(quake.mag) && (
+              <ScreenLink href={simQuakeHref(quake)} className="btn-discret min-h-[36px] text-[13px] max-lg:min-h-[44px]">
+                <Icon path={TYPE_ICONS.earthquake} size={14} /> {s.simulate}
+              </ScreenLink>
+            )}
+            {onMap && (
+              <button type="button" className="btn-discret min-h-[36px] text-[13px] max-lg:min-h-[44px]" onClick={onMap}>
+                <Icon path={UI_ICONS.map} size={14} /> {s.on_map}
+              </button>
+            )}
+          </>
+        }
         className={SPAN.full}
       >
         <div className="flex flex-col gap-3">
@@ -83,7 +97,7 @@ export function QuakeSheet({ view, onMap }: { view: QuakeImpactView; /** Absent 
         >
           <BulletRows
             label={s.provinces_title}
-            marks={[{ at: 40, label: s.marks.felt }, { at: 60, label: s.marks.damage }]}
+            marks={[{ at: INTENSITY.yellow * 10, label: s.marks.felt }, { at: INTENSITY.orange * 10, label: s.marks.damage }]}
             rows={provinces.slice(0, PROVINCES).map((p) => ({ key: p.province, label: p.province, sub: tpl(s.at_km, { km: n(p.km) }), pct: p.intensity * 10, signal: LEVEL_SIGNAL[intensityLevel(p.intensity)], value: one(p.intensity) }))}
           />
         </DashPanel>

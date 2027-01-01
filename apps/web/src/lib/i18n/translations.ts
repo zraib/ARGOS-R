@@ -543,6 +543,7 @@ export interface Dict {
   nav_sim_fire: string;
   nav_sim_flood: string;
   nav_sim_tsunami: string;
+  nav_sim_quake: string;
   nav_sim_air: string;
   nav_exercises: string;
   nav_admin: string;

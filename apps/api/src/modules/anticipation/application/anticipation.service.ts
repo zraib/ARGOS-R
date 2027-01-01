@@ -178,10 +178,10 @@ export interface ExposedSite {
 /** Ce qu'un séisme a pu toucher, et ce qui peut suivre (`GET /anticipation/quakes/:id`). */
 export interface QuakeImpactView {
   quake: QuakeRow;
-  /** Jusqu'où l'intensité estimée atteint 4 (ressenti par tous) et 6 (premiers dégâts), en kilomètres. */
+  /** Jusqu'où l'intensité estimée atteint le degré IV (largement ressenti) et le degré VI (premiers dégâts), en kilomètres. */
   reach: { felt: number; damage: number };
   provinces: ProvinceIntensity[];
-  /** Les moyens où l'intensité estimée atteint 4, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`. */
+  /** Les moyens où l'intensité estimée atteint le degré IV, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`. */
   sites: ExposedSite[];
   kinds: SiteKind[];
   aftershocks: AftershockOdds[];
@@ -323,13 +323,13 @@ export class AnticipationService {
     const kinds = (["hospital", "shelter", "unit"] as const).filter((k) => opens(reader, k));
     return {
       quake: row,
-      reach: { felt: reachOf(quake.mag, FELT), damage: reachOf(quake.mag, DAMAGE) },
+      reach: { felt: reachOf(quake.mag, quake.depth, FELT), damage: reachOf(quake.mag, quake.depth, DAMAGE) },
       provinces: intensities(quake, this.territory.provinces()),
       sites: this.visible(reader)
         .flatMap((s): ExposedSite[] => {
           if (!s.ll) return [];
           const km = kmBetween(quake.ll, s.ll);
-          const intensity = intensityAt(quake.mag, km);
+          const intensity = intensityAt(quake.mag, quake.depth, km);
           return intensity < FELT ? [] : [{ kind: s.kind, id: s.id, name: s.name, town: s.town, km: Math.round(km), intensity }];
         })
         .sort((a, b) => b.intensity - a.intensity || a.km - b.km),
@@ -361,7 +361,7 @@ export class AnticipationService {
   private located(q: Quake): QuakeRow {
     const near = nearestProvince(q.ll, this.territory.provinces())!;
     const km = kmBetween(q.ll, near.ll);
-    return { ...q, province: near.name, region: near.region, km: Math.round(km), intensity: intensityAt(q.mag, km) };
+    return { ...q, province: near.name, region: near.region, km: Math.round(km), intensity: intensityAt(q.mag, q.depth, km) };
   }
 }
 

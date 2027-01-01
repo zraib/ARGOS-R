@@ -13929,7 +13929,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "felt",
           "damage"
         ],
-        "description": "Jusqu'où l'intensité estimée atteint 4 (ressenti par tous) et 6 (premiers dégâts), en kilomètres."
+        "description": "Jusqu'où l'intensité estimée atteint le degré IV (largement ressenti) et le degré VI (premiers dégâts), en kilomètres."
       },
       "provinces": {
         "type": "array",
@@ -13942,7 +13942,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/components/schemas/ExposedSite"
         },
-        "description": "Les moyens où l'intensité estimée atteint 4, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`."
+        "description": "Les moyens où l'intensité estimée atteint le degré IV, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`."
       },
       "kinds": {
         "type": "array",
@@ -15474,6 +15474,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "model": {
         "type": "string",
         "enum": [
+          "allen-2012",
           "atp45",
           "bakun-wentworth",
           "erg",
@@ -15829,6 +15830,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "model": {
         "type": "string",
         "enum": [
+          "allen-2012",
           "atp45",
           "bakun-wentworth",
           "erg",

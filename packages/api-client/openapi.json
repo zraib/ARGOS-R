@@ -23570,11 +23570,11 @@
             "type": "number",
             "minimum": 3,
             "maximum": 9,
-            "description": "Séisme, tsunami (séisme libre) : magnitude."
+            "description": "Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9."
           },
           "depthKm": {
             "type": "number",
-            "minimum": 0,
+            "minimum": 5,
             "maximum": 200,
             "description": "Séisme : profondeur du foyer (km)."
           },
@@ -23951,6 +23951,7 @@
             "enum": [
               "atp45",
               "erg",
+              "allen-2012",
               "bakun-wentworth",
               "rothermel",
               "front",
@@ -37976,7 +37977,7 @@
               "felt",
               "damage"
             ],
-            "description": "Jusqu'où l'intensité estimée atteint 4 (ressenti par tous) et 6 (premiers dégâts), en kilomètres."
+            "description": "Jusqu'où l'intensité estimée atteint le degré IV (largement ressenti) et le degré VI (premiers dégâts), en kilomètres."
           },
           "provinces": {
             "type": "array",
@@ -37989,7 +37990,7 @@
             "items": {
               "$ref": "#/components/schemas/ExposedSite"
             },
-            "description": "Les moyens où l'intensité estimée atteint 4, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`."
+            "description": "Les moyens où l'intensité estimée atteint le degré IV, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`."
           },
           "kinds": {
             "type": "array",
@@ -39521,6 +39522,7 @@
           "model": {
             "type": "string",
             "enum": [
+              "allen-2012",
               "atp45",
               "bakun-wentworth",
               "erg",
@@ -39876,6 +39878,7 @@
           "model": {
             "type": "string",
             "enum": [
+              "allen-2012",
               "atp45",
               "bakun-wentworth",
               "erg",

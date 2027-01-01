@@ -9,10 +9,14 @@ import type { ScatterPoint } from "@/components/charts/TimeScatter";
 import type { Level, QuakeRow, WatchView } from "@/lib/anticipation/vigilance";
 
 type Steps = WatchView["thresholds"]["intensity"];
-/** Les seuils d'intensité de la station, tant que le tableau n'est pas lu. */
-const INTENSITY: Steps = { yellow: 4, orange: 6, red: 7.5 };
+/**
+ * Les seuils d'intensité de la station, tant que le tableau n'est pas lu. Une
+ * intensité se lit en degrés entiers : le degré IV commence à 3,5, le degré VI
+ * à 5,5, le degré VIII à 7,5 (ADR 0104).
+ */
+export const INTENSITY: Steps = { yellow: 3.5, orange: 5.5, red: 7.5 };
 
-/** Le niveau d'une intensité : ressenti par tous, premiers dégâts, dégâts lourds. */
+/** Le niveau d'une intensité : largement ressenti (degré IV), premiers dégâts (VI), dégâts lourds (VIII). */
 export function intensityLevel(intensity: number, steps: Steps = INTENSITY): Level {
   return intensity >= steps.red ? 4 : intensity >= steps.orange ? 3 : intensity >= steps.yellow ? 2 : 1;
 }

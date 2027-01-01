@@ -68,7 +68,7 @@ function scenario(over: Partial<Scenario> = {}): Scenario {
       at: "2027-01-01T08:00:00.000Z",
       by: "m.tazi",
       byName: "Lt-Col. A. Tazi",
-      model: "bakun-wentworth",
+      model: "allen-2012",
       figures: [{ key: "intensityMax", value: 8.2, unit: "" }],
       reached: [{ kind: "hospital", id: "H-1", name: "CHU Marrakech", minutes: null, value: 7.1, unit: "" }],
       zones: [{ key: "danger", ring: [[-8.41, 31.06]], km2: 120 }],
@@ -174,6 +174,11 @@ describe("registre des scénarios — le formulaire", () => {
     expect(draftChecks(d)).toEqual({ name: true, place: true, params: true, toll: true });
     expect(draftChecks({ ...d, name: "  ", place: { ...d.place, ll: null } })).toMatchObject({ name: false, place: false });
     expect(draftChecks({ ...d, params: { magnitude: 42, depthKm: 18 } }).params).toBe(false);
+    // Un séisme se pose dans le domaine de l'équation d'intensité : magnitude 5 à 7,9, foyer à 5 km au moins (ADR 0104).
+    expect(draftChecks({ ...d, params: { magnitude: 4.9, depthKm: 18 } }).params).toBe(false);
+    expect(draftChecks({ ...d, params: { magnitude: 8, depthKm: 18 } }).params).toBe(false);
+    expect(draftChecks({ ...d, params: { magnitude: 6.8, depthKm: 4 } }).params).toBe(false);
+    expect(draftChecks({ ...d, params: { magnitude: 7.9, depthKm: 5 } }).params).toBe(true);
     expect(draftChecks({ ...d, toll: { injured: 0, urgent: 0, dead: 0, sheltered: 0, units: 0 } }).toll).toBe(false);
   });
 

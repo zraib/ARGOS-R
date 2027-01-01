@@ -14,6 +14,7 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { ScenarioForbiddenError, ScenariosService, type ScenariosReader, type ScenariosRegisterView } from "@/modules/simulations/application/scenarios.service";
 import { ScenarioNotFoundError, ScenarioStateError, ScenarioValidationError } from "@/modules/simulations/domain/scenarios";
 import { ScenarioContentDto, ScenarioLessonDto, ScenarioLinkDto, ScenarioResultDto, ScenarioStatusDto } from "@/modules/simulations/http/dto";
@@ -40,7 +41,10 @@ function run<T>(fn: () => T): T {
 @ApiBearerAuth()
 @Controller("scenarios")
 export class ScenariosController {
-  constructor(private readonly scenarios: ScenariosService) {}
+  constructor(
+    private readonly scenarios: ScenariosService,
+    private readonly sight: MeansViewService,
+  ) {}
 
   @Get()
   @ApiReturns("ScenariosRegisterView")
@@ -130,6 +134,8 @@ export class ScenariosController {
         morgues: holds(user, "morgue:view"),
         units: holds(user, "teams:view"),
       },
+      // Un compte civil ne lit rien des moyens militaires non partagés (ADR 0041).
+      sight: this.sight.readerOf(user),
     };
   }
 }

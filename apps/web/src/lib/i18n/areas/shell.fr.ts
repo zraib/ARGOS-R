@@ -97,6 +97,7 @@ export const SHELL_FR = {
     simFire: "Front de feu, vent, relief",
     simFlood: "Crue, inondation, jauges",
     simTsunami: "Tsunami, raz-de-marée, séisme en mer, golfe de Cadix, littoral",
+    simQuake: "Séisme, tremblement de terre, intensité, épicentre, magnitude, secousse",
     simAir: "Aéronefs suivis",
     simulation: "Scénario, leviers, risque d'un incident",
     chemlib: "Substances, n° ONU, n° CAS, distances ERG",

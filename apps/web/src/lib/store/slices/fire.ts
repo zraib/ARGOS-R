@@ -15,7 +15,6 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { api, loadMyPermissions } from "@/lib/api";
-import { unitsInPlace } from "@/lib/engagements";
 import { mayRead } from "@/lib/permissions";
 import { loadDemGrid } from "@/lib/flood/dem";
 import { cellSizeMeters, gridPixel } from "@/lib/flood/grid";
@@ -23,8 +22,7 @@ import { setupOf, tidy } from "@/lib/fire/result";
 import { FIRE_DEFAULTS, behaviourOf, reliefZoom, type FireSetup } from "@/lib/fire/spread";
 import { FireRun, driveFireRun } from "@/lib/fire/run";
 import type { Scenario } from "@/lib/scenarios";
-import type { SpreadPoi } from "@/lib/sim/spread";
-import { shelterPosition } from "@/lib/ai/opsnetAffecteur";
+import { stationPlaces } from "@/lib/sim/places";
 
 /** Ce qui empêche le calcul : pas de point, pas de relief, un point sans altitude ou sur l'eau, un combustible trop humide pour brûler. */
 export type FireSimError = "seed" | "dem" | "elevation" | "sea" | "wet";
@@ -74,10 +72,6 @@ export interface FireSlice {
   clearFireSim: () => void;
   setFireProgress: (p: number) => void;
   setFirePlaying: (v: boolean) => void;
-}
-
-function avecPosition<T extends { ll?: [number, number] }>(items: readonly T[]): (T & { ll: [number, number] })[] {
-  return items.filter((x): x is T & { ll: [number, number] } => Array.isArray(x.ll) && x.ll.length === 2);
 }
 
 /** Le dernier calcul demandé : un calcul effacé ou remplacé pendant que le relief se chargeait ne doit pas s'installer. */
@@ -207,15 +201,7 @@ export const createFireSlice: StateCreator<ArgosState, [], [], FireSlice> = (set
         }
       }
       const st = get();
-      const pois: SpreadPoi[] = [
-        ...avecPosition(st.hospitals).map((h): SpreadPoi => ({ id: `h:${h.nom}`, kind: "hospital", nom: h.nom, ll: h.ll })),
-        ...unitsInPlace(avecPosition(st.units), st.incidents, st.engagements).map((u): SpreadPoi => ({ id: `u:${u.nom}`, kind: "unit", nom: u.nom, ll: u.ll })),
-        ...st.shelters
-          .map((a) => ({ nom: a.nom, ll: shelterPosition(a, st.cities) }))
-          .filter((a): a is { nom: string; ll: [number, number] } => a.ll !== null)
-          .map((a): SpreadPoi => ({ id: `a:${a.nom}`, kind: "shelter", nom: a.nom, ll: a.ll })),
-        ...st.cities.map((c): SpreadPoi => ({ id: `c:${c.v}`, kind: "city", nom: c.v, ll: c.ll })),
-      ];
+      const pois = stationPlaces(st);
       const horizonS = setup.horizonH * 3600;
       run = new FireRun({ grid, cellMeters: cellSizeMeters(z, seed[1]), origin: seed, seedPx: p.px, seedPy: p.py, setup, horizonS, frameEveryS: horizonS / FIRE_FRAMES, pois });
       set({ fireSim: run, fireFrames: 1, fireDone: false, firePartial: inconnues, fireProgress: 0 });

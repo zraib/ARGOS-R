@@ -86,6 +86,7 @@ export const SHELL_EN: ShellDict = {
     simFire: "Fire front, wind, terrain",
     simFlood: "Flood, inundation, gauges",
     simTsunami: "Tsunami, tidal wave, offshore earthquake, Gulf of Cadiz, coast",
+    simQuake: "Earthquake, seism, intensity, epicentre, magnitude, shaking",
     simAir: "Tracked aircraft",
     simulation: "Scenario, levers, incident risk",
     chemlib: "Substances, UN number, CAS number, ERG distances",
