@@ -11,6 +11,7 @@
 
 import { useEffect } from "react";
 import { useArgos } from "@/lib/store";
+import { hasPermission } from "@/lib/permissions";
 import { useReading, type Reading } from "@/lib/useReading";
 
 const REFRESH_MS = 5 * 60_000;
@@ -37,7 +38,8 @@ export function useWatch() {
   return { watch, status, retry: loadWatch };
 }
 
-/** Une lecture de détail, relue quand la vigilance l'est. */
+/** Une lecture de détail, relue quand la vigilance l'est ; elle attend de savoir que le compte y a droit. */
 export function useWatchReading<T>(key: string, read: (key: string) => Promise<{ data?: T; response: Response }>): Reading<T> {
-  return useReading(key, read, useArgos((s) => s.watchTurn));
+  const open = useArgos((s) => s.permissions !== null && hasPermission(s.permissions, "seismic:view"));
+  return useReading(key, read, useArgos((s) => s.watchTurn), open);
 }

@@ -47,7 +47,7 @@ export const VEILLE_FR = {
       rate: "Régions en orange ou rouge",
       compare: "Manques à traiter",
       decide: "Niveau d'alerte national",
-      act: "Plans déclenchés",
+      act: "Plans déclenchés face à ces aléas",
     },
     /** Qui tient l'étape. */
     who: {
@@ -210,12 +210,12 @@ export const VEILLE_FR = {
     scope_ma: "Maroc et abords",
     scope_world: "Monde",
     map_title: "Épicentres",
-    map_insight: "Séismes suivis : {n}. Plus proche d'un chef-lieu : {km} km de {province}.",
+    map_insight: "Séismes suivis : {n}. Plus proche d'un chef-lieu : {province}, à {km} km.",
     map_felt: "Ressenti par tous jusqu'ici",
     map_damage: "Premiers dégâts jusqu'ici",
     map_label: "Carte du Maroc : épicentres des séismes suivis",
     sheet_title: "Magnitude {m}, {place}",
-    sheet_when: "{time}, profondeur {depth}, à {km} km de {province}",
+    sheet_when: "{time}, profondeur {depth}, chef-lieu le plus proche : {province}, à {km} km",
     sheet_error: "Les effets de ce séisme n'ont pas pu être calculés.",
     unknown: "Ce séisme n'est plus dans le suivi des {n} derniers jours.",
     near: "Intensité au chef-lieu le plus proche",

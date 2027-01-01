@@ -42,7 +42,7 @@ export const VEILLE_EN: VeilleDict = {
       rate: "Regions in orange or red",
       compare: "Gaps to close",
       decide: "National alert level",
-      act: "Plans triggered",
+      act: "Plans triggered against these hazards",
     },
     who: {
       measure: "The station, every 20 minutes",
