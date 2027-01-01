@@ -4,6 +4,7 @@
 
 import type { DomainService } from "@/modules/domain/domain.service";
 import type { IncidentVictim, MortuaryRecord } from "@/modules/domain/domain.types";
+import type { Arrival } from "@/modules/families/domain/arrivals";
 import type { News, Trace } from "@/modules/families/domain/relatives";
 import type { FamiliesClock, FamiliesDirectory, FamiliesEvents, FamilyShelters, ShelterSite, TraceRegisters } from "@/modules/families/ports/families.ports";
 import { accountName } from "@/modules/iam/account-name";
@@ -98,13 +99,18 @@ export class UsersDirectory implements FamiliesDirectory {
 /** L'équipe qui rappelle la famille : la Cellule opérations du PC tactique de l'opération, et celui qui a pris l'appel. */
 export class AccountFamiliesEvents implements FamiliesEvents {
   constructor(
-    private readonly users: Pick<UsersService, "listDeployedOn">,
+    private readonly users: Pick<UsersService, "listDeployedOn" | "holdersOf">,
     private readonly notices: Pick<NoticesService, "push">,
     private readonly realtime?: Pick<RealtimeService, "emit">,
   ) {}
 
   changed(): void {
     this.realtime?.emit({ kind: "families" });
+  }
+
+  announced(a: Arrival, shelter: string): void {
+    const to = this.users.holdersOf("shelter", a.shelterId).filter((m) => m.toLowerCase() !== a.by.toLowerCase());
+    if (to.length > 0) this.notices.push(to, { kind: "arrival", arrivalId: a.id, shelterId: a.shelterId, shelter, incidentId: a.incidentId, from: a.from, people: a.people, byName: a.byName });
   }
 
   news({ step, request, trace }: News): void {

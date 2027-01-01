@@ -3,9 +3,10 @@
 import type { ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
+import { HAB_ORDER } from "@/lib/damage";
 import { HOSPITAL_KINDS, kindLong } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
-import { aircraftPin, convoyPin, incidentPin, morguePin, postPin, shelterPin, sketchIcon, trackPin, unitPin } from "@/lib/map/markers";
+import { aircraftPin, convoyPin, damagePin, incidentPin, morguePin, postPin, shelterPin, sketchIcon, trackPin, unitPin } from "@/lib/map/markers";
 import { PinIcon } from "@/components/map/PinIcon";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { POST_FILL } from "@/lib/posts";
@@ -65,6 +66,8 @@ export function LegendPanel() {
   const c = m.carte;
   const lang = useArgos((s) => s.lang);
   const voitSuivis = mayRead(useArgos((s) => s.permissions), "tracking:view");
+  const voitDegats = mayRead(useArgos((s) => s.permissions), "damage:view");
+  const etats = m.conduite.damage.states.any;
   const fx = FLUX[lang];
 
   return (
@@ -107,6 +110,16 @@ export function LegendPanel() {
             <Ligne symbole={<PinIcon spec={suivi(false, false)} />}>{m.suivi.legend.military}</Ligne>
             <Ligne symbole={<PinIcon spec={suivi(true, false)} />}>{m.suivi.legend.civil}</Ligne>
             <Ligne symbole={<PinIcon spec={suivi(false, true)} />}>{m.suivi.legend.old}</Ligne>
+          </ul>
+        </PanelSection>
+      )}
+
+      {voitDegats && (
+        <PanelSection title={c.layer_damage}>
+          <ul className="flex flex-col gap-0.5">
+            {HAB_ORDER.map((h) => (
+              <Ligne key={h} symbole={<PinIcon spec={damagePin({ kind: "housing", habitability: h, building: "" })} />}>{etats[h]}</Ligne>
+            ))}
           </ul>
         </PanelSection>
       )}

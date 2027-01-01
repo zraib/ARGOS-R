@@ -2,6 +2,7 @@
 // IRIS — ports des familles et des proches : ce dont les cas d'usage ont besoin du dehors
 // ============================================================================
 
+import type { Arrival, ArrivalsState } from "@/modules/families/domain/arrivals";
 import type { HouseholdsState } from "@/modules/families/domain/households";
 import type { News, RequestsState, Trace } from "@/modules/families/domain/relatives";
 
@@ -17,6 +18,12 @@ export interface RequestsStore {
   save(state: RequestsState): void;
 }
 export const REQUESTS_STORE = Symbol("REQUESTS_STORE");
+
+export interface ArrivalsStore {
+  load(): ArrivalsState;
+  save(state: ArrivalsState): void;
+}
+export const ARRIVALS_STORE = Symbol("ARRIVALS_STORE");
 
 /** L'abri tel que sa fiche le tient : c'est elle qui porte le nombre d'hébergés. */
 export interface ShelterSite {
@@ -47,6 +54,8 @@ export const FAMILIES_DIRECTORY = Symbol("FAMILIES_DIRECTORY");
 export interface FamiliesEvents {
   /** Le registre d'un abri ou une demande a changé : les écrans qui les montrent relisent. */
   changed(): void;
+  /** Le terrain envoie des familles à un abri : ceux qui le tiennent sont prévenus. */
+  announced(arrival: Arrival, shelter: string): void;
   /** Une trace ressemble à une personne cherchée, ou l'on sait ce qu'est devenue celle qu'on a reconnue : l'équipe est alertée. */
   news(news: News): void;
 }

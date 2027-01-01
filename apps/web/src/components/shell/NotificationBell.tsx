@@ -57,6 +57,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   point: { icon: NAV_ICONS.reports, urgent: false },
   briefing: { icon: UI_ICONS.easel, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
+  arrival: { icon: NAV_ICONS.shelters, urgent: true },
   relative: { icon: UI_ICONS.search, urgent: false },
   release: { icon: UI_ICONS.megaphone, urgent: false },
   tracing: { icon: UI_ICONS.outline, urgent: false },
@@ -213,6 +214,11 @@ export function NotificationBell() {
       router.push(exerciseHref(n.exerciseId));
       return;
     }
+    if (n.kind === "arrival") {
+      // Les familles attendues sont en tête du registre de l'abri, sur le poste de son responsable.
+      router.push(isResponsibleRole(role) ? `${HREF.myresp}?volet=fam` : `${HREF.shelters}?abri=${encodeURIComponent(n.shelterId)}&volet=fam`);
+      return;
+    }
     if (n.kind === "relative") {
       router.push(relativeHref(n.requestId));
       return;
@@ -272,6 +278,7 @@ export function NotificationBell() {
     command: dispositif.open_incident,
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,
+    arrival: m.familles.notice.open,
     relative: avis.open,
     release: m.points.notice.open,
     tracing: carte,

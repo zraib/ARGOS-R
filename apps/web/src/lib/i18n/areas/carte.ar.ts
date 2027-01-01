@@ -137,6 +137,8 @@ export const CARTE_AR: CarteDict = {
   chip_health: "الصحة",
   chip_shelters: "الملاجئ",
   chip_zoning: "المناطق",
+  chip_damage: "الأضرار",
+  layer_damage: "الأضرار",
   chip_convoys: "القوافل",
   controls: "أوامر الخريطة",
   layers_see: "الطبقات وخلفية الخريطة",

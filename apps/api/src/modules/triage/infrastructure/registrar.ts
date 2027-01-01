@@ -2,9 +2,8 @@
 // IRIS — la part du tri dans une opération qui se ferme (ADR 0061)
 //
 // On ne clôt pas une opération tant qu'un blessé attend sur place ou fait
-// route, ni tant qu'un corps attend une morgue (ADR 0070) : c'est la seule chose
-// qui empêche une clôture. Ensuite, ses points de
-// tri ferment d'eux-mêmes.
+// route, ni tant qu'un corps attend une morgue (ADR 0070). Ensuite, ses points
+// de tri ferment d'eux-mêmes.
 // ============================================================================
 
 import { Injectable, type OnModuleInit } from "@nestjs/common";

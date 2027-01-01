@@ -17,6 +17,7 @@ export const CLOTURE_FR = {
     wounded: "1 blessé attend sur place",
     body: "1 corps attend une morgue",
     evacuating: "1 blessé est en route",
+    homeless: "1 personne sans abri",
     unit: "1 unité relevée",
     people: "1 personne rendue à son entité",
     vehicles: "1 véhicule rendu à son entité",
@@ -33,6 +34,7 @@ export const CLOTURE_FR = {
     planned_tracing: "1 tracé prévu effacé de la carte",
     tracing: "1 tracé en place sur le terrain",
     shelter: "1 abri ouvert",
+    arriving: "1 personne fait route vers un abri",
     field_hospital: "1 hôpital de campagne ouvert",
     morgue: "1 morgue mobile déployée",
   },
@@ -40,6 +42,7 @@ export const CLOTURE_FR = {
     wounded: "{n} blessés attendent sur place",
     body: "{n} corps attendent une morgue",
     evacuating: "{n} blessés sont en route",
+    homeless: "{n} personnes sans abri",
     unit: "{n} unités relevées",
     people: "{n} personnes rendues à leur entité",
     vehicles: "{n} véhicules rendus à leur entité",
@@ -56,6 +59,7 @@ export const CLOTURE_FR = {
     planned_tracing: "{n} tracés prévus effacés de la carte",
     tracing: "{n} tracés en place sur le terrain",
     shelter: "{n} abris ouverts",
+    arriving: "{n} personnes font route vers un abri",
     field_hospital: "{n} hôpitaux de campagne ouverts",
     morgue: "{n} morgues mobiles déployées",
   },
@@ -68,9 +72,9 @@ export const CLOTURE_FR = {
   /** Dans les fenêtres. */
   step: "Ce que la clôture entraîne",
   step_far: "Ce que le retrait entraîne",
-  wait: "La clôture ne pourra pas être validée tant qu'un blessé attend ou fait route, ou qu'un corps attend une morgue.",
+  wait: "La clôture ne pourra pas être validée tant qu'un blessé attend ou fait route, qu'un corps attend une morgue ou que des personnes sont sans abri.",
   wait_far: "Le COIA ne pourra pas mettre fin au PC FAR tant qu'un tracé militaire est en place.",
-  check_blocks: "Plus aucun blessé ni aucun corps en attente",
+  check_blocks: "Plus aucun blessé, aucun corps ni aucun sans-abri en attente",
   check_far: "Tracés militaires levés",
 };
 

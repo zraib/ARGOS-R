@@ -157,6 +157,8 @@ export interface LayerState {
   tracings: boolean;
   /** Croquis (ADR 0088). */
   sketches: boolean;
+  /** Les bâtiments et ouvrages touchés (ADR 0092). */
+  damage: boolean;
   /** Ce qu'un traceur ou un téléphone suit au sol, à sa dernière position (ADR 0067). */
   trackers: boolean;
 }

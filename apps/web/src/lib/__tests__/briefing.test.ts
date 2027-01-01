@@ -16,6 +16,7 @@ const FACTS: BriefingFacts = {
   missing: 12,
   losses: [{ label: "Décès", value: 1 }, { label: "Blessés", value: 0 }],
   subs: [{ name: "Route coupée", note: "PK 12.", critical: false }, { name: "Population isolée", critical: true }],
+  damage: { total: 5, out: 3, roads: ["Pont routier, Oued Rheraya"], homeless: 46, todo: [{ kind: "rehouse", name: "Douar Tnirt", people: 46 }, { kind: "block", name: "Pont routier, Oued Rheraya", people: 0 }] },
   care: { onSite: 33, coming: 10, admitted: 42 },
   gaps: [{ text: "Sans lit libre : 1 (HMC Tikht)", civil: false }, { text: "Rouges sans lit demandé : 2", civil: true }],
   log: [
@@ -61,6 +62,9 @@ describe("le briefing établi sur les données", () => {
       "Bâti en terre effondré. Route coupée.",
       "Bilan : décès 34, blessés 187, disparus 12.",
       "Pertes militaires : décès 1.",
+      "Relevé des dommages : 5 constats, dont 3 hors d'usage.",
+      "Routes coupées : Pont routier, Oued Rheraya.",
+      "Sans abri : 46 personnes n'ont encore aucune place retenue.",
       "Prise en charge : 33 victimes sur place, 10 en route, 42 admises dans un hôpital.",
       "Sous-incidents : Route coupée (PK 12), Population isolée.",
       "Dernier point, 12:27 : Les secours sont à l'œuvre.",
@@ -71,6 +75,10 @@ describe("le briefing établi sur les données", () => {
 
   it("met les actions en retard d'abord, puis par échéance, après ce que l'opération attend", () => {
     expect(own.next.slice(0, 3)).toEqual(["PC FAR : Installer un PC tactique.", "PC opérationnel : Ouvrir les abris (en retard, prévu 11:00).", "PC FAR : Reconnaître par air (avant 15:00)."]);
+  });
+
+  it("dit ce que le relevé des dommages appelle, aux deux publics", () => {
+    for (const b of [own, civil]) expect(b.next).toEqual(expect.arrayContaining(["Reloger 46 personnes de Douar Tnirt.", "Barrer l'accès à Pont routier, Oued Rheraya."]));
   });
 
   it("ne compte pas les morts parmi les vies à sauver", () => {

@@ -1,7 +1,8 @@
 "use client";
 
 // ============================================================================
-// IRIS — inscrire une famille, la recevoir d'un autre abri, corriger sa fiche
+// IRIS — inscrire une famille, la recevoir d'un autre abri ou du terrain,
+// corriger sa fiche
 //
 // Le nom du chef de famille, le nombre de personnes, les besoins : ce que la
 // réponse 73 demande, rien de plus. Un abri inscrit souvent après coup des
@@ -12,13 +13,13 @@ import { useState } from "react";
 import { ChipPicker, ChoiceTiles, COMPOSE_INPUT, COMPOSE_LABEL, ComposerModal, ComposerStep, ComposerSummary, Stepper } from "@/components/console";
 import { useFamilyGesture } from "@/components/families/useFamilyGesture";
 import { api } from "@/lib/api";
-import { FAMILY_LIMITS, FAMILY_NEEDS, fits, occupantsAfter, type AnnouncedHousehold, type FamilyNeed, type Household, type HouseholdsView } from "@/lib/families";
+import { FAMILY_LIMITS, FAMILY_NEEDS, fits, occupantsAfter, type AnnouncedHousehold, type ExpectedArrival, type FamilyNeed, type Household, type HouseholdsView } from "@/lib/families";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { useModules } from "@/lib/store";
 
-export type FamilyWindow = { mode: "add" } | { mode: "receive"; family: AnnouncedHousehold } | { mode: "edit"; family: Household };
+export type FamilyWindow = { mode: "add" } | { mode: "arrival"; arrival: ExpectedArrival } | { mode: "receive"; family: AnnouncedHousehold } | { mode: "edit"; family: Household };
 
 export function FamilyModal({
   shelter,
@@ -37,9 +38,9 @@ export function FamilyModal({
   const f = m.familles;
   const { n } = useFormat();
   const { busy, error, play } = useFamilyGesture();
-  const known = w.mode === "add" ? undefined : w.family;
+  const known = "family" in w ? w.family : undefined;
   const [head, setHead] = useState(known?.head ?? "");
-  const [people, setPeople] = useState(known?.people ?? 4);
+  const [people, setPeople] = useState(known?.people ?? (w.mode === "arrival" ? Math.min(4, w.arrival.awaited) : 4));
   const [needs, setNeeds] = useState<FamilyNeed[]>(known?.needs ?? []);
   const [note, setNote] = useState(known?.note ?? "");
   // Des hébergés pas encore inscrits : la famille en fait sans doute partie.
@@ -55,19 +56,19 @@ export function FamilyModal({
       () =>
         w.mode === "edit"
           ? api.updateHousehold(shelter.id, w.family.id, body)
-          : api.addHousehold(shelter.id, { ...body, ...(w.mode === "receive" ? { fromId: w.family.id } : { alreadyCounted: counted === "yes" }) }),
-      { add: f.form.added, receive: f.form.received, edit: f.form.saved }[w.mode],
+          : api.addHousehold(shelter.id, { ...body, ...(w.mode === "receive" ? { fromId: w.family.id } : w.mode === "arrival" ? { arrivalId: w.arrival.id } : { alreadyCounted: counted === "yes" }) }),
+      { add: f.form.added, arrival: f.form.added, receive: f.form.received, edit: f.form.saved }[w.mode],
     );
     if (data) onSaved(data);
   };
 
   return (
     <ComposerModal
-      title={f.form[w.mode]}
+      title={f.form[w.mode === "arrival" ? "add" : w.mode]}
       eyebrow={tpl(f.form.eyebrow, { name: shelter.nom })}
       onClose={onClose}
       onSubmit={() => void submit()}
-      submitLabel={{ add: f.form.submit_add, receive: f.form.submit_receive, edit: f.form.submit_edit }[w.mode]}
+      submitLabel={{ add: f.form.submit_add, arrival: f.form.submit_add, receive: f.form.submit_receive, edit: f.form.submit_edit }[w.mode]}
       submitIcon={w.mode === "edit" ? UI_ICONS.check : UI_ICONS.plus}
       busy={busy}
       error={error}
@@ -81,6 +82,7 @@ export function FamilyModal({
           code={known?.id}
           title={name || "—"}
           facts={[
+            ...(w.mode === "arrival" ? [{ label: f.form.coming_from, value: <bdi>{w.arrival.from}</bdi> }] : []),
             { label: f.register.families, value: people === 1 ? f.people.one : tpl(f.people.many, { n: n(people) }) },
             { label: f.form.step_needs, value: needs.length ? needs.map((x) => f.needs[x]).join(", ") : f.form.no_need, signal: needs.length ? "warn" : "idle" },
             { label: f.form.shelter_after, value: `${n(after)} / ${n(view.capacity)}`, signal: fits(view, after) ? undefined : "crit" },

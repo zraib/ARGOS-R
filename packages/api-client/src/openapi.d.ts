@@ -4342,10 +4342,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord */
+        /** Relevé des dommages des opérations que le compte voit, la dernière évaluation d'abord */
         get: operations["DamageController_board"];
         put?: never;
-        /** Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) */
+        /** Ouvrir une fiche d'évaluation sur une opération en cours (l'évaluateur est le compte de la session) — 409 si l'opération est close */
         post: operations["DamageController_record"];
         delete?: never;
         options?: never;
@@ -4369,6 +4369,251 @@ export interface paths {
         head?: never;
         /** Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas */
         patch: operations["DamageController_reassess"];
+        trace?: never;
+    };
+    "/api/damage/{id}/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corriger ce qu'est une fiche, son point ou son opération, sans toucher au constat */
+        put: operations["DamageController_relocate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelters/{id}/families": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri
+         * @description Sans `identities:view`, et hors de ceux qui tiennent l'abri, les noms ne sont pas servis (`namesHidden`).
+         */
+        get: operations["HouseholdsController_list"];
+        put?: never;
+        /**
+         * Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri
+         * @description Le nombre d'hébergés de l'abri suit, sauf pour une famille déjà comptée. 409 s'il ne reste pas assez de places.
+         */
+        post: operations["HouseholdsController_arrive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelters/{id}/families/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corriger la fiche d'une famille présente ; le nombre d'hébergés suit */
+        patch: operations["HouseholdsController_change"];
+        trace?: never;
+    };
+    "/api/shelters/{id}/families/{fid}/departure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enregistrer le départ d'une famille, et où elle va
+         * @description Vers un autre abri, elle y est annoncée et n'y compte qu'une fois reçue.
+         */
+        post: operations["HouseholdsController_depart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Les personnes que le terrain envoie aux abris, pour les opérations que le compte voit */
+        get: operations["ArrivalsController_list"];
+        put?: never;
+        /**
+         * Orienter des familles vers un abri
+         * @description L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.
+         */
+        post: operations["ArrivalsController_announce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arrivals/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dire que ceux qui manquent ne viendront plus
+         * @description Ceux qui tiennent l'abri, ou ceux qui orientent les familles.
+         */
+        post: operations["ArrivalsController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les familles qui cherchent quelqu'un, et ce que les registres proposent
+         * @description Pour chaque demande ouverte, `hits` : les familles des abris, les blessés, les disparus et les corps dont le nom ressemble. `match.conclusive` dit si l'on sait ce que la personne est devenue.
+         */
+        get: operations["RelativesController_board"];
+        put?: never;
+        /** Inscrire la demande d'une famille : qui appelle, qui elle cherche */
+        post: operations["RelativesController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse */
+        post: operations["RelativesController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corriger qui rappeler ou qui l'on cherche ; la recherche repart */
+        patch: operations["RelativesController_revise"];
+        trace?: never;
+    };
+    "/api/relatives/{id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dire si une trace proposée est la personne cherchée */
+        post: operations["RelativesController_verdict"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noter un appel à la famille
+         * @description Jointe, la famille est informée et la demande se ferme. Pour une disparue, ou un mort dont l'identité n'est pas signée, l'appel est noté et la demande reste ouverte.
+         */
+        post: operations["RelativesController_call"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur */
+        post: operations["RelativesController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir une demande fermée */
+        post: operations["RelativesController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/signals": {
@@ -4907,193 +5152,6 @@ export interface paths {
         post?: never;
         /** Effacer un exercice fermé, avec tout ce qui s'y est passé */
         delete: operations["ExercisesController_erase"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shelters/{id}/families": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri
-         * @description Sans `identities:view`, et hors de ceux qui tiennent l'abri, les noms ne sont pas servis (`namesHidden`).
-         */
-        get: operations["HouseholdsController_list"];
-        put?: never;
-        /**
-         * Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri
-         * @description Le nombre d'hébergés de l'abri suit, sauf pour une famille déjà comptée. 409 s'il ne reste pas assez de places.
-         */
-        post: operations["HouseholdsController_arrive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/shelters/{id}/families/{fid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Corriger la fiche d'une famille présente ; le nombre d'hébergés suit */
-        patch: operations["HouseholdsController_change"];
-        trace?: never;
-    };
-    "/api/shelters/{id}/families/{fid}/departure": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enregistrer le départ d'une famille, et où elle va
-         * @description Vers un autre abri, elle y est annoncée et n'y compte qu'une fois reçue.
-         */
-        post: operations["HouseholdsController_depart"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/relatives": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Les familles qui cherchent quelqu'un, et ce que les registres proposent
-         * @description Pour chaque demande ouverte, `hits` : les familles des abris, les blessés, les disparus et les corps dont le nom ressemble. `match.conclusive` dit si l'on sait ce que la personne est devenue.
-         */
-        get: operations["RelativesController_board"];
-        put?: never;
-        /** Inscrire la demande d'une famille : qui appelle, qui elle cherche */
-        post: operations["RelativesController_ask"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/relatives/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse */
-        post: operations["RelativesController_search"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/relatives/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Corriger qui rappeler ou qui l'on cherche ; la recherche repart */
-        patch: operations["RelativesController_revise"];
-        trace?: never;
-    };
-    "/api/relatives/{id}/verdict": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Dire si une trace proposée est la personne cherchée */
-        post: operations["RelativesController_verdict"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/relatives/{id}/call": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Noter un appel à la famille
-         * @description Jointe, la famille est informée et la demande se ferme. Pour une disparue, ou un mort dont l'identité n'est pas signée, l'appel est noté et la demande reste ouverte.
-         */
-        post: operations["RelativesController_call"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/relatives/{id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur */
-        post: operations["RelativesController_close"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/relatives/{id}/reopen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rouvrir une demande fermée */
-        post: operations["RelativesController_reopen"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7718,12 +7776,26 @@ export interface components {
              * @enum {string}
              */
             habitability: "ok" | "restricted" | "no";
+            /** @description Personnes à reloger à l'heure du constat ; ignoré pour un lieu où l'on peut rester. */
+            displaced?: number;
             /** @description Observation libre. */
             note?: string;
+            /** @description L'opération (INC-…), en cours et visible du compte. */
+            incidentId: string;
+            /**
+             * @description housing : habitation ; public : établissement qui reçoit du public ; health : lieu de soins ; road : route ou pont ; network : eau, électricité, téléphone ; other : autre.
+             * @enum {string}
+             */
+            kind: "housing" | "public" | "health" | "road" | "network" | "other";
             /** @description Type de bâtiment ou d'ouvrage. */
             building: string;
             /** @description Lieu : douar, commune, quartier. */
             zone: string;
+            /** @description Le point [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
         };
         ReassessmentDto: {
             /** @description Grade de dommage EMS-98 : 1 négligeable … 5 destruction. */
@@ -7733,7 +7805,146 @@ export interface components {
              * @enum {string}
              */
             habitability: "ok" | "restricted" | "no";
+            /** @description Personnes à reloger à l'heure du constat ; ignoré pour un lieu où l'on peut rester. */
+            displaced?: number;
             /** @description Observation libre. */
+            note?: string;
+        };
+        RelocateDto: {
+            /** @description L'opération (INC-…), en cours et visible du compte. */
+            incidentId?: string;
+            /**
+             * @description housing : habitation ; public : établissement qui reçoit du public ; health : lieu de soins ; road : route ou pont ; network : eau, électricité, téléphone ; other : autre.
+             * @enum {string}
+             */
+            kind?: "housing" | "public" | "health" | "road" | "network" | "other";
+            /** @description Type de bâtiment ou d'ouvrage. */
+            building?: string;
+            /** @description Lieu : douar, commune, quartier. */
+            zone?: string;
+            /** @description Le point [longitude, latitude]. */
+            ll?: [
+                number,
+                number
+            ];
+        };
+        NewHouseholdDto: {
+            /** @description Nom du chef de famille */
+            head: string;
+            /** @description Nombre de personnes, chef de famille compris */
+            people: number;
+            /** @description Besoins particuliers */
+            needs?: ("infant" | "pregnancy" | "reduced_mobility" | "treatment" | "elderly" | "minor_alone" | "psychological")[];
+            note?: string;
+            /** @description true : la famille est déjà comptée parmi les hébergés, le nombre de l'abri ne bouge pas. */
+            alreadyCounted?: boolean;
+            /**
+             * @description Une famille annoncée par un autre abri (`announced`) : sa fiche de départ.
+             * @example FA-0014
+             */
+            fromId?: string;
+            /**
+             * @description Une famille envoyée par le terrain (`expected`) : l'annonce.
+             * @example AR-001
+             */
+            arrivalId?: string;
+        };
+        ChangeHouseholdDto: {
+            /** @description Nom du chef de famille */
+            head?: string;
+            /** @description Nombre de personnes, chef de famille compris */
+            people?: number;
+            /** @description Besoins particuliers */
+            needs?: ("infant" | "pregnancy" | "reduced_mobility" | "treatment" | "elderly" | "minor_alone" | "psychological")[];
+            /** @description Remarque ; vide pour l'effacer */
+            note?: string;
+        };
+        DepartureDto: {
+            /**
+             * @description home : chez elle · relatives : chez des proches · shelter : un autre abri · hospital : un hôpital · other : ailleurs
+             * @enum {string}
+             */
+            to: "home" | "relatives" | "shelter" | "hospital" | "other";
+            /**
+             * @description L'abri qui la reçoit, pour `shelter`.
+             * @example AB-03
+             */
+            shelterId?: string;
+            /** @description Où, en clair ; exigé pour `hospital` et `other`. */
+            place?: string;
+        };
+        NewArrivalDto: {
+            /**
+             * @description L'abri qui les reçoit
+             * @example AB-03
+             */
+            shelterId: string;
+            /** @example INC-2616 */
+            incidentId: string;
+            /**
+             * @description La fiche de dommages du bâtiment qu'elles quittent
+             * @example EV-8801
+             */
+            damageId?: string;
+            /** @description D'où elles viennent, en clair */
+            from: string;
+            people: number;
+        };
+        SoughtDto: {
+            lastName: string;
+            firstName?: string;
+            /** @enum {string} */
+            sex?: "m" | "f";
+            age?: number;
+            /** @description Où elle a été vue pour la dernière fois */
+            lastSeen?: string;
+            /** @description Ce qui aide à la reconnaître */
+            marks?: string;
+        };
+        CallerDto: {
+            name: string;
+            /** @description Le numéro où rappeler la famille */
+            phone: string;
+            /** @description Lien avec la personne cherchée */
+            link?: string;
+        };
+        NewRelativeRequestDto: {
+            /**
+             * @description L'opération, parmi `opensFor`
+             * @example INC-2616
+             */
+            incidentId: string;
+            caller: components["schemas"]["CallerDto"];
+            sought: components["schemas"]["SoughtDto"];
+        };
+        ReviseRelativeRequestDto: {
+            caller?: components["schemas"]["CallerDto"];
+            sought?: components["schemas"]["SoughtDto"];
+        };
+        TraceVerdictDto: {
+            /**
+             * @description La trace proposée (`hits[].key`)
+             * @example victim:VIC-12
+             */
+            key: string;
+            /** @description true : c'est elle ; false : ce n'est pas elle, la trace ne revient plus. */
+            same: boolean;
+        };
+        FamilyCallDto: {
+            /**
+             * @description reached : la famille a répondu · no_answer : sans réponse
+             * @enum {string}
+             */
+            result: "reached" | "no_answer";
+            /** @description Ce qui a été dit */
+            note?: string;
+        };
+        CloseRelativeRequestDto: {
+            /**
+             * @description found_by_family : la famille l'a retrouvée · withdrawn : elle renonce · mistake : inscrite par erreur
+             * @enum {string}
+             */
+            how: "found_by_family" | "withdrawn" | "mistake";
             note?: string;
         };
         NewSignalDto: {
@@ -7966,103 +8177,6 @@ export interface components {
         CloseExerciseDto: {
             /** @description Ce qu'on en retient */
             lesson?: string;
-        };
-        NewHouseholdDto: {
-            /** @description Nom du chef de famille */
-            head: string;
-            /** @description Nombre de personnes, chef de famille compris */
-            people: number;
-            /** @description Besoins particuliers */
-            needs?: ("infant" | "pregnancy" | "reduced_mobility" | "treatment" | "elderly" | "minor_alone" | "psychological")[];
-            note?: string;
-            /** @description true : la famille est déjà comptée parmi les hébergés, le nombre de l'abri ne bouge pas. */
-            alreadyCounted?: boolean;
-            /**
-             * @description Une famille annoncée par un autre abri (`announced`) : sa fiche de départ.
-             * @example FA-0014
-             */
-            fromId?: string;
-        };
-        ChangeHouseholdDto: {
-            /** @description Nom du chef de famille */
-            head?: string;
-            /** @description Nombre de personnes, chef de famille compris */
-            people?: number;
-            /** @description Besoins particuliers */
-            needs?: ("infant" | "pregnancy" | "reduced_mobility" | "treatment" | "elderly" | "minor_alone" | "psychological")[];
-            /** @description Remarque ; vide pour l'effacer */
-            note?: string;
-        };
-        DepartureDto: {
-            /**
-             * @description home : chez elle · relatives : chez des proches · shelter : un autre abri · hospital : un hôpital · other : ailleurs
-             * @enum {string}
-             */
-            to: "home" | "relatives" | "shelter" | "hospital" | "other";
-            /**
-             * @description L'abri qui la reçoit, pour `shelter`.
-             * @example AB-03
-             */
-            shelterId?: string;
-            /** @description Où, en clair ; exigé pour `hospital` et `other`. */
-            place?: string;
-        };
-        SoughtDto: {
-            lastName: string;
-            firstName?: string;
-            /** @enum {string} */
-            sex?: "m" | "f";
-            age?: number;
-            /** @description Où elle a été vue pour la dernière fois */
-            lastSeen?: string;
-            /** @description Ce qui aide à la reconnaître */
-            marks?: string;
-        };
-        CallerDto: {
-            name: string;
-            /** @description Le numéro où rappeler la famille */
-            phone: string;
-            /** @description Lien avec la personne cherchée */
-            link?: string;
-        };
-        NewRelativeRequestDto: {
-            /**
-             * @description L'opération, parmi `opensFor`
-             * @example INC-2616
-             */
-            incidentId: string;
-            caller: components["schemas"]["CallerDto"];
-            sought: components["schemas"]["SoughtDto"];
-        };
-        ReviseRelativeRequestDto: {
-            caller?: components["schemas"]["CallerDto"];
-            sought?: components["schemas"]["SoughtDto"];
-        };
-        TraceVerdictDto: {
-            /**
-             * @description La trace proposée (`hits[].key`)
-             * @example victim:VIC-12
-             */
-            key: string;
-            /** @description true : c'est elle ; false : ce n'est pas elle, la trace ne revient plus. */
-            same: boolean;
-        };
-        FamilyCallDto: {
-            /**
-             * @description reached : la famille a répondu · no_answer : sans réponse
-             * @enum {string}
-             */
-            result: "reached" | "no_answer";
-            /** @description Ce qui a été dit */
-            note?: string;
-        };
-        CloseRelativeRequestDto: {
-            /**
-             * @description found_by_family : la famille l'a retrouvée · withdrawn : elle renonce · mistake : inscrite par erreur
-             * @enum {string}
-             */
-            how: "found_by_family" | "withdrawn" | "mistake";
-            note?: string;
         };
         NewIcsFormDto: {
             /** @description Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »). */
@@ -8828,6 +8942,60 @@ export interface components {
         Arrival: {
             at: string;
             by: string;
+        };
+        /** @description Le terrain envoie des familles à un abri : ceux qui le tiennent les attendent (ADR 0092). */
+        ArrivalNotice: {
+            /** @enum {string} */
+            kind: "arrival";
+            arrivalId: string;
+            shelterId: string;
+            shelter: string;
+            incidentId: string;
+            /** @description D'où elles viennent. */
+            from: string;
+            people: number;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
+        /** @description Une annonce telle que l'écran la reçoit. */
+        ArrivalView: {
+            shelterName: string;
+            /** @description Ceux qu'on attend encore. */
+            awaited: number;
+            /** @description Ce compte peut dire qu'ils ne viennent plus. */
+            mayClose: boolean;
+            people: number;
+            /** @description « AR-<n> », attribué par le serveur. */
+            id: string;
+            /** @description Ceux qui manquent ne viendront plus : l'annonce est close, par l'abri ou par qui l'avait faite. */
+            closed?: components["schemas"]["FamilyAuthor"] & {
+                at: string;
+            };
+            incidentId: string;
+            /** @description ISO 8601. */
+            at: string;
+            by: string;
+            byName: string;
+            /** @description D'où ils viennent, en clair : ce que l'abri lit. */
+            from: string;
+            /** @description Ceux que l'abri a inscrits. */
+            received: number;
+            shelterId: string;
+            /** @description La fiche de dommages du bâtiment qu'ils quittent. */
+            damageId?: string;
+        };
+        ArrivalsView: {
+            /** @description Les annonces des opérations que ce compte voit, la plus récente d'abord. */
+            arrivals: components["schemas"]["ArrivalView"][];
+            /** @description Ce compte peut orienter des familles vers un abri. */
+            mayAnnounce: boolean;
         };
         /**
          * @description Entités affectées à un compte, une par nature, et `second` s'il en tient deux de la même.
@@ -9727,6 +9895,15 @@ export interface components {
         DamageAssessmentView: {
             /** @description « EV-<n> », attribué par le serveur. */
             id: string;
+            /** @description L'opération ; une fiche ouverte avant l'ADR 0092 peut n'en avoir aucune. */
+            incidentId?: string;
+            /** @enum {string} */
+            kind: "health" | "housing" | "network" | "other" | "public" | "road";
+            /** @description Le point [longitude, latitude] ; absent des fiches d'avant l'ADR 0092 tant qu'on ne l'a pas posé. */
+            ll?: [
+                number,
+                number
+            ];
             /** @description Type de bâtiment ou d'ouvrage (« École primaire », « Pont routier »). */
             building: string;
             /** @description Lieu : douar, commune, quartier. */
@@ -9735,6 +9912,8 @@ export interface components {
             history: components["schemas"]["DamageEvaluation"][];
             grade: components["schemas"]["DamageGrade"];
             habitability: components["schemas"]["Habitability"];
+            /** @description Personnes qui y vivaient et qu'il faut loger ailleurs, à l'heure du constat. */
+            displaced: number;
             /** @description Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide. */
             note: string;
             /** @description Horodatage serveur (ISO 8601). */
@@ -9746,11 +9925,11 @@ export interface components {
         };
         /** @description Ce que l'écran reçoit. */
         DamageBoardView: {
-            /** @description Les fiches, la dernière évaluée d'abord. */
+            /** @description Les fiches des opérations que ce compte voit, la dernière évaluée d'abord. */
             assessments: components["schemas"]["DamageAssessmentView"][];
             /** @description Le compte peut ouvrir une fiche (`damage:create`). */
             canRecord: boolean;
-            /** @description Le compte peut réévaluer une fiche (`damage:update`). */
+            /** @description Le compte peut réévaluer une fiche, et la corriger (`damage:update`). */
             canReassess: boolean;
             /** @description Le compte peut retirer une fiche (`damage:delete`, Super Administrateur). */
             canDelete: boolean;
@@ -9759,6 +9938,8 @@ export interface components {
         DamageEvaluation: {
             grade: components["schemas"]["DamageGrade"];
             habitability: components["schemas"]["Habitability"];
+            /** @description Personnes qui y vivaient et qu'il faut loger ailleurs, à l'heure du constat. */
+            displaced: number;
             /** @description Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide. */
             note: string;
             /** @description Horodatage serveur (ISO 8601). */
@@ -9887,9 +10068,9 @@ export interface components {
         EngagementView: {
             /** @description `AF-n`. */
             id: string;
+            incidentId: string;
             /** @enum {string} */
             kind: "person" | "stock" | "vehicle";
-            incidentId: string;
             /** @enum {string} */
             status: "open" | "released";
             /** @description Nom de la personne, immatriculation, désignation du matériel — tels qu'à l'engagement. */
@@ -10057,6 +10238,17 @@ export interface components {
             /** @description Ce compte ouvre, ferme et efface. */
             canRun: boolean;
         };
+        /** @description Des personnes que le terrain envoie, à inscrire famille par famille. */
+        ExpectedView: {
+            /** @description « AR-… », à rendre à l'inscription (`arrivalId`). */
+            id: string;
+            /** @description Le bâtiment et le lieu qu'elles quittent. */
+            from: string;
+            people: number;
+            awaited: number;
+            at: string;
+            byName: string;
+        };
         /** @description Un moyen à portée d'un séisme. */
         ExposedSite: {
             kind: components["schemas"]["SiteKind"];
@@ -10066,6 +10258,10 @@ export interface components {
             km: number;
             /** @description Intensité estimée au point du moyen. */
             intensity: number;
+        };
+        FamilyAuthor: {
+            by: string;
+            byName: string;
         };
         /** @description Le PC FAR activé pour un incident ou une mission. */
         FarPost: {
@@ -10200,12 +10396,17 @@ export interface components {
             canKeep: boolean;
             /** @description `FH-n`. */
             id: string;
-            history: components["schemas"]["FieldEvent"][];
-            note: string;
-            /** @enum {string} */
-            kind: "civ_field" | "mil_field";
             /** @description L'opération servie (ADR 0049) ; absente d'un hôpital de campagne prépositionné. */
             incidentId?: string;
+            /** @enum {string} */
+            kind: "civ_field" | "mil_field";
+            /** @description Position [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
+            history: components["schemas"]["FieldEvent"][];
+            note: string;
             updatedAt: string;
             nom: string;
             /** @description Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
@@ -10216,11 +10417,6 @@ export interface components {
             occ: number;
             /** @enum {string} */
             statut: "closed" | "op" | "partial";
-            /** @description Position [longitude, latitude]. */
-            ll: [
-                number,
-                number
-            ];
             /** @description Spécialités de soins assurées (référentiel des services) ; vide tant qu'aucune n'est déclarée. */
             specialties: ("cardio" | "chir_digest" | "chirurgie" | "geriatrie" | "hepato" | "maternite" | "medecine" | "nephro" | "neuro" | "oncologie" | "ophtalmo" | "orl" | "orthopedie" | "pediatrie" | "pneumo" | "psychiatrie" | "rea" | "reeducation" | "rhumato" | "urgences")[];
             lead?: components["schemas"]["FieldLead"];
@@ -10671,6 +10867,8 @@ export interface components {
             families: components["schemas"]["HouseholdView"][];
             /** @description Parties d'un autre abri pour celui-ci, à recevoir. */
             announced: components["schemas"]["AnnouncedView"][];
+            /** @description Envoyées par le terrain, pas encore toutes inscrites. */
+            expected: components["schemas"]["ExpectedView"][];
             canKeep: boolean;
         };
         /** @description Un serveur d'aide à la traversée du réseau (STUN/TURN), tel que le navigateur l'attend. */
@@ -10721,11 +10919,11 @@ export interface components {
         IcsFormView: {
             /** @description « FI-<n> », attribué par le serveur. */
             id: string;
-            /** @description Gestes, du plus ancien au plus récent. */
-            history: components["schemas"]["IcsEvent"][];
-            kind: components["schemas"]["IcsKind"];
             /** @description L'incident que le formulaire documente. */
             incidentId: string;
+            kind: components["schemas"]["IcsKind"];
+            /** @description Gestes, du plus ancien au plus récent. */
+            history: components["schemas"]["IcsEvent"][];
             /** @description Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide. */
             period: string;
             /** @description Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit). */
@@ -11097,9 +11295,9 @@ export interface components {
             /** @description Ce compte peut la corriger et la rayer. */
             mayAmend: boolean;
             id: string;
+            incidentId: string;
             /** @description L'heure de l'événement ou de l'action (ISO 8601), pas celle de la saisie. */
             at: string;
-            incidentId: string;
             by: string;
             byName: string;
             side: components["schemas"]["LogSide"];
@@ -11711,10 +11909,10 @@ export interface components {
         MovementView: {
             /** @description `MV-n`, dans l'ordre d'inscription. */
             id: string;
-            note: string;
-            at: string;
             /** @description Sortie : l'incident pour lequel le matériel part, s'il y en a un. */
             incidentId: string | null;
+            note: string;
+            at: string;
             by: string;
             byName: string;
             /** @description D'où vient le matériel, tel qu'affiché. */
@@ -11863,10 +12061,10 @@ export interface components {
             hospital?: components["schemas"]["NeedHospital"];
             /** @description « REQ-<n> », attribué par le serveur. */
             id: string;
+            incidentId: string;
+            kind: components["schemas"]["NeedKind"];
             /** @description Gestes, du plus ancien au plus récent. */
             history: components["schemas"]["NeedEvent"][];
-            kind: components["schemas"]["NeedKind"];
-            incidentId: string;
             status: components["schemas"]["NeedStatus"];
             /** @description Création (ISO 8601) et auteur. */
             createdAt: string;
@@ -11929,7 +12127,7 @@ export interface components {
             forwardTo: "coia" | "far" | "hospital" | "pco" | "pct" | null;
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["BriefingNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["BriefingNotice"] | components["schemas"]["ArrivalNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -12506,9 +12704,9 @@ export interface components {
         PointView: {
             number: number;
             id: string;
+            incidentId: string;
             /** @description ISO 8601. */
             at: string;
-            incidentId: string;
             by: string;
             byName: string;
             /** @description Ce qui est en cours. */
@@ -12821,9 +13019,9 @@ export interface components {
                 how: "found_by_family" | "informed" | "mistake" | "withdrawn";
                 note?: string;
             };
+            incidentId: string;
             /** @description ISO 8601. */
             at: string;
-            incidentId: string;
             by: string;
             byName: string;
             updatedAt: string;
@@ -12893,8 +13091,8 @@ export interface components {
             hiddenName?: string;
             number: number;
             id: string;
-            at: string;
             incidentId: string;
+            at: string;
             by: string;
             byName: string;
             /** @description Augmente à chaque modification : on approuve le texte qu'on a lu, pas le suivant. */
@@ -13418,18 +13616,18 @@ export interface components {
         /** @description Un signalement tel que l'écran le reçoit (sans le marqueur de démonstration). */
         SignalView: {
             id: string;
-            at: string;
             /** @description L'incident ouvert, ou celui auquel le signalement est rattaché. */
             incidentId?: string;
-            by: string;
-            byName: string;
-            /** @description Identifiant d'un type du catalogue des incidents. */
-            type: string;
             /** @description [lng, lat] */
             ll: [
                 number,
                 number
             ];
+            at: string;
+            by: string;
+            byName: string;
+            /** @description Identifiant d'un type du catalogue des incidents. */
+            type: string;
             place: string;
             /** @enum {string} */
             source: "partner" | "seen" | "told";
@@ -13558,12 +13756,12 @@ export interface components {
             may: ("edit" | "erase")[];
             /** @description `CRQ-n`. */
             id: string;
-            note?: string;
-            at: string;
-            /** @enum {string} */
-            kind: "arrow" | "circle" | "line" | "point" | "text" | "zone";
             /** @description L'opération qu'il concerne. */
             incidentId?: string;
+            /** @enum {string} */
+            kind: "arrow" | "circle" | "line" | "point" | "text" | "zone";
+            note?: string;
+            at: string;
             by: string;
             byName: string;
             /** @description Qui l'a changé en dernier, et quand. */
@@ -13612,7 +13810,7 @@ export interface components {
         /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
         StandingItem: {
             /** @enum {string} */
-            kind: "body" | "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "plan" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
+            kind: "arriving" | "body" | "convoy" | "equipment" | "evacuating" | "field_hospital" | "homeless" | "morgue" | "people" | "plan" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
             /** @enum {string} */
             fate: "blocks" | "ends" | "stays";
             /** @description L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête. */
@@ -13678,9 +13876,9 @@ export interface components {
         StockSlipView: {
             /** @description `BS-n`. */
             id: string;
+            kind: components["schemas"]["StockSlipKind"];
             note: string;
             at: string;
-            kind: components["schemas"]["StockSlipKind"];
             byName: string;
             /** @description Reçu : d'où ; cédé : où. Vide sinon. */
             place: string;
@@ -14054,10 +14252,10 @@ export interface components {
             may: ("edit" | "erase" | "lift" | "place")[];
             /** @description `TRC-n`. */
             id: string;
-            note?: string;
+            incidentId: string;
             /** @enum {string} */
             kind: "perimeter" | "roadblock" | "route";
-            incidentId: string;
+            note?: string;
             name: string;
             /** @enum {string} */
             state: "active" | "lifted" | "planned";
@@ -14249,11 +14447,11 @@ export interface components {
         TransportMovement: {
             /** @description `TR-n`. */
             id: string;
-            history: components["schemas"]["TransportEvent"][];
-            note: string;
+            incidentId: string;
             /** @enum {string} */
             kind: "logistics" | "medevac" | "other" | "rescue" | "supply";
-            incidentId: string;
+            history: components["schemas"]["TransportEvent"][];
+            note: string;
             /** @enum {string} */
             status: "arrived" | "cancelled" | "en_route" | "planned";
             createdAt: string;
@@ -14379,10 +14577,10 @@ export interface components {
             canKeep: boolean;
             /** @description « TP-<n> », attribué par le serveur. */
             id: string;
-            /** @description On y enregistre des victimes tant qu'il est ouvert. */
-            open: boolean;
             /** @description L'incident que le point sert. Absent sur les points d'avant l'ADR 0048. */
             incidentId?: string;
+            /** @description On y enregistre des victimes tant qu'il est ouvert. */
+            open: boolean;
             /** @description Ouverture (ISO 8601, heure du serveur). */
             createdAt: string;
             by: string;
@@ -14540,10 +14738,10 @@ export interface components {
         VehicleView: {
             /** @description `VH-n`. */
             id: string;
-            history: components["schemas"]["RosterEvent"][];
-            note: string;
             /** @enum {string} */
             kind: "ambulance" | "boat" | "bus" | "engineering" | "helicopter" | "light" | "medical" | "other" | "tanker" | "truck";
+            history: components["schemas"]["RosterEvent"][];
+            note: string;
             /** @enum {string} */
             status: "available" | "engaged" | "maintenance" | "out_of_service";
             createdAt: string;
@@ -22743,6 +22941,401 @@ export interface operations {
             };
         };
     };
+    DamageController_relocate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelocateDto"];
+            };
+        };
+        responses: {
+            /** @description DamageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HouseholdsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_arrive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewHouseholdDto"];
+            };
+        };
+        responses: {
+            /** @description HouseholdsView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeHouseholdDto"];
+            };
+        };
+        responses: {
+            /** @description HouseholdsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_depart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartureDto"];
+            };
+        };
+        responses: {
+            /** @description HouseholdsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    ArrivalsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ArrivalsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrivalsView"];
+                };
+            };
+        };
+    };
+    ArrivalsController_announce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewArrivalDto"];
+            };
+        };
+        responses: {
+            /** @description ArrivalsView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrivalsView"];
+                };
+            };
+            /** @description L'abri n'a pas assez de places, celles qu'il attend comprises. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ArrivalsController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ArrivalsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrivalsView"];
+                };
+            };
+        };
+    };
+    RelativesController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRelativeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoughtDto"];
+            };
+        };
+        responses: {
+            /** @description Liste de TraceHit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceHit"][];
+                };
+            };
+        };
+    };
+    RelativesController_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseRelativeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_verdict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraceVerdictDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_call: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyCallDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseRelativeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
     SignalsController_board: {
         parameters: {
             query?: never;
@@ -23890,302 +24483,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    HouseholdsController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description HouseholdsView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HouseholdsView"];
-                };
-            };
-        };
-    };
-    HouseholdsController_arrive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewHouseholdDto"];
-            };
-        };
-        responses: {
-            /** @description HouseholdsView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HouseholdsView"];
-                };
-            };
-        };
-    };
-    HouseholdsController_change: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangeHouseholdDto"];
-            };
-        };
-        responses: {
-            /** @description HouseholdsView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HouseholdsView"];
-                };
-            };
-        };
-    };
-    HouseholdsController_depart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                fid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DepartureDto"];
-            };
-        };
-        responses: {
-            /** @description HouseholdsView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HouseholdsView"];
-                };
-            };
-        };
-    };
-    RelativesController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description RelativesBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
-            };
-        };
-    };
-    RelativesController_ask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewRelativeRequestDto"];
-            };
-        };
-        responses: {
-            /** @description RelativesBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
-            };
-        };
-    };
-    RelativesController_search: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SoughtDto"];
-            };
-        };
-        responses: {
-            /** @description Liste de TraceHit */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TraceHit"][];
-                };
-            };
-        };
-    };
-    RelativesController_revise: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviseRelativeRequestDto"];
-            };
-        };
-        responses: {
-            /** @description RelativesBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
-            };
-        };
-    };
-    RelativesController_verdict: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TraceVerdictDto"];
-            };
-        };
-        responses: {
-            /** @description RelativesBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
-            };
-        };
-    };
-    RelativesController_call: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FamilyCallDto"];
-            };
-        };
-        responses: {
-            /** @description RelativesBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
-            };
-        };
-    };
-    RelativesController_close: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CloseRelativeRequestDto"];
-            };
-        };
-        responses: {
-            /** @description RelativesBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
-            };
-        };
-    };
-    RelativesController_reopen: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description RelativesBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelativesBoardView"];
-                };
             };
         };
     };

@@ -13,9 +13,11 @@ import { useState } from "react";
 import { FilterChips, TickMeter } from "@/components/console";
 import { DepartureModal } from "@/components/families/DepartureModal";
 import { FamilyModal, type FamilyWindow } from "@/components/families/FamilyModal";
+import { useFamilyGesture } from "@/components/families/useFamilyGesture";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import type { Shelter } from "@/lib/data/modules";
+import { api } from "@/lib/api";
 import { familiesShown, familyCounts, type FamilyFilter, type Household, type HouseholdsView } from "@/lib/families";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -36,6 +38,7 @@ export function FamiliesPanel({ shelter, reading }: { shelter: Shelter; reading:
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<FamilyWindow | null>(null);
   const [leaving, setLeaving] = useState<Household | null>(null);
+  const ending = useFamilyGesture();
   const view = reading.data;
 
   if (!view) {
@@ -61,6 +64,10 @@ export function FamiliesPanel({ shelter, reading }: { shelter: Shelter; reading:
     reading.put(next);
     setOpen(null);
     setLeaving(null);
+  };
+  /** Ceux qui manquent ne viennent plus : les places se libèrent. */
+  const end = async (id: string) => {
+    if (await ending.play(() => api.closeArrival(id), r.ended)) reading.retry();
   };
   const turn = (v: FamilyFilter) => {
     setFilter(v);
@@ -91,6 +98,43 @@ export function FamiliesPanel({ shelter, reading }: { shelter: Shelter; reading:
           <TickMeter className="mt-2" value={share} signal={share === null ? "idle" : share >= 90 ? "ok" : share >= 60 ? "warn" : "high"} label={r.registered} display={share === null ? undefined : pct(share)} ticks={40} />
         </div>
       </section>
+
+      {view.expected.length > 0 && (
+        <section className="carte overflow-hidden border-amber-500/50" aria-labelledby="familles-terrain">
+          <header className="border-b border-line px-4 py-3">
+            <h3 id="familles-terrain" className="flex items-center gap-2 text-[13px] font-semibold text-fg">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-amber-500 ring-[3px] ring-amber-500/25" />
+              {r.expected}
+              <span className="rounded-full bg-surface-3 px-1.5 text-[11px] tabular-nums text-fg-2">{crowd(view.expected.reduce((a, x) => a + x.awaited, 0))}</span>
+            </h3>
+            <p className="mt-0.5 text-xs text-fg-3">{r.expected_hint}</p>
+          </header>
+          <ul className="divide-y divide-line">
+            {view.expected.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <div className="min-w-0 flex-1 basis-52">
+                  <p className="text-[13px] font-semibold text-fg"><bdi>{x.from}</bdi></p>
+                  <p className="text-xs text-fg-2">
+                    {[crowd(x.awaited), x.people > x.awaited && tpl(r.expected_in, { r: n(x.people - x.awaited), n: n(x.people) })].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="text-xs text-fg-3"><bdi>{tpl(r.expected_by, { name: x.byName, when: when(x.at) })}</bdi></p>
+                </div>
+                {view.canKeep && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={ending.busy} className="btn-discret cible-tactile text-sm" aria-label={tpl(r.act, { what: r.expected_end, name: x.from })} onClick={() => void end(x.id)}>
+                      {r.expected_end}
+                    </button>
+                    <button type="button" className="btn-primaire cible-tactile text-sm" aria-label={tpl(r.act, { what: r.add, name: x.from })} onClick={() => setOpen({ mode: "arrival", arrival: x })}>
+                      {r.add}
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {ending.error && <p role="alert" className="border-t border-line px-4 py-2.5 text-xs font-medium text-red-700 dark:text-danger-400">{ending.error}</p>}
+        </section>
+      )}
 
       {view.announced.length > 0 && (
         <section className="carte overflow-hidden border-amber-500/50" aria-labelledby="familles-attendues">

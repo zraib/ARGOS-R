@@ -268,6 +268,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
         }
         if (e.kind === "families") {
           set((x) => ({ familiesTurn: x.familiesTurn + 1 }));
+          if (get().arrivalsBoard) void get().loadArrivals();
           return;
         }
         if (e.kind === "ics") {

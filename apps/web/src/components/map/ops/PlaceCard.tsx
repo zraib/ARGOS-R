@@ -109,6 +109,8 @@ export function PlaceCard({ sel, onDraw }: { sel: SelInfo | null; /** Dessiner a
   const setMeasure = useArgos((s) => s.setMeasure);
   const openWizard = useArgos((s) => s.openWizard);
   const showToast = useArgos((s) => s.showToast);
+  const canRecordDamage = useArgos((s) => (s.damageBoard?.canRecord ?? false) && s.incidents.some(isActiveIncident));
+  const damageWord = useModules().conduite.damage.at_map;
   const canDeclare = useCan("incidents:create");
   const canLog = useCan("logbook:create");
   const log = useModules().journal.log.write;
@@ -126,6 +128,7 @@ export function PlaceCard({ sel, onDraw }: { sel: SelInfo | null; /** Dessiner a
     <div className="flex flex-wrap gap-x-1 gap-y-2">
       {sel?.action && <RoundAction main icon={UI_ICONS.file} label={c.place_open} onClick={sel.action} />}
       {point && canDeclare && <RoundAction main icon={UI_ICONS.plus} label={c.place_declare} onClick={() => openWizard(point.ll)} />}
+      {(point || operation) && canRecordDamage && <RoundAction icon={NAV_ICONS.damage} label={damageWord} onClick={() => openCommand(point ? { kind: "damage", ll: point.ll } : { kind: "damage", incidentId: marker?.id })} />}
       {operation && marker && canBrief && <RoundAction icon={UI_ICONS.easel} label={brief} onClick={() => openBriefing(marker.id)} />}
       {operation && marker && onDraw && <RoundAction icon={UI_ICONS.pencil} label={c.place_draw} onClick={() => onDraw(marker.id)} />}
       {operation && marker && canLog && <RoundAction icon={UI_ICONS.edit} label={log} onClick={() => openCommand({ kind: "log", incidentId: marker.id })} />}

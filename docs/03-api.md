@@ -454,10 +454,36 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/damage` | `damage:view` | Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord |
-| `POST` | `/api/damage` | `damage:create` | Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) |
+| `GET` | `/api/damage` | `damage:view` | Relevé des dommages des opérations que le compte voit, la dernière évaluation d'abord |
+| `POST` | `/api/damage` | `damage:create` | Ouvrir une fiche d'évaluation sur une opération en cours (l'évaluateur est le compte de la session) — 409 si l'opération est close |
 | `DELETE` | `/api/damage/{id}` | `damage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
 | `PATCH` | `/api/damage/{id}` | `damage:update` | Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas |
+| `PUT` | `/api/damage/{id}/site` | `damage:update` | Corriger ce qu'est une fiche, son point ou son opération, sans toucher au constat |
+
+## shelters
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/arrivals` | `shelters:view` | Les personnes que le terrain envoie aux abris, pour les opérations que le compte voit |
+| `POST` | `/api/arrivals` | `damage:update` | Orienter des familles vers un abri |
+| `POST` | `/api/arrivals/{id}/close` | `shelters:view` | Dire que ceux qui manquent ne viendront plus |
+| `GET` | `/api/shelters/{id}/families` | `shelters:view` | Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri |
+| `POST` | `/api/shelters/{id}/families` | `shelters:update` | Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri |
+| `PATCH` | `/api/shelters/{id}/families/{fid}` | `shelters:update` | Corriger la fiche d'une famille présente ; le nombre d'hébergés suit |
+| `POST` | `/api/shelters/{id}/families/{fid}/departure` | `shelters:update` | Enregistrer le départ d'une famille, et où elle va |
+
+## relatives
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/relatives` | `relatives:view` | Les familles qui cherchent quelqu'un, et ce que les registres proposent |
+| `POST` | `/api/relatives` | `relatives:create` | Inscrire la demande d'une famille : qui appelle, qui elle cherche |
+| `PATCH` | `/api/relatives/{id}` | `relatives:update` | Corriger qui rappeler ou qui l'on cherche ; la recherche repart |
+| `POST` | `/api/relatives/{id}/call` | `relatives:update` | Noter un appel à la famille |
+| `POST` | `/api/relatives/{id}/close` | `relatives:update` | Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur |
+| `POST` | `/api/relatives/{id}/reopen` | `relatives:update` | Rouvrir une demande fermée |
+| `POST` | `/api/relatives/{id}/verdict` | `relatives:update` | Dire si une trace proposée est la personne cherchée |
+| `POST` | `/api/relatives/search` | `relatives:create` | Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse |
 
 ## signals
 
@@ -529,28 +555,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/exercises/{id}/close` | `exercises:update` | Fermer l'exercice, avec ce qu'on en retient |
 | `POST` | `/api/exercises/{id}/enter` | `exercises:view` | Entrer dans l'exercice ouvert, avec son rôle du moment |
 | `POST` | `/api/exercises/{id}/reopen` | `exercises:update` | Rouvrir un exercice là où il s'était arrêté |
-
-## shelters
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/shelters/{id}/families` | `shelters:view` | Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri |
-| `POST` | `/api/shelters/{id}/families` | `shelters:update` | Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri |
-| `PATCH` | `/api/shelters/{id}/families/{fid}` | `shelters:update` | Corriger la fiche d'une famille présente ; le nombre d'hébergés suit |
-| `POST` | `/api/shelters/{id}/families/{fid}/departure` | `shelters:update` | Enregistrer le départ d'une famille, et où elle va |
-
-## relatives
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/relatives` | `relatives:view` | Les familles qui cherchent quelqu'un, et ce que les registres proposent |
-| `POST` | `/api/relatives` | `relatives:create` | Inscrire la demande d'une famille : qui appelle, qui elle cherche |
-| `PATCH` | `/api/relatives/{id}` | `relatives:update` | Corriger qui rappeler ou qui l'on cherche ; la recherche repart |
-| `POST` | `/api/relatives/{id}/call` | `relatives:update` | Noter un appel à la famille |
-| `POST` | `/api/relatives/{id}/close` | `relatives:update` | Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur |
-| `POST` | `/api/relatives/{id}/reopen` | `relatives:update` | Rouvrir une demande fermée |
-| `POST` | `/api/relatives/{id}/verdict` | `relatives:update` | Dire si une trace proposée est la personne cherchée |
-| `POST` | `/api/relatives/search` | `relatives:create` | Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse |
 
 ## ics
 
@@ -629,7 +633,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-301 chemins · 393 opérations · 40 groupes.
+304 chemins · 397 opérations · 40 groupes.
 
 ## Modifier le contrat
 

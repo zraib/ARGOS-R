@@ -251,3 +251,13 @@ export const UI_ICONS = {
   /** Message Flash, à accuser. */
   flash: "M13 2L3 14h7l-1 8 10-12h-7l1-8z",
 } as const;
+
+/** Ce qui est touché, dans le relevé des dommages : les fenêtres, les listes et les repères de la carte. */
+export const DAMAGE_ICONS = {
+  housing: "M3 11l9-8 9 8 M5.5 9.5V21h13V9.5 M10 21v-6h4v6",
+  public: "M3 21h18 M5 21v-9 M9.7 21v-9 M14.3 21v-9 M19 21v-9 M3 9l9-6 9 6z",
+  health: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
+  road: "M8.5 3L5 21 M15.5 3L19 21 M12 4v3 M12 10.5v3 M12 17v3",
+  network: "M13 2L4.5 13.5H11L10 22l8.5-11.5H12z",
+  other: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5",
+} as const;

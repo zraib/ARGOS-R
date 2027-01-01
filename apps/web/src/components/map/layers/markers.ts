@@ -17,6 +17,7 @@ import { onSiteSlot } from "@/lib/map/declutter";
 import {
   PIN_RANK,
   convoyPin,
+  damagePin,
   fieldLL,
   fieldMarkerName,
   healthPin,
@@ -39,11 +40,13 @@ import { POST_FILL, postCaption, postCode } from "@/lib/posts";
 import { MAP_PAPER } from "@/lib/map/palette";
 import { PIN_COLOR } from "@/lib/map/pins";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
+import { damageTitle } from "@/lib/damage";
 import { sideOfMorgue } from "@/lib/sides";
 import { lngLatOnPlanet } from "@/components/map/parts/surface";
 import { onTheRoad } from "@/lib/transport";
 import type { MarkerKind } from "@/lib/types";
 import { PinBoard, type Pin } from "./pinBoard";
+import { NAMES_MIN_ZOOM } from "./tracings";
 
 export { OPERATIONAL_MARKER_CLASS, mkEl, nameMarker } from "./pinBoard";
 
@@ -154,6 +157,11 @@ function pinsToShow(rt: MarkersRuntime, map: maplibregl.Map): Pin[] {
       const side = sideOfMorgue(m, state.hospitals);
       pins.push({ kind: "morgue", id: m.id, ll: m.ll, spec: morguePin(m, side, isSel("morgue", m.id)), name: morgueMarkerName(m, side, w), rank: PIN_RANK.morgue });
     }
+
+  // Les constats de dommages : plusieurs par douar, ils ne se montrent que de près ; un écran qui parle d'eux les montre de partout.
+  if (L.damage)
+    for (const d of state.damageBoard?.assessments ?? [])
+      if (d.ll) pins.push({ kind: "damage", id: d.id, ll: [d.ll[0], d.ll[1]], spec: damagePin(d, isSel("damage", d.id)), name: damageTitle(d, state.modulesDict.conduite.damage), rank: PIN_RANK.damage + d.grade, minZoom: state.layersKept ? undefined : NAMES_MIN_ZOOM });
 
   // Postes d'opération (lot #12). En mode édition, le repère se saisit et se déplace.
   if (L.posts) {
