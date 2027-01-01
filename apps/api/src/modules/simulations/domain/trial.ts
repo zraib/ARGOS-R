@@ -96,12 +96,7 @@ export function trialOf(toll: ScenarioToll, means: readonly MeansFact[], region:
     const kind = KIND_OF[key];
     if (!open[kind]) continue;
     const pool = means.filter((m) => m.kind === kind);
-    const free = (m: MeansFact): number => {
-      if (!m.counted) return 0;
-      if (key === "intensive") return Math.max(0, m.freeIntensive ?? 0);
-      if (key === "units") return m.free > 0 ? 1 : 0; // une unité prête compte pour une
-      return Math.max(0, m.free);
-    };
+    const free = (m: MeansFact): number => freeFor(key, m);
     const inRegion = pool.filter((m) => m.region === region);
     const country = pool.reduce((n, m) => n + free(m), 0);
     const inside = inRegion.reduce((n, m) => n + free(m), 0);
@@ -118,6 +113,80 @@ export function trialOf(toll: ScenarioToll, means: readonly MeansFact[], region:
   }
   const unread = (["hospital", "shelter", "morgue", "unit"] as const).filter((k) => !open[k]);
   return { lines, unread };
+}
+
+/** Ce qu'un moyen a de libre pour un besoin ; rien tant qu'il n'a pas déclaré son état. */
+function freeFor(key: TrialNeedKey, m: MeansFact): number {
+  if (!m.counted) return 0;
+  if (key === "intensive") return Math.max(0, m.freeIntensive ?? 0);
+  if (key === "units") return m.free > 0 ? 1 : 0; // une unité prête compte pour une
+  return Math.max(0, m.free);
+}
+
+/** Un moyen de la région qui répond à un besoin : lequel, et ce qu'il a de libre. */
+export interface TrialHolder {
+  key: TrialNeedKey;
+  kind: MeansKind;
+  id: string;
+  name: string;
+  free: number;
+}
+
+/** Une autre région qui a de quoi répondre à un besoin que la première ne couvre pas. */
+export interface TrialElsewhere {
+  key: TrialNeedKey;
+  region: string;
+  free: number;
+}
+
+/**
+ * Une épreuve posée hors de toute fiche (ADR 0106) : le bilan face aux moyens,
+ * puis où ils sont. `holders` nomme, pour chaque besoin demandé, les moyens de
+ * la région qui y répondent, les mieux pourvus d'abord ; `elsewhere` nomme,
+ * pour chaque besoin que la région ne couvre pas, les régions qui en ont le plus.
+ */
+export interface TrialReport {
+  region: string;
+  toll: ScenarioToll;
+  trial: Trial;
+  holders: TrialHolder[];
+  elsewhere: TrialElsewhere[];
+}
+
+/** Ce qu'un rapport nomme au plus par besoin : assez pour décider, pas un registre. */
+export const TRIAL_REPORT_LIMITS = { holders: 5, elsewhere: 3 } as const;
+
+/** Le rapport d'une épreuve : ses lignes, puis où sont les moyens qui y répondent. */
+export function reportOf(toll: ScenarioToll, means: readonly MeansFact[], region: string, reach: MeansReach): TrialReport {
+  const trial = trialOf(toll, means, region, reach);
+  const holders: TrialHolder[] = [];
+  const elsewhere: TrialElsewhere[] = [];
+  for (const line of trial.lines) {
+    if (line.need === 0) continue;
+    const kind = KIND_OF[line.key];
+    const pool = means.filter((m) => m.kind === kind);
+    holders.push(
+      ...pool
+        .filter((m) => m.region === region && freeFor(line.key, m) > 0)
+        .sort((a, b) => freeFor(line.key, b) - freeFor(line.key, a) || a.name.localeCompare(b.name, "fr"))
+        .slice(0, TRIAL_REPORT_LIMITS.holders)
+        .map((m) => ({ key: line.key, kind, id: m.id, name: m.name, free: freeFor(line.key, m) })),
+    );
+    if (line.gapRegion === 0) continue;
+    const by = new Map<string, number>();
+    for (const m of pool) {
+      if (!m.region || m.region === region) continue;
+      by.set(m.region, (by.get(m.region) ?? 0) + freeFor(line.key, m));
+    }
+    elsewhere.push(
+      ...[...by]
+        .filter(([, free]) => free > 0)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"))
+        .slice(0, TRIAL_REPORT_LIMITS.elsewhere)
+        .map(([name, free]) => ({ key: line.key, region: name, free })),
+    );
+  }
+  return { region, toll, trial, holders, elsewhere };
 }
 
 /** Le scénario tient-il avec ce que le pays a ? Faux dès qu'un besoin n'est pas couvert. */

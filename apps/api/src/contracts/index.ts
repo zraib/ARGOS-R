@@ -97,6 +97,7 @@ import type { SignalView, SignalsBoardView } from "@/modules/signals/application
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { ScenariosRegisterView } from "@/modules/simulations/application/scenarios.service";
+import type { TrialReport } from "@/modules/simulations/domain/trial";
 import type { ArrivalsView } from "@/modules/families/application/arrivals.service";
 import type { HouseholdsView } from "@/modules/families/application/households.service";
 import type { RelativesBoardView } from "@/modules/families/application/relatives.service";
@@ -208,6 +209,7 @@ export interface ContractTypes {
   PersonProfileView: PersonProfileView;
   PlansRegisterView: PlansRegisterView;
   ScenariosRegisterView: ScenariosRegisterView;
+  TrialReport: TrialReport;
   PlumeView: PlumeView;
   Presence: Presence;
   Reference: Reference;

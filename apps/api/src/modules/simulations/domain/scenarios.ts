@@ -422,6 +422,16 @@ function clean(value: unknown, max: number): string {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+/**
+ * Un bilan posé hors de toute fiche, pour une épreuve des moyens (ADR 0106) :
+ * les mêmes règles que celui d'un scénario, et une région connue.
+ */
+export function trialQuestion(raw: { region?: unknown; toll?: unknown }): { region: string; toll: ScenarioToll } {
+  const region = clean(raw.region, 60);
+  if (!(REGIONS as readonly string[]).includes(region)) throw new ScenarioValidationError("Région inconnue.");
+  return { region, toll: wholeToll(raw.toll) };
+}
+
 function wholeToll(raw: unknown): ScenarioToll {
   const r = (raw ?? {}) as Partial<Record<keyof ScenarioToll, unknown>>;
   const one = (v: unknown): number => {
