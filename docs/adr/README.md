@@ -89,6 +89,7 @@ dépendance runtime.
 | [0081](0081-la-recommandation-suit-le-besoin.md) | La Répartition conseille selon la nature du besoin, jamais une unité qui n'y répond en rien ni une unité déjà sur place, et compte le trajet depuis l'opération où l'unité se trouve |
 | [0082](0082-une-unite-sur-zone-se-lit-a-son-operation.md) | Sur la carte et dans tout calcul de distance, une unité arrivée sur zone est à son opération, plus à sa garnison |
 | [0083](0083-la-vigilance-se-mesure.md) | Sept aléas comparés à des seuils sourcés, par province et sur sept jours ; la vigilance est confrontée aux plans, unités, lits et abris ; inconnu n'est pas vert |
+| [0084](0084-un-plan-declenche-fait-agir.md) | Un plan couvre des aléas et des régions et confie des actions datées à des fonctions ; déclenché, il prévient, se coche, et se lève avec l'opération ; le tableau ORSEC montre qui commande en schéma |
 
 ## Écrire un ADR
 

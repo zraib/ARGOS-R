@@ -95,6 +95,9 @@ describe("ORSEC — droits et gestes via HTTP", () => {
       .send({ posts: [{ role: "Directeur des opérations de secours", name: "Gén. A" }] })
       .expect(200);
     expect(res.body.organisation).toEqual([{ id: expect.stringMatching(/^O-\d+$/), role: "Directeur des opérations de secours", name: "Gén. A" }]);
+    const chaine = await base().put("/api/orsec/organisation").set(await auth("far_chef")).send({ posts: [{ role: "Chef du PC FAR", name: "Col. B", echelon: "far" }] }).expect(200);
+    expect(chaine.body.organisation[0]).toMatchObject({ echelon: "far" });
+    await base().put("/api/orsec/organisation").set(await auth("far_chef")).send({ posts: [{ role: "Chef", name: "Col. B", echelon: "opcom" }] }).expect(400);
     await base().put("/api/orsec/duty").set(await auth("pco_secretariat")).send({ posts: [{ role: "", name: "x" }] }).expect(400);
     await base().put("/api/orsec/duty").set(await auth("pco_operations")).send({ posts: [] }).expect(403);
     expect((await base().put("/api/orsec/duty").set(await auth("pco_secretariat")).send({ posts: [] }).expect(200)).body.duty).toEqual([]);

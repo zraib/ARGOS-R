@@ -29,6 +29,8 @@ export function PlanControl({ board }: { board: OrsecBoardView }) {
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const { active, since, by, byName } = board.activation;
+  // Lever le plan ORSEC ne lève pas les plans du registre : la fenêtre le dit.
+  const still = useArgos((s) => s.plansRegister)?.plans.filter((p) => p.triggered) ?? [];
 
   const fermer = () => {
     setConfirmer(false);
@@ -105,6 +107,7 @@ export function PlanControl({ board }: { board: OrsecBoardView }) {
       >
         <ComposerStep index={1} last title={m.fenetres.step.effect} done>
           <p className="text-[13px] leading-relaxed text-fg-2">{active ? a.stand_down_body : a.activate_body}</p>
+          {active && still.length > 0 && <p className="mt-2 text-[13px] leading-relaxed text-fg-2">{tpl(a.still_triggered, { list: still.map((p) => p.name).join(", ") })}</p>}
         </ComposerStep>
       </ComposerModal>
     </>

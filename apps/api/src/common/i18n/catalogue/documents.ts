@@ -59,6 +59,10 @@ export const DOCUMENTS: Catalogue = {
     "Line {0}: the function and the name are required.",
     "السطر {0}: الوظيفة والاسم إلزاميان.",
   ],
+  "Ligne {0} : échelon inconnu.": [
+    "Line {0}: unknown echelon.",
+    "السطر {0}: مستوى غير معروف.",
+  ],
   "Ligne {0} : {1} caractères au plus par champ.": [
     "Line {0}: {1} characters at most per field.",
     "السطر {0}: {1} حرفا على الأكثر في كل خانة.",
@@ -72,11 +76,11 @@ export const DOCUMENTS: Catalogue = {
     "{0} حرفا على الأكثر.",
   ],
   "Le plan ORSEC est déjà déclenché.": [
-    "The ORSEC plan is already triggered.",
+    "The ORSEC plan is already activated.",
     "مخطط ORSEC مُفعَّل بالفعل.",
   ],
   "Le plan ORSEC n'est pas déclenché.": [
-    "The ORSEC plan is not triggered.",
+    "The ORSEC plan is not activated.",
     "مخطط ORSEC غير مُفعَّل.",
   ],
   "Le plan doit être nommé.": [
@@ -87,14 +91,6 @@ export const DOCUMENTS: Catalogue = {
     "The name of the plan is required.",
     "اسم المخطط إلزامي.",
   ],
-  "Le type du plan est requis.": [
-    "The type of the plan is required.",
-    "نوع المخطط إلزامي.",
-  ],
-  "La zone couverte est requise.": [
-    "The area covered is required.",
-    "المنطقة المشمولة إلزامية.",
-  ],
   "La version est requise.": [
     "The version is required.",
     "النسخة إلزامية.",
@@ -102,14 +98,6 @@ export const DOCUMENTS: Catalogue = {
   "Nom : {0} caractères au plus.": [
     "Name: {0} characters at most.",
     "الاسم: {0} حرفا على الأكثر.",
-  ],
-  "Type : {0} caractères au plus.": [
-    "Type: {0} characters at most.",
-    "النوع: {0} حرفا على الأكثر.",
-  ],
-  "Zone : {0} caractères au plus.": [
-    "Area: {0} characters at most.",
-    "المنطقة: {0} حرفا على الأكثر.",
   ],
   "Version : {0} caractères au plus.": [
     "Version: {0} characters at most.",
@@ -122,6 +110,82 @@ export const DOCUMENTS: Catalogue = {
   "Plan {0} introuvable.": [
     "Plan {0} not found.",
     "المخطط {0} غير موجود.",
+  ],
+  "Actions : {0} au plus.": [
+    "Actions: {0} at most.",
+    "الإجراءات: {0} على الأكثر.",
+  ],
+  "Action {0} : dites ce qu'il faut faire.": [
+    "Action {0}: say what has to be done.",
+    "الإجراء {0}: اذكر ما يجب فعله.",
+  ],
+  "Action {0} : {1} caractères au plus.": [
+    "Action {0}: {1} characters at most.",
+    "الإجراء {0}: {1} حرفا على الأكثر.",
+  ],
+  "Action {0} : la fonction qui s'en charge est inconnue.": [
+    "Action {0}: the function in charge is unknown.",
+    "الإجراء {0}: الوظيفة المكلفة به غير معروفة.",
+  ],
+  "Action {0} : le délai va de 0 minute à 30 jours.": [
+    "Action {0}: the time limit runs from 0 minutes to 30 days.",
+    "الإجراء {0}: تتراوح المهلة بين 0 دقيقة و30 يوما.",
+  ],
+  "Action {0} introuvable.": [
+    "Action {0} not found.",
+    "الإجراء {0} غير موجود.",
+  ],
+  "Cette action est déjà faite.": [
+    "This action is already done.",
+    "هذا الإجراء منجز من قبل.",
+  ],
+  "Cette action n'est pas cochée.": [
+    "This action is not ticked.",
+    "هذا الإجراء غير مؤشر عليه.",
+  ],
+  "Cette action revient à une autre fonction, ou à une autre région.": [
+    "This action belongs to another function, or to another region.",
+    "هذا الإجراء يعود إلى وظيفة أخرى أو إلى جهة أخرى.",
+  ],
+  "Lieu : {0} caractères au plus.": [
+    "Place: {0} characters at most.",
+    "المكان: {0} حرفا على الأكثر.",
+  ],
+  "Aléa inconnu.": [
+    "Unknown hazard.",
+    "خطر غير معروف.",
+  ],
+  "Région inconnue.": [
+    "Unknown region.",
+    "جهة غير معروفة.",
+  ],
+  "Dites où le plan vaut : tout le pays, ou une région au moins.": [
+    "Say where the plan applies: the whole country, or one region at least.",
+    "حدد أين يسري المخطط: البلاد كلها، أو جهة واحدة على الأقل.",
+  ],
+  "Date de révision attendue : AAAA-MM-JJ.": [
+    "Review date expected: YYYY-MM-DD.",
+    "تاريخ المراجعة المنتظر: YYYY-MM-DD.",
+  ],
+  "Le territoire du plan reste à préciser avant de le mettre en vigueur.": [
+    "The area the plan covers must be stated before it is put in force.",
+    "يجب تحديد نطاق المخطط قبل إدخاله حيز التنفيذ.",
+  ],
+  "Un plan sans action ne fait rien faire : inscrivez-en une avant de le mettre en vigueur.": [
+    "A plan without an action sets nothing in motion: enter one before putting it in force.",
+    "المخطط بلا إجراءات لا يحرك شيئا: سجل إجراء واحدا قبل إدخاله حيز التنفيذ.",
+  ],
+  "Cette opération n'est pas ouverte, ou n'est pas la vôtre.": [
+    "This operation is not open, or is not yours.",
+    "هذه العملية غير مفتوحة أو ليست من عملياتك.",
+  ],
+  "Ce plan ne couvre pas la région de cette opération.": [
+    "This plan does not cover the region of this operation.",
+    "هذا المخطط لا يشمل جهة هذه العملية.",
+  ],
+  "Ce plan vaut pour une autre région que la vôtre, ou pour tout le pays.": [
+    "This plan applies to a region other than yours, or to the whole country.",
+    "هذا المخطط يسري على جهة غير جهتك، أو على البلاد كلها.",
   ],
   "Un plan s'inscrit en brouillon, en révision ou en vigueur.": [
     "A plan is entered as a draft, under review or in force.",
@@ -144,23 +208,23 @@ export const DOCUMENTS: Catalogue = {
     "المخطط في هذه الحالة بالفعل.",
   ],
   "Le plan est déclenché : levez-le d'abord.": [
-    "The plan is triggered: lift it first.",
+    "The plan is activated: stand it down first.",
     "المخطط مُفعَّل: ارفعه أولا.",
   ],
   "Le plan est déjà déclenché.": [
-    "The plan is already triggered.",
+    "The plan is already activated.",
     "المخطط مُفعَّل بالفعل.",
   ],
   "Le plan n'est pas déclenché.": [
-    "The plan is not triggered.",
+    "The plan is not activated.",
     "المخطط غير مُفعَّل.",
   ],
   "Seul un plan en vigueur se déclenche.": [
-    "Only a plan in force can be triggered.",
+    "Only a plan in force can be activated.",
     "لا يُفعَّل إلا مخطط ساري المفعول.",
   ],
   "Le plan est déclenché : levez-le avant de le retirer.": [
-    "The plan is triggered: lift it before removing it.",
+    "The plan is activated: stand it down before removing it.",
     "المخطط مُفعَّل: ارفعه قبل حذفه.",
   ],
   "Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général.": [

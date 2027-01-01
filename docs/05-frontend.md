@@ -184,8 +184,8 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation/sismologie` | séismes du Maroc et abords sur 30 jours ; fiche d'un séisme (`?seisme=…`) : intensité estimée par chef-lieu, hôpitaux, abris et unités à vérifier, répliques, opérations et plans ; le monde (`?vue=monde`) |
 | `/anticipation/prediction` | prévisions d'une région (`?region=…`, par défaut celle du compte, sinon la plus exposée) : aléas jour par jour, moyens, météo des provinces et oueds devant leurs seuils, capacités du pays projetées à 24 heures |
 | `/anticipation/analytique` | indicateurs et graphiques calculés par le serveur (`GET /analytics`) : délai moyen d'intervention et d'évacuation sur 30 jours avec leur nombre de mesures, délai par étape, tendance, utilisation, saturation, issues du triage (ADR 0023) |
-| `/anticipation/orsec` | tableau ORSEC : bilan, moyens et convois ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
-| `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
+| `/anticipation/orsec` | tableau ORSEC (ADR 0084) : niveau d'alerte et plan ORSEC, qui commande en deux chaînes (militaire, civile) avec les chiffres de chaque échelon, plans déclenchés, marge restante, main courante par jour, bilan par opération, permanence ; grand écran en lecture seule |
+| `/anticipation/plans` | plans (ADR 0084) : le schéma « de la rédaction au déclenchement », les plans déclenchés et leurs actions à cocher, la charge par fonction, la couverture régions et aléas devant la vigilance, ce qui est à reprendre, le registre ; `?plan=…` ouvre une fiche, `&operation=…` prépare son déclenchement |
 | **Capacité** | |
 | `/capacite` | tableau de bord de la section : chaîne de prise en charge du réseau, ou celle d'une opération en vue éclatée (`?incident=`, ADR 0049), occupation dans le temps, points à traiter, ce que tient chaque registre, carte, capacité libre par région, qui est parti où (ADR 0037) |
 | `/capacite/unites` | unités : cartes + détail ; liste nominative et parc de véhicules tenus par le serveur (inscrire, modifier, muter, historique), volets selon les droits de lecture |
@@ -254,8 +254,8 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `flood` | crues : prévisions et simulateur d'inondation (ADR 0010) |
 | `fire` | feux de forêt : simulateur de propagation (ADR 0011) |
 | `wards` | services de soins déclarés par établissement |
-| `orsec` | tableau ORSEC lu sur l'API (plan, organigramme, permanence, main courante) et ses gestes ; relu sur l'événement temps réel `orsec` (ADR 0018) |
-| `plans` | registre des plans lu sur l'API et ses gestes (inscrire, modifier, changer d'état, déclencher, lever, retirer) ; relu sur l'événement temps réel `plans` (ADR 0020) |
+| `orsec` | tableau ORSEC lu sur l'API (plan, organigramme, permanence, main courante) et ses gestes ; relu sur l'événement temps réel `orsec` (ADR 0018, 0084) |
+| `plans` | registre des plans lu sur l'API et ses gestes (inscrire, modifier, changer d'état, déclencher, cocher une action, lever, retirer) ; relu sur l'événement temps réel `plans` (ADR 0020, 0084) |
 | `triage` | triage lu sur l'API et ses gestes (ouvrir, fermer, renommer, retirer un point ; enregistrer, retrier, demander, réserver, refuser ou rendre un lit, faire avancer, retirer une fiche) ; relu sur l'événement temps réel `triage` (ADR 0021 et 0048) |
 | `ics` | formulaires ICS lus sur l'API et leurs gestes (ouvrir, rédiger, soumettre, approuver, renvoyer, rouvrir, retirer) ; relus sur l'événement temps réel `ics` (ADR 0022) |
 | `dispatch` | file du répartiteur lue sur l'API et ses gestes (inscrire, servir, régler, transmettre, refuser un besoin) ; servir relit les engagements ; relue avec les engagements sur l'événement temps réel `dispatch` (ADR 0024) |

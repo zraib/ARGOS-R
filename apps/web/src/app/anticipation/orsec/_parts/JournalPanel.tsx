@@ -1,172 +1,165 @@
 "use client";
 
 // ============================================================================
-// IRIS — main courante du plan ORSEC
+// IRIS — main courante ORSEC
 //
 // Les décisions s'y ajoutent et ne s'y modifient pas : l'auteur et l'heure sont
-// ceux du serveur, jamais ceux que le poste prétendrait. Le déclenchement et la
-// levée du plan s'y inscrivent d'eux-mêmes. Les entrées se lisent par jour, la
-// plus récente en haut.
+// ceux du serveur. Le plan ORSEC et les plans du registre s'y inscrivent
+// d'eux-mêmes : déclenchés, levés, chaque action faite. Un rail par jour, la
+// plus récente en haut ; on peut ne relire que les décisions.
 // ============================================================================
 
-import { useId, useMemo, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { AreaField, FilterChips } from "@/components/console";
+import { DashPanel } from "@/components/dashboards/DashPanel";
+import { usePlans } from "@/components/plans/usePlans";
 import { Icon } from "@/components/ui/Icon";
-import { Panel } from "@/components/ui/Panel";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { UI_ICONS } from "@/lib/icons";
-import type { OrsecBoardView, OrsecEntry } from "@/lib/orsec";
-import { FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
+import { planHref } from "@/lib/nav";
+import { JOURNAL_FILTERS, ORSEC_LIMITS, byDay, entryPlan, inFilter, type JournalFilter, type OrsecBoardView, type OrsecEntry } from "@/lib/orsec";
+import type { Plan } from "@/lib/plans";
 import { failureText } from "./failure";
 
-/** Bornes du serveur (`ORSEC_LIMITS`). */
-const MIN_CHARS = 3;
-const MAX_CHARS = 1000;
+/** Entrées montrées d'emblée ; le reste se déplie. */
+const SHOWN = 12;
 
-/** Regroupe les entrées par jour local, dans l'ordre reçu (le plus récent d'abord). */
-function parJour(entries: OrsecEntry[]): { jour: string; at: string; entries: OrsecEntry[] }[] {
-  const groupes: { jour: string; at: string; entries: OrsecEntry[] }[] = [];
-  for (const e of entries) {
-    const d = new Date(e.at);
-    const jour = Number.isNaN(d.getTime()) ? "?" : `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    const dernier = groupes[groupes.length - 1];
-    if (dernier && dernier.jour === jour) dernier.entries.push(e);
-    else groupes.push({ jour, at: e.at, entries: [e] });
-  }
-  return groupes;
-}
+const MARK: Record<OrsecEntry["kind"], { icon: string; dot: string }> = {
+  decision: { icon: UI_ICONS.edit, dot: "border-sec/50 bg-sec/10 text-sec" },
+  activation: { icon: UI_ICONS.alert, dot: "border-danger-500 bg-danger-500/15 text-red-700 dark:text-danger-400" },
+  stand_down: { icon: UI_ICONS.power, dot: "border-line-strong bg-surface-2 text-fg-2" },
+  plan_activation: { icon: UI_ICONS.alert, dot: "border-danger-500 bg-danger-500/15 text-red-700 dark:text-danger-400" },
+  plan_stand_down: { icon: UI_ICONS.power, dot: "border-line-strong bg-surface-2 text-fg-2" },
+  plan_action: { icon: UI_ICONS.check, dot: "border-emerald-600 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
+  plan_action_undone: { icon: UI_ICONS.close, dot: "border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-400" },
+};
 
 export function JournalPanel({ board, className }: { board: OrsecBoardView; className?: string }) {
-  const m = useModules();
-  const a = m.anticipation.orsec;
-  const fmt = useFormat();
-  const recordOrsecDecision = useArgos((s) => s.recordOrsecDecision);
-  const showToast = useArgos((s) => s.showToast);
-  const uid = useId();
-  const [texte, setTexte] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const jours = useMemo(() => parJour(board.journal), [board.journal]);
-  const longueur = texte.trim().length;
-
-  const consigner = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
-    if (busy) return;
-    if (longueur < MIN_CHARS) {
-      setErreur(a.err_short);
-      return;
-    }
-    setBusy(true);
-    setErreur(null);
-    const r = await recordOrsecDecision(texte.trim());
-    setBusy(false);
-    if (r.ok) {
-      setTexte("");
-      showToast(a.recorded);
-    } else {
-      setErreur(failureText(r.reason, a));
-    }
-  };
+  const j = useModules().anticipation.orsec.log;
+  const f = useFormat();
+  const { plans } = usePlans();
+  const [filter, setFilter] = useState<JournalFilter>("all");
+  const [all, setAll] = useState(false);
+  const list = board.journal.filter((e) => inFilter(e, filter));
+  const shown = all ? list : list.slice(0, SHOWN);
+  const last = board.journal.find((e) => e.kind === "decision");
 
   return (
-    <Panel title={a.journal} className={className}>
+    <DashPanel title={j.title} className={className} insight={last ? tpl(j.insight, { t: f.when(last.at), name: last.authorName || last.author }) : undefined}>
       <div className="flex flex-col gap-4">
-        {board.canRecord && (
-          <form onSubmit={(e) => void consigner(e)} className="flex flex-col gap-2 border-b border-line pb-4" noValidate>
-            <label htmlFor={`${uid}-decision`} className={LABEL}>
-              {a.journal_field}
-            </label>
-            <textarea
-              id={`${uid}-decision`}
-              rows={2}
-              dir="auto"
-              className="input-champ resize-y text-base leading-relaxed md:text-[13px]"
-              placeholder={a.journal_ph}
-              value={texte}
-              maxLength={MAX_CHARS}
-              aria-invalid={erreur ? true : undefined}
-              aria-describedby={`${uid}-hint${erreur ? ` ${uid}-err` : ""}`}
-              onChange={(e) => {
-                setTexte(e.target.value);
-                if (erreur) setErreur(null);
-              }}
-              onKeyDown={(e) => {
-                // Ctrl/⌘ + Entrée consigne sans quitter le clavier.
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void consigner(e);
-              }}
-            />
-            {erreur && <FieldError id={`${uid}-err`}>{erreur}</FieldError>}
-            <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-              <p id={`${uid}-hint`} className={`${HINT} mt-0 min-w-0 flex-1 basis-56`}>
-                {a.journal_hint}
-                {texte.length > MAX_CHARS * 0.8 && <span className="ms-1 tabular-nums">({tpl(a.chars, { n: texte.length, max: MAX_CHARS })})</span>}
-              </p>
-              <button type="submit" className="btn-primaire min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]" disabled={busy || longueur === 0} aria-busy={busy}>
-                <Icon path={UI_ICONS.check} size={14} />
-                {a.record}
-              </button>
-            </div>
-          </form>
-        )}
-
+        {board.canRecord && <Record />}
         {board.journal.length === 0 ? (
-          <EmptyState label={m.orsec.decisions_empty} />
+          <p className="text-[13px] text-fg-2">{j.none}</p>
         ) : (
-          <div className="flex flex-col gap-4">
-            {jours.map((g) => (
-              <section key={g.jour} aria-label={fmt.dateLong(g.at)}>
-                <h3 className="surtitre mb-2">{fmt.dateLong(g.at)}</h3>
-                <ol className="flex flex-col">
-                  {g.entries.map((e) => {
-                    // Le plan ORSEC (déclenché, levé), ou un plan du registre : l'écran
-                    // nomme le geste ; pour un plan du registre, le texte dit lequel.
-                    const plan = e.kind !== "decision";
-                    const declenche = e.kind === "activation" || e.kind === "plan_activation";
-                    const titre =
-                      e.kind === "activation"
-                        ? a.entry_activation
-                        : e.kind === "stand_down"
-                          ? a.entry_stand_down
-                          : e.kind === "plan_activation"
-                            ? a.entry_plan_activation
-                            : a.entry_plan_stand_down;
-                    return (
-                      <li key={e.id} className="flex gap-3 border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0 sm:gap-4">
-                        <time dateTime={e.at} className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-fg-3">
-                          {fmt.time(e.at)}
-                        </time>
-                        <div className="min-w-0 flex-1">
-                          {plan ? (
-                            <>
-                              <p className="flex items-center gap-2 text-sm font-semibold leading-snug text-fg">
-                                <Icon path={declenche ? UI_ICONS.alert : UI_ICONS.power} size={14} className="shrink-0 text-fg-2" />
-                                {titre}
-                              </p>
-                              {e.text && (
-                                <p dir="auto" className="mt-0.5 break-words text-sm leading-snug text-fg [text-align:match-parent]">{e.text}</p>
-                              )}
-                            </>
-                          ) : (
-                            <p dir="auto" className="whitespace-pre-line break-words text-sm leading-snug text-fg rtl:text-right">
-                              {e.text}
-                            </p>
-                          )}
-                          <p dir="auto" className="mt-1 text-xs font-medium text-fg-2 rtl:text-right">{e.authorName || e.author}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
+          <>
+            <FilterChips<JournalFilter>
+              label={j.filter}
+              value={filter}
+              onChange={setFilter}
+              format={f.n}
+              options={JOURNAL_FILTERS.map((k) => ({ value: k, label: j.show[k], count: board.journal.filter((e) => inFilter(e, k)).length }))}
+            />
+            {byDay(shown).map((d) => (
+              <section key={d.day} aria-label={f.dateLong(d.at)}>
+                <h3 className="surtitre mb-2">{f.dateLong(d.at)}</h3>
+                <ol className="relative flex flex-col">
+                  <span aria-hidden className="absolute inset-y-4 start-[13px] w-px bg-line" />
+                  {d.entries.map((e) => <Entry key={e.id} e={e} plans={plans} />)}
                 </ol>
               </section>
             ))}
-            {board.journalTotal > board.journal.length && (
-              <p className="text-xs text-fg-3">{tpl(a.journal_partial, { n: fmt.n(board.journal.length), total: fmt.n(board.journalTotal) })}</p>
+            {!all && list.length > shown.length && (
+              <button type="button" className="btn-discret cible-tactile self-start text-[13px]" onClick={() => setAll(true)}>{tpl(j.more, { n: f.n(list.length) })}</button>
             )}
-          </div>
+            {board.journalTotal > board.journal.length && <p className="text-xs text-fg-3">{tpl(j.partial, { n: f.n(board.journal.length), total: f.n(board.journalTotal) })}</p>}
+          </>
         )}
       </div>
-    </Panel>
+    </DashPanel>
+  );
+}
+
+function Entry({ e, plans }: { e: OrsecEntry; plans: readonly Plan[] }) {
+  const j = useModules().anticipation.orsec.log;
+  const f = useFormat();
+  const mark = MARK[e.kind];
+  const p = e.text && e.kind !== "decision" ? entryPlan(e, plans) : null;
+  const main = "whitespace-pre-line break-words text-sm leading-snug text-fg [text-align:match-parent]";
+  return (
+    <li className="flex items-start gap-3 py-1.5">
+      <span aria-hidden className={`relative z-[1] flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full border bg-clip-padding ${mark.dot}`}>
+        <Icon path={mark.icon} size={13} strokeWidth={2.2} />
+      </span>
+      <div className="min-w-0 flex-1">
+        {e.kind !== "decision" && <p className="text-xs font-semibold leading-snug text-fg-2">{j.kind[e.kind]}</p>}
+        {!p ? e.text && <p dir="auto" className={main}>{e.text}</p> : <p dir="auto" className={main}>{p.action || p.name}</p>}
+        <p className="mt-0.5 text-xs leading-snug text-fg-3">
+          <time dateTime={e.at} className="tabular-nums">{f.time(e.at)}</time> · <bdi>{e.authorName || e.author}</bdi>
+          {p?.id && (
+            <>
+              {" · "}
+              <ScreenLink href={planHref(p.id)} className="underline underline-offset-2 hover:text-fg" text="">{p.action ? p.name : p.id}</ScreenLink>
+            </>
+          )}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+/** Consigner une décision, sur place : en crise, on n'ouvre pas une fenêtre pour écrire une ligne. */
+function Record() {
+  const a = useModules().anticipation.orsec;
+  const j = a.log;
+  const { n } = useFormat();
+  const record = useArgos((s) => s.recordOrsecDecision);
+  const showToast = useArgos((s) => s.showToast);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const size = text.trim().length;
+
+  const submit = async (ev: Pick<FormEvent, "preventDefault">) => {
+    ev.preventDefault();
+    if (busy || size === 0) return;
+    if (size < ORSEC_LIMITS.decisionMin) return setError(j.short);
+    setBusy(true);
+    setError(null);
+    const r = await record(text.trim());
+    setBusy(false);
+    if (!r.ok) return setError(failureText(r.reason, a));
+    setText("");
+    showToast(j.recorded);
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={(ev) => void submit(ev)}
+      // Ctrl ou ⌘ + Entrée consigne sans quitter le clavier.
+      onKeyDown={(ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) void submit(ev); }}
+      className="flex flex-col gap-2 border-b border-line pb-4"
+    >
+      <AreaField
+        label={j.field}
+        rows={2}
+        value={text}
+        maxLength={ORSEC_LIMITS.decision}
+        placeholder={j.placeholder}
+        error={error}
+        hint={size > ORSEC_LIMITS.decision * 0.8 ? tpl(j.chars, { n: n(size), max: n(ORSEC_LIMITS.decision) }) : j.hint}
+        onChange={(v) => {
+          setText(v);
+          setError(null);
+        }}
+      />
+      <button type="submit" className="btn-primaire cible-tactile self-end text-[13px]" disabled={busy || size === 0} aria-busy={busy}>
+        <Icon path={UI_ICONS.check} size={14} />
+        {j.record}
+      </button>
+    </form>
   );
 }

@@ -349,6 +349,18 @@ export interface HazardNotice extends NoticeBase {
   byName: string;
 }
 
+/** Un plan d'urgence vous fait agir, ou se lève : combien d'actions vous reviennent (ADR 0084). */
+export interface PlanNotice extends NoticeBase {
+  kind: "plan";
+  step: "triggered" | "stood_down";
+  planId: string;
+  name: string;
+  /** Les actions de la fonction au déclenchement ; celles qui restaient à la levée. */
+  tasks: number;
+  incidentId?: string;
+  byName: string;
+}
+
 /** La vigie voit monter un ou plusieurs aléas en orange ou en rouge dans une région (ADR 0083). */
 export interface WatchNotice extends NoticeBase {
   kind: "watch";
@@ -426,7 +438,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

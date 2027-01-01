@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, forecastHref, incidentHref, morgueHref, movementHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, forecastHref, incidentHref, morgueHref, movementHref, planHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
@@ -62,6 +62,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   convoy: { icon: NAV_ICONS.dispatch, urgent: true },
   hazard: { icon: UI_ICONS.nrbc, urgent: true },
   watch: { icon: UI_ICONS.eye, urgent: true },
+  plan: { icon: NAV_ICONS.plans, urgent: true },
   means: { icon: UI_ICONS.tent, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
   exercise: { icon: UI_ICONS.flag, urgent: false },
@@ -216,6 +217,11 @@ export function NotificationBell() {
       router.push(opens(forecastHref(n.region)) ? forecastHref(n.region) : HOME_HREF);
       return;
     }
+    if (n.kind === "plan") {
+      // La fiche du plan porte les actions à cocher.
+      router.push(planHref(n.planId));
+      return;
+    }
     if (n.kind === "hazard") {
       // La substance et ses distances sont sur la fiche, pour le responsable comme pour les PC.
       router.push(incidentHref(n.incidentId));
@@ -266,6 +272,7 @@ export function NotificationBell() {
     convoy: opens(HREF.dispatch) ? m.conduite.transport.notice.open : carte,
     hazard: dispositif.open_incident,
     watch: m.veille.notice.open,
+    plan: m.anticipation.plans.notice.open,
     means: avis.open_site,
     channel_invite: m.comms.invitation.open,
     exercise: m.exercice.notice.open,

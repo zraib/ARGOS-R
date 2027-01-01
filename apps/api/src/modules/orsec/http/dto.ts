@@ -7,8 +7,8 @@
 
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
-import { ORSEC_LIMITS } from "@/modules/orsec/domain/orsec";
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
+import { ORSEC_ECHELONS, ORSEC_LIMITS } from "@/modules/orsec/domain/orsec";
 
 export class ActivationDto {
   @ApiProperty({ description: "true : déclencher le plan ; false : le lever." })
@@ -32,6 +32,11 @@ export class PostDto {
   @IsString()
   @MaxLength(ORSEC_LIMITS.nameChars * 2)
   name!: string;
+
+  @ApiPropertyOptional({ enum: ORSEC_ECHELONS, description: "L'échelon de la chaîne de commandement ; absent pour une fonction hors chaîne, ignoré dans la permanence." })
+  @IsOptional()
+  @IsIn(ORSEC_ECHELONS)
+  echelon?: string;
 }
 
 export class PostsDto {

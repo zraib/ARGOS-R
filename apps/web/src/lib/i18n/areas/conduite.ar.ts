@@ -191,7 +191,6 @@ export const CONDUITE_AR: ConduiteDict = {
     f_vehicles_none: "لا توجد مركبة مسماة في حظيرة الوحدات.",
     f_origin: "الانطلاق",
     f_destination: "الوجهة",
-    f_place: "المكان",
     f_place_ph: "اسم المكان",
     f_lat: "خط العرض",
     f_lon: "خط الطول",

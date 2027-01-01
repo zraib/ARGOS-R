@@ -10664,6 +10664,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/WatchNotice"
       },
       {
+        "$ref": "#/components/schemas/PlanNotice"
+      },
+      {
         "$ref": "#/components/schemas/MeansNotice"
       },
       {
@@ -11057,11 +11060,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "OrsecEntryKind": {
-    "description": "Nature d'une entrée de la main courante : une décision, le déclenchement ou\nla levée du plan ORSEC, ou le déclenchement ou la levée d'un plan du\nregistre des plans (ADR 0020).",
+    "description": "Nature d'une entrée de la main courante : une décision, le déclenchement ou la levée du plan ORSEC, ou ce que fait un plan du registre.",
     "type": "string",
     "enum": [
       "activation",
       "decision",
+      "plan_action",
+      "plan_action_undone",
       "plan_activation",
       "plan_stand_down",
       "stand_down"
@@ -11081,6 +11086,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "name": {
         "type": "string",
         "description": "Qui la tient (« Gén. R. Alaoui »), en texte libre."
+      },
+      "echelon": {
+        "type": "string",
+        "enum": [
+          "coia",
+          "far",
+          "interieur",
+          "pco",
+          "pct",
+          "wali"
+        ],
+        "description": "Où la placer dans la chaîne de commandement ; absent pour une fonction hors chaîne, et dans la permanence."
       }
     },
     "required": [
@@ -11864,6 +11881,95 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unavailable"
     ]
   },
+  "PlanActionView": {
+    "description": "Une action telle que l'écran la reçoit : faite ou non, pour quand, et si le compte peut la cocher.",
+    "type": "object",
+    "properties": {
+      "done": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "byName"
+        ],
+        "nullable": true,
+        "description": "Faite, depuis le déclenchement en cours ; null sinon."
+      },
+      "dueAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "L'heure à tenir ; null tant que le plan n'est pas déclenché."
+      },
+      "mayDo": {
+        "type": "boolean",
+        "description": "Le compte tient la fonction qui s'en charge, ou la main courante."
+      },
+      "id": {
+        "type": "string",
+        "description": "« A-<n> », propre au plan."
+      },
+      "text": {
+        "type": "string"
+      },
+      "owner": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "coia",
+          "far_chef",
+          "far_logistique",
+          "far_operations",
+          "far_planification",
+          "interieur",
+          "pco_communication",
+          "pco_logistique",
+          "pco_operations",
+          "pco_secretariat",
+          "pco_technique",
+          "pct_chef",
+          "pct_logistique",
+          "pct_operations",
+          "pct_securite",
+          "place_arme",
+          "resp_equipment",
+          "resp_field_hospital",
+          "resp_hospital",
+          "resp_mobile_morgue",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "wali"
+        ],
+        "description": "La fonction qui s'en charge."
+      },
+      "delay": {
+        "type": "number",
+        "description": "Minutes après le déclenchement ; 0 : tout de suite."
+      }
+    },
+    "required": [
+      "done",
+      "dueAt",
+      "mayDo",
+      "id",
+      "text",
+      "owner",
+      "delay"
+    ]
+  },
   "PlanEvent": {
     "description": "Un geste sur le plan.",
     "type": "object",
@@ -11901,6 +12007,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "version": {
         "type": "string",
         "description": "Version après le geste (création, modification de la version)."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération visée (déclenchement)."
+      },
+      "done": {
+        "type": "number",
+        "description": "Actions faites, sur le total (levée)."
+      },
+      "total": {
+        "type": "number"
       }
     },
     "required": [
@@ -11925,11 +12042,72 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Champs du contenu d'un plan.",
     "type": "string",
     "enum": [
+      "actions",
+      "hazards",
       "name",
       "note",
-      "type",
-      "version",
-      "zone"
+      "reviewBy",
+      "scope",
+      "version"
+    ]
+  },
+  "PlanNotice": {
+    "description": "Un plan d'urgence vous fait agir, ou se lève : combien d'actions vous reviennent (ADR 0084).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "plan"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "stood_down",
+          "triggered"
+        ]
+      },
+      "planId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "tasks": {
+        "type": "number",
+        "description": "Les actions de la fonction au déclenchement ; celles qui restaient à la levée."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "planId",
+      "name",
+      "tasks",
+      "byName",
+      "id",
+      "at"
     ]
   },
   "PlanRef": {
@@ -11962,19 +12140,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "review"
     ]
   },
-  "PlanTrigger": {
-    "description": "Le plan est déclenché : depuis quand, par qui.",
+  "PlanTriggerView": {
+    "description": "Le déclenchement tel que l'écran le reçoit.",
     "type": "object",
     "properties": {
       "since": {
-        "type": "string",
-        "description": "Horodatage serveur (ISO 8601)."
+        "type": "string"
       },
       "by": {
         "type": "string"
       },
       "byName": {
         "type": "string"
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération visée, quand le compte la voit."
+      },
+      "incidentTitle": {
+        "type": "string"
+      },
+      "incidentElsewhere": {
+        "type": "boolean",
+        "description": "Le plan vise une opération que le compte ne voit pas."
       }
     },
     "required": [
@@ -11987,13 +12175,27 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Un plan tel que l'écran le reçoit (sans le marqueur de démonstration).",
     "type": "object",
     "properties": {
+      "actions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PlanActionView"
+        }
+      },
+      "triggered": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanTriggerView"
+          }
+        ],
+        "nullable": true
+      },
+      "within": {
+        "type": "boolean",
+        "description": "Le plan se décide au niveau du compte : dans sa région, ou partout pour un compte national."
+      },
       "id": {
         "type": "string",
         "description": "« PL-<n> », attribué par le serveur."
-      },
-      "zone": {
-        "type": "string",
-        "description": "Territoire couvert (région, province, « National »)."
       },
       "history": {
         "type": "array",
@@ -12013,38 +12215,68 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Dernier geste (ISO 8601)."
       },
-      "type": {
-        "type": "string",
-        "description": "Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre."
-      },
       "name": {
         "type": "string"
+      },
+      "place": {
+        "type": "string",
+        "description": "Le lieu visé, s'il est plus précis qu'une région (« Bassin de l'Ourika ») ; peut être vide."
+      },
+      "hazards": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "cold",
+            "epidemic",
+            "fire",
+            "flood",
+            "heat",
+            "nrbc",
+            "quake",
+            "rain",
+            "wind"
+          ]
+        },
+        "description": "Les aléas que le plan couvre ; vide : un plan de soutien (évacuation, transport)."
+      },
+      "national": {
+        "type": "boolean",
+        "description": "Il vaut pour tout le pays."
+      },
+      "regions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les régions couvertes ; vide quand il est national, ou quand le territoire reste à préciser."
       },
       "version": {
         "type": "string",
         "description": "Version du document (« v4.2 »)."
       },
-      "triggered": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PlanTrigger"
-          }
-        ],
+      "reviewBy": {
+        "type": "string",
         "nullable": true,
-        "description": "Le plan est-il déclenché ; null sinon."
+        "description": "Le jour où il doit avoir été revu (AAAA-MM-JJ) ; null : pas d'échéance."
       }
     },
     "required": [
+      "actions",
+      "triggered",
+      "within",
       "id",
-      "zone",
       "history",
       "note",
       "status",
       "updatedAt",
-      "type",
       "name",
+      "place",
+      "hazards",
+      "national",
+      "regions",
       "version",
-      "triggered"
+      "reviewBy"
     ]
   },
   "PlansRegisterView": {
@@ -12442,6 +12674,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName": {
         "type": "string"
       },
+      "actions": {
+        "type": "string",
+        "description": "Ce qui est en cours."
+      },
       "state": {
         "type": "string",
         "enum": [
@@ -12463,10 +12699,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "situation": {
         "type": "string"
-      },
-      "actions": {
-        "type": "string",
-        "description": "Ce qui est en cours."
       },
       "asks": {
         "type": "string",
@@ -15903,6 +16135,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "field_hospital",
           "morgue",
           "people",
+          "plan",
           "planned_tracing",
           "request",
           "shelter",

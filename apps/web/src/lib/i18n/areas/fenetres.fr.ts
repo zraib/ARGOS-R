@@ -121,7 +121,6 @@ export const FENETRES_FR = {
     target: "Le moyen équipé, choisi dans son registre",
     any_incident: "Un incident",
     form: "Un formulaire",
-    plan_type: "Un type de plan",
     zone: "Une zone couverte",
     version: "Une version",
     type_id: "Un identifiant libre",

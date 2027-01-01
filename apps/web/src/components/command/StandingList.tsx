@@ -37,6 +37,7 @@ const ICONS: Record<StandingItem["kind"], string> = {
   work_to_check: NAV_ICONS.dis,
   convoy: UI_ICONS.truck,
   triage_point: NAV_ICONS.triage,
+  plan: NAV_ICONS.plans,
   tracker: UI_ICONS.tracker,
   planned_tracing: NAV_ICONS.map,
   tracing: NAV_ICONS.map,

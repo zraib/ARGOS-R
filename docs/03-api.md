@@ -482,11 +482,12 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/plans` | `plans:view` | Registre des plans : les déclenchés d'abord, puis par état et par nom |
-| `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) |
+| `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) — une action au moins pour l'inscrire en vigueur |
 | `DELETE` | `/api/plans/{id}` | `plans:delete` | Retirer un plan (inscription en double) — Super Administrateur seulement |
 | `PATCH` | `/api/plans/{id}` | `plans:create` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
-| `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
-| `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
+| `POST` | `/api/plans/{id}/actions/{actionId}` | `plans:view` | Cocher une action d'un plan déclenché, ou la décocher — 403 si elle revient à une autre fonction |
+| `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher un plan en vigueur, pour une opération ou à titre préventif, ou le lever — 409 si déjà dans cet état |
+| `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis, si le plan est déclenché, ou s'il n'a ni action ni territoire |
 
 ## shelters
 
@@ -590,7 +591,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-288 chemins · 374 opérations · 36 groupes.
+289 chemins · 375 opérations · 36 groupes.
 
 ## Modifier le contrat
 

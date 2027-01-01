@@ -191,7 +191,6 @@ export const CONDUITE_EN: ConduiteDict = {
     f_vehicles_none: "No named vehicle in the units' fleet.",
     f_origin: "From",
     f_destination: "To",
-    f_place: "Place",
     f_place_ph: "Place name",
     f_lat: "Latitude",
     f_lon: "Longitude",

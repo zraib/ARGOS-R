@@ -19,6 +19,7 @@ import {
   type OrsecActivation,
   type OrsecActor,
   type OrsecEntry,
+  type OrsecPlanEntryKind,
   type OrsecPost,
   type OrsecState,
 } from "@/modules/orsec/domain/orsec";
@@ -58,6 +59,8 @@ export interface PostInput {
   id?: string;
   role: string;
   name: string;
+  /** L'échelon, pour une fonction de l'organigramme. */
+  echelon?: string;
 }
 
 /** Ce que le compte peut faire ici. */
@@ -104,7 +107,8 @@ export class OrsecService {
   }
 
   setDuty(input: readonly PostInput[], rights: OrsecRights): OrsecBoardView {
-    const duty = normalisePosts(input, this.state.duty, () => this.nextId());
+    // La permanence n'est pas une chaîne : un échelon n'y veut rien dire.
+    const duty = normalisePosts(input.map(({ echelon: _none, ...p }) => p), this.state.duty, () => this.nextId());
     this.commit({ ...this.state, duty });
     return this.view(rights);
   }
@@ -120,10 +124,10 @@ export class OrsecService {
   /**
    * Le registre des plans a déclenché ou levé un plan : la main courante le
    * dit, sous le nom du compte qui l'a fait. Aucun droit `orsec` n'est exigé
-   * ici : le module `plans` a déjà vérifié `plans:update`.
+   * ici : le module `plans` a déjà vérifié les siens.
    */
-  notePlan(active: boolean, label: string, username: string): void {
-    this.commit(planEntry(this.state, active, label, this.actor(username), this.at(), this.nextId()));
+  notePlan(kind: OrsecPlanEntryKind, label: string, username: string): void {
+    this.commit(planEntry(this.state, kind, label, this.actor(username), this.at(), this.nextId()));
   }
 
   /** Limites, pour la documentation de l'API et les tests. */

@@ -110,8 +110,6 @@ export const CAPACITE_FR = {
     open_member: "Ouvrir la fiche de {nom}",
     open_vehicle: "Ouvrir la fiche du véhicule {plate}",
     vehicle_title: "Véhicule {plate}",
-    f_unit_member: "Unité d'affectation",
-    f_unit_vehicle: "Parc d'affectation",
     f_kind_choose: "Choisir une catégorie…",
     hint_unique: "Unique dans la station.",
     hint_transfer_member: "Choisir une autre entité mute la personne : elle quittera cette liste.",

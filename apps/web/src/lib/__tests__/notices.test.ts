@@ -14,13 +14,14 @@ import { TRACES_FR } from "@/lib/i18n/areas/traces.fr";
 import { EXERCICE_FR } from "@/lib/i18n/areas/exercice.fr";
 import { FAMILLES_FR } from "@/lib/i18n/areas/familles.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
+import { ANTICIPATION_FR } from "@/lib/i18n/areas/anticipation.fr";
 import { VEILLE_FR } from "@/lib/i18n/areas/veille.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { MyEntity, Notice } from "@/lib/types";
 
-const AREAS = { bons: BONS_FR, veille: VEILLE_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
+const AREAS = { anticipation: ANTICIPATION_FR, bons: BONS_FR, veille: VEILLE_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {
@@ -77,6 +78,12 @@ describe("alertes adressées", () => {
     };
     expect(noticeText(n, FR_DICT, "fr", AREAS)).toEqual({ title: "Fès-Meknès", what: "Vigilance orange · Pluie lun. 4, Taounate · Vent dim. 3, Ifrane" });
   });
+  it("un plan déclenché dit combien d'actions reviennent à celui qui la reçoit", () => {
+    const n: Notice = { id: "N-1", at: "2026-12-15T09:00:00.000Z", kind: "plan", step: "triggered", planId: "PL-014", name: "ORSEC Séisme", tasks: 2, incidentId: "INC-2616", byName: "Wali" };
+    expect(noticeText(n, FR_DICT, "fr", AREAS)).toEqual({ title: "ORSEC Séisme", what: "Plan déclenché par Wali. Actions à votre charge\u00a0: 2", detail: "INC-2616" });
+    expect(noticeText({ ...n, step: "stood_down" }, FR_DICT, "fr", AREAS).what).toMatch(/^Plan levé par Wali/);
+  });
+
   it("un site dit ce qu'il est et ce qu'il devient ; un moyen partagé, qui le partage", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "means" as const, meansId: "MM1", incidentId: "INC-1", name: "Morgue mobile du port", byName: "Gén. T. Mansouri" };
     const dit = (x: Notice) => noticeText(x, FR_DICT, "fr", AREAS);

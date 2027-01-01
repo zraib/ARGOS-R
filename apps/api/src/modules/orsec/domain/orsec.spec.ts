@@ -15,7 +15,7 @@ import {
   setActivation,
   type OrsecEntry,
 } from "@/modules/orsec/domain/orsec";
-import { demoOrsecState, withoutDemo } from "@/modules/orsec/infrastructure/demo-orsec";
+import { demoOrsecState, refreshDemo, withoutDemo } from "@/modules/orsec/infrastructure/demo-orsec";
 
 const actor = { username: "m.test", name: "Cdt Test" };
 let n = 0;
@@ -50,6 +50,28 @@ describe("ORSEC — organigramme et permanence", () => {
       () => ids.shift() as string,
     );
     expect(out.map((p) => p.id)).toEqual(["O-20", "O-1", "O-21"]);
+  });
+
+  it("place une fonction dans la chaîne de commandement ; un échelon inconnu est refusé, ou écarté à la relecture", () => {
+    let n = 0;
+    const next = () => `O-${++n}`;
+    expect(normalisePosts([{ role: "Chef du PC FAR", name: "Col. B", echelon: "far" }, { role: "Régulateur", name: "Dr C" }], [], next)).toEqual([
+      { id: "O-1", role: "Chef du PC FAR", name: "Col. B", echelon: "far" },
+      { id: "O-2", role: "Régulateur", name: "Dr C" },
+    ]);
+    expect(() => normalisePosts([{ role: "Chef", name: "X", echelon: "opcom" }], [], next)).toThrow(OrsecValidationError);
+    expect(restoreOrsecState({ organisation: [{ id: "O-1", role: "Chef", name: "X", echelon: "opcom" }, { id: "O-2", role: "Wali", name: "Y", echelon: "wali" }] }).organisation).toEqual([
+      { id: "O-1", role: "Chef", name: "X" },
+      { id: "O-2", role: "Wali", name: "Y", echelon: "wali" },
+    ]);
+  });
+
+  it("l'organigramme de démonstration d'une station déjà ouverte reçoit ses échelons, celui d'un opérateur reste le sien", () => {
+    const now = new Date("2026-12-15T12:00:00Z");
+    const demo = demoOrsecState(now);
+    const old = { ...demo, organisation: [...demo.organisation.map(({ echelon: _e, ...p }) => p), { id: "O-1", role: "Conseiller", name: "M. Z" }] };
+    expect(refreshDemo(old, now).organisation).toEqual([...demo.organisation, { id: "O-1", role: "Conseiller", name: "M. Z" }]);
+    expect(refreshDemo(demo, now)).toBe(demo);
   });
 
   it("refuse une ligne sans fonction ou sans nom, un champ trop long, une liste trop longue", () => {
@@ -96,14 +118,14 @@ describe("ORSEC — déclenchement et levée", () => {
 
 describe("ORSEC — plans du registre", () => {
   it("le déclenchement et la levée d'un plan s'inscrivent sans toucher à l'état du plan ORSEC", () => {
-    const on = planEntry(emptyOrsecState(), true, "  PL-009 ·  Plan Inondation ", actor, "2026-12-15T10:00:00Z", "O-1");
-    const off = planEntry(on, false, "PL-009 · Plan Inondation", actor, "2026-12-15T11:00:00Z", "O-2");
+    const on = planEntry(emptyOrsecState(), "plan_activation", "  PL-009 ·  Plan Inondation ", actor, "2026-12-15T10:00:00Z", "O-1");
+    const off = planEntry(on, "plan_stand_down", "PL-009 · Plan Inondation", actor, "2026-12-15T11:00:00Z", "O-2");
     expect(off.activation.active).toBe(false);
     expect(off.journal).toEqual([
       { id: "O-1", kind: "plan_activation", at: "2026-12-15T10:00:00Z", author: "m.test", authorName: "Cdt Test", text: "PL-009 · Plan Inondation" },
       { id: "O-2", kind: "plan_stand_down", at: "2026-12-15T11:00:00Z", author: "m.test", authorName: "Cdt Test", text: "PL-009 · Plan Inondation" },
     ]);
-    expect(() => planEntry(off, true, "   ", actor, "2026-12-15T12:00:00Z", "O-3")).toThrow(OrsecValidationError);
+    expect(() => planEntry(off, "plan_action", "   ", actor, "2026-12-15T12:00:00Z", "O-3")).toThrow(OrsecValidationError);
     // Les deux natures survivent à la relecture.
     expect(restoreOrsecState(JSON.parse(JSON.stringify(off))).journal.map((e) => e.kind)).toEqual(["plan_activation", "plan_stand_down"]);
   });
@@ -137,6 +159,9 @@ describe("ORSEC — démonstration", () => {
     expect(state.organisation).toEqual([{ id: "O-2", role: "DOS", name: "Gén. Réel" }]);
     expect(state.duty).toEqual([]);
     expect(state.activation).toEqual({ active: false });
+    // La main courante se lit dans l'ordre, et rien n'y est daté du futur.
+    expect(demo.journal.map((e) => e.at)).toEqual([...demo.journal.map((e) => e.at)].sort());
+    expect(demo.journal.at(-1)!.at <= "2026-12-14T10:00:00Z").toBe(true);
     expect(removed).toBe(demo.organisation.length + demo.duty.length + demo.journal.length + 1);
   });
 

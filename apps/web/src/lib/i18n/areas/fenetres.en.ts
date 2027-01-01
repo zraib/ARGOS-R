@@ -117,7 +117,6 @@ export const FENETRES_EN: FenetresDict = {
     target: "The equipped asset, chosen from its register",
     any_incident: "An incident",
     form: "A form",
-    plan_type: "A plan type",
     zone: "An area covered",
     version: "A version",
     type_id: "A free identifier",
