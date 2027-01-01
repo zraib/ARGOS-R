@@ -1,7 +1,7 @@
 "use client";
 
-import { MapWorkspace } from "@/components/map/MapWorkspace";
+import { OpsMap } from "@/components/map/ops/OpsMap";
 
 export default function CartePage() {
-  return <MapWorkspace />;
+  return <OpsMap />;
 }

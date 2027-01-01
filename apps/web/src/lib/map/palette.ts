@@ -12,21 +12,16 @@
 //    l'insigne et dit « nos forces » ;
 //  • une ZONE D'ALÉA (panache, crue) garde son échelle chaude rouge → orange →
 //    jaune, toujours doublée d'un libellé ;
-//  • la carte se lit sur trois fonds — vide sombre, vide clair, imagerie
-//    satellite. D'où un liseré d'encre autour de chaque symbole et des
-//    étiquettes sur pastille pleine : lisibles sur les trois.
+//  • la carte se lit sur un plan clair comme sur l'imagerie satellite : chaque
+//    repère a un liseré blanc et une ombre, chaque nom est cerné (`pins.css`).
 // ============================================================================
 
 /** Encre des liserés : sépare un symbole de n'importe quel fond. */
 export const MAP_INK = "#0B110F";
 /** Blanc des cernes et des glyphes posés sur une couleur. */
 export const MAP_PAPER = "#FFFFFF";
-/** Or de l'insigne : unités, itinéraires de convoi, anneau de sélection. */
+/** Or de l'insigne : les ordres en cours. */
 export const MAP_GOLD = "#D0AB4B";
-/** Or clair : glyphe posé sur le vert d'un établissement militaire. */
-export const MAP_GOLD_SOFT = "#F5DE9B";
-/** Vert de l'insigne : pastille des établissements militaires. */
-export const MAP_BRAND = "#1B4D2E";
 
 /** Couleurs d'état, alignées sur le design system. */
 export const MAP_STATE = {
@@ -53,16 +48,12 @@ export const ALERT_LEVEL_COLOR = {
 export const MAP_MEASURE = "#38BDF8";
 
 /**
- * Étiquette d'un marqueur : texte blanc sur pastille d'encre presque pleine,
- * cernée d'un filet clair. La pastille porte le contraste sur l'imagerie et sur
- * un fond clair ; le filet la détache d'un fond sombre. `MAP_LABEL_BOX` est la
- * pastille seule, pour une étiquette à plusieurs lignes.
+ * Étiquette à plusieurs lignes (une ville et sa température) : texte blanc sur
+ * pastille d'encre presque pleine, cernée d'un filet clair. La pastille porte le
+ * contraste sur l'imagerie et sur un fond clair ; le filet la détache d'un fond
+ * sombre.
  */
 export const MAP_LABEL_BOX = "background:rgba(11,17,15,.86);border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.16);";
-export const MAP_LABEL_STYLE = `font:700 9.5px/1.3 Inter,system-ui,sans-serif;color:#fff;padding:0 4px;white-space:nowrap;${MAP_LABEL_BOX}`;
-
-/** Anneau de sélection : or cerné d'encre, visible sur clair comme sur sombre. */
-export const MAP_SELECT_RING = `box-shadow:0 0 0 2px ${MAP_INK},0 0 0 4.5px ${MAP_GOLD},0 0 14px 4px rgba(208,171,75,.55);`;
 
 /** Zones du panache NRBC, par niveau. */
 export const NRBC_LEVEL_COLOR = {
@@ -93,22 +84,16 @@ export const FLOOD_MAP_COLOR = { high: "#1D4ED8", medium: "#3B82F6", low: "#93C5
 /** Point de départ d'une simulation, par aléa. */
 export const SEED_COLOR = { flood: "#2563EB", fire: "#F97316" } as const;
 
-/** Sites mortuaires : mobile déployée, régionale, de ville, pleine. */
-export const MORGUE_COLOR = { mobile: "#D97706", regional: "#334155", city: "#64748B", full: "#991B1B" } as const;
-
-/** Abris, par saturation : sarcelle (places), ambre (sous tension), rouge (complet). */
-export const SHELTER_COLOR = { ok: "#0D9488", tight: "#CA8A04", full: "#B91C1C" } as const;
-
 /** Séismes, par classe de magnitude (< 3, 3–4, 4–5, ≥ 5). */
 export const QUAKE_CLASS_COLOR = { minor: "#94A3B8", light: "#FBBF24", moderate: "#F59E0B", strong: "#EF4444" } as const;
 
-/** Rôle d'un aéronef suivi. Le rouge reste à l'évacuation sanitaire. */
+/** Rôle d'un aéronef suivi : des teintes foncées, qui portent un signe blanc. */
 export const AIRCRAFT_ROLE_COLOR = {
-  waterbomber: "#F59E0B",
-  helicopter: "#38BDF8",
-  observation: "#A3E635",
-  transport: "#C4B5FD",
-  medevac: "#F87171",
+  waterbomber: "#B45309",
+  helicopter: "#0369A1",
+  observation: "#4D7C0F",
+  transport: "#6D28D9",
+  medevac: "#BE123C",
 } as const;
 
 /**
@@ -122,5 +107,5 @@ export const TRACING_COLOR = {
   rescue: "#3B82F6",
   evacuate: "#F97316",
   evacuation: "#10B981",
-  detour: "#FACC15",
+  detour: "#CA8A04",
 } as const;

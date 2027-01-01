@@ -7,15 +7,19 @@ import {
   acftMarkerName,
   fieldMarkerName,
   hospMarkerName,
-  incMarkerHTML,
+  incidentPin,
   incidentMarkerName,
   postMarkerName,
   sevDigit,
   unitMarkerName,
-  vehMarkerHTML,
+  convoyPin,
+  healthPin,
+  shelterPin,
+  unitPin,
   vehMarkerName,
   type MarkerWording,
 } from "@/lib/map/markers";
+import { pinHTML } from "@/lib/map/pins";
 import type { FieldHospital, Hospital, Incident, Unit } from "@/lib/types";
 
 const FR: MarkerWording = { t: FR_DICT, c: FR_MODULES.carte, sante: FR_MODULES.sante, moyens: FR_MODULES.moyens };
@@ -24,30 +28,52 @@ const AR: MarkerWording = { t: AR_DICT, c: AR_MODULES.carte, sante: AR_MODULES.s
 const incident = (over: Partial<Incident>): Incident =>
   ({ id: "INC-1", titre: "Crue de l'Ourika", sev: "high", st: "prog", ll: [-7.9, 31.3], type: "flood", region: "Marrakech-Safi" , ...over }) as Incident;
 
-/** Ce que porte le repère pour dire la gravité sans la couleur : la balise marquée `data-sev` et son texte. */
-const cue = (html: string) => {
-  const m = /<(\w+) data-sev[^>]*>([^<]*)/.exec(html);
-  return { tag: m?.[1], text: m?.[2] ?? "" };
-};
+const html = (i: Incident) => pinHTML(incidentPin(i, undefined));
 
-describe("repère d'incident : la gravité se lit sans la couleur", () => {
+describe("repère d'opération : la gravité se lit sans la couleur", () => {
   it("chiffre la gravité : 3 critique, 2 modérée, 1 faible", () => {
     expect(sevDigit("high")).toBe(3);
     expect(sevDigit("medium")).toBe(2);
     expect(sevDigit("low")).toBe(1);
   });
 
-  it("porte le chiffre dans le triangle, et une coche quand l'incident est clôturé", () => {
-    expect(cue(incMarkerHTML(incident({ sev: "high" }), false))).toEqual({ tag: "text", text: "3" });
-    expect(cue(incMarkerHTML(incident({ sev: "medium" }), false))).toEqual({ tag: "text", text: "2" });
-    expect(cue(incMarkerHTML(incident({ sev: "low" }), false))).toEqual({ tag: "text", text: "1" });
-    expect(cue(incMarkerHTML(incident({ sev: "high", st: "closed" }), false)).tag).toBe("path");
+  it("porte le chiffre en pastille, et une coche quand l'opération est close", () => {
+    expect(html(incident({ sev: "high" }))).toMatch(/data-sev[^>]*>3</);
+    expect(html(incident({ sev: "medium" }))).toMatch(/data-sev[^>]*>2</);
+    expect(html(incident({ sev: "low" }))).toMatch(/data-sev[^>]*>1</);
+    const closed = html(incident({ sev: "high", st: "closed" }));
+    expect(closed).toContain("data-clos");
+    expect(closed).not.toContain("data-sev");
   });
 
-  it("porte le chiffre en pastille sur le pictogramme d'un incident NRBC", () => {
-    const nrbc = incident({ sev: "medium", nrbc: { family: "C" } as Incident["nrbc"] });
-    const c = cue(incMarkerHTML(nrbc, false));
-    expect(c).toEqual({ tag: "span", text: "2" });
+  it("garde le chiffre sur le pictogramme réglementaire d'un incident NRBC", () => {
+    expect(html(incident({ sev: "medium", nrbc: { family: "C" } as Incident["nrbc"] }))).toMatch(/data-sev[^>]*>2</);
+  });
+
+  it("n'injecte pas un titre saisi", () => {
+    expect(html(incident({ titre: "<img onerror=x>" }))).not.toContain("<img");
+  });
+});
+
+describe("la forme dit le côté, la pastille dit l'état", () => {
+  it("carré arrondi pour le militaire, rond pour le civil, goutte pour une opération", () => {
+    expect(incidentPin(incident({}), undefined).shape).toBe("drop");
+    expect(unitPin({ id: "U", nom: "", corps: "far" }).shape).toBe("square");
+    expect(unitPin({ id: "U", nom: "", corps: "pc" }).shape).toBe("round");
+    expect([healthPin("mil").shape, healthPin("mil_field").shape, healthPin("civ").shape, healthPin("civ_field").shape]).toEqual(["square", "square", "round", "round"]);
+  });
+
+  it("un abri écrit son remplissage dès qu'il est sous tension", () => {
+    const at = (occupants: number) => shelterPin({ nom: "", capacity: 100, occupants, side: "civil" }).badge?.text;
+    expect([at(10), at(100)]).toEqual([undefined, "100%"]);
+  });
+
+  it("un convoi en retard le dit ; une position estimée n'est qu'un contour", () => {
+    const pin = (delayMin: number, source: string) => convoyPin({ id: "TR-1", delayMin, position: { source } });
+    expect(pin(0, "report")).toMatchObject({ hollow: false });
+    expect(pin(0, "report").badge).toBeUndefined();
+    expect(pin(12, "tracker").badge?.text).toBe("!");
+    expect(pin(0, "estimate").hollow).toBe(true);
   });
 });
 
@@ -88,13 +114,5 @@ describe("noms des repères, lus par les lecteurs d'écran", () => {
     expect(vehMarkerName({ id: "TR-1", label: "" }, FR)).toBe("TR-1 — convoi");
     expect(acftMarkerName("Canadair 01", "airborne", FR)).toBe("Canadair 01 — aéronef, en vol");
     expect(acftMarkerName("Canadair 01", "no_signal", FR)).toBe(`Canadair 01 — aéronef, ${FR_DICT.acft_no_signal}`);
-  });
-
-  it("un convoi en retard passe à l'ambre ; une position estimée n'est qu'un contour", () => {
-    const html = (delayMin: number, source: string) => vehMarkerHTML({ id: "TR-1", delayMin, position: { source } }, false);
-    expect(html(0, "report")).toContain("background:#3B82F6");
-    expect(html(12, "tracker")).toContain("background:#F59E0B");
-    expect(html(0, "estimate")).toContain("background:transparent");
-    expect(html(0, "estimate")).toContain("border:2px solid #3B82F6");
   });
 });

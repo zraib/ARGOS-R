@@ -10,12 +10,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { UI_ICONS, TYPE_ICONS } from "@/lib/icons";
-import { canEditMap } from "@/lib/roles";
 import { mayRead } from "@/lib/permissions";
 import { isPlumeCandidate } from "@/lib/derive";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
 import { PlacePostModal } from "@/components/map/PlacePostModal";
-import { PostToolbox } from "@/components/map/PostToolbox";
 import { TracingCard, TracingGestures } from "@/components/tracings/TracingCard";
 import { TracingStatus } from "@/components/tracings/TracingStatus";
 import { TracingsPanel } from "@/components/tracings/TracingsPanel";
@@ -34,7 +32,7 @@ import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SideMark } from "@/components/console/SideMark";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
-export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "edit" | "flood" | "fire" | "trace";
+export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "flood" | "fire" | "trace";
 
 /** Une entrée du rail : un outil, ou — sous `lg` — la fiche de l'élément sélectionné. */
 type RailKey = MapPanelKey | "selection";
@@ -73,7 +71,6 @@ export function MapWorkspace({
   const t = useDict();
   const { carte: c, traces } = useModules();
   const etroit = useEtroit();
-  const role = useArgos((s) => s.role);
   const permissions = useArgos((s) => s.permissions);
   const incidents = useArgos((s) => s.incidents);
   const selMarker = useArgos((s) => s.selMarker);
@@ -280,7 +277,6 @@ export function MapWorkspace({
     flood: { icon: TYPE_ICONS.flood, label: t.flood_panel },
     // Feux de forêt : simulateur de propagation du front (ADR 0011).
     fire: { icon: TYPE_ICONS.wildfire, label: t.fire_panel },
-    edit: { icon: UI_ICONS.edit, label: t.map_edit_mode },
     nrbc: { icon: UI_ICONS.nrbc, label: t.nrbc_panel },
     // Périmètres, barrages et itinéraires de la conduite (ADR 0057).
     trace: { icon: UI_ICONS.outline, label: traces.tool },
@@ -292,9 +288,6 @@ export function MapWorkspace({
   if (mayRead(permissions, "tracings:view")) cles.push("trace");
   if (mayRead(permissions, "aviation:view")) cles.push("air");
   cles.push("legend", "flood", "fire");
-  // Le mode édition n'existe que pour qui peut poser un poste : l'API le
-  // refuserait de toute façon aux autres.
-  if (canEditMap(role)) cles.push("edit");
   // Le bouton NRBC existe dès qu'un incident chimique est en cours (ou qu'un
   // panache est déjà affiché) : la capacité se découvre depuis la carte, sans
   // passer par la fiche incident.
@@ -400,8 +393,6 @@ export function MapWorkspace({
                 <FirePanel />
               ) : openPanel === "trace" ? (
                 <TracingsPanel incidentId={traceIncident ?? undefined} onDone={() => setTraceIncident(null)} />
-              ) : openPanel === "edit" ? (
-                <PostToolbox />
               ) : (
                 <NrbcPanel />
               )}

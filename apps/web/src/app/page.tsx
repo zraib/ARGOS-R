@@ -8,7 +8,7 @@
 // rôle qui n'a pas accès à la carte voit le même globe, sans donnée dessus.
 
 import { useModules } from "@/lib/store";
-import { MapWorkspace } from "@/components/map/MapWorkspace";
+import { OpsMap } from "@/components/map/ops/OpsMap";
 import { GlobeBackdrop } from "@/components/map/GlobeBackdrop";
 import { SectionLauncher } from "@/components/home/SectionLauncher";
 import { itemVisible, navItem } from "@/lib/nav";
@@ -23,7 +23,7 @@ export default function Home() {
   return (
     <div className="relative flex h-full min-h-0 w-full flex-1 flex-col">
       <h1 className="sr-only">{sh.launcher_globe}</h1>
-      {voitLaCarte ? <MapWorkspace home /> : <GlobeBackdrop />}
+      {voitLaCarte ? <OpsMap home /> : <GlobeBackdrop />}
       <SectionLauncher />
     </div>
   );

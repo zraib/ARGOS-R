@@ -59,7 +59,8 @@ apps/web/src/
 ├── components/
 │   ├── shell/                AppFrame (coquille), TopBar (les quatre sections),
 │   │                         SectionRail (menu de section, tiroir mobile),
-│   │                         ContextBar (fil d'Ariane, titre), CallBar
+│   │                         ContextBar (fil d'Ariane, titre ; absente quand
+│   │                         l'écran cache son menu, `hidesMenu`), CallBar
 │   │                         (bandeau de la salle vocale en cours), ScreenSearch
 │   │                         (« aller à un écran », touche /), UserMenu,
 │   │                         NotificationBell,
@@ -82,8 +83,9 @@ apps/web/src/
 │   │                         registre, les panneaux partagés (DashPanel,
 │   │                         TrendPanel, SitesPanel), l'onglet dans l'adresse
 │   │                         (useView), les relevés (useCapacityHistory)
-│   ├── map/                  MapWorkspace (la carte et ses panneaux, servie
-│   │                         par /operations/carte et par les simulateurs),
+│   ├── map/                  ops/ (la carte opérationnelle : OpsMap, recherche,
+│   │                         pastilles, outils, fiche de lieu, couches),
+│   │                         MapWorkspace (la même carte pour les simulateurs),
 │   │                         parts/ (panneaux), MapCanvas (MapLibre : carte,
 │   │                         contrôles, événements, effets) ; layers/ = une couche par
 │   │                         fichier (marqueurs, aérien, séismes, boucles,
@@ -203,7 +205,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/incidents` | registre : liste, recherche, sous-incidents, édition, archivage ; ce que la vigilance annonce au lieu de chaque opération (`components/anticipation/IncidentAhead`, ADR 0086) |
 | `/operations/incidents/[id]` | tableau de bord d'une opération, avec sa chaîne de prise en charge en vue éclatée (`components/care-chain/`, `GET /incidents/{id}/care-chain`, ADR 0049), ce qu'elle tient encore dès que sa clôture est proposée (`components/command/StandingList`, `GET /incidents/{id}/standing`, ADR 0061), les moyens que la Place d'Armes met à la disposition du PC FAR (`components/command/RegionMeansPanel`, ADR 0068), et son bilan (`components/incidents/victims/`, ADR 0050) |
 | `/operations/situation` | situation nationale, évolution ; « Ce qui vient » : les opérations en cours face à la semaine, les manques de leurs régions, les capacités à 24 heures (`components/anticipation/OperationsAhead`, ADR 0086) ; « Dispositif militaire par région » pour le COIA et l'État-major (`components/command/CommandBoard`, ADR 0068) |
-| `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, moyens suivis (ADR 0067), séismes, météo ; outil « Périmètres, barrages et itinéraires » (ADR 0057) : dessiner, prévoir, mettre en place, déplacer, lever |
+| `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, moyens suivis (ADR 0067), séismes, météo ; menu fermé à l'ouverture, recherche, pastilles, fiche de tout ce qu'on choisit (ADR 0087) ; outil « Dessiner » : périmètres, barrages et itinéraires (ADR 0057) : dessiner, prévoir, mettre en place, déplacer, lever |
 | `/operations/repartition` | répartiteur (`?incident=` ouvre sur une opération, `?vue=mouvements` sur les convois) : recommandations explicables, selon la nature du besoin (ADR 0081) ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, le régler, le transmettre au-dessus ou le refuser avec motif ; un besoin revient quand son ordre tombe), parcours et délai de chaque demande, besoins sortis de la file (ADR 0024, 0045) ; vue « Engagements » : les unités empêchées d'abord, à trancher, relever ou réaffecter (ADR 0046) ; vue « Mouvements » : les mouvements de transport tenus par le serveur, à suivre ou terminés, fiche de chaque mouvement (avancement, arrivée attendue, retard, position du moment et sa source, historique) et ses gestes (inscrire, départ, point de situation, arrivée, modifier, annuler avec motif) selon les droits (ADR 0028) |
 | `/operations/triage` | triage de masse tenu par le serveur : compteurs START déduits des fiches, parcours des victimes, points de tri (ouvrir, fermer, renommer), une fiche par étiquette (enregistrer, retrier, demander un lit, lancer le départ, confirmer l'arrivée, laisser libre), historique de chaque fiche ; filtre par opération ou hôpital de campagne, `?fiche=` ouvre une victime ; le même poste de tri (`components/triage/TriageDesk`) sert l'entrée d'un hôpital de campagne, et l'onglet « Arrivées » d'un établissement répond aux demandes de lit (ADR 0021 et 0048) |
 | `/operations/bons-de-travail` | bons de travail (ADR 0066) : la logistique les donne et les contrôle, le responsable d'une unité ou d'un parc lit les siens et en demande ; tableau par étape ou liste, retards en tête ; la cloche ouvre `?bon=`. Les mêmes pièces (`components/bons/`) servent l'onglet « Bons de travail » d'une unité et de son parc |
@@ -305,10 +307,12 @@ la dit dans `Accept-Language` (`screenLang()`, `lib/api.ts`). L'interface montre
 `components/map/MapCanvas.tsx` — le composant le plus dense du frontend.
 
 - **Fond** : styles MapLibre (plan / satellite), bascule 2D/3D.
-- **Marqueurs** : unités (à leur garnison, ou autour de l'opération une fois sur
-  zone, ADR 0082), hôpitaux (symboles différenciés par nature
-  d'établissement), incidents, hôpitaux de campagne, convois en route posés à
-  leur position du moment servie par l'API (ambre en retard, en contour si la
+- **Repères** : un seul dessin (`lib/map/pins.ts`), posés et rangés par
+  `layers/pinBoard.ts` selon leur importance (`lib/map/declutter.ts`,
+  ADR 0087) : unités (à leur garnison, ou autour de l'opération une fois sur
+  zone, ADR 0082), hôpitaux, incidents, abris, sites mortuaires, postes,
+  barrages, hôpitaux de campagne, convois en route posés à
+  leur position du moment servie par l'API (signe « ! » en retard, en contour si la
   position n'est qu'estimée), avec un trait départ → position → destination
   (ADR 0028).
 - **Séismes** : couche CSEM/EMSC avec alerte distincte pour les événements
@@ -318,13 +322,12 @@ la dit dans `Accept-Language` (`screenLang()`, `lib/api.ts`). L'interface montre
   le zoom), températures affichées au-dessus des villes avec niveau de détail
   par zoom, sous leur nom dans la langue de l'écran (`cityName()`,
   `lib/map/cities.ts`).
-- **Interactions** : `Maj + clic droit` ouvre le point météo (titré par la ville
-  la plus proche) et permet de déclarer un incident à cet endroit.
+- **Interactions** : un clic droit (ou un appui long) désigne un lieu ; sa fiche
+  propose de déclarer un incident, de mesurer ou de lire la météo à cet endroit.
 
 Pièges MapLibre documentés dans le code : la bibliothèque **mute l'objet de
-style** (d'où `structuredClone`), `isStyleLoaded()` peut rester faux sous
-throttling CDN, et `map.on("contextmenu")` ne reçoit pas les événements
-synthétiques (d'où `onContextMenu` React + `map.unproject`).
+style** (d'où `structuredClone`), et `isStyleLoaded()` peut rester faux sous
+throttling CDN.
 
 ## 7. Assistant IA
 

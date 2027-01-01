@@ -141,6 +141,8 @@ export interface LayerState {
   /** Réseau hospitalier public civil (CHU / CHR / CHP / locaux). */
   hospitalsCiv: boolean;
   incidents: boolean;
+  /** Opérations closes : éteinte à l'ouverture, elles ont quitté la conduite. */
+  closedOps: boolean;
   vehicles: boolean;
   field: boolean;
   /** Aéronefs inscrits au suivi (bombardiers d'eau, hélicoptères…). */

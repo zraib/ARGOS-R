@@ -1,0 +1,347 @@
+/* ==========================================================================
+   components/map/pins.css — l'allure des repères (`lib/map/pins.ts`)
+
+   Une pastille de couleur, un signe blanc, un liseré blanc, une ombre douce ;
+   le nom dessous, cerné pour se lire sur le plan comme sur l'imagerie. Trois
+   niveaux, décidés par `lib/map/declutter.ts` et posés en `data-niveau` :
+   le repère et son nom, le repère seul, ou un point.
+   ========================================================================== */
+
+.pin {
+  --pin-lisere: #ffffff;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-family: Inter, system-ui, sans-serif;
+}
+.pin-corps {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease-out, opacity 120ms ease-out;
+}
+.pin-square .pin-corps,
+.pin-round .pin-corps,
+.pin-tag .pin-corps {
+  border: 2px solid var(--pin-lisere);
+  background-color: var(--pin);
+  background-image: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0));
+  box-shadow: 0 1px 4px rgb(10 16 20 / 0.42), 0 0 0 0.5px rgb(10 16 20 / 0.28);
+}
+.pin-round .pin-corps {
+  border-radius: 999px;
+}
+.pin-square .pin-corps {
+  border-radius: 30%;
+}
+.pin-tag .pin-corps {
+  width: auto;
+  padding-inline: 6px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+/* Le moyen suivi : un disque blanc, la flèche de la couleur de son côté. */
+.pin-puck .pin-corps {
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--pin);
+  box-shadow: 0 1px 4px rgb(10 16 20 / 0.42), 0 0 0 0.5px rgb(10 16 20 / 0.28);
+}
+.pin-drop .pin-corps {
+  filter: drop-shadow(0 2px 2.5px rgb(10 16 20 / 0.42));
+  transform-origin: 50% 97%;
+}
+.pin-drop path {
+  vector-effect: non-scaling-stroke;
+}
+.pin-drop > .pin-corps > .pin-drop path {
+  fill: var(--pin);
+  stroke: var(--pin-lisere);
+  stroke-width: 2px;
+}
+.pin-drop .pin-glyph {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 76%;
+}
+.pin-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pin-glyph svg {
+  display: block;
+  overflow: visible;
+}
+
+/* Pastille de coin : gravité, remplissage, coche. */
+.pin-coin {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  display: flex;
+  min-width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 4px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+.pin-coin[data-clos] {
+  padding-inline: 3px;
+}
+
+/* Le nom : deux lignes au plus, cerné. Les couleurs suivent le fond de carte. */
+.pin-nom {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  display: -webkit-box;
+  width: max-content;
+  max-width: 116px;
+  overflow: hidden;
+  color: #1f2933;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13.5px;
+  text-align: center;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 1px 2px #fff, 0 -1px 2px #fff, 1px 0 2px #fff, -1px 0 2px #fff;
+  transform: translateX(-50%);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.pin-drop .pin-nom {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.carte-satellite .pin-nom {
+  color: #ffffff;
+  text-shadow: 0 0 2px #0b110f, 0 0 3px #0b110f, 0 1px 2px #0b110f, 0 -1px 2px #0b110f, 1px 0 2px #0b110f, -1px 0 2px #0b110f;
+}
+
+/* Le point d'un repère qui n'a pas la place. */
+.pin-point {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: var(--pin);
+  box-shadow: 0 1px 2px rgb(10 16 20 / 0.45);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+  transition: transform 160ms ease-out, opacity 120ms ease-out;
+}
+.pin-square .pin-point {
+  border-radius: 3.5px;
+}
+.pin-drop .pin-point {
+  top: 100%;
+}
+.pin-puck .pin-point {
+  border-color: var(--pin);
+  background: #ffffff;
+}
+
+/* --- les trois niveaux ---------------------------------------------------- */
+.carte-repere {
+  pointer-events: none;
+}
+.carte-repere .pin-corps,
+.carte-repere .pin-nom,
+.carte-repere .pin-coin {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.carte-repere[data-niveau="icon"] .pin-nom,
+.carte-repere[data-niveau="dot"] .pin-nom,
+.carte-repere[data-niveau="dot"] .pin-coin {
+  display: none;
+}
+.carte-repere[data-niveau="dot"] .pin-corps {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.35);
+}
+.carte-repere[data-niveau="dot"] .pin-point {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+/* Un petit point se vise quand même au doigt. */
+.carte-repere[data-niveau="dot"] .pin-point::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+/* Survolé, un repère montre son nom. */
+@media (hover: hover) {
+  .carte-repere[data-niveau="icon"]:hover .pin-nom,
+  .carte-repere[data-niveau="dot"]:hover .pin-nom {
+    display: -webkit-box;
+  }
+  .carte-repere:hover {
+    z-index: 2000 !important;
+  }
+  .carte-repere:hover .pin-corps {
+    transform: scale(1.08);
+  }
+  .carte-repere[data-niveau="dot"]:hover .pin-corps {
+    transform: scale(0.35);
+  }
+}
+
+/* Mode édition : un poste se saisit. */
+.carte-repere.est-mobile .pin-corps {
+  cursor: grab;
+}
+
+/* --- états ------------------------------------------------------------------ */
+.pin.est-choisi .pin-corps {
+  transform: scale(1.32);
+}
+.pin-square.est-choisi .pin-corps,
+.pin-round.est-choisi .pin-corps,
+.pin-puck.est-choisi .pin-corps,
+.pin-tag.est-choisi .pin-corps {
+  box-shadow: 0 0 0 2.5px var(--pin), 0 4px 12px rgb(10 16 20 / 0.5);
+}
+.pin-drop.est-choisi .pin-corps {
+  filter: drop-shadow(0 5px 6px rgb(10 16 20 / 0.5));
+}
+.pin.est-choisi .pin-nom {
+  top: calc(100% + 7px);
+  font-size: 12.5px;
+  line-height: 15px;
+}
+.pin-drop.est-choisi .pin-nom {
+  top: calc(100% + 3px);
+}
+.pin-drop.est-choisi .pin-coin {
+  top: -17px;
+  right: -11px;
+}
+.pin.est-creux .pin-corps {
+  border-color: var(--pin);
+  background: #ffffff;
+  color: var(--pin);
+}
+.pin.est-ancien .pin-corps {
+  opacity: 0.55;
+}
+
+/* Une opération en cours respire, à sa pointe ; coupé si l'on réduit les animations. */
+.pin.est-vif::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 999px;
+  background: var(--pin);
+  animation: pin-onde 2.4s ease-out infinite;
+}
+@keyframes pin-onde {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.6);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin.est-vif::before {
+    opacity: 0.28;
+    transform: scale(1.5);
+    animation: none;
+  }
+  .pin-corps,
+  .pin-point {
+    transition: none;
+  }
+}
+
+/* --- le nom d'une zone ou d'un itinéraire : une puce de sa consigne, pas de pastille --- */
+.pin-name .pin-nom {
+  position: static;
+  display: flex;
+  max-width: 200px;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  transform: none;
+}
+.pin-name .pin-nom::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border: 1.5px solid #ffffff;
+  border-radius: 3px;
+  background: var(--pin);
+  box-shadow: 0 0 0 0.5px rgb(10 16 20 / 0.28);
+}
+.pin-name .pin-nom > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pin-name.est-choisi .pin-nom {
+  font-size: 13px;
+}
+/* Sans la place, le nom se tait : la forme reste, et se choisit toujours. */
+.carte-repere[data-niveau="dot"] .pin-name .pin-nom {
+  display: none;
+}
+.carte-repere[data-niveau="icon"] .pin-name .pin-nom {
+  display: flex;
+}
+/* Hors de la carte (légende, recherche, listes) : plus plat, sur un fond uni. */
+.pin-hors-carte .pin-point {
+  display: none;
+}
+.pin-hors-carte .pin-corps {
+  box-shadow: none;
+}
+.pin-hors-carte .pin-drop .pin-corps {
+  filter: none;
+}
+.pin-hors-carte .pin-square .pin-corps,
+.pin-hors-carte .pin-round .pin-corps,
+.pin-hors-carte .pin-tag .pin-corps {
+  border: 0;
+}
+.pin-hors-carte .pin.est-creux .pin-corps {
+  border: 2px solid var(--pin);
+}
+.pin-hors-carte .pin-puck .pin-corps {
+  box-shadow: 0 0 0 1px rgb(10 16 20 / 0.28);
+}
+.pin-hors-carte .pin-coin {
+  top: -4px;
+  right: -5px;
+  transform: scale(0.82);
+}

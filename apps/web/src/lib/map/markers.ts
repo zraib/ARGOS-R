@@ -1,149 +1,40 @@
-// Constructeurs de marqueurs HTML pour la carte opérationnelle — répliquent
-// les glyphes stylés du prototype pour que la carte soit identique à l'export.
+// ============================================================================
+// lib/map/markers.ts — ce que chaque objet de la carte devient en repère
+//
+// Le dessin est dans `pins.ts` ; ici, on dit pour chaque chose sa forme, sa
+// couleur, son signe, son nom, et sa place quand la carte est chargée
+// (`PIN_RANK`, lu par `declutter.ts`). Les noms complets, lus par les lecteurs
+// d'écran, suivent la langue de l'écran.
+// ============================================================================
 
-import type {
-  AircraftRole,
-  FieldHospital,
-  Hospital,
-  HospitalKind,
-  Incident,
-  TrackingStatus,
-  Unit,
-} from "@/lib/types";
-import { dispoLabel, incidentFill, sevBadge, stBadge } from "@/lib/helpers";
-import { hospKind, hospitalTypeLabel, kindDef, kindLong, type KindWording } from "@/lib/hospitals";
+import type { Shelter } from "@/lib/data/modules";
+import type { AircraftRole, FieldHospital, Hospital, HospitalKind, Incident, MorgueSite, TrackingStatus, Unit } from "@/lib/types";
+import { corpsOf } from "@/lib/corps";
+import { occupancyLevel } from "@/lib/entites";
+import { dispoLabel, sevBadge, stBadge } from "@/lib/helpers";
+import { hospitalTypeLabel, kindLong, type KindWording } from "@/lib/hospitals";
 import { FAMILY_PICTOGRAM, hazardSvgString } from "@/lib/hazard/pictograms";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 import { tpl } from "@/lib/i18n/format";
 import type { Dict } from "@/lib/i18n/translations";
-import {
-  AIRCRAFT_ROLE_COLOR,
-  MAP_BRAND,
-  MAP_GOLD,
-  MAP_GOLD_SOFT,
-  MAP_INK,
-  MAP_LABEL_STYLE,
-  MAP_PAPER,
-  MAP_SELECT_RING,
-  MAP_STATE,
-} from "@/lib/map/palette";
-import { sideOfUnit } from "@/lib/sides";
+import { AIRCRAFT_ROLE_COLOR, MAP_STATE, TRACING_COLOR } from "@/lib/map/palette";
+import { GLYPH, PIN_COLOR, pinHTML, typeGlyph, type PinShape, type PinSpec } from "@/lib/map/pins";
+import type { TracingView } from "@/lib/tracings";
+import { sideOfShelter, sideOfUnit, type Side } from "@/lib/sides";
 import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
 
-/**
- * Anneau de sélection. Il épouse le symbole : rond par défaut, mais un carré
- * (unité) ou un losange (convoi) gardent leurs angles — c'est leur forme qui
- * dit ce qu'ils sont.
- */
-export function selRing(sel: boolean, round = true): string {
-  if (!sel) return "";
-  return round ? `${MAP_SELECT_RING}border-radius:9999px;` : MAP_SELECT_RING;
-}
-
-/** L'étiquette sous un symbole : même pastille pour tous les marqueurs. */
-function labelHTML(text: string, extra = ""): string {
-  return `<span style="${MAP_LABEL_STYLE}${extra}">${text}</span>`;
-}
+/** La forme dit le côté : carré arrondi pour un moyen militaire, rond pour un moyen civil. */
+export const shapeOf = (side: Side): PinShape => (side === "military" ? "square" : "round");
 
 /**
- * Poste d'opération : une étiquette pleine, de la couleur de sa nature, qui
- * porte son code (PCO, PCT, équipe, abri, parc) et, dessous, son libellé
- * ou l'entité qu'il représente.
+ * Qui garde sa place quand la carte est pleine : les opérations d'abord, puis
+ * ce qui s'y trouve ou y va, puis ce qui attend. Le reste devient un point.
  */
-export function postMarkerHTML(code: string, fill: string, sel: boolean, caption?: string): string {
-  return (
-    '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="padding:2px 6px;border-radius:6px;background:${fill};border:2px solid ${MAP_INK};color:${MAP_PAPER};font:800 9px Inter,system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 1px 1px rgba(0,0,0,.55);white-space:nowrap;${selRing(sel, false)}">${esc(code)}</div>` +
-    (caption ? labelHTML(esc(caption), "max-width:140px;overflow:hidden;text-overflow:ellipsis;") : "") +
-    "</div>"
-  );
-}
+export const PIN_RANK = { incident: 900, post: 700, convoy: 650, track: 640, roadblock: 630, onSite: 620, unit: 600, field: 560, hospMil: 550, shelter: 500, morgue: 450, hospUniv: 420, hospReg: 400, hosp: 300, closed: 200, zone: 150 } as const;
 
-/**
- * Même grammaire que la santé : une forme à angles dit « militaire » (carré
- * doré), un rond dit « civil » (rond clair).
- */
-export function unitMarkerHTML(u: Unit, sel: boolean): string {
-  const civil = sideOfUnit(u) === "civil";
-  const forme = civil ? `background:${MAP_PAPER};border-radius:9999px;` : `background:${MAP_GOLD};`;
-  return (
-    '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="width:16px;height:16px;${forme}border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);${selRing(sel, civil)}"></div>` +
-    `${labelHTML(esc(u.id))}</div>`
-  );
-}
-
-// --- Symboles des établissements de santé ---------------------------------
-// Grammaire visuelle commune aux six catégories (voir lib/hospitals.ts) :
-//   FORME   hexagone = réseau militaire · cercle = réseau civil
-//   TRAIT   plein = structure permanente · pointillé = hôpital de campagne
-//   COULEUR or = militaire · violet = CHU · bleu = CHR · rouge = CHP / local
-
-/** Croix + croissant (emblèmes humanitaires jumelés), dans la couleur donnée. */
-function crossCrescentSVG(color: string, w = 15): string {
-  return (
-    `<svg width="${w}" height="${Math.round((w * 20) / 26)}" viewBox="0 0 26 20" aria-hidden="true">` +
-    `<path fill-rule="evenodd" fill="${color}" d="M8,10 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 M10.8,10 m-5.8,0 a5.8,5.8 0 1,0 11.6,0 a5.8,5.8 0 1,0 -11.6,0"/>` +
-    `<path fill="${color}" d="M19 5.5h4v3h3v4h-3v3h-4v-3h-3v-4h3z"/></svg>`
-  );
-}
-
-/** Tente de campagne surmontée d'une croix — structure déployée. */
-function tentSVG(color: string, w = 15): string {
-  return (
-    `<svg width="${w}" height="${w}" viewBox="0 0 20 20" aria-hidden="true">` +
-    `<path fill="${color}" d="M10 3.2 2.4 15.6h4.9L10 10.4l2.7 5.2h4.9z"/>` +
-    `<path fill="${MAP_PAPER}" d="M9.2 11.2h1.6v1.5h1.5v1.6h-1.5v1.5H9.2v-1.5H7.7v-1.6h1.5z"/></svg>`
-  );
-}
-
-/** Enveloppe hexagonale (réseau militaire) : clip-path CSS, pas d'image. */
-const HEX_CLIP = "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)";
-
-/**
- * Marqueur d'un établissement de santé, différencié par catégorie.
- * Le libellé `title` porte le nom et l'échelon (info-bulle native).
- */
-export function healthMarkerHTML(kind: HospitalKind, title: string, sel: boolean): string {
-  const d = kindDef(kind);
-  const mil = d.reseau === "militaire";
-  const dash = d.campagne ? "dashed" : "solid";
-  const glyph = d.campagne ? tentSVG(mil ? MAP_GOLD_SOFT : MAP_STATE.danger, 15) : crossCrescentSVG(mil ? MAP_GOLD_SOFT : d.color, 15);
-  const bg = mil ? MAP_BRAND : MAP_PAPER;
-  const size = mil ? 24 : 22;
-  // Militaire : hexagone vert armée cerclé d'or. Un hexagone ne peut pas
-  // porter de bordure en CSS avec clip-path → on superpose deux hexagones
-  // (l'extérieur fait office de liseré).
-  if (mil) {
-    return (
-      // L'anneau de sélection est porté par une enveloppe : `clip-path` rogne
-      // toute ombre posée sur l'hexagone lui-même.
-      `<div title="${esc(title)}" style="width:${size}px;height:${size}px;${selRing(sel)}">` +
-      `<div style="width:${size}px;height:${size}px;clip-path:${HEX_CLIP};background:${d.color};display:flex;align-items:center;justify-content:center;">` +
-      `<div style="width:${size - 5}px;height:${size - 5}px;clip-path:${HEX_CLIP};background:${bg};display:flex;align-items:center;justify-content:center;` +
-      `${d.campagne ? `outline:1.5px ${dash} ${d.color};outline-offset:-2px;` : ""}">${glyph}</div></div></div>`
-    );
-  }
-  // Civil : pastille blanche cerclée selon l'échelon (violet CHU, bleu CHR,
-  // rouge CHP/local) ; bordure pointillée pour les structures de campagne.
-  return (
-    `<div title="${esc(title)}" style="width:${size}px;height:${size}px;background:${bg};border-radius:9999px;border:2.5px ${dash} ${d.color};` +
-    `box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.55);${selRing(sel)}">${glyph}</div>`
-  );
-}
-
-/** Échappe les guillemets/chevrons d'un attribut HTML construit à la main. */
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-export function hospMarkerHTML(h: Hospital, sel: boolean, w: MarkerWording): string {
-  return healthMarkerHTML(hospKind(h), hospMarkerName(h, w), sel);
-}
-
-export function fieldMarkerHTML(f: FieldHospital, sel: boolean, w: MarkerWording): string {
-  return healthMarkerHTML(f.kind, fieldMarkerName(f, w), sel);
-}
+// ---------------------------------------------------------------------------
+// Opérations
+// ---------------------------------------------------------------------------
 
 /**
  * Chiffre de gravité d'un incident : 3 critique, 2 modérée, 1 faible. Le repère
@@ -153,53 +44,97 @@ export function sevDigit(sev: Incident["sev"]): 1 | 2 | 3 {
   return sev === "high" ? 3 : sev === "medium" ? 2 : 1;
 }
 
-/** Coche d'un incident clôturé, tracée dans une boîte de 10 unités de côté. */
-const CHECK_PATH = "M2 5.4l2 2 4-4.6";
+export function severityColor(sev: Incident["sev"], closed = false): string {
+  return closed ? PIN_COLOR.closed : sev === "high" ? PIN_COLOR.critical : sev === "medium" ? PIN_COLOR.moderate : PIN_COLOR.low;
+}
 
-export function incMarkerHTML(i: Incident, sel: boolean): string {
+/**
+ * Une opération : la goutte, pointe sur le lieu. Son signe dit de quoi il
+ * s'agit ; un incident NRBC porte le pictogramme réglementaire, parce que c'est
+ * la NATURE du danger qui décide des distances et de la tenue.
+ */
+export function incidentPin(i: Pick<Incident, "sev" | "st" | "type" | "nrbc" | "titre" | "id">, icon: string | undefined, selected = false): PinSpec {
   const closed = i.st === "closed";
-  const fill = incidentFill(i.sev, closed);
-  const ping = !closed
-    ? `<div style="position:absolute;inset:-4px;border-radius:9999px;background:${fill};opacity:.5;animation:cgc-ping 1.8s ease-out infinite;"></div>`
-    : "";
+  const hazard = i.nrbc ? FAMILY_PICTOGRAM[i.nrbc.family] : undefined;
+  return {
+    shape: "drop",
+    color: severityColor(i.sev, closed),
+    glyph: hazard ? `<circle cx="12" cy="12" r="14" fill="#fff"/><g transform="translate(-1.5 -1.5)">${hazardSvgString(hazard, 27)}</g>` : typeGlyph(i.type, icon),
+    size: closed ? 26 : 34,
+    label: i.titre || i.id,
+    ...(closed ? { done: true } : { badge: { text: String(sevDigit(i.sev)), color: "#111827", sev: true }, live: true }),
+    selected,
+  };
+}
 
-  // --- INCIDENT NRBC : le pictogramme réglementaire, pas le triangle générique
-  //
-  // Tous les incidents portaient le même triangle « ! » : sur la carte, une
-  // fuite de chlore ne se distinguait pas d'une crue. Or c'est la NATURE du
-  // danger qui décide des distances d'isolement, de la tenue de protection et
-  // du sens d'approche — l'information la plus coûteuse à ne pas voir.
-  //
-  // L'anneau reste teinté par la GRAVITÉ : le symbole dit de quoi il s'agit,
-  // l'anneau dit à quel point c'est grave. Une pastille en coin porte le
-  // chiffre de gravité (ou la coche d'un incident clôturé) : la gravité ne
-  // repose pas sur la seule couleur.
-  const kind = i.nrbc ? FAMILY_PICTOGRAM[i.nrbc.family] : undefined;
-  if (kind) {
-    const glyph = hazardSvgString(kind, 22);
-    const mark = closed
-      ? `<svg width="9" height="9" viewBox="0 0 10 10" style="display:block;margin:2px;"><path d="${CHECK_PATH}" fill="none" stroke="${MAP_PAPER}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
-      : String(sevDigit(i.sev));
-    return (
-      `<div style="position:relative;width:30px;height:30px;${selRing(sel)}">${ping}` +
-      `<div style="position:relative;width:30px;height:30px;border-radius:9999px;background:${fill};` +
-      `border:2px solid ${MAP_INK};box-sizing:border-box;display:flex;align-items:center;justify-content:center;` +
-      `box-shadow:0 1px 4px rgba(0,0,0,.6);">${glyph}</div>` +
-      `<span data-sev style="position:absolute;top:-5px;right:-5px;width:13px;height:13px;border-radius:9999px;background:${MAP_INK};color:${MAP_PAPER};` +
-      `font:800 9px/13px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.7);">${mark}</span></div>`
-    );
-  }
+// ---------------------------------------------------------------------------
+// Moyens
+// ---------------------------------------------------------------------------
 
-  // Triangle d'incident : le chiffre de gravité en son centre, la coche quand
-  // l'incident est clôturé. La teinte redouble le chiffre, elle ne le remplace pas.
-  const mark = closed
-    ? `<path data-sev transform="translate(6 9.4)" d="${CHECK_PATH}" fill="none" stroke="${MAP_INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>`
-    : `<text data-sev x="11" y="16.6" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900" fill="${MAP_INK}">${sevDigit(i.sev)}</text>`;
-  return (
-    `<div style="position:relative;width:22px;height:20px;${selRing(sel)}">${ping}` +
-    `<svg width="22" height="20" viewBox="0 0 22 20" style="position:relative;overflow:visible;filter:drop-shadow(0 0 1px rgba(255,255,255,.55));"><path d="M11,1 L21,19 L1,19 Z" fill="${fill}" stroke="${MAP_INK}" stroke-width="1.5" stroke-linejoin="round"></path>` +
-    `${mark}</svg></div>`
-  );
+export function unitPin(u: Pick<Unit, "id" | "nom" | "corps">, selected = false): PinSpec {
+  const side = sideOfUnit(u);
+  const corps = corpsOf(u);
+  return { shape: shapeOf(side), color: side === "military" ? PIN_COLOR.military : PIN_COLOR.civil, glyph: corps === "none" ? GLYPH.unit : GLYPH[corps], size: 28, label: u.nom || u.id, selected };
+}
+
+/** Un établissement de santé : H pour l'hôpital, la tente pour l'hôpital de campagne ; plus il est important, plus il est grand. */
+export function healthPin(kind: HospitalKind, label?: string, selected = false): PinSpec {
+  const size = kind === "mil" || kind === "civ_univ" ? 28 : kind === "civ" ? 22 : 25;
+  return { shape: kind.startsWith("mil") ? "square" : "round", color: PIN_COLOR.health, glyph: kind.endsWith("field") ? GLYPH.field : GLYPH.hospital, size, ...(label ? { label } : {}), selected };
+}
+
+const SATURATION = { ok: null, tendu: PIN_COLOR.tight, critique: PIN_COLOR.full } as const;
+
+/** Un abri : sa pastille dit son remplissage dès qu'il est sous tension. */
+export function shelterPin(s: Pick<Shelter, "nom" | "capacity" | "occupants" | "side">, selected = false): PinSpec {
+  const pct = s.capacity > 0 ? (100 * Math.max(0, s.occupants)) / s.capacity : s.occupants > 0 ? 100 : 0;
+  const color = SATURATION[occupancyLevel(pct)];
+  return { shape: shapeOf(sideOfShelter(s)), color: PIN_COLOR.shelter, glyph: GLYPH.shelter, size: 26, label: s.nom, ...(color ? { badge: { text: `${Math.round(pct)}%`, color } } : {}), selected };
+}
+
+export function morguePin(m: Pick<MorgueSite, "nom" | "statut">, side: Side, selected = false): PinSpec {
+  return { shape: shapeOf(side), color: PIN_COLOR.morgue, glyph: GLYPH.morgue, size: 24, label: m.nom, ...(m.statut === "full" ? { badge: { text: "!", color: PIN_COLOR.full } } : {}), selected };
+}
+
+/** Poste d'opération : une plaque de la couleur de sa nature, qui porte son code. */
+export function postPin(code: string, color: string, caption?: string, selected = false): PinSpec {
+  return { shape: "tag", color, glyph: code, size: 22, ...(caption ? { label: caption } : {}), selected };
+}
+
+/**
+ * Un convoi en route, à sa position du moment ; en retard, sa pastille le dit.
+ * Une position seulement estimée est dessinée en contour : elle n'engage pas.
+ */
+export function convoyPin(v: { id: string; label?: string; delayMin: number; position: { source: string } | null }, selected = false): PinSpec {
+  const late = v.delayMin > 0;
+  return { shape: "round", color: late ? PIN_COLOR.late : PIN_COLOR.convoy, glyph: GLYPH.convoy, size: 26, label: v.label || v.id, hollow: v.position?.source === "estimate", ...(late ? { badge: { text: "!", color: PIN_COLOR.late } } : {}), selected };
+}
+
+/**
+ * Moyen suivi au sol (boîtier ou téléphone) : une flèche au dernier cap, sur
+ * un disque blanc ; estompée quand sa position est ancienne.
+ */
+export function trackPin(v: { label: string; civil: boolean; old: boolean; headingDeg: number }, selected = false): PinSpec {
+  return { shape: "puck", color: v.old ? MAP_STATE.neutral : v.civil ? PIN_COLOR.civil : PIN_COLOR.military, glyph: GLYPH.heading, size: 24, label: v.label, heading: v.headingDeg, faded: v.old, selected };
+}
+
+const AIRCRAFT_GLYPH = {
+  plane: '<path fill="currentColor" d="M12 1.8c.9 0 1.5.9 1.5 2.2v4.6l8 4.9v2.1l-8-2.5v4.7l2.4 1.9v1.7L12 20.3l-3.9 1.1v-1.7l2.4-1.9v-4.7l-8 2.5v-2.1l8-4.9V4c0-1.3.6-2.2 1.5-2.2z"/>',
+  helicopter: '<path fill="currentColor" d="M12 6.3c1.9 0 3.1 1.6 3.1 4 0 2.2-.8 3.9-2 4.7v4.6h2.6v1.7H8.3v-1.7h2.6V15c-1.2-.8-2-2.5-2-4.7 0-2.4 1.2-4 3.1-4z"/><path d="M4 4l16 13 M20 4L4 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+} as const;
+
+/**
+ * Aéronef suivi, orienté à son cap réel : savoir s'il va au front ou en revient
+ * vaut autant que sa position. Au sol ou sans nouvelles, il s'estompe ; sans
+ * signal, il n'est plus qu'un contour, et l'on n'invente pas de cap.
+ */
+export function aircraftPin(label: string, role: AircraftRole, status: TrackingStatus, heading: number | null, selected = false, stale = false): PinSpec {
+  const lost = status === "no_signal";
+  return { shape: "round", color: AIRCRAFT_ROLE_COLOR[role], glyph: role === "helicopter" ? AIRCRAFT_GLYPH.helicopter : AIRCRAFT_GLYPH.plane, size: 26, label, heading: lost ? 0 : (heading ?? 0), hollow: lost, faded: status === "ground" || stale, selected };
+}
+
+export function acftMarkerHTML(label: string, role: AircraftRole, status: TrackingStatus, heading: number | null, sel: boolean, stale = false): string {
+  return pinHTML(aircraftPin(label, role, status, heading, sel, stale));
 }
 
 // --- Noms des repères, lus par les lecteurs d'écran --------------------------
@@ -231,6 +166,15 @@ export function fieldMarkerName(f: FieldHospital, w: MarkerWording): string {
   return tpl(w.c.mk_health, { nom: f.nom, type: kindLong(f.kind, w.sante) });
 }
 
+/** Un abri se nomme avec ses places : c'est ce qu'on vient y chercher. */
+export function shelterMarkerName(s: Pick<Shelter, "nom" | "capacity" | "occupants">, w: MarkerWording): string {
+  return tpl(w.c.mk_health, { nom: s.nom, type: tpl(w.c.lg_shelter_places, { n: Math.max(0, s.capacity - s.occupants), c: s.capacity }) });
+}
+
+export function morgueMarkerName(m: Pick<MorgueSite, "nom">, side: Side, w: MarkerWording): string {
+  return tpl(w.c.mk_health, { nom: m.nom, type: w.moyens.side[side].toLocaleLowerCase() });
+}
+
 /** Un poste se nomme par son code (PCO, ABRI…) et, s'il en a un, son libellé. */
 export function postMarkerName(code: string, caption: string | undefined, w: MarkerWording): string {
   return tpl(w.c.mk_post, { nom: caption ? `${code} ${caption}` : code });
@@ -246,85 +190,6 @@ export function acftMarkerName(label: string, status: TrackingStatus, w: MarkerW
   return tpl(w.c.mk_aircraft, { nom: label, etat });
 }
 
-/**
- * Un convoi en route, à sa position du moment : losange bleu, ambre s'il est en
- * retard sur l'arrivée prévue. Une position seulement estimée (ni boîtier ni
- * point de situation récent) est dessinée en contour : elle n'engage pas.
- */
-export function vehMarkerHTML(v: { id: string; delayMin: number; position: { source: string } | null }, sel: boolean): string {
-  const color = v.delayMin > 0 ? MAP_STATE.warn : MAP_STATE.info;
-  const estimee = v.position?.source === "estimate";
-  const fill = estimee ? "transparent" : color;
-  const border = estimee ? color : MAP_INK;
-  return (
-    '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:14px;height:14px;background:${fill};border:2px solid ${border};box-shadow:0 0 0 1px rgba(255,255,255,.28);transform:rotate(45deg);${selRing(sel, false)}"></div>` +
-    `${labelHTML(esc(v.id), "margin-top:2px;")}</div>`
-  );
-}
-
-/**
- * Moyen suivi au sol (boîtier ou téléphone) : une flèche posée au dernier cap,
- * dorée si le moyen est militaire, claire s'il est civil, grise quand sa
- * position est ancienne. L'étiquette reste droite.
- */
-export function trackMarkerHTML(v: { label: string; civil: boolean; old: boolean; headingDeg: number }, sel: boolean): string {
-  const fill = v.old ? MAP_STATE.neutral : v.civil ? MAP_PAPER : MAP_GOLD;
-  return (
-    '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:20px;height:20px;transform:rotate(${Math.round(v.headingDeg) % 360}deg);filter:drop-shadow(0 0 1px rgba(255,255,255,.6));${selRing(sel)}">` +
-    `<svg width="20" height="20" viewBox="0 0 24 24" style="display:block"><path d="M12 2.5l7.6 18.6L12 17l-7.6 4.1z" fill="${fill}" stroke="${MAP_INK}" stroke-width="1.8" stroke-linejoin="round"/></svg></div>` +
-    `${labelHTML(esc(v.label), "max-width:110px;overflow:hidden;text-overflow:ellipsis;")}</div>`
-  );
-}
-
-/**
- * Marqueur d'aéronef suivi : silhouette orientée au cap réel.
- *
- * Le cap porte une information opérationnelle — savoir qu'un bombardier fait
- * route vers le front ou en revient vaut autant que sa position. La silhouette
- * pivote donc, mais l'étiquette reste horizontale pour rester lisible.
- *
- * Trois états : en vol (plein), au sol (atténué), sans signal (contour seul).
- */
-export function acftMarkerHTML(
-  label: string,
-  role: AircraftRole,
-  status: TrackingStatus,
-  heading: number | null,
-  sel: boolean,
-  /** Dernier contact réel trop ancien : la position affichée n'engage plus. */
-  stale = false,
-): string {
-  const fill = status === "no_signal" ? "none" : AIRCRAFT_ROLE_COLOR[role];
-  const stroke = AIRCRAFT_ROLE_COLOR[role];
-  // Contact périmé : la silhouette s'estompe. Un appareil dont on n'a plus de
-  // nouvelles depuis une minute ne doit pas s'afficher aussi franchement qu'un
-  // appareil suivi en continu.
-  const opacity = status === "ground" ? "0.55" : stale ? "0.4" : "1";
-  // Sans écho, on n'invente pas de cap : la silhouette reste au nord.
-  const rot = status === "no_signal" ? 0 : Math.round(heading ?? 0);
-  // Un appareil sans signal est signalé explicitement plutôt que masqué :
-  // l'absence d'écho est elle-même une information pour le commandement.
-  const glyph =
-    role === "helicopter"
-      ? '<path d="M12,3 L12,21 M4,6 L20,6 M8,21 L16,21" stroke-width="2.2" stroke-linecap="round" fill="none"/>'
-      : '<path d="M12,2 L14,10 L22,14 L22,16 L14,14 L13.5,20 L16,22 L16,23 L12,22 L8,23 L8,22 L10.5,20 L10,14 L2,16 L2,14 L10,10 Z"/>';
-
-  return (
-    '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    // Le cerne d'encre détache la silhouette d'un fond clair comme de l'imagerie.
-    `<div style="width:24px;height:24px;opacity:${opacity};transform:rotate(${rot}deg);filter:drop-shadow(0 0 1.5px ${MAP_INK}) drop-shadow(0 0 1px ${MAP_INK});${selRing(sel)}">` +
-    `<svg width="24" height="24" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="1.4">${glyph}</svg></div>` +
-    `${labelHTML(escapeHtml(label))}</div>`
-  );
-}
-
-/** Le libellé vient d'une saisie opérateur : il est inséré dans du HTML. */
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 const FIELD_LL_FALLBACK: Record<string, [number, number]> = {
   "HMC Amizmiz": [-8.25, 31.22],
   "HMC Talat N'Yaaqoub": [-8.26, 30.98],
@@ -335,4 +200,24 @@ const FIELD_LL_FALLBACK: Record<string, [number, number]> = {
 
 export function fieldLL(f: FieldHospital): [number, number] {
   return f.ll ?? FIELD_LL_FALLBACK[f.nom] ?? [-8.3, 31.1];
+}
+
+// ---------------------------------------------------------------------------
+// Tracés de la conduite
+// ---------------------------------------------------------------------------
+
+type TracingLook = Pick<TracingView, "kind" | "rule" | "state" | "name">;
+
+export const tracingColor = (t: Pick<TracingView, "rule" | "state">): string => (t.state === "lifted" ? MAP_STATE.neutral : TRACING_COLOR[t.rule]);
+
+/** Sur la carte : le panneau d'un barrage, en contour tant qu'il n'est que prévu ; d'une zone ou d'un itinéraire, le nom. */
+export function tracingPin(t: TracingLook, selected = false): PinSpec {
+  if (t.kind !== "roadblock") return { shape: "name", color: tracingColor(t), glyph: "", size: 16, label: t.name, selected };
+  return { ...tracingIcon(t), label: t.name, selected };
+}
+
+/** Dans une liste ou en tête d'une fiche : la consigne en couleur, le genre en pictogramme. */
+export function tracingIcon(t: Omit<TracingLook, "name">): PinSpec {
+  const glyph = t.kind === "perimeter" ? GLYPH.zone : t.kind === "route" ? GLYPH.route : t.rule === "rescue" ? GLYPH.rescueRoad : GLYPH.closedRoad;
+  return { shape: "round", color: tracingColor(t), glyph, size: 28, hollow: t.state === "planned" };
 }

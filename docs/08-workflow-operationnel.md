@@ -604,12 +604,12 @@ sécurité si le flux se coupe.
 ### Sur la carte — voir ce qui se joue
 
 La carte cesse d'être une photographie des positions pour devenir le **théâtre**
-de ce qui se joue. La couche **« Ordres en cours »** (famille *Forces*, aux
-côtés des unités et des convois — un ordre engage une unité) trace un segment
+de ce qui se joue. La couche **« Ordres en cours »** (panneau *Couches*, groupe
+*Conduite*) trace un segment
 de l'unité vers son incident, pour chaque ordre ouvert, tant qu'elle n'y est pas.
 
 Une unité **arrivée sur zone** quitte sa garnison sur la carte : son repère se
-range autour de celui de l'opération, sans trait, et sa fiche dit « Sur zone »
+range sous celui de l'opération, sans trait, et sa fiche dit « Sur zone »
 avec l'incident ([ADR 0082](adr/0082-une-unite-sur-zone-se-lit-a-son-operation.md)).
 Elle reprend sa place quand l'ordre se termine. Une unité équipée d'un traceur garde en plus sa position mesurée.
 
@@ -628,11 +628,12 @@ Seuls les **ordres** sont tracés : une demande de moyen ou une tâche n'ont
 pas de trajet d'unité à montrer. La carte montre tous ceux que le compte lit,
 qu'il les ait donnés, reçus, ou qu'il conduise l'opération qu'ils servent.
 
-L'interrupteur de l'arbre des couches éteint les deux traits d'un coup.
+L'interrupteur du panneau *Couches* éteint les deux traits d'un coup.
 
 ### Sur la carte — tracer un périmètre, un barrage, un itinéraire
 
-L'outil est dans le rail de la carte ; la fiche de l'incident y mène aussi
+L'outil **Dessiner** est au bas de la carte ; la fiche de l'incident y mène aussi, et le geste
+« Dessiner autour » d'une opération choisie sur la carte
 ([ADR 0057](adr/0057-perimetres-barrages-et-itineraires.md)). On touche la carte, on dit qui passe,
 on nomme, puis on choisit : prévu, ou en place tout de suite.
 

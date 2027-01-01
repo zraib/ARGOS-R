@@ -3,26 +3,14 @@
 import type { ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
-import { incidentFill } from "@/lib/helpers";
 import { HOSPITAL_KINDS, kindLong } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
-import { sevDigit } from "@/lib/map/markers";
+import { aircraftPin, convoyPin, incidentPin, morguePin, postPin, shelterPin, trackPin, unitPin } from "@/lib/map/markers";
+import { PinIcon } from "@/components/map/PinIcon";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { POST_FILL } from "@/lib/posts";
 import type { AircraftRole, Severity } from "@/lib/types";
-import {
-  AIRCRAFT_ROLE_COLOR,
-  FLOOD_SEVERITY_COLOR,
-  MAP_GOLD,
-  MAP_INK,
-  MAP_PAPER,
-  MAP_STATE,
-  MORGUE_COLOR,
-  NRBC_LEVEL_COLOR,
-  SHELTER_COLOR,
-  TRACING_COLOR,
-  QUAKE_CLASS_COLOR,
-} from "@/lib/map/palette";
+import { FLOOD_SEVERITY_COLOR, MAP_GOLD, MAP_STATE, NRBC_LEVEL_COLOR, QUAKE_CLASS_COLOR, TRACING_COLOR } from "@/lib/map/palette";
 import { mayRead } from "@/lib/permissions";
 import { MAP_CREDITS, TILES_MODE } from "@/lib/map/tiles";
 import { TracingSymbol } from "@/components/tracings/TracingSymbol";
@@ -37,51 +25,20 @@ import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
 /** Une ligne de légende : le symbole, puis son libellé. */
 function Ligne({ symbole, children }: { symbole: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex min-h-6 items-center gap-2.5 text-[12.5px] text-fg-2">
-      <span className="flex w-5 shrink-0 items-center justify-center">{symbole}</span>
+    <li className="flex min-h-8 items-center gap-2.5 text-[12.5px] text-fg-2">
+      <span className="flex w-7 shrink-0 items-center justify-center">{symbole}</span>
       <span className="min-w-0">{children}</span>
     </li>
   );
 }
 
-/** Symbole dessiné (carré d'unité, triangle d'incident, losange de convoi). */
-function Forme({ children }: { children: ReactNode }) {
-  return (
-    <svg width={16} height={16} viewBox="-8 -8 16 16" aria-hidden="true">
-      {children}
-    </svg>
-  );
-}
+/** Une opération, telle que la carte la pose. */
+const operation = (sev: Severity, st: "prog" | "closed" = "prog") => incidentPin({ id: "", titre: "", type: "", sev, st }, undefined);
 
-/**
- * Triangle d'incident, tel que la carte le pose : le chiffre de gravité en son
- * centre (3 critique, 2 modérée, 1 faible), la coche quand il est clôturé.
- */
-function Incident({ sev, closed = false }: { sev: Severity; closed?: boolean }) {
-  return (
-    <Forme>
-      <path d="M0,-6.5 L7,5.5 L-7,5.5 Z" fill={incidentFill(sev, closed)} stroke={MAP_INK} strokeWidth={1.3} strokeLinejoin="round" />
-      {closed ? (
-        <path d="M-2.6,1.6 L-0.9,3.3 L2.6,-0.6" fill="none" stroke={MAP_INK} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
-      ) : (
-        <text x={0} y={4.2} textAnchor="middle" fontSize={7.5} fontWeight={900} fill={MAP_INK}>
-          {sevDigit(sev)}
-        </text>
-      )}
-    </Forme>
-  );
-}
+const suivi = (civil: boolean, old: boolean) => trackPin({ label: "", civil, old, headingDeg: 0 });
+const abri = (occupants: number) => shelterPin({ nom: "", capacity: 100, occupants, side: "civil" });
 
-/** Flèche d'un moyen suivi, telle que la carte la pose. */
-function Fleche({ color }: { color: string }) {
-  return (
-    <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2.5l7.6 18.6L12 17l-7.6 4.1z" fill={color} stroke={MAP_INK} strokeWidth={1.8} strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Point de couleur cerclé : séisme, jauge, site mortuaire. */
+/** Point de couleur cerclé : séisme, jauge. */
 function Point({ color }: { color: string }) {
   return <span aria-hidden="true" className="h-3 w-3 rounded-full ring-1 ring-fg/30" style={{ background: color }} />;
 }
@@ -114,23 +71,22 @@ export function LegendPanel() {
     <PanelBody>
       <PanelSection title={c.lg_symbols}>
         <ul className="flex flex-col gap-0.5">
-          <Ligne symbole={<Forme><rect x={-5.5} y={-5.5} width={11} height={11} fill={MAP_GOLD} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{c.lg_units_military}</Ligne>
-          <Ligne symbole={<Forme><circle r={5.8} fill={MAP_PAPER} stroke={MAP_INK} strokeWidth={1.8} /></Forme>}>{c.lg_units_civil}</Ligne>
-          <Ligne symbole={<Incident sev="high" />}>{tpl(c.lg_incident, { etat: t.sev_high })}</Ligne>
-          <Ligne symbole={<Incident sev="medium" />}>{tpl(c.lg_incident, { etat: t.sev_med })}</Ligne>
-          <Ligne symbole={<Incident sev="low" />}>{tpl(c.lg_incident, { etat: t.sev_low })}</Ligne>
-          <Ligne symbole={<Incident sev="low" closed />}>{tpl(c.lg_incident, { etat: t.st_closed })}</Ligne>
-          <Ligne symbole={<Forme><path d="M0,-6.5 L6.5,0 L0,6.5 L-6.5,0 Z" fill={MAP_STATE.info} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_veh}</Ligne>
-          <Ligne symbole={<Forme><rect x={-7.5} y={-4.5} width={15} height={9} rx={2.2} fill={POST_FILL.pco_operations} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_posts}</Ligne>
+          <Ligne symbole={<PinIcon spec={operation("high")} />}>{tpl(c.lg_incident, { etat: t.sev_high })}</Ligne>
+          <Ligne symbole={<PinIcon spec={operation("medium")} />}>{tpl(c.lg_incident, { etat: t.sev_med })}</Ligne>
+          <Ligne symbole={<PinIcon spec={operation("low")} />}>{tpl(c.lg_incident, { etat: t.sev_low })}</Ligne>
+          <Ligne symbole={<PinIcon spec={operation("low", "closed")} />}>{tpl(c.lg_incident, { etat: t.st_closed })}</Ligne>
+          <Ligne symbole={<PinIcon spec={unitPin({ id: "", nom: "", corps: "far" })} />}>{c.lg_units_military}</Ligne>
+          <Ligne symbole={<PinIcon spec={unitPin({ id: "", nom: "", corps: "pc" })} />}>{c.lg_units_civil}</Ligne>
+          <Ligne symbole={<PinIcon spec={convoyPin({ id: "", delayMin: 0, position: { source: "tracker" } })} />}>{t.lg_veh}</Ligne>
+          <Ligne symbole={<PinIcon spec={postPin("PC", POST_FILL.pct_operations)} size={18} />}>{t.lg_posts}</Ligne>
         </ul>
       </PanelSection>
 
-      {/* Établissements de santé : six symboles distincts —
-          hexagone = militaire, cercle = civil, pointillé = campagne. */}
+      {/* Établissements de santé : la forme dit le côté, le signe dit l'hôpital ou sa tente. */}
       <PanelSection title={t.lg_health_net}>
         <ul className="flex flex-col gap-0.5">
           {HOSPITAL_KINDS.map((k) => (
-            <Ligne key={k.kind} symbole={<HealthGlyph kind={k.kind} size={18} />}>
+            <Ligne key={k.kind} symbole={<HealthGlyph kind={k.kind} size={24} />}>
               {kindLong(k.kind, m.sante)}
             </Ligne>
           ))}
@@ -148,9 +104,9 @@ export function LegendPanel() {
       {voitSuivis && (
         <PanelSection title={m.suivi.layer}>
           <ul className="flex flex-col gap-0.5">
-            <Ligne symbole={<Fleche color={MAP_GOLD} />}>{m.suivi.legend.military}</Ligne>
-            <Ligne symbole={<Fleche color={MAP_PAPER} />}>{m.suivi.legend.civil}</Ligne>
-            <Ligne symbole={<Fleche color={MAP_STATE.neutral} />}>{m.suivi.legend.old}</Ligne>
+            <Ligne symbole={<PinIcon spec={suivi(false, false)} />}>{m.suivi.legend.military}</Ligne>
+            <Ligne symbole={<PinIcon spec={suivi(true, false)} />}>{m.suivi.legend.civil}</Ligne>
+            <Ligne symbole={<PinIcon spec={suivi(false, true)} />}>{m.suivi.legend.old}</Ligne>
           </ul>
         </PanelSection>
       )}
@@ -196,25 +152,23 @@ export function LegendPanel() {
 
       <PanelSection title={t.lg_morgues}>
         <ul className="flex flex-col gap-0.5">
-          <Ligne symbole={<Point color={MORGUE_COLOR.regional} />}>{m.morgue.level_regional}</Ligne>
-          <Ligne symbole={<Point color={MORGUE_COLOR.city} />}>{m.morgue.level_city}</Ligne>
-          <Ligne symbole={<Point color={MORGUE_COLOR.mobile} />}>{m.morgue.level_mobile}</Ligne>
-          <Ligne symbole={<Point color={MORGUE_COLOR.full} />}>{m.resp.morgue_statut.full}</Ligne>
+          <Ligne symbole={<PinIcon spec={morguePin({ nom: "", statut: "op" }, "civil")} />}>{t.lg_morgues}</Ligne>
+          <Ligne symbole={<PinIcon spec={morguePin({ nom: "", statut: "full" }, "civil")} />}>{m.resp.morgue_statut.full}</Ligne>
         </ul>
       </PanelSection>
 
       <PanelSection title={c.lg_shelters}>
         <ul className="flex flex-col gap-0.5">
-          <Ligne symbole={<Point color={SHELTER_COLOR.ok} />}>{c.lg_shelter_ok}</Ligne>
-          <Ligne symbole={<Point color={SHELTER_COLOR.tight} />}>{c.lg_shelter_tight}</Ligne>
-          <Ligne symbole={<Point color={SHELTER_COLOR.full} />}>{c.lg_shelter_full}</Ligne>
+          <Ligne symbole={<PinIcon spec={abri(20)} />}>{c.lg_shelter_ok}</Ligne>
+          <Ligne symbole={<PinIcon spec={abri(88)} />}>{c.lg_shelter_tight}</Ligne>
+          <Ligne symbole={<PinIcon spec={abri(100)} />}>{c.lg_shelter_full}</Ligne>
         </ul>
       </PanelSection>
 
       <PanelSection title={t.lg_aircraft}>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5">
           {ROLES.map((r) => (
-            <Ligne key={r} symbole={<Point color={AIRCRAFT_ROLE_COLOR[r]} />}>
+            <Ligne key={r} symbole={<PinIcon spec={aircraftPin("", r, "airborne", 0)} />}>
               {t[`acft_role_${r}` as keyof typeof t] as string}
             </Ligne>
           ))}

@@ -6,7 +6,6 @@ import { distKm } from "@/lib/geo";
 import type { Dict } from "@/lib/i18n/translations";
 import type { Shelter } from "@/lib/data/modules";
 import type { DeployableAccount, Incident, IncidentPost, PostKind, Responsible, Unit } from "@/lib/types";
-import { MAP_GOLD } from "@/lib/map/palette";
 
 export const POST_KINDS: readonly PostKind[] = ["pco_operations", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "shelter", "equipment"];
 
@@ -97,16 +96,16 @@ export function pickGroups(
   return groups;
 }
 
-/** Couleur de chaque nature — une couleur par poste, la même sur la carte et dans la légende. */
+/** Couleur de chaque nature — une couleur par poste, assez foncée pour porter son code en blanc. */
 export const POST_FILL: Record<PostKind, string> = {
-  pco_operations: MAP_GOLD,
-  pct_chef: "#8B6B2A",
-  pct_operations: "#3B82F6",
-  pct_logistique: "#22C55E",
-  pct_securite: "#F97316",
-  far_chef: "#4D7C0F",
-  shelter: "#14B8A6",
-  equipment: "#6B7280",
+  pco_operations: "#1E40AF",
+  pct_chef: "#3F4A1C",
+  pct_operations: "#3F6B3A",
+  pct_logistique: "#166534",
+  pct_securite: "#9A3412",
+  far_chef: "#1F2937",
+  shelter: "#7C3AED",
+  equipment: "#475569",
 };
 
 /** Le code court écrit sur le marqueur. */

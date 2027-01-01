@@ -195,7 +195,8 @@ body {
   outline-offset: 2px;
 }
 /* Les champs portent déjà leur anneau (`.input-champ`). */
-.input-champ:focus-visible {
+.input-champ:focus-visible,
+.carte-recherche:focus-visible {
   outline: none;
 }
 /* Qui a demandé moins de mouvement n'a ni fondu d'entrée ni pulsation : l'état
@@ -523,10 +524,8 @@ body {
   }
 }
 
-/* Bandeau de détail collé au séisme, bulle de nom d'un site mortuaire : la
-   surface des panneaux de carte. */
-.maplibregl-popup.quake-popup .maplibregl-popup-content,
-.maplibregl-popup.morgue-bulle .maplibregl-popup-content {
+/* Bandeau de détail collé au séisme : la surface des panneaux de carte. */
+.maplibregl-popup.quake-popup .maplibregl-popup-content {
   padding: 0;
   border: 1px solid rgb(var(--line));
   border-radius: 12px;
@@ -536,13 +535,7 @@ body {
   box-shadow: var(--shadow-overlay);
   backdrop-filter: blur(12px);
 }
-.maplibregl-popup.morgue-bulle .maplibregl-popup-content {
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.maplibregl-popup.quake-popup .maplibregl-popup-tip,
-.maplibregl-popup.morgue-bulle .maplibregl-popup-tip {
+.maplibregl-popup.quake-popup .maplibregl-popup-tip {
   display: none;
 }
 
@@ -700,6 +693,27 @@ body {
   }
 }
 
+/* La carte prend toute la place : là, le tiroir vaut à toute largeur. */
+.nav-drawer.flottant {
+  position: fixed;
+  inset-block: var(--bandeau) 0;
+  inset-inline-start: 0;
+  z-index: 50;
+  width: min(288px, 85vw);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.2s ease-out, visibility 0s linear 0.2s, background-color 0.2s ease;
+}
+[dir="rtl"] .nav-drawer.flottant {
+  transform: translateX(100%);
+}
+.nav-drawer.flottant.est-ouvert,
+[dir="rtl"] .nav-drawer.flottant.est-ouvert {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.2s ease-out, visibility 0s, background-color 0.2s ease;
+}
+
 /* Mode exercice (ADR 0060) : posé sur <html> par la coquille. */
 html[data-exercice] {
   --bandeau: 2.25rem;
@@ -771,7 +785,7 @@ body:has(.nav-drawer.est-ouvert) {
 }
 @media (min-width: 1024px) {
   /* Au-dessus de lg le tiroir n'existe pas — on ne bloque rien. */
-  body:has(.nav-drawer.est-ouvert) {
+  body:has(.nav-drawer.est-ouvert:not(.flottant)) {
     overflow: visible;
   }
 }

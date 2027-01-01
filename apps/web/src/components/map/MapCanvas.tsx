@@ -1,29 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@/components/map/globe.css";
+import "@/components/map/pins.css";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, parsePostPick } from "@/lib/posts";
 import { FLUX } from "@/lib/i18n/flux";
-import { useCan } from "@/lib/usePermissions";
 import { mayRead } from "@/lib/permissions";
 import { GLOBE_MAP_STYLE } from "@/lib/map/style";
 import { GLOBE_SPACE, MARKERS_MIN_ZOOM, NATIONAL_VIEW, NO_INSET } from "@/lib/map/globe";
 import { lngLatOnPlanet } from "@/components/map/parts/surface";
 import { TILES_MODE } from "@/lib/map/tiles";
 import { installPlanStyle, loadPlanStyle } from "@/lib/map/plan";
-import { routeThrough, type RouteResult } from "@/lib/map/routing";
+import { routeThrough } from "@/lib/map/routing";
 import { MAP_BTN_ON, MAP_SURFACE } from "@/lib/map/overlay";
-import { unitsInPlace } from "@/lib/engagements";
-import { fieldLL } from "@/lib/map/markers";
-import { publishMapCenter } from "@/lib/map/vue";
+import { placeOf } from "@/lib/map/place";
+import { PIN_RANK } from "@/lib/map/markers";
+import type { PinSpec } from "@/lib/map/pins";
+import { publishMapCenter, publishMapControls, scaleBar, screenIsRtl } from "@/lib/map/vue";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { WeatherPopup } from "@/components/flux/WeatherPopup";
+import { UI_ICONS } from "@/lib/icons";
 import { cityName, nearestCity } from "@/lib/map/cities";
 import { demElevation, demZoomFor } from "@/lib/map/canvas/dem";
 import { WX_GRADIENT, WX_T_MAX, WX_T_MIN, wxDays, wxFmtTime } from "@/lib/map/canvas/weather-raster";
@@ -33,6 +33,7 @@ import { MarkersRuntime, setupRoutesLayer, syncMarkers } from "@/components/map/
 import { initialCamera, useHomeCamera } from "@/components/map/parts/useHomeCamera";
 import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SituationLabel } from "@/components/map/parts/SituationLabel";
+import { MeasureBar } from "@/components/map/parts/Measure";
 import { mapLocale } from "@/components/map/parts/mapLocale";
 import { dropAircraft, renderAircraft, type AircraftRegistry } from "@/components/map/layers/aircraft";
 import { pulseQuakes, quakePopup, setupQuakeLayers, syncQuakes } from "@/components/map/layers/quakes";
@@ -51,14 +52,11 @@ import {
   setupFloodLayers,
 } from "@/components/map/layers/floods";
 import { FireRuntime, applyFireSeed, applyFireSim, fitFireExtent, focusFireStart, playFire, setupFireLayers } from "@/components/map/layers/fire";
-import { applyMorgues, setupMorgueLayers } from "@/components/map/layers/morgues";
-import { applyShelters, setupShelterLayers } from "@/components/map/layers/shelters";
-import { NAMES_MIN_ZOOM, TracingsRuntime, applyDraft, applyTracings, focusTracing, setupTracingLayers, tracingAt } from "@/components/map/layers/tracings";
-import { applyTrackers, setupTrackerLayers, type TrackersRegistry } from "@/components/map/layers/trackers";
+import { TracingsRuntime, applyDraft, applyTracings, focusTracing, setupTracingLayers, tracingAt } from "@/components/map/layers/tracings";
+import { applyTrackers, setupTrackerLayers } from "@/components/map/layers/trackers";
 import { addPoint, type TracingView } from "@/lib/tracings";
 import { TRACKERS_POLL_MS } from "@/lib/tracking/tracker";
 import { onTheRoad, shownByConvoy } from "@/lib/transport";
-import type { Shelter } from "@/lib/data/modules";
 import { applySituationIncidents, applySituationLevel, setupSituationLayers } from "@/components/map/layers/situation";
 import {
   WeatherRuntime,
@@ -73,8 +71,19 @@ import {
   tickWeather,
   weatherAnimating,
 } from "@/components/map/layers/weather";
-import { sideOfMorgue, sideOfShelter } from "@/lib/sides";
-import type { MorgueSite } from "@/lib/types";
+
+/**
+ * Où amener ce qu'on vient de choisir : au milieu de ce que sa fiche laisse
+ * voir — au-dessus de la feuille au doigt, à côté du panneau au bureau.
+ */
+function openSide(map: maplibregl.Map, bare: boolean): [number, number] {
+  if (!bare) return [0, 0];
+  const box = map.getContainer();
+  return box.clientWidth < 1024 ? [0, -Math.round(box.clientHeight * 0.2)] : [screenIsRtl() ? -190 : 190, 0];
+}
+
+/** L'épingle d'un lieu quelconque : sombre, elle ne se prend pour aucune opération. */
+const POINT_PIN: PinSpec = { shape: "drop", color: "#1F2933", glyph: '<circle cx="12" cy="12" r="5.5" fill="currentColor"/>', size: 34 };
 
 /**
  * La carte opérationnelle (MapLibre).
@@ -91,7 +100,17 @@ import type { MorgueSite } from "@/lib/types";
  * position du curseur, commandes natives) s'efface derrière la fenêtre des
  * sections et ne revient qu'au terme de la descente sur le pays.
  */
-export function MapCanvas({ home = false }: { home?: boolean }) {
+export function MapCanvas({
+  home = false,
+  bare = false,
+  dock,
+}: {
+  home?: boolean;
+  /** Carte opérationnelle : ses commandes (zoom, nord, mesure) sont des boutons posés autour d'elle, pas les siennes. */
+  bare?: boolean;
+  /** La barre d'outils, au milieu du bas, sous la ligne de temps météo. */
+  dock?: ReactNode;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const readyRef = useRef(false);
@@ -101,7 +120,6 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // Un objet d'état par couche : ce que le rendu garde entre deux images.
   const markersRt = useRef(new MarkersRuntime());
   const acftRegistry = useRef<AircraftRegistry>(new Map());
-  const trackRegistry = useRef<TrackersRegistry>(new Map());
   const plumeRt = useRef(new PlumeRuntime());
   const wxRt = useRef(new WeatherRuntime());
   const floodRt = useRef(new FloodRuntime());
@@ -111,11 +129,6 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const quakePopupRef = useRef<maplibregl.Popup | null>(null); // bandeau collé au séisme
   const [wxTimeIdx, setWxTimeIdx] = useState(0);
   const [wxPlaying, setWxPlaying] = useState(true);
-  // --- menu contextuel (Maj + clic droit) + pop-up météo du point ---
-  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; ll: [number, number] } | null>(null);
-  const [wxPopup, setWxPopup] = useState<{ ll: [number, number]; place: string | null } | null>(null);
-  const canDeclare = useCan("incidents:create");
-  const openWizard = useArgos((s) => s.openWizard);
   // Accueil, fenêtre des sections ouverte — et pendant la descente qui suit
   // sa fermeture : l'habillage de la carte s'efface, il revient avec le pays.
   const launcherOpen = useArgos((s) => s.launcherOpen);
@@ -151,10 +164,10 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const lngRef = useRef<HTMLSpanElement | null>(null);
   const altRef = useRef<HTMLSpanElement | null>(null);
   const altSeqRef = useRef(0);
+  const scaleRef = useRef<HTMLSpanElement | null>(null);
   // Outil de mesure : points saisis, itinéraire calculé, curseur en croix.
-  const [measureOn, setMeasureOn] = useState(false);
-  const [pts, setPts] = useState<[number, number][]>([]);
-  const [route, setRoute] = useState<RouteResult | null>(null);
+  const { on: measureOn, pts, route } = useArgos((s) => s.measure);
+  const setMeasure = useArgos((s) => s.setMeasure);
   const measureOnRef = useRef(false);
   measureOnRef.current = measureOn;
   /** Repeint le dessin en cours ; tenu par référence pour la mise en place du style. */
@@ -164,6 +177,9 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const layers = useArgos((s) => s.layers);
   const selMarker = useArgos((s) => s.selMarker);
   const incidents = useArgos((s) => s.incidents);
+  const incidentTypes = useArgos((s) => s.incidentTypes);
+  const units = useArgos((s) => s.units);
+  const hospitals = useArgos((s) => s.hospitals);
   const alertLevel = useArgos((s) => s.alertLevel);
   const fieldHosps = useArgos((s) => s.fieldHosps);
   // Postes d'opération (lot #12) : la liste ET le mode — un poste devient
@@ -235,12 +251,6 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const m = useModules();
   const c = m.carte;
   const f = useFormat();
-  // Le libellé d'un abri au survol (« 120 places libres sur 300 »), dans la
-  // langue de l'écran ; tenu par référence pour la mise en place de la carte.
-  const placesLabelRef = useRef<(s: Shelter) => string>(() => "");
-  placesLabelRef.current = (s: Shelter) => `${m.moyens.side[sideOfShelter(s)]} · ${tpl(c.lg_shelter_places, { n: f.n(Math.max(0, s.capacity - s.occupants)), c: f.n(s.capacity) })}`;
-  const morgueSideRef = useRef<(s: MorgueSite) => string>(() => "");
-  morgueSideRef.current = (s: MorgueSite) => m.moyens.side[sideOfMorgue(s, useArgos.getState().hospitals)];
   const traces = m.traces;
   /** Ce qu'un tracé dit au survol : son nom, sa consigne, où il en est. */
   const tracingNameRef = useRef<(tr: TracingView) => string>(() => "");
@@ -295,7 +305,28 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     if (process.env.NODE_ENV !== "production") {
       map.on("error", (e) => console.error("[MapLibre]", (e as { error?: Error }).error?.message ?? e));
     }
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+    // Retour au cadrage national, d'où qu'on soit sur le globe : un vol plutôt
+    // qu'un glissé, qui depuis l'autre face traverserait la planète. La vue
+    // « 3D » garde son inclinaison.
+    const recentrer = () => {
+      const pitch = useArgos.getState().map3d ? map.getPitch() : NATIONAL_VIEW.pitch;
+      map.flyTo({ ...NATIONAL_VIEW, pitch, padding: NO_INSET, duration: 1400, essential: false });
+    };
+    const retirerCommandes = publishMapControls({
+      zoomIn: () => map.zoomIn(),
+      zoomOut: () => map.zoomOut(),
+      north: () => map.easeTo({ bearing: 0, pitch: useArgos.getState().map3d ? map.getPitch() : 0, duration: 400 }),
+      recenter: recentrer,
+    });
+    // La boussole ne se montre que si la carte a tourné ; son aiguille suit le cap (`globe.css`).
+    const suivreCap = () => {
+      const page = map.getContainer().closest<HTMLElement>(".carte-page");
+      page?.style.setProperty("--cap", `${-map.getBearing()}deg`);
+      page?.classList.toggle("carte-tournee", Math.abs(map.getBearing()) > 0.5);
+    };
+    map.on("rotate", suivreCap);
+    suivreCap();
+    if (!bare) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
 
     // Bouton « recentrer » ajouté sous la boussole (revient au cadrage national).
     const centerCtrl: maplibregl.IControl = {
@@ -310,25 +341,37 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
         btn.setAttribute("aria-label", nom);
         btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:auto"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5v3 M12 19.5v3 M1.5 12h3 M19.5 12h3"/></svg>`;
         centerBtnRef.current = btn;
-        // Retour au cadrage national, d'où qu'on soit sur le globe : un vol
-        // plutôt qu'un glissé, qui depuis l'autre face traverserait la planète.
-        // La vue « 3D » garde son inclinaison.
-        btn.addEventListener("click", () => {
-          const pitch = useArgos.getState().map3d ? map.getPitch() : NATIONAL_VIEW.pitch;
-          map.flyTo({ ...NATIONAL_VIEW, pitch, padding: NO_INSET, duration: 1400, essential: false });
-        });
+        btn.addEventListener("click", recentrer);
         div.appendChild(btn);
         return div;
       },
       onRemove() {},
     };
-    map.addControl(centerCtrl, "bottom-right");
+    if (!bare) map.addControl(centerCtrl, "bottom-right");
     // Zoom, boussole et recentrage s'effacent derrière la fenêtre des sections
     // de l'accueil (`globe.css`).
     map.getContainer().querySelectorAll(".maplibregl-ctrl-group").forEach((el) => el.classList.add("carte-ctrl-voilable"));
 
-    // (Maj + clic droit : géré par onContextMenu sur le conteneur React —
-    // indépendant du pipeline d'événements interne de MapLibre.)
+    // Clic droit, ou appui long au doigt : une épingle se pose, et sa fiche dit
+    // ce qu'on peut faire ici. MapLibre ne l'émet pas à la fin d'une rotation.
+    const poserEpingle = (x: number, y: number) => {
+      const st = useArgos.getState();
+      if (st.tracingArmed && st.tracingDraft) return;
+      const ll = lngLatOnPlanet(map, x, y);
+      if (!ll || map.getZoom() < MARKERS_MIN_ZOOM) return;
+      const near = nearestCity(ll[0], ll[1]);
+      st.setMapPoint({ ll, ...(near ? { label: cityName(near.name, st.lang) } : {}) });
+    };
+    if (bare) {
+      map.on("contextmenu", (e) => poserEpingle(e.point.x, e.point.y));
+      let appui: number | undefined;
+      const lacher = () => window.clearTimeout(appui);
+      map.on("touchstart", (e) => {
+        lacher();
+        if (e.points.length === 1) appui = window.setTimeout(() => poserEpingle(e.point.x, e.point.y), 550);
+      });
+      for (const ev of ["touchmove", "touchend", "touchcancel", "movestart"] as const) map.on(ev, lacher);
+    }
 
     // Lecture continue de la position du curseur (+ altitude via le MNT).
     // Dans l'espace, à côté du globe, il n'y a ni position ni altitude.
@@ -394,7 +437,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
         }
       }
       if (measureOnRef.current) {
-        setPts((prev) => [...prev, [e.lngLat.lng, e.lngLat.lat]]);
+        useArgos.getState().setMeasure((q) => ({ ...q, pts: [...q.pts, [e.lngLat.lng, e.lngLat.lat]] }));
         return;
       }
       const hit = map.getLayer("quakes-circle") ? map.queryRenderedFeatures(e.point, { layers: ["quakes-circle"] })[0] : undefined;
@@ -404,11 +447,10 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
         if (q) useArgos.getState().selectQuake(q);
         return;
       }
-      // Un site posé dans une zone passe avant la zone : sa couche a déjà pris le clic.
-      const sites = ["shelters-circle", "morgues-circle"].filter((l) => map.getLayer(l));
-      if (sites.length > 0 && map.queryRenderedFeatures(e.point, { layers: sites }).length > 0) return;
       const trace = tracingAt(map, e.point);
       if (trace) useArgos.getState().select("trace", trace);
+      // À côté de tout : la fiche ouverte se referme, comme sur toute carte.
+      else if (bare && (st0.selMarker || st0.mapPoint)) st0.clearSelection();
     });
 
     // Les marqueurs sont des surcouches DOM indépendantes du chargement des
@@ -464,10 +506,22 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     const suivreZoom = () => {
       syncCityVisibility(wx, map);
       map.getContainer().classList.toggle("carte-loin", map.getZoom() < MARKERS_MIN_ZOOM);
-      map.getContainer().classList.toggle("carte-sans-noms", map.getZoom() < NAMES_MIN_ZOOM);
     };
     suivreZoom();
     map.on("zoom", suivreZoom);
+    // L'échelle, écrite dans le DOM comme la position du curseur. Sur le globe entier, elle ne voudrait rien dire.
+    const suivreEchelle = () => {
+      const el = scaleRef.current;
+      if (!el) return;
+      const z = map.getZoom();
+      el.parentElement?.toggleAttribute("hidden", z < 4);
+      const { m: metres, px } = scaleBar(z, map.getCenter().lat);
+      const d = useArgos.getState().modulesDict.carte;
+      el.style.width = `${px}px`;
+      el.textContent = metres >= 1000 ? tpl(d.val_km, { v: metres / 1000 }) : tpl(d.val_m, { v: metres });
+    };
+    suivreEchelle();
+    map.on("moveend", suivreEchelle);
     // Le relief n'est posé qu'au zoom où il se voit (`TERRAIN_MIN_ZOOM`).
     const suivreRelief = terrainFollower(map);
     map.on("zoom", () => suivreRelief(useArgos.getState().map3d));
@@ -509,15 +563,11 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       setupPlumeLayers(plumeRt.current, map);
       setupFloodLayers(map);
       setupFireLayers(map);
-      setupMorgueLayers(map);
-      setupShelterLayers(map);
       const st = useArgos.getState();
       applySituationLevel(map, st.alertLevel);
       applySituationIncidents(map, st.incidents, st.layers.incidents);
-      applyMorgues(map, st.morgues, st.layers.morgues, morgueSideRef.current);
-      applyShelters(map, st.shelters, st.layers.shelters, placesLabelRef.current);
-      applyTracings(tracingsRt.current, map, st.tracingsBoard?.tracings ?? [], st.layers.tracings, st.selMarker?.kind === "trace" ? st.selMarker.id : null, (tr) => tracingNameRef.current(tr));
-      applyTrackers(trackRegistry.current, map, st.trackers, st.layers.trackers, st.selMarker?.kind === "track" ? st.selMarker.id : null, convoysRef.current, st.modulesDict.suivi);
+      applyTracings(markersRt.current.board, map, st.tracingsBoard?.tracings ?? [], st.layers.tracings, st.selMarker?.kind === "trace" ? st.selMarker.id : null, (tr) => tracingNameRef.current(tr));
+      applyTrackers(markersRt.current.board, map, st.trackers, st.layers.trackers, st.selMarker?.kind === "track" ? st.selMarker.id : null, convoysRef.current, st.modulesDict.suivi);
       syncDraftRef.current();
       applyFireSeed(map, st.fireSeed);
       applyFireSim(fireRt.current, map, st.fireSim, st.fireProgress, st.firePlaying);
@@ -525,7 +575,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       applyFloodMaps(map, st.floodPolygons, st.floodMapsOn);
       applyFloodSeed(map, st.floodSeed);
       applyFloodSim(floodRt.current, map, st.floodSim, st.floodProgress, st.floodPlaying);
-      map.setLayoutProperty("routes-line", "visibility", st.layers.vehicles ? "visible" : "none");
+      for (const id of ["routes-casing", "routes-line"]) map.setLayoutProperty(id, "visibility", st.layers.vehicles ? "visible" : "none");
       applyBase(map, st.mapSat);
       // Sous la fenêtre de l'accueil, le globe ne s'incline pas.
       apply3d(map, st.map3d, !voileRef.current);
@@ -582,6 +632,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       desabonner();
       relancerRef.current = () => {};
       retirerCentre();
+      retirerCommandes();
       ro.disconnect();
       clearInterval(setupTimer);
       cancelAnimationFrame(rafRef.current);
@@ -597,8 +648,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       if (w.__map === map) delete w.__map;
       mapRef.current = null;
       setCarte(null);
-      markersRt.current.markers = [];
-      trackRegistry.current.clear();
+      markersRt.current.board.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -639,7 +689,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // lecteurs d'écran, écrit dans la langue de l'écran.
   useEffect(() => {
     if (readyRef.current) syncMarkers(markersRt.current, mapRef.current);
-  }, [layers, selMarker, incidents, engagements, fieldHosps, posts, mapEdit, movements, t, c]);
+  }, [layers, selMarker, incidents, incidentTypes, units, hospitals, engagements, fieldHosps, shelters, morgues, posts, mapEdit, movements, t, c]);
 
   // Chip armé, point de départ d'une inondation attendu, dessin d'un tracé : le curseur le dit avant le clic.
   useEffect(() => {
@@ -650,7 +700,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // --- périmètres, barrages, itinéraires : les tracés, puis le dessin en cours ---
   const selTrace = selMarker?.kind === "trace" ? selMarker.id : null;
   useEffect(() => {
-    if (readyRef.current) applyTracings(tracingsRt.current, mapRef.current, tracingsBoard?.tracings ?? [], layers.tracings, selTrace, (tr) => tracingNameRef.current(tr));
+    if (readyRef.current) applyTracings(markersRt.current.board, mapRef.current, tracingsBoard?.tracings ?? [], layers.tracings, selTrace, (tr) => tracingNameRef.current(tr));
   }, [tracingsBoard, layers.tracings, selTrace, traces]);
   // Un tracé choisi est cadré en entier — venu d'une alerte, il l'est dès que la liste est lue.
   const traceKnown = selTrace !== null && !!tracingsBoard?.tracings.some((x) => x.id === selTrace);
@@ -688,7 +738,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   convoysRef.current = layers.vehicles ? shownByConvoy(movements) : new Map();
   const selTrack = selMarker?.kind === "track" ? selMarker.id : null;
   useEffect(() => {
-    if (readyRef.current) applyTrackers(trackRegistry.current, mapRef.current, trackers, layers.trackers, selTrack, convoysRef.current, m.suivi);
+    if (readyRef.current) applyTrackers(markersRt.current.board, mapRef.current, trackers, layers.trackers, selTrack, convoysRef.current, m.suivi);
   }, [trackers, layers.trackers, layers.vehicles, movements, selTrack, m]);
   // « Voir sur la carte » peut précéder la première lecture : on y va dès que la position est connue, une fois.
   const trackKnown = selTrack !== null && !!trackers.find((x) => x.id === selTrack)?.last;
@@ -736,20 +786,20 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     if (!map || !selMarker || selMarker === restes?.sel) return;
     const st = useArgos.getState();
     if (selMarker.kind === "trace" || selMarker.kind === "track") return; // cadrés une fois lus (voir plus haut)
-    const field = selMarker.kind === "field" ? st.fieldHosps.find((x) => x.nom === selMarker.id) : undefined;
-    const fieldAt = field && fieldLL(field);
-    const ll =
-      selMarker.kind === "inc" ? st.incidents.find((i) => i.id === selMarker.id)?.ll
-      : selMarker.kind === "unit" ? unitsInPlace(st.units.filter((u) => u.id === selMarker.id), st.incidents, st.engagements)[0]?.ll
-      : selMarker.kind === "hosp" ? st.hospitals.find((h) => h.id === selMarker.id)?.ll
-      : selMarker.kind === "morgue" ? st.morgues.find((x) => x.id === selMarker.id)?.ll
-      : selMarker.kind === "shelter" ? st.shelters.find((x) => x.id === selMarker.id)?.ll
-      : selMarker.kind === "veh" ? st.movements.find((x) => x.id === selMarker.id)?.position?.ll
-      : selMarker.kind === "acft" ? st.aircraft.find((x) => x.aircraft.id === selMarker.id)?.position?.ll
-      : selMarker.kind === "post" ? st.posts.find((x) => x.id === selMarker.id)?.ll
-      : fieldAt;
-    if (ll) map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 10.5), duration: 1200 });
-  }, [selMarker]);
+    const ll = placeOf(selMarker, st);
+    // Déjà sous les yeux et d'assez près : choisir un repère ne fait pas bouger la carte.
+    if (ll && map.getZoom() >= 7 && map.getBounds().contains(ll)) return;
+    if (ll) map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 10.5), duration: 1200, offset: openSide(map, bare) });
+  }, [selMarker, bare]);
+
+  // --- un lieu choisi qui n'est pas un repère (commune, coordonnées, clic droit) : une épingle ---
+  const mapPoint = useArgos((s) => s.mapPoint);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const pin = mapPoint && { kind: "point" as const, id: mapPoint.ll.join(), ll: mapPoint.ll, spec: { ...POINT_PIN, ...(mapPoint.label ? { label: mapPoint.label } : {}), selected: true }, name: mapPoint.label ?? m.carte.place_point, rank: PIN_RANK.incident };
+    markersRt.current.board.sync(map, "point", pin ? [pin] : []);
+  }, [mapPoint, m.carte.place_point]);
 
   // --- bascules terrain 3D et fond (satellite / plan) ---
   useEffect(() => {
@@ -757,6 +807,8 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   }, [map3d]);
   useEffect(() => {
     if (readyRef.current) applyBase(mapRef.current, mapSat);
+    // Les noms des repères se cernent de noir sur l'imagerie, de blanc sur le plan (`pins.css`).
+    containerRef.current?.classList.toggle("carte-satellite", mapSat);
   }, [mapSat]);
 
   // --- couche sismique : mise à jour des données + visibilité ---
@@ -824,16 +876,6 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   useEffect(() => {
     if (readyRef.current) applySituationIncidents(mapRef.current, incidents, layers.incidents);
   }, [incidents, layers.incidents]);
-
-  // --- sites mortuaires : une couche, un interrupteur ---
-  useEffect(() => {
-    if (readyRef.current) applyMorgues(mapRef.current, morgues, layers.morgues, morgueSideRef.current);
-  }, [morgues, layers.morgues]);
-
-  // --- abris du registre : une couche, un interrupteur ---
-  useEffect(() => {
-    if (readyRef.current) applyShelters(mapRef.current, shelters, layers.shelters, placesLabelRef.current);
-  }, [shelters, layers.shelters, lang]);
 
   // --- feux de forêt : même mécanique que l'eau, sur sa propre couche ---
   useEffect(() => {
@@ -903,9 +945,9 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     if (!map || !mapCenterRequest) return;
     const { ll, zoom } = mapCenterRequest;
     if (!ll || ll.length !== 2) { setMapCenter(null); return; }
-    map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), zoom), duration: 1200 });
+    map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), zoom), duration: 1200, offset: openSide(map, bare) });
     setMapCenter(null); // consume request
-  }, [mapCenterRequest, setMapCenter]);
+  }, [mapCenterRequest, setMapCenter, bare]);
 
   // --- bandeau de détail COLLÉ au séisme sélectionné (popup ancrée au point) ---
   useEffect(() => {
@@ -921,11 +963,11 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
 
   // --- mesure : itinéraire routier à chaque changement de points, puis tracé ---
   useEffect(() => {
-    if (pts.length < 2) { setRoute(null); return; }
+    if (pts.length < 2) { setMeasure((q) => (q.route ? { ...q, route: null } : q)); return; }
     let cancelled = false;
-    void routeThrough(pts).then((r) => { if (!cancelled) setRoute(r); });
+    void routeThrough(pts).then((r) => { if (!cancelled) setMeasure((q) => ({ ...q, route: r })); });
     return () => { cancelled = true; };
-  }, [pts]);
+  }, [pts, setMeasure]);
   useEffect(() => {
     const map = mapRef.current;
     if (map) drawMeasure(map, pts, route);
@@ -936,19 +978,6 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     if (map) map.getCanvas().style.cursor = measureOn ? "crosshair" : "";
   }, [measureOn]);
 
-  const movePt = (i: number, d: number) =>
-    setPts((p) => {
-      const j = i + d;
-      if (j < 0 || j >= p.length) return p;
-      const n = [...p];
-      [n[i], n[j]] = [n[j], n[i]];
-      return n;
-    });
-  const removePt = (i: number) => setPts((p) => p.filter((_, k) => k !== i));
-  const stepBase = "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg-3 transition-colors disabled:opacity-30 disabled:hover:bg-transparent lg:h-6 lg:w-6";
-  const stepBtn = `${stepBase} hover:bg-surface-3 hover:text-fg`;
-  const menuItem =
-    "flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-start text-[13px] font-medium text-fg transition-colors hover:bg-surface-3 focus-visible:-outline-offset-2";
   const wxOn = (wxLayers.temp || wxLayers.precip || wxLayers.wind) && !!wxGrid && wxGrid.times.length > 1;
 
   return (
@@ -969,88 +998,25 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
         const ll = lngLatOnPlanet(map, e.clientX - rect.left, e.clientY - rect.top);
         if (ll) useArgos.getState().setPendingPost({ ...pick, ll });
       }}
-      onContextMenu={(e) => {
-        // Maj + clic droit : menu contextuel du point visé — sur la Terre
-        // seulement, et pas derrière la fenêtre des sections de l'accueil.
-        if (!e.shiftKey) return;
-        e.preventDefault();
-        const map = mapRef.current, host = containerRef.current;
-        if (!map || !host || voile) return;
-        const rect = host.getBoundingClientRect();
-        const x = e.clientX - rect.left, y = e.clientY - rect.top;
-        const ll = lngLatOnPlanet(map, x, y);
-        if (ll) setCtxMenu({ x, y, ll });
-      }}
     >
       {/* `h-full` et non `absolute inset-0` : MapLibre impose `position: relative` à son conteneur.
-          Le fond est le vide autour du globe : la carte ne le peint pas. */}
-      <div ref={containerRef} className="h-full w-full" style={{ background: GLOBE_SPACE }} />
+          Le fond est le vide autour du globe : la carte ne le peint pas. `isolate` : le rang
+          des repères ne vaut qu'entre eux, aucun ne passe devant l'habillage. */}
+      <div ref={containerRef} className="isolate h-full w-full" style={{ background: GLOBE_SPACE }} />
 
       {/* Accueil, vu de l'espace : la situation nationale, au-dessus du pays.
           Hors de l'habillage voilé : c'est elle qu'on presse pour descendre. */}
       {home && launcherOpen && !homeLanded && carte && <SituationLabel map={carte} />}
 
-      {/* Menu contextuel (Maj + clic droit) : actions sur le point visé */}
-      {ctxMenu && (
-        <>
-          <div
-            className="absolute inset-0 z-40"
-            onClick={() => setCtxMenu(null)}
-            onContextMenu={(e) => { e.preventDefault(); setCtxMenu(null); }}
-          />
-          <div
-            role="menu"
-            aria-label={c.ctx_menu}
-            className={`absolute z-50 w-[250px] overflow-hidden rounded-xl py-1 ${MAP_SURFACE} shadow-overlay`}
-            style={{
-              left: Math.min(ctxMenu.x, (containerRef.current?.clientWidth ?? 9999) - 264),
-              top: Math.min(ctxMenu.y, (containerRef.current?.clientHeight ?? 9999) - 150),
-            }}
-          >
-            {canDeclare && (
-              <button type="button" role="menuitem" className={menuItem} onClick={() => { openWizard(ctxMenu.ll); setCtxMenu(null); }}>
-                <Icon path={UI_ICONS.plus} size={16} className="shrink-0 text-accent" />
-                {t.report}
-              </button>
-            )}
-            {/* La météo du point est servie sous `seismic:view`. */}
-            {mayRead(permissions, "seismic:view") && (
-              <button
-                type="button"
-                role="menuitem"
-                className={menuItem}
-                onClick={() => {
-                  // Si le clic tombe dans la zone d'une ville (≤ 35 km), la
-                  // pop-up est titrée de son nom plutôt que des coordonnées.
-                  const near = nearestCity(ctxMenu.ll[0], ctxMenu.ll[1]);
-                  setWxPopup({ ll: ctxMenu.ll, place: near && cityName(near.name, lang) });
-                  setCtxMenu(null);
-                }}
-              >
-                <Icon path={NAV_ICONS.weather} size={16} className="shrink-0 text-accent" />
-                {FLUX[lang].wx_here}
-              </button>
-            )}
-            {/* Latitude puis longitude, en chiffres : l'ordre ne se retourne pas en arabe. */}
-            <div dir="ltr" className="mt-1 border-t border-line px-3.5 pb-1 pt-1.5 font-mono text-[11px] tabular-nums text-fg-3 rtl:text-right">
-              {ctxMenu.ll[1].toFixed(4)}, {ctxMenu.ll[0].toFixed(4)}
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Pop-up de prévisions météo du point sélectionné */}
-      {wxPopup && <WeatherPopup ll={wxPopup.ll} place={wxPopup.place} onClose={() => setWxPopup(null)} />}
-
-      {/* Le coin bas de départ, en UNE colonne : ligne de temps météo, points
-          de mesure, outil de mesure, position du curseur. Empilés, ils ne se
-          recouvrent à aucune largeur ; le coin bas de fin reste aux commandes
-          natives et aux boutons flottants de la coquille. */}
+      {/* Le bas de la carte, en UNE colonne : ligne de temps météo, outils,
+          position du curseur. Empilés, ils ne se recouvrent à aucune largeur ;
+          le coin bas de fin reste aux commandes de vue et aux boutons flottants
+          de la coquille. */}
       <div
         inert={voile}
-        className={`pointer-events-none absolute bottom-2 start-2 z-10 flex w-[calc(100%-1rem)] flex-col items-start gap-1.5 transition-opacity duration-150 motion-reduce:transition-none lg:bottom-3 lg:start-3 lg:w-[calc(100%-13rem)] ${
-          voile ? "opacity-0" : ""
-        }`}
+        className={`carte-bas pointer-events-none absolute bottom-2 start-2 z-10 flex w-[calc(100%-1rem)] flex-col items-start gap-1.5 transition-opacity duration-150 motion-reduce:transition-none lg:bottom-3 lg:start-3 ${
+          bare ? "lg:w-[calc(100%-1.5rem)] lg:items-center" : "lg:w-[calc(100%-13rem)]"
+        } ${voile ? "opacity-0" : ""}`}
       >
         {/* Ligne de temps météo : jours cliquables, lecture, curseur sur le
             dégradé de température. */}
@@ -1136,82 +1102,22 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
           </section>
         )}
 
-        {/* Points de mesure : réordonner (↑/↓) et supprimer (✕) */}
-        {pts.length > 0 && (
-          <section aria-label={t.map_points} className={`pointer-events-auto flex w-[296px] max-w-full flex-col rounded-xl p-2 lg:w-[250px] ${MAP_SURFACE}`}>
-            <h3 className="surtitre mb-1 px-1">{t.map_points}</h3>
-            <ol className="flex max-h-[30vh] flex-col overflow-y-auto overscroll-contain">
-              {pts.map((p, i) => (
-                <li key={`${p[0]},${p[1]},${i}`} className="flex items-center gap-1 ps-1 text-[12px] text-fg">
-                  <span className="w-4 shrink-0 font-semibold tabular-nums text-accent">{i + 1}</span>
-                  <span dir="ltr" className="min-w-0 flex-1 truncate font-mono tabular-nums rtl:text-right">{p[1].toFixed(4)}, {p[0].toFixed(4)}</span>
-                  <button type="button" onClick={() => movePt(i, -1)} disabled={i === 0} className={stepBtn} aria-label={tpl(c.point_up, { n: i + 1 })} title={tpl(c.point_up, { n: i + 1 })}>
-                    <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.5} className="rotate-180" />
-                  </button>
-                  <button type="button" onClick={() => movePt(i, 1)} disabled={i === pts.length - 1} className={stepBtn} aria-label={tpl(c.point_down, { n: i + 1 })} title={tpl(c.point_down, { n: i + 1 })}>
-                    <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.5} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removePt(i)}
-                    className={`${stepBase} hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400`}
-                    aria-label={tpl(c.point_remove, { n: i + 1 })}
-                    title={tpl(c.point_remove, { n: i + 1 })}
-                  >
-                    <Icon path={UI_ICONS.close} size={11} strokeWidth={2.5} />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {/* Outil de mesure (multi-points, itinéraire routier). Sous lg, la
-            rangée s'arrête avant les boutons flottants du coin bas de fin. */}
-        <div className="flex max-w-[calc(100%-9.5rem)] flex-wrap items-center gap-1.5 lg:max-w-full">
-          <button
-            type="button"
-            onClick={() => setMeasureOn((o) => !o)}
-            aria-pressed={measureOn}
-            className={`pointer-events-auto flex h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold transition-colors lg:h-10 ${MAP_SURFACE} ${
-              measureOn ? `${MAP_BTN_ON} !border-accent` : "text-fg-2 hover:bg-surface-3 hover:text-fg"
-            }`}
-          >
-            <Icon path={UI_ICONS.scale} size={16} strokeWidth={2} />
-            {t.map_measure}
-          </button>
-          {route && (
-            <output className={`pointer-events-auto flex h-11 items-center gap-1.5 rounded-xl px-3 text-[12.5px] tabular-nums text-fg lg:h-10 ${MAP_SURFACE}`}>
-              <span className="font-semibold">{tpl(c.val_km, { v: f.n(route.km, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</span>
-              {route.min != null && <span className="text-fg-2">· {tpl(c.val_min, { v: f.n(route.min) })}</span>}
-              <span className="text-[12px] text-fg-3">· {route.road ? t.map_route : t.map_direct}</span>
-            </output>
-          )}
-          {pts.length > 0 && (
-            <button
-              type="button"
-              onClick={() => { setPts([]); setRoute(null); }}
-              className={`pointer-events-auto flex h-11 items-center rounded-xl px-3 text-[13px] font-medium text-red-700 transition-colors hover:bg-danger-500/10 dark:text-danger-400 lg:h-10 ${MAP_SURFACE}`}
-            >
-              {t.flt_clear}
-            </button>
-          )}
-          {measureOn && pts.length === 0 && (
-            <span role="status" className={`flex min-h-10 items-center rounded-xl px-3 text-[12.5px] text-fg-2 ${MAP_SURFACE}`}>
-              {t.map_measure_hint}
-            </span>
-          )}
-        </div>
+        {!bare && <MeasureBar />}
+        {dock}
 
         {/* Position du curseur : latitude / longitude / altitude. Sous lg, pas
             de curseur à suivre (le doigt ne survole pas) : la place va à la carte. */}
         <dl
           aria-label={c.cursor}
-          className={`flex max-w-[calc(100%-9.5rem)] max-lg:hidden flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-3 py-1.5 font-mono text-[11.5px] tabular-nums text-fg lg:max-w-full ${MAP_SURFACE}`}
+          className={`flex max-w-[calc(100%-9.5rem)] max-lg:hidden flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-1 font-mono text-[11.5px] tabular-nums text-fg ${bare ? "lg:self-start" : "lg:max-w-full"} ${MAP_SURFACE}`}
         >
           <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.wz_lat}</dt><dd dir="ltr"><span ref={latRef}>—</span></dd></div>
           <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.wz_lng}</dt><dd dir="ltr"><span ref={lngRef}>—</span></dd></div>
           <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.map_alt}</dt><dd><span ref={altRef}>—</span></dd></div>
+          <div className="flex items-end">
+            <dt className="sr-only">{c.scale}</dt>
+            <dd><span ref={scaleRef} className="block border-x border-b border-fg-2 pb-px text-center leading-none" /></dd>
+          </div>
         </dl>
       </div>
     </div>
