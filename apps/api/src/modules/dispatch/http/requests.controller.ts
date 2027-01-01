@@ -93,6 +93,15 @@ export class RequestsController {
     return run(() => this.dispatch.withdraw(id, dto.reason, this.readerOf(user)));
   }
 
+  @Post(":id/received")
+  @HttpCode(200)
+  @ApiReturns("EntityRequestsView")
+  @RequirePermission("missions:create")
+  @ApiOperation({ summary: "Le convoi qui répondait à une demande de son entité est arrivé — 409 si aucun convoi n'est en route, ou s'il est déjà arrivé" })
+  received(@Param("id") id: string, @CurrentUser() user: AuthUser): Promise<EntityRequestsView> {
+    return run(() => this.dispatch.received(id, this.readerOf(user)));
+  }
+
   @Post(":id/settle")
   @HttpCode(200)
   @ApiReturns("EntityRequestsView")

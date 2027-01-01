@@ -84,6 +84,9 @@ function mouvement(over: Partial<TransportMovement> = {}): TransportMovement {
     position: null,
     road: [],
     bars: [],
+    canConduct: true,
+    canReceive: true,
+    discreet: false,
     ...over,
   };
 }

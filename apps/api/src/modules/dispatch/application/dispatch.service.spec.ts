@@ -4,7 +4,7 @@
 
 import { DispatchService, type DispatchReader, type EntityReader } from "@/modules/dispatch/application/dispatch.service";
 import { NeedNotFoundError, NeedStateError, NeedValidationError, emptyDispatchState, type DispatchState } from "@/modules/dispatch/domain/needs";
-import type { DispatchOrders, DispatchStore, NeedIncident, OrderRequest } from "@/modules/dispatch/ports/dispatch.ports";
+import type { ConvoyState, DispatchOrders, DispatchStore, NeedIncident, OrderRequest } from "@/modules/dispatch/ports/dispatch.ports";
 
 const POSTS = { tactical: true, far: true };
 const INCIDENTS: Record<string, NeedIncident> = {
@@ -35,16 +35,26 @@ function setup(initial: DispatchState = emptyDispatchState()) {
   let changes = 0;
   const shares: string[] = [];
   const notes: string[] = [];
-  const service = new DispatchService(
+  /** Les convois inscrits : partis ou non, et qui les a dits arrivés. */
+  const convoys = new Map<string, ConvoyState>();
+  const received: string[] = [];
+  const service: DispatchService = new DispatchService(
     store,
     { nameOf: (u) => (u === "y.tazi" ? "Cne. Y. Tazi" : "") },
     { find: (id) => INCIDENTS[id] },
     { nameOf: (id) => UNITS[id], sideOf: (id) => (UNITS[id] ? (id === "U1" ? "civil" : "military") : undefined), share: (incidentId, unitId, by) => shares.push(`${incidentId} ${unitId} ${by}`) },
     orders,
+    {
+      find: (id) => convoys.get(id),
+      received: (id, by) => {
+        received.push(`${id} ${by}`);
+        service.arrived({ convoyId: id }, by);
+      },
+    },
     { changed: () => (changes += 1) },
     {
       requested: (n) => notes.push(`${n.id} → ${n.level}`),
-      answered: (n, a, to) => notes.push(`${n.id} ${a.outcome} (${to.join(", ")}) : ${a.outcome === "served" ? a.unitName : a.outcome === "forwarded" ? a.level : a.note}`),
+      answered: (n, a, to) => notes.push(`${n.id} ${a.outcome} (${to.join(", ")}) : ${a.outcome === "served" ? a.unitName : a.outcome === "forwarded" ? a.level : "by" in a ? a.by : a.note}`),
       overdue: (n, above) => notes.push(`${n.id} sans réponse → ${above}`),
     },
     { now: () => new Date(now), every: () => () => undefined },
@@ -55,6 +65,8 @@ function setup(initial: DispatchState = emptyDispatchState()) {
     shares,
     notes,
     engaged,
+    convoys,
+    received,
     saved: () => saved,
     changes: () => changes,
     refuse: (e: Error | null) => (refuse = e),
@@ -75,6 +87,7 @@ const reader = (over: Partial<DispatchReader> = {}): DispatchReader => ({
   issuer: { role: "pct_operations", userId: "y.tazi" },
   rights: { canCreate: true, canEdit: true, canEngage: true },
   sees: () => true,
+  sendConvoy: (_need, input) => ({ id: "TR-1", label: String(input.label) }),
   ...over,
 });
 
@@ -179,16 +192,16 @@ describe("File du répartiteur — ordre tombé, incident supprimé", () => {
     const t = setup();
     t.service.create(NEED, reader());
     await t.service.serve("REQ-1", { unitId: "U2", reason: "x" }, reader());
-    expect(t.service.orderDropped("M-0099", "declined", "", "s.bennani")).toBe(false);
+    expect(t.service.dropped({ missionId: "M-0099" }, "declined", "", "s.bennani")).toBe(false);
     const before = t.changes();
-    expect(t.service.orderDropped("M-0001", "declined", "En maintenance", "s.bennani")).toBe(true);
+    expect(t.service.dropped({ missionId: "M-0001" }, "declined", "En maintenance", "s.bennani")).toBe(true);
     expect(t.changes()).toBe(before + 1);
     const need = t.service.view(reader()).needs[0];
     expect(need).toMatchObject({ status: "open", served: null });
     expect(need.history.at(-1)).toMatchObject({ kind: "reopened", cause: "declined", by: "s.bennani", byName: "s.bennani", note: "En maintenance" });
     // Une annulation en cascade, sans compte : « Système ».
     await t.service.serve("REQ-1", { unitId: "U1", reason: "x" }, reader());
-    t.service.orderDropped("M-0002", "cancelled", "Incident supprimé", "système");
+    t.service.dropped({ missionId: "M-0002" }, "cancelled", "Incident supprimé", "système");
     expect(t.service.view(reader()).needs[0].history.at(-1)).toMatchObject({ cause: "cancelled", by: "système", byName: "Système" });
   });
 
@@ -295,5 +308,53 @@ describe("File du répartiteur — le chemin d'une demande (ADR 0045)", () => {
     expect(one(t, poste("zone", "far", { rights: { canCreate: false, canEdit: false, canEngage: true } }))).toMatchObject({ canServe: true, canAnswer: false });
     t.service.cancel("REQ-1", "Doublon", poste("autre", "pct"));
     expect(t.notes.at(-1)).toBe("REQ-1 refused (pct) : Doublon");
+  });
+});
+
+describe("File du répartiteur — répondre par un convoi (ADR 0094)", () => {
+  const abri: EntityReader = { ...reader({ username: "r.tahiri", side: "civil", level: null }), entity: { kind: "shelter", id: "AB-01", name: "Abri" } };
+  const pco = reader({ username: "pco", level: "pco", side: "civil" });
+  const far = reader({ username: "far", level: "far" });
+  const asked = () => {
+    const t = setup();
+    t.service.ask({ ...NEED, kind: "logistics", label: "Eau potable" }, abri);
+    return t;
+  };
+
+  it("le convoi sert la demande ; celui qui l'attend le voit partir, sait quand il arrive, et le reçoit", () => {
+    const t = asked();
+    t.convoys.set("TR-1", { id: "TR-1", label: "Citerne 1", departed: false, etaAt: null });
+    expect(t.service.sendConvoy("REQ-1", { label: "Citerne 1" }, pco).needs[0]).toMatchObject({ status: "served", served: { convoy: { id: "TR-1", label: "Citerne 1" }, step: "waiting" }, canReceive: false });
+    expect(t.notes.at(-1)).toBe("REQ-1 convoy (r.tahiri) : Citerne 1");
+    t.convoys.set("TR-1", { id: "TR-1", label: "Citerne 1", departed: true, etaAt: "2026-12-15T09:00:00.000Z" });
+    const before = t.changes();
+    t.service.moved("TR-1");
+    t.service.moved("TR-99");
+    expect(t.changes()).toBe(before + 1);
+    expect(t.service.requests(abri).requests[0]).toMatchObject({ canReceive: true, served: { step: "moving", etaAt: "2026-12-15T09:00:00.000Z" } });
+    expect(t.service.received("REQ-1", abri).requests[0]).toMatchObject({ canReceive: false, served: { step: "arrived", arrivedAt: "2026-12-15T08:00:00.000Z" } });
+    expect(t.received).toEqual(["TR-1 r.tahiri"]);
+    // Celui qui l'a envoyé l'apprend.
+    expect(t.notes.at(-1)).toBe("REQ-1 arrived (pco) : Citerne 1");
+    expect(() => t.service.received("REQ-1", abri)).toThrow(/déjà arrivé/);
+  });
+
+  it("annulé en chemin, la demande attend de nouveau et l'auteur l'apprend", () => {
+    const t = asked();
+    t.service.sendConvoy("REQ-1", { label: "Citerne 1" }, pco);
+    expect(t.service.dropped({ convoyId: "TR-1" }, "cancelled", "Piste coupée", "pco")).toBe(true);
+    expect(t.service.requests(abri).requests[0]).toMatchObject({ status: "open", served: null });
+    expect(t.notes.at(-1)).toBe("REQ-1 reopened (r.tahiri) : Citerne 1");
+  });
+
+  it("seul le niveau où elle attend y répond, une fois ; un refus des transports laisse la demande en place", () => {
+    const t = asked();
+    expect(() => t.service.sendConvoy("REQ-1", { label: "x" }, far)).toThrow(/attend au PC opérationnel/);
+    const refuses = reader({ username: "pco", level: "pco", side: "civil", sendConvoy: () => { throw new NeedStateError("Tentes : 40 demandés, 12 en stock."); } });
+    expect(() => t.service.sendConvoy("REQ-1", { label: "x" }, refuses)).toThrow(/12 en stock/);
+    expect(t.service.requests(abri).requests[0].status).toBe("open");
+    t.service.sendConvoy("REQ-1", { label: "Citerne 1" }, pco);
+    expect(() => t.service.sendConvoy("REQ-1", { label: "Citerne 2" }, pco)).toThrow(/déjà servi/);
+    expect(() => t.service.received("REQ-9", abri)).toThrow(NeedNotFoundError);
   });
 });

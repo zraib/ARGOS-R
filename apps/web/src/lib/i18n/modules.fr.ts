@@ -29,6 +29,7 @@ import { DECES_FR } from "@/lib/i18n/areas/deces.fr";
 import { CLOTURE_FR } from "@/lib/i18n/areas/cloture.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
+import { REPARTITION_FR } from "@/lib/i18n/areas/repartition.fr";
 import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
 import { STOCK_FR } from "@/lib/i18n/areas/stock.fr";
 import { COMMUNIQUES_FR } from "@/lib/i18n/areas/communiques.fr";
@@ -62,7 +63,7 @@ export const FR_MODULES: ModulesDict = {
   ics: { col_incident: "Incident", st_draft: "Brouillon", st_review: "En révision", st_approved: "Approuvé", f201: "Briefing d'incident", f202: "Objectifs", f203: "Organigramme", f204: "Listes d'affectation", f205: "Plan de communication", f206: "Plan médical", f209: "Résumé de situation", f214: "Journal d'activité" },
   reports: { col_number: "N°", col_title: "Intitulé", col_incident: "Incident", col_period: "Période", col_published: "Publié le", st_draft: "Brouillon", st_published: "Publié", classification: "Diffusion restreinte", kpi_published: "Publiés", kpi_draft: "Brouillons", empty: "Aucun compte rendu publié pour l'instant.", col_entity: "Entité", col_state: "État", col_needs: "Besoins", col_next: "Prochain point", state_nominal: "Nominal", state_strained: "Tendu", state_overwhelmed: "Débordé", kpi_overdue: "Entités en retard", kind_hospital: "Hôpital", kind_unit: "Unité", kind_shelter: "Abri", kind_field_hospital: "Hôpital de campagne", kind_morgue: "Site mortuaire" },
   analytics: { severity_dist: "Répartition par gravité", note_no_reports: "Aucun établissement n'a encore déclaré son occupation." },
-  dispatch: { strip_ops: "Opérations actives", strip_units: "Unités engagées", strip_movements: "Mouvements en cours", strip_queue: "File de répartition", strip_available: "Unités disponibles", need: "Besoin à traiter", select_need: "Sélectionner une opération ou une demande", units_board: "Unités", eta: "ETA", score: "Score", match: "Adéquation", engage: "Engager", engaged: "Engagée", reco_title: "Recommandations", reco_hint: "Classement : proximité, capacités, disponibilité", apply: "Appliquer", best: "Meilleure option", excluded: "Écartée", b_travel: "Temps de trajet", b_cap: "Capacités", b_readiness: "Dispo. opérationnelle", b_avail: "Statut", caps_required: "Capacités requises", confirm_engage: "Confirmer l'engagement", reason: "Motif (obligatoire)", reason_ph: "Justification de la décision…", confirm: "Confirmer l'engagement", audit_note: "Chaque engagement est motivé et journalisé.", min: "min", sim: "Priorités", sim_hint: "Ajustez les priorités du classement pour comparer, sans engager", sim_reset: "Réinitialiser", sim_active: "Priorités modifiées", weights_title: "Critères de classement", },
+  dispatch: { eta: "ETA", engage: "Engager", confirm_engage: "Confirmer l'engagement", reason: "Motif (obligatoire)", reason_ph: "Justification de la décision…", confirm: "Confirmer l'engagement", audit_note: "Chaque engagement est motivé et journalisé.", },
   ai: { layer1: "Requête Couche 1", placeholder: "Poser une question opérationnelle…", send: "Envoyer", clear: "Effacer", empty: "Posez une question ou choisissez un exemple.", model: "Modèle", configure: "Configurer" },
   settings: { reserved: "Réservé au Super Administrateur", ai_title: "Assistant IA (LLM)", provider: "Fournisseur", endpoint: "Point d'accès (URL)", model: "Modèle", model_ph: "nom du modèle (ex. llama3.1:8b)", detect: "Détecter / Tester", status_connected: "Connecté", status_offline: "Hors ligne", status_checking: "Test…", note: "Ces réglages valent pour toute la station : le serveur IRIS les applique à chaque demande, quel que soit le poste. Le moteur et son adresse se règlent sur le serveur (fichier deploy/.env).", reset: "Valeurs par défaut", modified: "modifié",
     llm_temp: "Température", llm_temp_hint: "0 : réponses stables ; 1,5 : plus variées. Valeur conseillée en opération : 0,2.",
@@ -406,6 +407,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   cloture: CLOTURE_FR,
   deces: DECES_FR,
   demandes: DEMANDES_FR,
+  repartition: REPARTITION_FR,
   ordres: ORDRES_FR,
   points: POINTS_FR,
   communiques: COMMUNIQUES_FR,

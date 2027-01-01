@@ -74,7 +74,7 @@ export function NewNeedModal({
     const res = await createNeed({ kind, urgency, label: texte, incidentId: incident, to });
     setBusy(false);
     if (!res.ok) {
-      setErreur(failureText(res.reason, c));
+      setErreur(failureText(res, c));
       return;
     }
     setLabel("");

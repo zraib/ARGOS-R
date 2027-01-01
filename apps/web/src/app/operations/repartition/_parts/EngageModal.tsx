@@ -49,7 +49,7 @@ export function EngageModal({
   const f = useFormat();
   const duree = useDuration();
   const incident = useArgos((s) => s.incidents.find((i) => i.id === incidentId));
-  const [reason, setReason] = useState(defaultReason);
+  const [reason, setReason] = useState(defaultReason.slice(0, NEED_LIMITS.note));
   const u = suggestion.unit;
   const corps = corpsOf(u);
   const demande = isRequested(u);
@@ -78,7 +78,7 @@ export function EngageModal({
           stats={[
             { label: m.dispatch.eta, value: duree(suggestion.etaMin) },
             { label: k.opsnet.stat_eff, value: f.n(u.eff) },
-            { label: m.dispatch.score, value: f.n(suggestion.score) },
+            { label: m.conduite.dispatch.able, value: `${f.n(suggestion.capMatched)}/${f.n(suggestion.capRequired)}` },
           ]}
         />
       }

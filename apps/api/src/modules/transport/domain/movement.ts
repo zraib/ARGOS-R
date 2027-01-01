@@ -14,6 +14,10 @@
 // sait alors par où il passe, et ce qui barre sa route. Sans itinéraire, il ne
 // le sait pas et ne le prétend pas.
 //
+// Il peut RÉPONDRE À UNE DEMANDE (`needId`, ADR 0094) et emporter du matériel
+// pris dans les parcs (`loads`) : arrivé, la demande l'est aussi ; annulé, elle
+// attend de nouveau et le matériel rentre au parc.
+//
 // Règles :
 //   - au départ, le serveur fixe l'heure de départ et l'heure d'arrivée
 //     PRÉVUE (départ + durée) : elle ne bouge plus, c'est contre elle que se
@@ -96,12 +100,30 @@ export interface TransportEvent {
 /** Le côté qui a inscrit un mouvement (`shared/sides.ts`). */
 export type TransportSide = "military" | "civil";
 
+/** Du matériel pris dans un parc pour ce convoi : il est engagé sur l'opération (`AF-n`). */
+export interface TransportLoad {
+  engagementId: string;
+  /** L'article du parc (`EQ-n`). */
+  itemId: string;
+  label: string;
+  qty: number;
+  /** L'unité dont il sort. */
+  unitId: string;
+  unitName: string;
+}
+
 /** Un mouvement de transport. */
 export interface TransportRecord {
   /** `TR-n`. */
   id: string;
   /** Qui l'a inscrit ; absent : les militaires. */
   side?: TransportSide;
+  /** La demande à laquelle il répond (`REQ-n`). */
+  needId?: string;
+  /** Il répond à une demande civile : les civils de l'opération le voient venir, sans ce qu'il dit des moyens militaires. */
+  forCivil?: boolean;
+  /** Le matériel pris dans les parcs pour lui. */
+  loads?: TransportLoad[];
   incidentId: string;
   kind: TransportKind;
   label: string;
@@ -146,6 +168,8 @@ export const emptyTransportState = (): TransportState => ({ movements: [], seq: 
 export class TransportValidationError extends Error {}
 /** Mouvement, incident ou véhicule inconnu (404). */
 export class TransportNotFoundError extends Error {}
+/** Le convoi est conduit par l'autre côté (403). */
+export class TransportSideError extends Error {}
 /** Geste impossible dans l'état du mouvement (409). */
 export class TransportStateError extends Error {}
 
@@ -301,23 +325,36 @@ function depart(m: TransportRecord, ctx: TransportContext): TransportRecord {
   };
 }
 
-/** Inscrit un mouvement, prévu, ou parti à l'instant si `departNow`. */
-export function createMovement(
-  state: TransportState,
-  fields: TransportFields,
-  ctx: TransportContext & { departNow?: boolean; side?: TransportSide },
-): { state: TransportState; movement: TransportRecord } {
+/** Ce qu'il emporte, en clair : « Tentes × 40, Couvertures × 200 ». */
+export const cargoOf = (loads: readonly Pick<TransportLoad, "label" | "qty">[]): string =>
+  loads.map((l) => `${l.label} × ${l.qty}`).join(", ").slice(0, TRANSPORT_LIMITS.cargoChars);
+
+/** Ce qui manque à une saisie pour inscrire un mouvement : vérifié avant de prendre du matériel dans un parc. */
+export function assertComplete(state: TransportState, fields: TransportFields): asserts fields is TransportFields & Required<Pick<TransportFields, "incidentId" | "label" | "origin" | "destination" | "durationMin">> {
   if (fields.incidentId === undefined) throw new TransportValidationError("Incident : obligatoire.");
   if (fields.label === undefined) throw new TransportValidationError("Libellé : obligatoire.");
   if (fields.origin === undefined) throw new TransportValidationError("Départ : obligatoire.");
   if (fields.destination === undefined) throw new TransportValidationError("Destination : obligatoire.");
   if (fields.durationMin === undefined) throw new TransportValidationError("Durée prévue : obligatoire.");
   if (state.movements.length >= TRANSPORT_LIMITS.total) throw new TransportStateError(`La station tient déjà ${TRANSPORT_LIMITS.total} mouvements.`);
+}
+
+/** Inscrit un mouvement, prévu, ou parti à l'instant si `departNow`. */
+export function createMovement(
+  state: TransportState,
+  fields: TransportFields,
+  ctx: TransportContext & { departNow?: boolean; side?: TransportSide; needId?: string; forCivil?: boolean; loads?: TransportLoad[] },
+): { state: TransportState; movement: TransportRecord } {
+  assertComplete(state, fields);
+  const loads = ctx.loads ?? [];
 
   const seq = state.seq + 1;
   let movement: TransportRecord = {
     id: `TR-${seq}`,
     side: ctx.side ?? "military",
+    ...(ctx.needId ? { needId: ctx.needId } : {}),
+    ...(ctx.forCivil ? { forCivil: true } : {}),
+    ...(loads.length > 0 ? { loads } : {}),
     incidentId: fields.incidentId,
     kind: fields.kind ?? "logistics",
     label: fields.label,
@@ -326,7 +363,7 @@ export function createMovement(
     origin: fields.origin,
     destination: fields.destination,
     ...(fields.routeId ? { routeId: fields.routeId } : {}),
-    cargo: fields.cargo ?? "",
+    cargo: fields.cargo || cargoOf(loads),
     note: fields.note ?? "",
     durationMin: fields.durationMin,
     status: "planned",
@@ -608,6 +645,11 @@ function isRecord(x: unknown): x is TransportRecord {
 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 
+const isLoad = (x: unknown): x is TransportLoad => {
+  const l = x && typeof x === "object" ? (x as Record<string, unknown>) : {};
+  return ["engagementId", "itemId", "label", "unitId", "unitName"].every((k) => typeof l[k] === "string") && typeof l.qty === "number" && l.qty > 0;
+};
+
 /** Relit un état enregistré : les entrées illisibles ou en double sont écartées. */
 export function restoreTransportState(raw: unknown): TransportState {
   if (!raw || typeof raw !== "object") return emptyTransportState();
@@ -621,6 +663,9 @@ export function restoreTransportState(raw: unknown): TransportState {
     movements.push({
       ...m,
       side: m.side === "civil" ? "civil" : "military",
+      needId: typeof m.needId === "string" && m.needId ? m.needId : undefined,
+      forCivil: m.forCivil === true ? true : undefined,
+      loads: Array.isArray(m.loads) && m.loads.some(isLoad) ? m.loads.filter(isLoad) : undefined,
       means: typeof m.means === "string" ? m.means : "",
       vehicleIds: Array.isArray(m.vehicleIds) ? m.vehicleIds.filter((x): x is string => typeof x === "string") : [],
       routeId: typeof m.routeId === "string" && m.routeId ? m.routeId : undefined,

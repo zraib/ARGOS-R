@@ -17,8 +17,10 @@ import {
   needNumber,
   overdueNeeds,
   removeIncidentNeeds,
+  arriveNeed,
   reopenNeed,
   restoreDispatchState,
+  serveByConvoy,
   serveNeed,
   settleNeed,
   type DispatchState,
@@ -46,7 +48,7 @@ const input = (over: Partial<NewNeedInput> = {}): NewNeedInput => ({
 const withNeed = (over: Partial<NewNeedInput> = {}, at = AT, id = "REQ-1"): DispatchState => createNeed(emptyDispatchState(), input(over), POINT, ROUTE, ACTOR, at, id);
 
 const serve = (state: DispatchState, id = "REQ-1", missionId = "M-0001") =>
-  serveNeed(state, id, { unitId: "U2", unitName: "Groupement U2", missionId, reason: "La plus proche" }, ACTOR, LATER);
+  serveNeed(state, id, { unitId: "U2", unitName: "Groupement U2", missionId, reason: "La plus proche", etaAt: null }, ACTOR, LATER);
 
 describe("Besoins — inscription", () => {
   it("inscrit un besoin ouvert, au point de l'incident, avec sa création dans l'historique", () => {
@@ -92,7 +94,7 @@ describe("Besoins — servir, annuler, revenir dans la file", () => {
     const state = serve(withNeed());
     const need = state.needs[0];
     expect(need.status).toBe("served");
-    expect(need.served).toEqual({ unitId: "U2", unitName: "Groupement U2", missionId: "M-0001", at: LATER, by: "y.tazi", byName: "Cne. Y. Tazi" });
+    expect(need.served).toEqual({ unitId: "U2", unitName: "Groupement U2", missionId: "M-0001", etaAt: null, arrivedAt: null, at: LATER, by: "y.tazi", byName: "Cne. Y. Tazi" });
     expect(need.updatedAt).toBe(LATER);
     expect(need.history.at(-1)).toEqual({ kind: "served", at: LATER, by: "y.tazi", byName: "Cne. Y. Tazi", unitId: "U2", missionId: "M-0001", note: "La plus proche" });
     expect(() => assertOpen(state, "REQ-1")).toThrow(/déjà servi par Groupement U2/);
@@ -113,7 +115,7 @@ describe("Besoins — servir, annuler, revenir dans la file", () => {
 
   it("l'ordre tombé remet le besoin dans la file, avec la cause et le motif de l'unité", () => {
     const served = serve(withNeed());
-    const back = reopenNeed(served, "M-0001", "declined", "  Unité  en  maintenance ", UNITE, "2026-12-15T09:30:00.000Z");
+    const back = reopenNeed(served, { missionId: "M-0001" }, "declined", "  Unité  en  maintenance ", UNITE, "2026-12-15T09:30:00.000Z");
     expect(back.needs[0]).toMatchObject({ status: "open", served: null, updatedAt: "2026-12-15T09:30:00.000Z" });
     expect(back.needs[0].history.at(-1)).toEqual({
       kind: "reopened",
@@ -126,17 +128,47 @@ describe("Besoins — servir, annuler, revenir dans la file", () => {
       note: "Unité en maintenance",
     });
     // Un autre ordre, ou un besoin déjà revenu : rien ne change (même objet).
-    expect(reopenNeed(served, "M-0099", "cancelled", "", ACTOR, LATER)).toBe(served);
-    expect(reopenNeed(back, "M-0001", "cancelled", "", ACTOR, LATER)).toBe(back);
+    expect(reopenNeed(served, { missionId: "M-0099" }, "cancelled", "", ACTOR, LATER)).toBe(served);
+    expect(reopenNeed(back, { missionId: "M-0001" }, "cancelled", "", ACTOR, LATER)).toBe(back);
     // Revenu, il se sert de nouveau.
     expect(serve(back, "REQ-1", "M-0002").needs[0].served?.missionId).toBe("M-0002");
+  });
+
+  it("un convoi sert le besoin jusqu'à son arrivée ; annulé, il le rend à la file", () => {
+    const convoy = { id: "TR-7", label: "Eau potable pour Amizmiz" };
+    const served = serveByConvoy(withNeed(), "REQ-1", convoy, ACTOR, LATER);
+    expect(served.needs[0]).toMatchObject({ status: "served", served: { unitId: "", missionId: "", convoy, etaAt: null, arrivedAt: null, by: "y.tazi" } });
+    expect(served.needs[0].history.at(-1)).toMatchObject({ kind: "served", convoy });
+    expect(() => assertOpen(served, "REQ-1")).toThrow(/déjà servi par Eau potable pour Amizmiz/);
+    expect(() => cancelNeed(served, "REQ-1", "Doublon", ACTOR, LATER)).toThrow(/annulez-le d'abord/);
+    // L'identifiant d'un ordre n'est jamais celui d'un convoi.
+    expect(reopenNeed(served, { missionId: "" }, "cancelled", "", ACTOR, LATER)).toBe(served);
+
+    const back = reopenNeed(served, { convoyId: "TR-7" }, "cancelled", "Piste coupée", UNITE, LATER);
+    expect(back.needs[0]).toMatchObject({ status: "open", served: null });
+    expect(back.needs[0].history.at(-1)).toMatchObject({ kind: "reopened", convoy, cause: "cancelled", note: "Piste coupée" });
+
+    const there = arriveNeed(served, { convoyId: "TR-7" }, UNITE, "2026-12-15T10:00:00.000Z");
+    expect(there.needs[0]).toMatchObject({ status: "served", served: { arrivedAt: "2026-12-15T10:00:00.000Z" } });
+    expect(there.needs[0].history.at(-1)).toMatchObject({ kind: "arrived", by: "s.bennani", convoy });
+    // Arrivé, plus rien ne le rouvre ni ne le redit.
+    expect(reopenNeed(there, { convoyId: "TR-7" }, "cancelled", "", ACTOR, LATER)).toBe(there);
+    expect(arriveNeed(there, { convoyId: "TR-7" }, ACTOR, LATER)).toBe(there);
+    expect(() => cancelNeed(there, "REQ-1", "Doublon", ACTOR, LATER)).toThrow(/satisfait/);
+    expect(restoreDispatchState(JSON.parse(JSON.stringify(there))).needs).toEqual(there.needs);
+  });
+
+  it("une unité sur place satisfait le besoin : relevée après coup, elle ne le rouvre pas", () => {
+    const there = arriveNeed(serve(withNeed()), { missionId: "M-0001" }, UNITE, LATER);
+    expect(there.needs[0].served).toMatchObject({ unitId: "U2", arrivedAt: LATER });
+    expect(reopenNeed(there, { missionId: "M-0001" }, "cancelled", "", ACTOR, LATER)).toBe(there);
   });
 
   it("l'historique garde la création et les gestes les plus récents", () => {
     let state = withNeed();
     for (let i = 0; i < 40; i++) {
       state = serve(state, "REQ-1", `M-${i}`);
-      state = reopenNeed(state, `M-${i}`, "cancelled", "", ACTOR, LATER);
+      state = reopenNeed(state, { missionId: `M-${i}` }, "cancelled", "", ACTOR, LATER);
     }
     const history = state.needs[0].history;
     expect(history).toHaveLength(NEED_LIMITS.history);

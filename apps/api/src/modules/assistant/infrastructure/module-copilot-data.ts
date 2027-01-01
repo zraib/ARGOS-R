@@ -22,11 +22,12 @@
 import { Logger } from "@nestjs/common";
 import type { AuthUser } from "@/common/types/auth-user";
 import type { DomainService } from "@/modules/domain/domain.service";
-import type { MeansReader, MeansViewService } from "@/modules/domain/means-view.service";
+import type { MeansViewService } from "@/modules/domain/means-view.service";
 import type { VisibilityService } from "@/modules/domain/visibility.service";
 import type { CatalogService } from "@/modules/domain/catalog.service";
 import type { SeismicEvent, SeismicService } from "@/modules/domain/seismic.service";
 import type { TransportService } from "@/modules/transport/application/transport.service";
+import type { TransportReaders } from "@/modules/transport/http/readers";
 import type { OrsecService } from "@/modules/orsec/application/orsec.service";
 import type { AnalyticsService } from "@/modules/analytics/application/analytics.service";
 import type { AnticipationService } from "@/modules/anticipation/application/anticipation.service";
@@ -47,6 +48,7 @@ export interface CopilotModules {
   catalog: CatalogService;
   seismic: SeismicService;
   transport: TransportService;
+  convoys: TransportReaders;
   orsec: OrsecService;
   analytics: AnalyticsService;
   anticipation: AnticipationService;
@@ -85,7 +87,7 @@ export class ModuleCopilotData implements CopilotDataSource {
     const orsecBoard = holds("orsec:view") ? this.m.orsec.view({ canRecord: holds("orsec:create"), canManage: holds("orsec:update"), canOrganise: holds("orsec_roster:update") }) : null;
 
     const [movements, quakes, analytics, watch] = await Promise.all([
-      holds("dispatch:view") ? this.movements(viewer, scope, means) : Promise.resolve([]),
+      holds("dispatch:view") ? this.movements(viewer) : Promise.resolve([]),
       holds("seismic:view") ? this.quakes() : Promise.resolve([]),
       holds("analytics:view") ? this.m.analytics.indicators(means.sees).catch(() => null) : Promise.resolve(null),
       holds("seismic:view") ? this.watch(viewer) : Promise.resolve(null),
@@ -95,28 +97,8 @@ export class ModuleCopilotData implements CopilotDataSource {
   }
 
   /** Les mouvements des incidents que le compte voit (même lecteur que `/transport/movements`). */
-  private async movements(viewer: CopilotViewer, scope: ReturnType<VisibilityService["scopeOfUser"]>, means: MeansReader): Promise<CopilotData["movements"]> {
-    const { domain, visibility } = this.m;
-    const holds = (p: Permission) => viewer.permissions === "*" || viewer.permissions.includes(p);
-    const seen = new Map<string, boolean>();
-    const board = await this.m.transport.view({
-      username: viewer.username,
-      canCreate: holds("dispatch:create"),
-      canEdit: holds("dispatch:update"),
-      seesFleet: holds("equipment:view"),
-      side: means.civil ? "civil" : "military",
-      seesHolder: means.sees,
-      sees: (incidentId) => {
-        let ok = seen.get(incidentId);
-        if (ok === undefined) {
-          const inc = domain.findIncident(incidentId);
-          ok = inc !== undefined && visibility.canSeeIncident(inc, scope, (x) => domain.entitiesOnIncident(x));
-          seen.set(incidentId, ok);
-        }
-        return ok;
-      },
-    });
-    return board.movements;
+  private async movements(viewer: CopilotViewer): Promise<CopilotData["movements"]> {
+    return (await this.m.transport.view(this.m.convoys.of(viewer as unknown as AuthUser))).movements;
   }
 
   /** Le tableau de vigilance, sous les droits du compte ; `null` si ses sources tardent à leur toute première lecture. */

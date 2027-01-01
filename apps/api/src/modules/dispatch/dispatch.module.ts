@@ -12,6 +12,8 @@ import { MissionService } from "@/modules/missions/application/mission.service";
 import { MissionsModule } from "@/modules/missions/missions.module";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
+import { TransportService } from "@/modules/transport/application/transport.service";
+import { TransportModule } from "@/modules/transport/transport.module";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
 import { DispatchController } from "@/modules/dispatch/http/dispatch.controller";
 import { DispatchReaders } from "@/modules/dispatch/http/readers";
@@ -23,12 +25,14 @@ import {
   MissionOrders,
   RealtimeDispatchEvents,
   SystemClock,
+  TransportConvoys,
   UsersDirectory,
 } from "@/modules/dispatch/infrastructure/adapters";
 import { DispatchRegistrar } from "@/modules/dispatch/infrastructure/registrar";
 import { SnapshotDispatchStore } from "@/modules/dispatch/infrastructure/snapshot-dispatch.store";
 import {
   DISPATCH_CLOCK,
+  DISPATCH_CONVOYS,
   DISPATCH_DIRECTORY,
   DISPATCH_EVENTS,
   DISPATCH_INCIDENTS,
@@ -39,7 +43,7 @@ import {
 } from "@/modules/dispatch/ports/dispatch.ports";
 
 @Module({
-  imports: [IamModule, DomainModule, FieldStockModule, MissionsModule],
+  imports: [IamModule, DomainModule, FieldStockModule, MissionsModule, TransportModule],
   controllers: [DispatchController, RequestsController],
   providers: [
     { provide: DISPATCH_STORE, useFactory: () => new SnapshotDispatchStore() },
@@ -47,6 +51,7 @@ import {
     { provide: DISPATCH_INCIDENTS, useFactory: (domain: DomainService) => new DomainIncidents(domain), inject: [DomainService] },
     { provide: DISPATCH_UNITS, useFactory: (domain: DomainService) => new DomainUnits(domain), inject: [DomainService] },
     { provide: DISPATCH_ORDERS, useFactory: (missions: MissionService) => new MissionOrders(missions), inject: [MissionService] },
+    { provide: DISPATCH_CONVOYS, useFactory: (transport: TransportService) => new TransportConvoys(transport), inject: [TransportService] },
     {
       provide: DISPATCH_EVENTS,
       useFactory: (rt?: RealtimeService) => new RealtimeDispatchEvents(rt),

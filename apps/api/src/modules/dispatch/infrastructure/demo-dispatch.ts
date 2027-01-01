@@ -5,8 +5,9 @@
 // réclament le séisme d'Al Haouz (INC-2616) et les crues de l'Ourika
 // (INC-2617). Huit besoins attendent dans la file, dont deux
 // demandés par le responsable d'une entité ; un autre, inscrit en
-// double, a été annulé. Aucun n'est servi : les ordres de la démonstration
-// (ADR 0080) sont ceux des unités que la fiche nomme, aucun ne sort de la file.
+// double, a été annulé ; un dernier attend le convoi d'eau qui lui répond
+// (TR-5, ADR 0094). Aucun n'est servi par une unité : les ordres de la
+// démonstration (ADR 0080) sont ceux des unités que la fiche nomme.
 //
 // Les délais de réponse sont passés depuis longtemps : chacun porte déjà
 // l'alerte qu'IRIS aurait donnée, pour ne pas en envoyer huit au démarrage.
@@ -30,6 +31,7 @@ const CHEF_PCT: Person = { by: "demo-pct_chef", byName: DEMO_PEOPLE.pctChef };
 const PC_OPERATIONNEL: Person = { by: "demo-pco_operations", byName: DEMO_PEOPLE.pcoOperations };
 const CHEF_ABRI: Person = { by: "r.tahiri", byName: DEMO_PEOPLE.abri };
 const CHEF_HMC: Person = { by: "n.zerouali", byName: DEMO_PEOPLE.hopitalCampagne };
+const LOGISTIQUE: Person = { by: "demo-repartiteur", byName: DEMO_PEOPLE.farLogistique };
 const CELLULE: Person = { by: "demo-pct_operations", byName: DEMO_PEOPLE.pctOperations };
 
 /**
@@ -94,11 +96,23 @@ export function demoDispatchState(now: Date): DispatchState {
   const annule = crues(0.34);
   const note = "Doublon de REQ-5007 (même besoin de pompage).";
 
+  const eau = open("REQ-5010", "logistics", "high", "Eau potable — PC et abris d'Amizmiz", "INC-2616", [-8.25, 31.22], seisme(0.5), CELLULE, { origin: "pct" });
+  const repondu = seisme(0.52);
+  const convoy = { id: "TR-5", label: "Convoi d'eau potable" };
+
   const needs: DispatchNeed[] = [
     open("REQ-5004", "evac", "urgent", "Rotation EVASAN — point de tri Tizi N'Test", "INC-2616", [-8.2, 30.9], seisme(0.2), CHEF_PCT, { origin: "pct" }),
     open("REQ-5007", "logistics", "medium", "Pompage & potabilisation — crues Ourika", "INC-2617", [-7.79, 31.32], crues(0.28), OPS, { origin: "coia" }),
     { ...doublon, status: "cancelled", cancelNote: note, updatedAt: annule, alertedAt: null, history: [doublon.history[0], { kind: "cancelled", at: annule, ...OPS, note }] },
     open("REQ-5009", "shelter", "high", "Renfort tentes & vivres — abris Talat N'Yaaqoub", "INC-2616", [-8.26, 30.98], seisme(0.45), CELLULE, { origin: "pct", level: "pco" }),
+    {
+      ...eau,
+      status: "served",
+      served: { unitId: "", unitName: "", missionId: "", convoy, etaAt: null, arrivedAt: null, at: repondu, ...LOGISTIQUE },
+      alertedAt: null,
+      updatedAt: repondu,
+      history: [eau.history[0], { kind: "served", at: repondu, ...LOGISTIQUE, convoy }],
+    },
     open("REQ-5011", "logistics", "high", "Groupes électrogènes + éclairage — PC Amizmiz", "INC-2616", [-8.25, 31.22], seisme(0.6), CHEF_PCT, { origin: "pct" }),
     open("REQ-5012", "evac", "urgent", "Évacuation 14 blessés graves — Douar Tnirt", "INC-2616", [-8.36, 31.05], seisme(0.75), CHEF_PCT, { origin: "pct" }),
     open("REQ-5013", "unit", "high", "Engins du génie pour rouvrir la piste — Aghbar", "INC-2616", [-8.31, 31.02], seisme(0.82), PC_OPERATIONNEL, { from: "civil", origin: "pco" }),

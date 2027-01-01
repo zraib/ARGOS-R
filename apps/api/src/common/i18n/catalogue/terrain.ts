@@ -525,6 +525,18 @@ export const TERRAIN: Catalogue = {
     "The station already holds {0} movements.",
     "تضم المحطة بالفعل {0} حركة.",
   ],
+  "Ce convoi est conduit par les militaires : le PC tactique et le PC FAR le suivent.": [
+    "This convoy is run by the military: the Tactical CP and the FAR CP follow it.",
+    "هذه القافلة يقودها العسكريون: يتابعها المركز التكتيكي ومركز القيادة.",
+  ],
+  "Ce convoi est conduit par les civils : le PC opérationnel le suit.": [
+    "This convoy is run by the civil side: the Operational CP follows it.",
+    "هذه القافلة يقودها المدنيون: يتابعها مركز القيادة العملياتي.",
+  ],
+  "Prendre du matériel dans un parc revient à ceux qui affectent les moyens : PC FAR, COIA, Place d'Armes, PC opérationnel.": [
+    "Taking equipment from a depot is up to those who assign means: FAR CP, COIA, Place d'Armes, Operational CP.",
+    "أخذ عتاد من مستودع من اختصاص من يعيّنون الوسائل: مركز القيادة أو COIA أو الحامية العسكرية أو مركز القيادة العملياتي.",
+  ],
   "{0} est arrivé : la fiche ne se modifie plus.": [
     "{0} has arrived: the record no longer changes.",
     "وصل {0}: لا تُعدَّل البطاقة.",

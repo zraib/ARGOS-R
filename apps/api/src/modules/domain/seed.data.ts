@@ -129,6 +129,14 @@ export const SEED_UNITS: Unit[] = [
   { id: "U13", nom: "Corps Mobile d'Intervention — Rabat", ville: "Salé", cmdt: "Comm. div. M. Alaoui", eff: 280, dispo: "ready", readiness: 90, capabilities: ["sar", "transmissions"], corps: "dgsn", x: 198, y: 146, ll: [-6.8, 34.05], seeded: true },
   { id: "U14", nom: "Groupe d'Intervention Rapide — Marrakech", ville: "Marrakech", cmdt: "Comm. pr. H. Kettani", eff: 140, dispo: "deployed", readiness: 84, capabilities: ["sar", "medical"], corps: "dgsn", x: 181, y: 260, ll: [-7.99, 31.65], seeded: true },
   { id: "U15", nom: "Groupement des Forces auxiliaires — Al Haouz", ville: "Tahannaout", cmdt: "Insp. B. Oukacha", eff: 220, dispo: "ready", readiness: 86, capabilities: ["logistique", "sar"], corps: "fa", x: 182, y: 268, ll: [-7.95, 31.35], seeded: true },
+
+  // --- Région Sud : trois unités FAR en réserve ----------------------------
+  // Dix opérations en cours employaient toutes les autres : une demande d'unité
+  // n'avait personne à qui s'adresser, et le PC FAR ne pouvait que reprendre
+  // une unité déjà au travail.
+  { id: "U16", nom: "Groupe sanitaire mobile — Marrakech", ville: "Marrakech", cmdt: "Méd. Cdt. L. Ghannam", eff: 110, dispo: "ready", readiness: 89, capabilities: ["medical"], corps: "far", x: 180, y: 263, ll: [-8.04, 31.61], seeded: true },
+  { id: "U17", nom: "Escadron du Train — Marrakech", ville: "Marrakech", cmdt: "Cdt. R. Oulhaj", eff: 190, dispo: "ready", readiness: 84, capabilities: ["logistique", "eau"], corps: "far", x: 180, y: 260, ll: [-8.06, 31.67], seeded: true },
+  { id: "U18", nom: "Compagnie de génie travaux — Benguerir", ville: "Benguerir", cmdt: "Cne. M. Sebbar", eff: 135, dispo: "ready", readiness: 81, capabilities: ["genie"], corps: "far", x: 181, y: 242, ll: [-7.95, 32.24], seeded: true },
 ];
 
 // ---------------------------------------------------------------------------

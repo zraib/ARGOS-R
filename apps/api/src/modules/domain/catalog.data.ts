@@ -49,6 +49,15 @@ export const EQUIPMENT: EquipItem[] = [
   { id: "EQ-1102", desig: "Détecteur multigaz NRBC", cat: "NRBC", unit: "4e NRBC", unitId: "U6", stock: 7, threshold: 4, cond: "ok" },
   { id: "EQ-1119", desig: "Citerne souple 5 000 L", cat: "Eau", unit: "5e BS", unitId: "U5", stock: 1, threshold: 3, cond: "oos" },
   { id: "EQ-1126", desig: "Groupe froid mortuaire", cat: "Logistique", unit: "2e GL", unitId: "U4", stock: 2, threshold: 2, cond: "ok" },
+  // Ce que demande un abri : de l'eau, des vivres, des couvertures. Un dépôt militaire à Marrakech, un dépôt civil à Tahannaout.
+  { id: "EQ-1133", desig: "Eau en bouteilles, pack de 9 L", cat: "Eau", unit: "Train Marrakech", unitId: "U17", stock: 2400, threshold: 600, cond: "ok" },
+  { id: "EQ-1140", desig: "Couverture", cat: "Campement", unit: "Train Marrakech", unitId: "U17", stock: 1800, threshold: 400, cond: "ok" },
+  { id: "EQ-1147", desig: "Ration de 24 h", cat: "Vivres", unit: "Train Marrakech", unitId: "U17", stock: 3000, threshold: 800, cond: "ok" },
+  { id: "EQ-1154", desig: "Tente familiale 6 places", cat: "Campement", unit: "Train Marrakech", unitId: "U17", stock: 120, threshold: 30, cond: "ok" },
+  { id: "EQ-1161", desig: "Groupe électrogène 8 kVA", cat: "Énergie", unit: "Génie Benguerir", unitId: "U18", stock: 6, threshold: 2, cond: "ok" },
+  { id: "EQ-1168", desig: "Eau en bouteilles, pack de 9 L", cat: "Eau", unit: "FA Al Haouz", unitId: "U15", stock: 900, threshold: 200, cond: "ok" },
+  { id: "EQ-1175", desig: "Couverture", cat: "Campement", unit: "FA Al Haouz", unitId: "U15", stock: 650, threshold: 150, cond: "ok" },
+  { id: "EQ-1182", desig: "Kit d'hygiène familial", cat: "Hygiène", unit: "FA Al Haouz", unitId: "U15", stock: 250, threshold: 60, cond: "ok" },
 ];
 
 // --- Abris ----------------------------------------------------------------

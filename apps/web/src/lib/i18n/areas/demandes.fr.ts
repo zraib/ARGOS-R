@@ -30,7 +30,24 @@ export const DEMANDES_FR = {
   alert_at: "Sans réponse à {time}, IRIS alerte le niveau au-dessus.",
   alerted: "Restée sans réponse : {who} est alerté depuis {time}.",
   forwarded_note: "Transmise par {name} : {note}",
-  status: { open: "En attente", served: "Unité désignée", settled: "Réglée", refused: "Refusée", withdrawn: "Retirée" },
+  stage: { open: "En attente", waiting: "Se prépare", moving: "En chemin", arrived: "Arrivée", settled: "Réglée", refused: "Refusée", withdrawn: "Retirée" },
+  /** Ce qui la sert, et où il en est. */
+  service: {
+    path: "Où en est la réponse",
+    steps: { asked: "Demandée", answered: "Répondue", moving: "En chemin", arrived: "Arrivée" },
+    convoy: "Convoi « {label} »",
+    hidden_convoy: "Convoi",
+    unit_moving: "{unit} a reçu l'ordre d'y aller.",
+    unit_arrived: "{unit} est sur place.",
+    convoy_waiting: "{convoy} se prépare : son départ n'est pas encore donné.",
+    convoy_moving: "{convoy} est en route.",
+    convoy_arrived: "{convoy} est arrivé.",
+    eta: "Attendu vers {time}.",
+    follow: "Suivre le convoi",
+    receive: "Le convoi est là",
+    receive_hint: "Dites-le dès qu'il est déchargé : la demande est alors satisfaite.",
+    received: "Demande {id} satisfaite",
+  },
 
   forward: "Transmettre {at}",
   forwarded: "Demande {id} transmise {at}",
@@ -63,6 +80,9 @@ export const DEMANDES_FR = {
 
   notice: {
     settled: "Demande réglée : {detail}",
+    convoy: "Un convoi part pour vous : {detail}",
+    arrived: "Arrivé sur place : {detail}",
+    reopened: "{detail} n'ira pas : la demande attend de nouveau",
     forwarded: "Demande transmise {at}",
     overdue: "Sans réponse {at} depuis {min} min",
   },

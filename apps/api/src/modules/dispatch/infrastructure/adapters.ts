@@ -7,6 +7,7 @@ import { farActive, farBase } from "@/modules/domain/command.rules";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { MissionService } from "@/modules/missions/application/mission.service";
 import { MissionActorError, MissionValidationError, UnitHeldError } from "@/modules/missions/domain/mission-errors";
+import type { TransportService } from "@/modules/transport/application/transport.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import { ALERT_AFTER_MIN, cellOf, type NeedCell, type NeedLevel } from "@/modules/dispatch/domain/levels";
 import { NeedStateError, NeedValidationError, type DispatchNeed, type NeedSide } from "@/modules/dispatch/domain/needs";
@@ -14,7 +15,9 @@ import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { NoticeInput } from "@/modules/realtime/realtime.service";
 import type { Role } from "@/shared/permissions";
 import type {
+  ConvoyState,
   DispatchClock,
+  DispatchConvoys,
   DispatchDirectory,
   DispatchEvents,
   DispatchIncidents,
@@ -104,6 +107,27 @@ export class MissionOrders implements DispatchOrders {
   }
 }
 
+/** Les convois inscrits au registre des transports. */
+export class TransportConvoys implements DispatchConvoys {
+  constructor(private readonly transport: Pick<TransportService, "find" | "received">) {}
+
+  find(convoyId: string): ConvoyState | undefined {
+    const m = this.transport.find(convoyId);
+    return m && { id: m.id, label: m.label, departed: m.departAt !== null, etaAt: m.etaAt };
+  }
+
+  received(convoyId: string, by: string): void {
+    this.transport.received(convoyId, by);
+  }
+}
+
+/** Ce qu'une réponse ajoute : qui part ou arrive, ce qui a été fait, ou à qui elle est transmise. */
+function said(answer: NeedAnswer): string {
+  if (answer.outcome === "served") return answer.unitName;
+  if (answer.outcome === "forwarded") return answer.level;
+  return "by" in answer ? answer.by : answer.note;
+}
+
 /** Les entités qu'une alerte regarde ; rien à écrire quand elle n'en regarde aucune. */
 function about(...ids: (string | undefined)[]): { about?: string[] } {
   const known = ids.filter((id): id is string => !!id);
@@ -162,7 +186,7 @@ export class AccountDispatchNotices implements DispatchNotices {
       incidentId: need.incidentId,
       label: need.label,
       outcome: answer.outcome,
-      detail: answer.outcome === "served" ? answer.unitName : answer.outcome === "forwarded" ? answer.level : answer.note,
+      detail: said(answer),
       ...about(need.entity?.id, need.hospital?.id),
     });
   }

@@ -10982,6 +10982,7 @@
         ]
       },
       "post": {
+        "description": "`stock` prend du matériel dans les parcs des unités, avec le droit d'affecter (`assignments:create`) : il est engagé sur l'opération, et rentre au parc si le mouvement est annulé.",
         "operationId": "TransportController_create",
         "parameters": [],
         "requestBody": {
@@ -11473,6 +11474,301 @@
         "summary": "Lever un tracé en place",
         "tags": [
           "tracings"
+        ]
+      }
+    },
+    "/api/directory/people": {
+      "get": {
+        "description": "Servi en entier : la recherche (nom, matricule, spécialité, compétence) se fait à l'écran. Un Responsable Unité ne reçoit que son unité.",
+        "operationId": "DirectoryController_people",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "PeopleDirectoryView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDirectoryView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Toutes les personnes de la station (unités, hôpitaux, abris, morgues) avec leur engagement en cours",
+        "tags": [
+          "directory"
+        ]
+      }
+    },
+    "/api/directory/people/{id}": {
+      "get": {
+        "operationId": "DirectoryController_person",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PersonProfileView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonProfileView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "La fiche d'une personne : son histoire et ses engagements — 404 si inconnue ou hors de l'unité du lecteur",
+        "tags": [
+          "directory"
+        ]
+      }
+    },
+    "/api/directory/means": {
+      "get": {
+        "description": "Servi en entier : la recherche (désignation, immatriculation, catégorie, entité) se fait à l'écran.",
+        "operationId": "DirectoryController_means",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "MeansDirectoryView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeansDirectoryView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tous les véhicules et tout le matériel des parcs de la station, avec ce qui est engagé",
+        "tags": [
+          "directory"
+        ]
+      }
+    },
+    "/api/directory/means/vehicles/{id}": {
+      "get": {
+        "operationId": "DirectoryController_vehicle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehicleProfileView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleProfileView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "La fiche d'un véhicule : son histoire et ses engagements — 404 si inconnu",
+        "tags": [
+          "directory"
+        ]
+      }
+    },
+    "/api/engagements": {
+      "get": {
+        "operationId": "EngagementsController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "EngagementsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos",
+        "tags": [
+          "engagements"
+        ]
+      },
+      "post": {
+        "description": "404 si l'incident ou une ressource est inconnu (ou l'incident hors de portée) ; 409 si l'incident est clos, si une personne ou un véhicule est déjà engagé ou indisponible, ou si le stock ne suffit pas. Le matériel sort du parc par le journal des mouvements.",
+        "operationId": "EngagementsController_assign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "EngagementsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien",
+        "tags": [
+          "engagements"
+        ]
+      }
+    },
+    "/api/engagements/release": {
+      "post": {
+        "description": "Tout le lot, ou rien. 409 si un engagement est déjà libéré ; 404 s'il est inconnu ou sur un incident hors de portée.",
+        "operationId": "EngagementsController_release",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "EngagementsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc",
+        "tags": [
+          "engagements"
+        ]
+      }
+    },
+    "/api/inventory/movements": {
+      "get": {
+        "operationId": "InventoryController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "InventoryBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus)",
+        "tags": [
+          "inventory"
+        ]
+      },
+      "post": {
+        "description": "409 si une sortie ou un transfert prend plus que le stock, ou si une correction ne change rien. 404 si l'article, le parc destinataire ou l'incident est inconnu (ou l'incident hors de portée).",
+        "operationId": "InventoryController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMovementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "InventoryBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryBoardView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable Équipement : l'article n'est pas dans son parc, ou aucun parc ne lui est affecté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc",
+        "tags": [
+          "inventory"
         ]
       }
     },
@@ -14838,6 +15134,59 @@
         ]
       }
     },
+    "/api/dispatch/needs/{id}/convoy": {
+      "post": {
+        "description": "Le convoi est inscrit sur l'opération du besoin, prévu ou parti à l'instant. `stock` le charge dans les parcs des unités, avec le droit d'affecter (`assignments:create`). Le besoin est servi ; l'arrivée du convoi le satisfait, son annulation le remet dans la file et rend le matériel au parc (ADR 0094).",
+        "operationId": "DispatchController_convoy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvoyForNeedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DispatchBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchBoardView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le besoin attend à un autre niveau, ou le compte n'affecte pas ce matériel."
+          },
+          "409": {
+            "description": "Le besoin n'attend plus, ou le stock ne suffit pas."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Répondre à un besoin par un convoi : vivres, matériel, évacuation",
+        "tags": [
+          "dispatch"
+        ]
+      }
+    },
     "/api/dispatch/needs/{id}/forward": {
       "post": {
         "operationId": "DispatchController_forward",
@@ -15099,6 +15448,42 @@
           }
         ],
         "summary": "Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse",
+        "tags": [
+          "dispatch"
+        ]
+      }
+    },
+    "/api/dispatch/requests/{id}/received": {
+      "post": {
+        "operationId": "RequestsController_received",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "EntityRequestsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityRequestsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Le convoi qui répondait à une demande de son entité est arrivé — 409 si aucun convoi n'est en route, ou s'il est déjà arrivé",
         "tags": [
           "dispatch"
         ]
@@ -15482,72 +15867,6 @@
         ]
       }
     },
-    "/api/inventory/movements": {
-      "get": {
-        "operationId": "InventoryController_board",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "InventoryBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InventoryBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus)",
-        "tags": [
-          "inventory"
-        ]
-      },
-      "post": {
-        "description": "409 si une sortie ou un transfert prend plus que le stock, ou si une correction ne change rien. 404 si l'article, le parc destinataire ou l'incident est inconnu (ou l'incident hors de portée).",
-        "operationId": "InventoryController_record",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMovementDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "InventoryBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InventoryBoardView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable Équipement : l'article n'est pas dans son parc, ou aucun parc ne lui est affecté."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc",
-        "tags": [
-          "inventory"
-        ]
-      }
-    },
     "/api/comms/voice": {
       "get": {
         "operationId": "VoiceController_board",
@@ -15770,235 +16089,6 @@
         "summary": "Relayer un message de mise en relation WebRTC à un autre participant de la salle (transitoire, non journalisé)",
         "tags": [
           "comms"
-        ]
-      }
-    },
-    "/api/directory/people": {
-      "get": {
-        "description": "Servi en entier : la recherche (nom, matricule, spécialité, compétence) se fait à l'écran. Un Responsable Unité ne reçoit que son unité.",
-        "operationId": "DirectoryController_people",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "PeopleDirectoryView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PeopleDirectoryView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Toutes les personnes de la station (unités, hôpitaux, abris, morgues) avec leur engagement en cours",
-        "tags": [
-          "directory"
-        ]
-      }
-    },
-    "/api/directory/people/{id}": {
-      "get": {
-        "operationId": "DirectoryController_person",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "PersonProfileView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PersonProfileView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "La fiche d'une personne : son histoire et ses engagements — 404 si inconnue ou hors de l'unité du lecteur",
-        "tags": [
-          "directory"
-        ]
-      }
-    },
-    "/api/directory/means": {
-      "get": {
-        "description": "Servi en entier : la recherche (désignation, immatriculation, catégorie, entité) se fait à l'écran.",
-        "operationId": "DirectoryController_means",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "MeansDirectoryView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeansDirectoryView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tous les véhicules et tout le matériel des parcs de la station, avec ce qui est engagé",
-        "tags": [
-          "directory"
-        ]
-      }
-    },
-    "/api/directory/means/vehicles/{id}": {
-      "get": {
-        "operationId": "DirectoryController_vehicle",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehicleProfileView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehicleProfileView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "La fiche d'un véhicule : son histoire et ses engagements — 404 si inconnu",
-        "tags": [
-          "directory"
-        ]
-      }
-    },
-    "/api/engagements": {
-      "get": {
-        "operationId": "EngagementsController_board",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "EngagementsBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EngagementsBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos",
-        "tags": [
-          "engagements"
-        ]
-      },
-      "post": {
-        "description": "404 si l'incident ou une ressource est inconnu (ou l'incident hors de portée) ; 409 si l'incident est clos, si une personne ou un véhicule est déjà engagé ou indisponible, ou si le stock ne suffit pas. Le matériel sort du parc par le journal des mouvements.",
-        "operationId": "EngagementsController_assign",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "EngagementsBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EngagementsBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien",
-        "tags": [
-          "engagements"
-        ]
-      }
-    },
-    "/api/engagements/release": {
-      "post": {
-        "description": "Tout le lot, ou rien. 409 si un engagement est déjà libéré ; 404 s'il est inconnu ou sur un incident hors de portée.",
-        "operationId": "EngagementsController_release",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReleaseDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "EngagementsBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EngagementsBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc",
-        "tags": [
-          "engagements"
         ]
       }
     },
@@ -20695,6 +20785,27 @@
           "ll"
         ]
       },
+      "TransportStockDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "EQ-12",
+            "maxLength": 40,
+            "description": "L'article du parc (EQ-…)."
+          },
+          "qty": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "La quantité qui part."
+          }
+        },
+        "required": [
+          "id",
+          "qty"
+        ]
+      },
       "NewTransportDto": {
         "type": "object",
         "properties": {
@@ -20773,6 +20884,14 @@
           "depart": {
             "type": "boolean",
             "description": "Le mouvement part à l'instant (sinon il est inscrit prévu)."
+          },
+          "stock": {
+            "maxItems": 40,
+            "description": "Matériel pris dans les parcs des unités : engagé sur l'opération, il rentre si le mouvement est annulé.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportStockDto"
+            }
           }
         },
         "required": [
@@ -21060,6 +21179,166 @@
             "description": "Pourquoi il est levé"
           }
         }
+      },
+      "AssignItemDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "vehicle",
+              "stock"
+            ],
+            "description": "Personne (`PE-n`), véhicule (`VH-n`) ou matériel d'un parc (`EQ-n`)."
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "qty": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Matériel : la quantité qui part (1 par défaut)."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
+      "AssignDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Incident ouvert, visible du compte."
+          },
+          "mission": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Mission confiée, en clair."
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignItemDto"
+            }
+          }
+        },
+        "required": [
+          "incidentId",
+          "items"
+        ]
+      },
+      "ReleaseItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Engagement `AF-n`."
+          },
+          "back": {
+            "type": "string",
+            "enum": [
+              "available",
+              "rest",
+              "maintenance"
+            ],
+            "description": "Personne : `available` ou `rest` ; véhicule : `available` ou `maintenance` (`available` par défaut)."
+          },
+          "returned": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Matériel : la quantité rentrée au parc (tout, par défaut ; le reste est consommé)."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ReleaseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseItemDto"
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Observation (« Relève assurée par… », « Matériel endommagé »)."
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "NewMovementDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "in",
+              "out",
+              "transfer",
+              "adjust"
+            ],
+            "description": "Entrée (le parc reçoit), sortie (le parc envoie), transfert (vers un autre parc) ou correction (le stock compté)."
+          },
+          "itemId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "L'article (EQ-…) dont le stock varie : celui du parc qui reçoit pour une entrée, qui envoie sinon."
+          },
+          "qty": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Entrée, sortie, transfert : la quantité."
+          },
+          "counted": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Correction : le stock compté."
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Entrée : d'où vient le matériel. Sortie : où il va."
+          },
+          "toUnitId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Transfert : le parc qui reçoit (identifiant de son unité, U…)."
+          },
+          "incidentId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Sortie : l'incident pour lequel le matériel part (INC-…), visible du compte."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Note libre ; requise pour une correction (pourquoi le stock compté diffère)."
+          }
+        },
+        "required": [
+          "type",
+          "itemId"
+        ]
       },
       "ActivationDto": {
         "type": "object",
@@ -22614,6 +22893,96 @@
           "reason"
         ]
       },
+      "ConvoyForNeedDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "rescue",
+              "medevac",
+              "supply",
+              "other"
+            ],
+            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
+          },
+          "means": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
+          },
+          "vehicleIds": {
+            "maxItems": 50,
+            "description": "Véhicules nommés du parc des unités (VH-…).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "routeId": {
+            "type": "string",
+            "example": "TRC-3",
+            "maxLength": 40,
+            "description": "Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun."
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ce qui est transporté."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation libre."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Libellé du mouvement (« Convoi LOG-1 »)."
+          },
+          "origin": {
+            "description": "Point de départ.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "destination": {
+            "description": "Destination.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Durée de trajet prévue, en minutes entières."
+          },
+          "depart": {
+            "type": "boolean",
+            "description": "Le mouvement part à l'instant (sinon il est inscrit prévu)."
+          },
+          "stock": {
+            "maxItems": 40,
+            "description": "Matériel pris dans les parcs des unités : engagé sur l'opération, il rentre si le mouvement est annulé.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportStockDto"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "origin",
+          "destination",
+          "durationMin"
+        ]
+      },
       "ForwardNeedDto": {
         "type": "object",
         "properties": {
@@ -22873,62 +23242,6 @@
           }
         }
       },
-      "NewMovementDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "in",
-              "out",
-              "transfer",
-              "adjust"
-            ],
-            "description": "Entrée (le parc reçoit), sortie (le parc envoie), transfert (vers un autre parc) ou correction (le stock compté)."
-          },
-          "itemId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "L'article (EQ-…) dont le stock varie : celui du parc qui reçoit pour une entrée, qui envoie sinon."
-          },
-          "qty": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 100000,
-            "description": "Entrée, sortie, transfert : la quantité."
-          },
-          "counted": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100000,
-            "description": "Correction : le stock compté."
-          },
-          "place": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Entrée : d'où vient le matériel. Sortie : où il va."
-          },
-          "toUnitId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Transfert : le parc qui reçoit (identifiant de son unité, U…)."
-          },
-          "incidentId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Sortie : l'incident pour lequel le matériel part (INC-…), visible du compte."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Note libre ; requise pour une correction (pourquoi le stock compté diffère)."
-          }
-        },
-        "required": [
-          "type",
-          "itemId"
-        ]
-      },
       "VoiceJoinDto": {
         "type": "object",
         "properties": {
@@ -23061,110 +23374,6 @@
         "required": [
           "session",
           "to"
-        ]
-      },
-      "AssignItemDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "person",
-              "vehicle",
-              "stock"
-            ],
-            "description": "Personne (`PE-n`), véhicule (`VH-n`) ou matériel d'un parc (`EQ-n`)."
-          },
-          "id": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "qty": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 100000,
-            "description": "Matériel : la quantité qui part (1 par défaut)."
-          }
-        },
-        "required": [
-          "kind",
-          "id"
-        ]
-      },
-      "AssignDto": {
-        "type": "object",
-        "properties": {
-          "incidentId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Incident ouvert, visible du compte."
-          },
-          "mission": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Mission confiée, en clair."
-          },
-          "items": {
-            "minItems": 1,
-            "maxItems": 40,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AssignItemDto"
-            }
-          }
-        },
-        "required": [
-          "incidentId",
-          "items"
-        ]
-      },
-      "ReleaseItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Engagement `AF-n`."
-          },
-          "back": {
-            "type": "string",
-            "enum": [
-              "available",
-              "rest",
-              "maintenance"
-            ],
-            "description": "Personne : `available` ou `rest` ; véhicule : `available` ou `maintenance` (`available` par défaut)."
-          },
-          "returned": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100000,
-            "description": "Matériel : la quantité rentrée au parc (tout, par défaut ; le reste est consommé)."
-          }
-        },
-        "required": [
-          "id"
-        ]
-      },
-      "ReleaseDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "minItems": 1,
-            "maxItems": 40,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReleaseItemDto"
-            }
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Observation (« Relève assurée par… », « Matériel endommagé »)."
-          }
-        },
-        "required": [
-          "items"
         ]
       },
       "ScenarioPlaceDto": {
@@ -32807,15 +33016,19 @@
           "outcome": {
             "type": "string",
             "enum": [
+              "arrived",
+              "convoy",
               "forwarded",
               "refused",
+              "reopened",
               "served",
               "settled"
-            ]
+            ],
+            "description": "`served` : une unité part ; `convoy` : un convoi part ; `arrived` : ils sont là ; `reopened` : ils n'iront pas, la demande attend de nouveau."
           },
           "detail": {
             "type": "string",
-            "description": "L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus."
+            "description": "L'unité ou le convoi, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus."
           },
           "id": {
             "type": "string"
@@ -34484,11 +34697,12 @@
         ]
       },
       "NeedAssignment": {
-        "description": "L'engagement qui sert le besoin.",
+        "description": "Ce qui sert le besoin : l'unité engagée, ou le convoi.",
         "type": "object",
         "properties": {
           "unitId": {
-            "type": "string"
+            "type": "string",
+            "description": "Vide quand c'est un convoi."
           },
           "unitName": {
             "type": "string",
@@ -34496,7 +34710,20 @@
           },
           "missionId": {
             "type": "string",
-            "description": "L'ordre émis vers l'unité (mission « M-… »)."
+            "description": "L'ordre émis vers l'unité (mission « M-… ») ; vide pour un convoi."
+          },
+          "convoy": {
+            "$ref": "#/components/schemas/NeedConvoy"
+          },
+          "etaAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quand il est attendu, si on l'a dit."
+          },
+          "arrivedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Arrivé sur place : la demande est satisfaite."
           },
           "at": {
             "type": "string",
@@ -34513,9 +34740,28 @@
           "unitId",
           "unitName",
           "missionId",
+          "etaAt",
+          "arrivedAt",
           "at",
           "by",
           "byName"
+        ]
+      },
+      "NeedConvoy": {
+        "description": "Le convoi qui sert le besoin.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "« TR-<n> »."
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
         ]
       },
       "NeedEntity": {
@@ -34575,6 +34821,9 @@
             "type": "string",
             "description": "L'ordre émis (servi) ou tombé (revenu dans la file)."
           },
+          "convoy": {
+            "$ref": "#/components/schemas/NeedConvoy"
+          },
           "cause": {
             "type": "string",
             "enum": [
@@ -34611,6 +34860,7 @@
         "type": "string",
         "enum": [
           "alerted",
+          "arrived",
           "cancelled",
           "created",
           "forwarded",
@@ -34791,15 +35041,6 @@
                 "maxItems": 2,
                 "description": "Où servir le besoin [longitude, latitude]."
               },
-              "served": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/NeedAssignment"
-                  }
-                ],
-                "nullable": true,
-                "description": "L'engagement en cours ; null tant que le besoin n'est pas servi."
-              },
               "cancelNote": {
                 "type": "string",
                 "description": "Motif de l'annulation ; vide tant que le besoin n'est pas annulé."
@@ -34827,7 +35068,6 @@
               "urgency",
               "label",
               "target",
-              "served",
               "cancelNote",
               "settleNote"
             ]
@@ -34835,6 +35075,18 @@
           {
             "type": "object",
             "properties": {
+              "served": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/ServiceView"
+                  }
+                ],
+                "nullable": true
+              },
+              "canReceive": {
+                "type": "boolean",
+                "description": "Ce compte l'attendait, et peut dire que le convoi est arrivé."
+              },
               "incidentType": {
                 "type": "string",
                 "description": "Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues."
@@ -34879,6 +35131,8 @@
               }
             },
             "required": [
+              "served",
+              "canReceive",
               "incidentType",
               "cell",
               "alertAt",
@@ -39731,6 +39985,30 @@
           "channels"
         ]
       },
+      "ServiceView": {
+        "description": "Ce qui sert la demande, et où il en est.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NeedAssignment"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "string",
+                "enum": [
+                  "arrived",
+                  "moving",
+                  "waiting"
+                ]
+              }
+            },
+            "required": [
+              "step"
+            ]
+          }
+        ]
+      },
       "Shelter": {
         "description": "Abri d'hébergement, piloté par son responsable. Repris du catalogue statique\n(`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait\nautorité, et `CatalogService` sert cette liste vivante à l'écran /abris.",
         "type": "object",
@@ -42517,6 +42795,40 @@
           "byName"
         ]
       },
+      "TransportLoad": {
+        "description": "Du matériel pris dans un parc pour ce convoi : il est engagé sur l'opération (`AF-n`).",
+        "type": "object",
+        "properties": {
+          "engagementId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string",
+            "description": "L'article du parc (`EQ-n`)."
+          },
+          "label": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "unitId": {
+            "type": "string",
+            "description": "L'unité dont il sort."
+          },
+          "unitName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "engagementId",
+          "itemId",
+          "label",
+          "qty",
+          "unitId",
+          "unitName"
+        ]
+      },
       "TransportMovement": {
         "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration, avec ce qui se calcule à la lecture.",
         "allOf": [
@@ -42573,6 +42885,10 @@
               "cancelNote": {
                 "type": "string"
               },
+              "needId": {
+                "type": "string",
+                "description": "La demande à laquelle il répond (`REQ-n`)."
+              },
               "side": {
                 "type": "string",
                 "enum": [
@@ -42584,6 +42900,13 @@
               "means": {
                 "type": "string",
                 "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
+              },
+              "loads": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TransportLoad"
+                },
+                "description": "Le matériel pris dans les parcs pour lui."
               },
               "vehicleIds": {
                 "type": "array",
@@ -42669,6 +42992,18 @@
           {
             "type": "object",
             "properties": {
+              "canConduct": {
+                "type": "boolean",
+                "description": "Ce compte le conduit : il le modifie, le fait partir, le suit, l'annule. Chaque côté conduit ses convois."
+              },
+              "canReceive": {
+                "type": "boolean",
+                "description": "Ce compte peut en déclarer l'arrivée : il le conduit, ou c'est à lui qu'il vient."
+              },
+              "discreet": {
+                "type": "boolean",
+                "description": "Son départ et ses moyens sont tus : il vient des militaires, pour un civil."
+              },
               "incidentTitle": {
                 "type": "string",
                 "description": "Titre de l'incident."
@@ -42703,6 +43038,9 @@
               }
             },
             "required": [
+              "canConduct",
+              "canReceive",
+              "discreet",
               "incidentTitle",
               "vehicles",
               "road",

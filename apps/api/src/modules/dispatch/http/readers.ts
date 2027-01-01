@@ -8,11 +8,15 @@ import type { Permission, Role } from "@/shared/permissions";
 import { FAR_ROLES, PCT_ROLES, responsibilityOfRole } from "@/shared/responsibilities";
 import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
 import { DomainService } from "@/modules/domain/domain.service";
+import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
-import type { DispatchReader } from "@/modules/dispatch/application/dispatch.service";
+import type { ConvoyInput, DispatchReader } from "@/modules/dispatch/application/dispatch.service";
 import type { NeedLevel } from "@/modules/dispatch/domain/levels";
-import { NeedNotFoundError, NeedOwnerError, NeedStateError, NeedValidationError } from "@/modules/dispatch/domain/needs";
+import { NeedNotFoundError, NeedOwnerError, NeedStateError, NeedValidationError, type DispatchNeed, type NeedConvoy } from "@/modules/dispatch/domain/needs";
+import { TransportService } from "@/modules/transport/application/transport.service";
+import { TransportNotFoundError, TransportSideError, TransportStateError, TransportValidationError } from "@/modules/transport/domain/movement";
+import { TransportReaders } from "@/modules/transport/http/readers";
 
 function holds(user: AuthUser, permission: Permission): boolean {
   return user.permissions === "*" || user.permissions.includes(permission);
@@ -50,12 +54,12 @@ export class DispatchReaders {
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
     private readonly means: MeansViewService,
+    private readonly transport: TransportService,
+    private readonly convoys: TransportReaders,
   ) {}
 
   /** Le compte : ses droits ici, son rôle d'émetteur, et les incidents qu'il voit (portée relue à chaque requête). */
   of(user: AuthUser): DispatchReader {
-    const scope = this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
-    const seen = new Map<string, boolean>();
     // L'entité de l'émetteur vient de la portée résolue côté serveur, jamais du corps de la requête.
     const kind = responsibilityOfRole(user.role);
     const entity = kind ? user.scope?.[kind] : undefined;
@@ -72,15 +76,24 @@ export class DispatchReaders {
         canEdit: holds(user, "dispatch:update"),
         canEngage: holds(user, "unit_assignments:create"),
       },
-      sees: (incidentId) => {
-        let ok = seen.get(incidentId);
-        if (ok === undefined) {
-          const inc = this.domain.findIncident(incidentId);
-          ok = inc !== undefined && this.visibility.canSeeIncident(inc, scope, (x) => this.domain.entitiesOnIncident(x));
-          seen.set(incidentId, ok);
-        }
-        return ok;
-      },
+      sees: incidentReach(user, this.domain, this.visibility),
+      sendConvoy: (need, input) => this.sendConvoy(user, need, input),
     };
+  }
+
+  /** Le convoi part sous les droits du compte ; ce que les transports refusent, la file le dit dans les mêmes termes. */
+  private sendConvoy(user: AuthUser, need: DispatchNeed, input: ConvoyInput): NeedConvoy {
+    const reader = this.convoys.of(user);
+    if (!reader.canCreate) throw new NeedOwnerError("Inscrire un convoi revient aux cellules qui conduisent les moyens.");
+    try {
+      const { id, label } = this.transport.send({ ...input, incidentId: need.incidentId }, reader, { needId: need.id, forCivil: need.from === "civil" });
+      return { id, label };
+    } catch (e) {
+      if (e instanceof TransportValidationError) throw new NeedValidationError(e.message);
+      if (e instanceof TransportNotFoundError) throw new NeedNotFoundError(e.message);
+      if (e instanceof TransportStateError) throw new NeedStateError(e.message);
+      if (e instanceof TransportSideError) throw new NeedOwnerError(e.message);
+      throw e;
+    }
   }
 }

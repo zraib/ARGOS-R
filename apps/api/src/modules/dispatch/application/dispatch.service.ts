@@ -7,8 +7,10 @@
 // ne vient du corps de la requête.
 //
 // Servir un besoin émet un ordre vers l'unité par la boucle des missions, puis
-// marque le besoin servi : les deux ou rien. Si l'ordre tombe ensuite (refusé,
-// annulé), le besoin revient dans la file (`orderDropped`).
+// marque le besoin servi : les deux ou rien. Un convoi peut aussi y répondre
+// (ADR 0094). Si l'ordre tombe ensuite (refusé, annulé) ou si le convoi est
+// annulé, le besoin revient dans la file (`dropped`) ; l'unité sur place ou le
+// convoi reçu, la demande est satisfaite (`arrived`).
 //
 // Une demande attend à un niveau (`domain/levels.ts`) : il la règle, la refuse
 // ou la transmet au-dessus. Sans réponse à temps, IRIS alerte le niveau
@@ -27,9 +29,11 @@ import {
   NeedStateError,
   NeedValidationError,
   alertNeed,
+  arriveNeed,
   askedSide,
   assertOpen,
   cancelNeed,
+  carriedBy,
   compareNeeds,
   createNeed,
   forwardNeed,
@@ -38,11 +42,15 @@ import {
   reasonOf,
   removeIncidentNeeds,
   reopenNeed,
+  serveByConvoy,
   serveNeed,
   settleNeed,
   type DispatchNeed,
   type DispatchState,
   type NeedActor,
+  type NeedAssignment,
+  type NeedCarrier,
+  type NeedConvoy,
   type NeedEntity,
   type NeedHospital,
   type NeedReopenCause,
@@ -64,6 +72,7 @@ import {
 } from "@/modules/dispatch/domain/levels";
 import {
   DISPATCH_CLOCK,
+  DISPATCH_CONVOYS,
   DISPATCH_DIRECTORY,
   DISPATCH_EVENTS,
   DISPATCH_INCIDENTS,
@@ -72,6 +81,7 @@ import {
   DISPATCH_STORE,
   DISPATCH_UNITS,
   type DispatchClock,
+  type DispatchConvoys,
   type DispatchDirectory,
   type DispatchEvents,
   type DispatchIncidents,
@@ -83,8 +93,18 @@ import {
   type OrderIssuer,
 } from "@/modules/dispatch/ports/dispatch.ports";
 
+/** Où en est ce qui sert la demande : pas encore parti, en chemin, arrivé. */
+export const SERVICE_STEPS = ["waiting", "moving", "arrived"] as const;
+export type ServiceStep = (typeof SERVICE_STEPS)[number];
+
+/** Ce qui sert la demande, et où il en est. */
+export type ServiceView = NeedAssignment & { step: ServiceStep };
+
 /** Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident. */
-export type NeedView = Omit<DispatchNeed, "seeded"> & {
+export type NeedView = Omit<DispatchNeed, "seeded" | "served"> & {
+  served: ServiceView | null;
+  /** Ce compte l'attendait, et peut dire que le convoi est arrivé. */
+  canReceive: boolean;
   /** Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues. */
   incidentType: string;
   /** La cellule qui la traite à son niveau, selon sa nature. */
@@ -145,6 +165,8 @@ export interface DispatchReader {
   mayNotAssign: (unitId: string) => string | null;
   seesUnit(unitId: string): boolean;
   issuer: OrderIssuer;
+  /** Inscrit un convoi pour cette demande, avec les droits du compte ; lève s'il ne le peut pas. */
+  sendConvoy(need: DispatchNeed, input: ConvoyInput): NeedConvoy;
   rights: DispatchRights;
   sees(incidentId: string): boolean;
 }
@@ -164,6 +186,9 @@ export interface ServeNeedInput {
   reason: unknown;
   etaMin?: unknown;
 }
+
+/** Un convoi à inscrire pour une demande : d'où il part, où il va, ce qu'il emporte. Le reste vient de la demande. */
+export type ConvoyInput = Record<string, unknown>;
 
 /** Ce que devient l'unité qui sert, pour un lecteur qui ne la voit pas. */
 const HIDDEN_UNIT = { unitId: "", unitName: "", missionId: "" } as const;
@@ -185,6 +210,9 @@ const WAITS_AT: Record<NeedLevel, string> = {
   pco: "au PC opérationnel",
 };
 
+/** Ce qui le sert, tel qu'une alerte le nomme. */
+const nameOfCarrier = (need: DispatchNeed): string => need.served?.convoy?.label ?? need.served?.unitName ?? "";
+
 const waitsElsewhere = (need: DispatchNeed) => new NeedOwnerError(`Le besoin ${need.id} attend ${WAITS_AT[need.level]} : c'est là qu'on y répond.`);
 
 /** Un hôpital reçoit les demandes de ses hôpitaux de campagne ; il garde celles qu'il a réglées ou transmises. */
@@ -193,6 +221,9 @@ const receivedBy = (need: DispatchNeed, { entity }: EntityReader) => entity.kind
 const withdraws = (need: DispatchNeed, reader: DispatchReader) =>
   need.by === reader.username || (reader.rights.canEdit && reader.level !== null && reader.level === need.origin && reader.side === need.from);
 const ownedBy = (need: DispatchNeed, { entity }: EntityReader) => need.entity?.kind === entity.kind && need.entity.id === entity.id;
+
+/** Un convoi vient vers celui qui a demandé ; une évacuation s'en éloigne, et il n'est pas là pour la voir arriver. */
+const awaited = (n: DispatchNeed): boolean => n.status === "served" && !!n.served?.convoy && !n.served.arrivedAt && n.kind !== "evac";
 
 @Injectable()
 export class DispatchService {
@@ -206,6 +237,7 @@ export class DispatchService {
     @Inject(DISPATCH_INCIDENTS) private readonly incidents: DispatchIncidents,
     @Inject(DISPATCH_UNITS) private readonly units: DispatchUnits,
     @Inject(DISPATCH_ORDERS) private readonly orders: DispatchOrders,
+    @Inject(DISPATCH_CONVOYS) private readonly convoys: DispatchConvoys,
     @Inject(DISPATCH_EVENTS) private readonly events: DispatchEvents,
     @Inject(DISPATCH_NOTICES) private readonly notices: DispatchNotices,
     @Inject(DISPATCH_CLOCK) private readonly clock: DispatchClock,
@@ -235,17 +267,26 @@ export class DispatchService {
       .map(({ seeded: _seeded, ...n }) => ({
         ...n,
         target: [n.target[0], n.target[1]] as [number, number],
-        // L'unité qui sert se tait si le lecteur ne la voit pas ; qu'elle serve, il le sait.
-        served: n.served ? { ...n.served, ...(reader.seesUnit(n.served.unitId) ? {} : HIDDEN_UNIT) } : null,
+        served: n.served ? this.service(n.served, reader) : null,
         history: n.history.map(({ unitId, ...e }) => ({ ...e, ...(unitId && reader.seesUnit(unitId) ? { unitId } : {}) })),
         incidentType: this.incidents.find(n.incidentId)?.type ?? "",
         cell: cellOf(n.kind),
         alertAt: n.status === "open" && n.alertedAt === null ? alertAt(n) : null,
         canAnswer: n.status === "open" && this.answers(n, reader),
+        canReceive: awaited(n) && "entity" in reader && ownedBy(n, reader as EntityReader),
         canWithdraw: n.status === "open" && withdraws(n, reader),
         canServe: n.status === "open" && reader.rights.canEngage && this.responds(n, reader),
         forwardTo: n.status === "open" && this.answers(n, reader) ? this.above(n, reader) : null,
       }));
+  }
+
+  /** L'unité qui sert se tait si le lecteur ne la voit pas ; qu'elle serve, et où elle en est, il le sait. */
+  private service(served: NeedAssignment, reader: DispatchReader): ServiceView {
+    const { convoy, unitId, arrivedAt } = served;
+    if (!convoy) return { ...served, ...(reader.seesUnit(unitId) ? {} : HIDDEN_UNIT), step: arrivedAt ? "arrived" : "moving" };
+    const now = this.convoys.find(convoy.id);
+    const step: ServiceStep = arrivedAt ? "arrived" : now?.departed ? "moving" : "waiting";
+    return { ...served, convoy: { id: convoy.id, label: now?.label ?? convoy.label }, etaAt: arrivedAt ?? now?.etaAt ?? null, step };
   }
 
   /**
@@ -340,7 +381,9 @@ export class DispatchService {
         from: reader.issuer,
         reaches: (incidentId) => reader.sees(incidentId),
       });
-      this.commit(serveNeed(this.state, id, { unitId, unitName: unitName || unitId, missionId, reason }, this.actor(reader.username), this.at()));
+      const at = this.at();
+      const etaAt = etaMin === undefined ? null : new Date(Date.parse(at) + etaMin * 60_000).toISOString();
+      this.commit(serveNeed(this.state, id, { unitId, unitName: unitName || unitId, missionId, reason, etaAt }, this.actor(reader.username), at));
       // Une demande civile servie par une unité militaire : celui qui l'attend doit la voir venir.
       if (need.from === "civil" && (this.units.sideOf(unitId) ?? "military") === "military") this.units.share(need.incidentId, unitId, reader.username);
       this.answer(need, reader, { outcome: "served", unitName: unitName || unitId });
@@ -348,6 +391,32 @@ export class DispatchService {
       this.serving.delete(id);
     }
     return this.view(reader);
+  }
+
+  /**
+   * Répond par un convoi : vivres, matériel, évacuation. Il est inscrit sur
+   * l'opération de la demande, et la demande le suit jusqu'à son arrivée.
+   */
+  sendConvoy(id: string, input: ConvoyInput, reader: DispatchReader): DispatchBoardView {
+    this.visible(id, reader);
+    const need = assertOpen(this.state, id);
+    if (this.serving.has(id)) throw new NeedStateError(`Une unité est déjà en cours d'engagement pour le besoin ${id}.`);
+    this.mustAnswer(need, reader);
+    const convoy = reader.sendConvoy(need, input);
+    this.commit(serveByConvoy(this.state, id, convoy, this.actor(reader.username), this.at()));
+    this.answer(need, reader, { outcome: "convoy", by: convoy.label });
+    return this.view(reader);
+  }
+
+  /** Le responsable qui attendait le convoi le dit arrivé. */
+  received(id: string, reader: EntityReader): EntityRequestsView {
+    const need = this.state.needs.find((n) => n.id === id);
+    if (!need || !ownedBy(need, reader)) throw new NeedNotFoundError(`Demande ${id} introuvable.`);
+    if (need.status !== "served" || !need.served?.convoy) throw new NeedStateError(`Aucun convoi n'est en route pour la demande ${id}.`);
+    if (need.served.arrivedAt) throw new NeedStateError(`Le convoi de la demande ${id} est déjà arrivé.`);
+    if (!awaited(need)) throw new NeedStateError("Ce convoi emmène des blessés : ceux qui le conduisent disent son arrivée à l'hôpital.");
+    this.convoys.received(need.served.convoy.id, reader.username);
+    return this.requests(reader);
   }
 
   /** Retirer la sienne ou celle de son PC, refuser celle à laquelle on répond : l'auteur en est prévenu. */
@@ -428,18 +497,32 @@ export class DispatchService {
   }
 
   /**
-   * L'ordre `missionId` est tombé (refusé par l'unité, annulé par son
-   * émetteur) : le besoin qu'il servait revient dans la file. Rend `true` si
+   * Ce qui servait un besoin n'ira pas (ordre refusé ou annulé, convoi annulé) :
+   * il revient dans la file, et celui qui l'attendait l'apprend. Rend `true` si
    * un besoin est revenu.
    */
-  orderDropped(missionId: string, cause: NeedReopenCause, note: string, by?: string): boolean {
-    const served = this.state.needs.find((n) => n.status === "served" && n.served?.missionId === missionId);
-    if (served && !outlastsIncident(served) && !this.incidents.find(served.incidentId)?.open) return false;
+  dropped(carrier: NeedCarrier, cause: NeedReopenCause, note: string, by?: string): boolean {
+    const need = carriedBy(this.state, carrier);
+    if (!need || (!outlastsIncident(need) && !this.incidents.find(need.incidentId)?.open)) return false;
     const actor = by && by !== SYSTEM.username ? this.actor(by) : SYSTEM;
-    const next = reopenNeed(this.state, missionId, cause, note, actor, this.at());
-    if (next === this.state) return false;
-    this.commit(next);
+    this.commit(reopenNeed(this.state, carrier, cause, note, actor, this.at()));
+    this.tellAnswer(need, { outcome: "reopened", by: nameOfCarrier(need) }, actor.username);
     return true;
+  }
+
+  /** L'unité est sur place, le convoi est arrivé : la demande est satisfaite, et chacun l'apprend. */
+  arrived(carrier: NeedCarrier, by?: string): boolean {
+    const need = carriedBy(this.state, carrier);
+    if (!need) return false;
+    const actor = by && by !== SYSTEM.username ? this.actor(by) : SYSTEM;
+    this.commit(arriveNeed(this.state, carrier, actor, this.at()));
+    this.tellAnswer(need, { outcome: "arrived", by: nameOfCarrier(need) }, actor.username, need.served?.convoy ? [need.served.by] : []);
+    return true;
+  }
+
+  /** Un convoi est parti ou son arrivée a bougé : ceux qui l'attendent relisent leur demande. */
+  moved(convoyId: string): void {
+    if (carriedBy(this.state, { convoyId })) this.events.changed();
   }
 
   /** Les demandes de l'opération qui attendent encore une réponse. */
@@ -509,8 +592,8 @@ export class DispatchService {
     this.tellAnswer(need, answer, reader.username);
   }
 
-  private tellAnswer(need: DispatchNeed, answer: NeedAnswer, by: string): void {
-    const followers = [need.by, ...need.history.filter((e) => e.kind === "forwarded").map((e) => e.by)];
+  private tellAnswer(need: DispatchNeed, answer: NeedAnswer, by: string, also: readonly string[] = []): void {
+    const followers = [need.by, ...also, ...need.history.filter((e) => e.kind === "forwarded").map((e) => e.by)];
     const told = [...new Set(followers)].filter((m) => m !== by);
     if (told.length > 0) this.notices.answered(need, answer, told);
   }

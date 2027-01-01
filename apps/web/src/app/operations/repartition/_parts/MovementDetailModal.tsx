@@ -1,13 +1,13 @@
 "use client";
 
 // ============================================================================
-// IRIS — fiche d'un mouvement de transport : où il en est, d'où vient sa
-// position, ce qu'il porte, son historique, et les gestes du moment
+// IRIS — fiche d'un convoi : où il en est, d'où vient sa position, ce qu'il
+// porte, la demande à laquelle il répond, son historique, et les gestes du moment
 //
 // Prévu : départ, modification, annulation. En route : point de situation,
 // arrivée, modification, annulation. Arrivé ou annulé : la fiche se lit
-// seulement. Les gestes n'apparaissent qu'à un compte qui peut les faire
-// (`canEdit`, dit par le serveur).
+// seulement. Chaque côté conduit ses convois : le serveur dit, convoi par
+// convoi, qui le conduit (`canConduct`) et qui le dit arrivé (`canReceive`).
 // ============================================================================
 
 import { useState } from "react";
@@ -15,8 +15,10 @@ import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { ComposerSummary, FactList, RecordAction, RecordModal, RecordSection } from "@/components/console";
-import type { TransportEvent, TransportMovement } from "@/lib/transport";
+import { ScreenLink } from "@/components/ui/ScreenLink";
+import { ComposerSummary, FactList, RecordAction, RecordModal, RecordNote, RecordSection } from "@/components/console";
+import { needHref } from "@/lib/nav";
+import { isOpen, type TransportEvent, type TransportMovement } from "@/lib/transport";
 import { MovementStatusPill, Punctuality, RoadPill, RoadWarnings, Route, meansText, transportFailureText, useDuration, type TransportDict } from "./MovementParts";
 
 export type MovementGesture = "edit" | "report" | "cancel";
@@ -40,12 +42,10 @@ export function useArrivalText(): (m: TransportMovement) => string {
 
 export function MovementDetailModal({
   movement,
-  canEdit,
   onClose,
   onGesture,
 }: {
   movement: TransportMovement | null;
-  canEdit: boolean;
   onClose: () => void;
   /** Ouvre la saisie d'un geste (la fiche se ferme). */
   onGesture: (g: MovementGesture, m: TransportMovement) => void;
@@ -79,7 +79,7 @@ export function MovementDetailModal({
 
   const m = movement;
   if (!m) return null;
-  const live = canEdit && (m.status === "planned" || m.status === "en_route");
+  const live = isOpen(m);
   return (
     <RecordModal
       title={`${m.id} · ${m.label}`}
@@ -100,28 +100,29 @@ export function MovementDetailModal({
           facts={[
             { label: tr.f_kind, value: tr.kinds[m.kind] },
             { label: tr.f_incident, value: <span dir="ltr">{m.incidentId}</span> },
+            ...(m.needId ? [{ label: tr.answers, value: <ScreenLink href={needHref(m.needId)} className="font-mono underline-offset-2 hover:text-accent hover:underline" text="font-mono">{m.needId}</ScreenLink> }] : []),
             { label: tr.col_arrival, value: arrival(m) },
           ]}
         />
       }
       actions={
-        live && (
+        live && (m.canConduct || m.canReceive) && (
           <>
-            {m.status === "planned" ? (
-              <RecordAction tone="main" label={tr.depart} disabled={busy} onClick={() => void geste("depart", m)} />
-            ) : (
+            {m.canConduct && m.status === "planned" && <RecordAction tone="main" label={tr.depart} disabled={busy} onClick={() => void geste("depart", m)} />}
+            {m.canConduct && m.status === "en_route" && <RecordAction tone="main" label={tr.report} disabled={busy} onClick={() => onGesture("report", m)} />}
+            {m.canReceive && m.status === "en_route" && <RecordAction label={tr.arrive} tone={m.canConduct ? undefined : "main"} disabled={busy} onClick={() => void geste("arrive", m)} />}
+            {m.canConduct && (
               <>
-                <RecordAction tone="main" label={tr.report} disabled={busy} onClick={() => onGesture("report", m)} />
-                <RecordAction label={tr.arrive} disabled={busy} onClick={() => void geste("arrive", m)} />
+                <RecordAction label={tr.edit} disabled={busy} onClick={() => onGesture("edit", m)} />
+                <RecordAction tone="danger" label={tr.cancel} disabled={busy} onClick={() => onGesture("cancel", m)} />
               </>
             )}
-            <RecordAction label={tr.edit} disabled={busy} onClick={() => onGesture("edit", m)} />
-            <RecordAction tone="danger" label={tr.cancel} disabled={busy} onClick={() => onGesture("cancel", m)} />
           </>
         )
       }
     >
       <RoadWarnings m={m} />
+      {m.discreet && <RecordNote>{tr.discreet_note}</RecordNote>}
       <RecordSection title={tr.col_route} side={<span dir="auto">{m.incidentTitle}</span>}>
         <p className="text-sm text-fg"><Route from={m.origin.label} to={m.destination.label} /></p>
         {(m.status === "en_route" || m.status === "arrived") && (
@@ -133,9 +134,12 @@ export function MovementDetailModal({
         )}
         <FactList
           facts={[
-            { label: tr.f_route, value: <span dir="auto">{m.route?.name ?? tr.route_unknown}</span> },
-            { label: tr.col_means, value: <span dir="auto">{meansText(m, tr)}</span> },
-            ...(m.cargo ? [{ label: tr.f_cargo, value: <span dir="auto">{m.cargo}</span> }] : []),
+            ...(m.discreet ? [] : [
+              { label: tr.f_route, value: <span dir="auto">{m.route?.name ?? tr.route_unknown}</span> },
+              { label: tr.col_means, value: <span dir="auto">{meansText(m, tr)}</span> },
+            ]),
+            ...(m.loads ?? []).map((l) => ({ label: l.label, value: f.n(l.qty) })),
+            ...(!m.loads?.length && m.cargo ? [{ label: tr.f_cargo, value: <span dir="auto">{m.cargo}</span> }] : []),
             ...(m.departAt ? [{ label: tr.depart, value: f.dayTime(m.departAt) }] : []),
             ...(m.status === "en_route" && m.plannedEtaAt ? [{ label: tr.planned_arrival, value: f.dayTime(m.plannedEtaAt) }] : []),
             ...(m.position

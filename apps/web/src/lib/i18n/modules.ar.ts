@@ -29,6 +29,7 @@ import { DECES_AR } from "@/lib/i18n/areas/deces.ar";
 import { CLOTURE_AR } from "@/lib/i18n/areas/cloture.ar";
 import { DISPOSITIF_AR } from "@/lib/i18n/areas/dispositif.ar";
 import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
+import { REPARTITION_AR } from "@/lib/i18n/areas/repartition.ar";
 import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
 import { STOCK_AR } from "@/lib/i18n/areas/stock.ar";
 import { COMMUNIQUES_AR } from "@/lib/i18n/areas/communiques.ar";
@@ -62,7 +63,7 @@ export const AR_MODULES: ModulesDict = {
   ics: { col_incident: "الحادث", st_draft: "مسودة", st_review: "قيد المراجعة", st_approved: "معتمد", f201: "إحاطة الحادث", f202: "الأهداف", f203: "الهيكل التنظيمي", f204: "قوائم التكليف", f205: "خطة الاتصالات", f206: "الخطة الطبية", f209: "ملخص الوضع", f214: "سجل النشاط" },
   reports: { col_number: "الرقم", col_title: "العنوان", col_incident: "الحادث", col_period: "الفترة", col_published: "نُشر في", st_draft: "مسودة", st_published: "منشور", classification: "توزيع مقيد", kpi_published: "منشورة", kpi_draft: "مسودات", empty: "لم يُنشر أي تقرير وضع حتى الآن.", col_entity: "الكيان", col_state: "الحالة", col_needs: "الاحتياجات", col_next: "النقطة التالية", state_nominal: "عادي", state_strained: "متوتر", state_overwhelmed: "فوق الطاقة", kpi_overdue: "كيانات متأخرة", kind_hospital: "مستشفى", kind_unit: "وحدة", kind_shelter: "ملجأ", kind_field_hospital: "مستشفى ميداني", kind_morgue: "موقع جنائزي" },
   analytics: { severity_dist: "التوزيع حسب الخطورة", note_no_reports: "لم تصرّح أي مؤسسة بنسبة إشغالها بعد." },
-  dispatch: { strip_ops: "العمليات النشطة", strip_units: "الوحدات المعبأة", strip_movements: "التنقلات الجارية", strip_queue: "قائمة التوزيع", strip_available: "الوحدات المتاحة", need: "الحاجة المطلوب معالجتها", select_need: "اختر عملية أو طلبا", units_board: "الوحدات", eta: "الوصول المقدر", score: "النقطة", match: "الملاءمة", engage: "تعبئة", engaged: "معبأة", reco_title: "التوصيات", reco_hint: "الترتيب: القرب، القدرات، التوفر", apply: "تطبيق", best: "الخيار الأفضل", excluded: "مستبعدة", b_travel: "زمن التنقل", b_cap: "القدرات", b_readiness: "الجاهزية العملياتية", b_avail: "الحالة", caps_required: "القدرات المطلوبة", confirm_engage: "تأكيد التعبئة", reason: "المبرر (إلزامي)", reason_ph: "مبرر القرار…", confirm: "تأكيد التعبئة", audit_note: "يُعلَّل كل إشراك ويُسجَّل في السجل.", min: "دقيقة", sim: "الأولويات", sim_hint: "اضبط أولويات التصنيف للمقارنة دون تعبئة", sim_reset: "إعادة تعيين", sim_active: "أولويات معدلة", weights_title: "معايير التصنيف", },
+  dispatch: { eta: "الوصول المقدر", engage: "تعبئة", confirm_engage: "تأكيد التعبئة", reason: "المبرر (إلزامي)", reason_ph: "مبرر القرار…", confirm: "تأكيد التعبئة", audit_note: "يُعلَّل كل إشراك ويُسجَّل في السجل.", },
   ai: { layer1: "استعلام الطبقة 1", placeholder: "اطرح سؤالا عملياتيا…", send: "إرسال", clear: "مسح", empty: "اطرح سؤالا أو اختر مثالا.", model: "النموذج", configure: "إعداد" },
   settings: { reserved: "مخصص للمدير الأعلى", ai_title: "المساعد الذكي (LLM)", provider: "المزود", endpoint: "نقطة الوصول (URL)", model: "النموذج", model_ph: "اسم النموذج (مثال llama3.1:8b)", detect: "كشف / اختبار", status_connected: "متصل", status_offline: "غير متصل", status_checking: "اختبار…", note: "تسري هذه الإعدادات على المحطة كلها: يطبّقها خادم IRIS على كل طلب، أيًّا كان الجهاز. يُضبط المحرك وعنوانه على الخادم (ملف deploy/.env).", reset: "القيم الافتراضية", modified: "معدّل",
     llm_temp: "درجة الحرارة", llm_temp_hint: "0: إجابات ثابتة؛ 1.5: أكثر تنوعًا. القيمة الموصى بها في العمليات: 0.2.",
@@ -406,6 +407,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   cloture: CLOTURE_AR,
   deces: DECES_AR,
   demandes: DEMANDES_AR,
+  repartition: REPARTITION_AR,
   ordres: ORDRES_AR,
   points: POINTS_AR,
   communiques: COMMUNIQUES_AR,

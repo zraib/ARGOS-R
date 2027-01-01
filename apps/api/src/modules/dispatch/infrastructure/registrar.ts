@@ -20,6 +20,7 @@ import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } f
 import { CLOSED_REASON, ClosingService, RETREAT_REASON, type StandingEntry } from "@/modules/domain/closing.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
+import { TransportService } from "@/modules/transport/application/transport.service";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
 import type { DispatchNeed } from "@/modules/dispatch/domain/needs";
 import { DISPATCH_CLOCK, type DispatchClock } from "@/modules/dispatch/ports/dispatch.ports";
@@ -42,6 +43,7 @@ export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly domain: DomainService,
     private readonly missions: MissionService,
+    private readonly transport: TransportService,
     private readonly dispatch: DispatchService,
     private readonly closing: ClosingService,
     @Inject(DISPATCH_CLOCK) private readonly clock: DispatchClock,
@@ -72,13 +74,20 @@ export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
       const alerts = this.dispatch.alertOverdue();
       if (alerts > 0) this.logger.log(`${alerts} demande(s) sans réponse : niveau au-dessus alerté.`);
     });
-    this.missions.observe((event) => {
-      if (event.mission.kind !== "order") return;
-      const cause = event.type === "mission.declined" ? "declined" : event.type === "mission.cancelled" ? "cancelled" : null;
-      if (!cause) return;
-      if (this.dispatch.orderDropped(event.mission.id, cause, event.mission.reason ?? "", event.actor)) {
-        this.logger.log(`${event.mission.id} ${cause === "declined" ? "refusé" : "annulé"} : son besoin revient dans la file.`);
-      }
+    this.missions.observe(({ type, mission, actor }) => {
+      if (mission.kind !== "order") return;
+      const order = { missionId: mission.id };
+      if (type === "mission.declined" || type === "mission.cancelled") {
+        const cause = type === "mission.declined" ? "declined" : "cancelled";
+        if (this.dispatch.dropped(order, cause, mission.reason ?? "", actor)) this.logger.log(`${mission.id} ${cause === "declined" ? "refusé" : "annulé"} : son besoin revient dans la file.`);
+      } else if (mission.milestones.some((m) => m.key === "on_site") || type === "mission.completed") this.dispatch.arrived(order, actor);
+    });
+    this.transport.observe(({ movement, step, by, note }) => {
+      if (!movement.needId) return;
+      const convoy = { convoyId: movement.id };
+      if (step === "arrived") this.dispatch.arrived(convoy, by);
+      else if (step !== "cancelled") this.dispatch.moved(movement.id);
+      else if (this.dispatch.dropped(convoy, "cancelled", note ?? "", by)) this.logger.log(`${movement.id} annulé : son besoin revient dans la file.`);
     });
   }
 }

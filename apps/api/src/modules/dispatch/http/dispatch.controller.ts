@@ -24,7 +24,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import type { AuthUser } from "@/common/types/auth-user";
 import { DispatchService, type DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
 import { DispatchReaders, run } from "@/modules/dispatch/http/readers";
-import { CancelNeedDto, ForwardNeedDto, NewNeedDto, ServeNeedDto, SettleNeedDto } from "@/modules/dispatch/http/dto";
+import { CancelNeedDto, ConvoyForNeedDto, ForwardNeedDto, NewNeedDto, ServeNeedDto, SettleNeedDto } from "@/modules/dispatch/http/dto";
 
 @ApiTags("dispatch")
 @ApiBearerAuth()
@@ -65,6 +65,22 @@ export class DispatchController {
   })
   serve(@Param("id") id: string, @Body() dto: ServeNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {
     return run(() => this.dispatch.serve(id, dto, this.readers.of(user)));
+  }
+
+  @Post(":id/convoy")
+  @HttpCode(200)
+  @ApiReturns("DispatchBoardView")
+  @RequirePermission("dispatch:update")
+  @ApiOperation({
+    summary: "Répondre à un besoin par un convoi : vivres, matériel, évacuation",
+    description:
+      "Le convoi est inscrit sur l'opération du besoin, prévu ou parti à l'instant. `stock` le charge dans les parcs des unités, avec le droit d'affecter (`assignments:create`). " +
+      "Le besoin est servi ; l'arrivée du convoi le satisfait, son annulation le remet dans la file et rend le matériel au parc (ADR 0094).",
+  })
+  @ApiResponse({ status: 403, description: "Le besoin attend à un autre niveau, ou le compte n'affecte pas ce matériel." })
+  @ApiResponse({ status: 409, description: "Le besoin n'attend plus, ou le stock ne suffit pas." })
+  convoy(@Param("id") id: string, @Body() dto: ConvoyForNeedDto, @CurrentUser() user: AuthUser): Promise<DispatchBoardView> {
+    return run(() => this.dispatch.sendConvoy(id, { ...dto }, this.readers.of(user)));
   }
 
   @Post(":id/forward")

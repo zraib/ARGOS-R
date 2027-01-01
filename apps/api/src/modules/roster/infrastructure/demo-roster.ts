@@ -1,7 +1,7 @@
 // ============================================================================
 // IRIS — personnes et véhicules de DÉMONSTRATION (`SEED_DEMO_DATA=on`)
 //
-// Quatre versions, semées une fois chacune :
+// Cinq versions, semées une fois chacune :
 //   1. les unités (ADR 0026) : les quatorze personnes de l'ancien catalogue,
 //      rattachées à leur unité, et quinze véhicules ;
 //   2. les hôpitaux, abris et sites mortuaires (ADR 0032) : médecins et
@@ -11,7 +11,9 @@
 //      gendarmes et sapeurs de la Protection Civile, avec leurs véhicules,
 //      pour que chaque corps ait des visages et des moyens nommés ;
 //   4. l'hôpital de campagne et la morgue mobile déployés après le séisme :
-//      leurs responsables tiennent une équipe et des véhicules.
+//      leurs responsables tiennent une équipe et des véhicules ;
+//   5. les véhicules des trois unités en réserve de la région Sud et du dépôt
+//      civil d'Al Haouz : de quoi faire partir un convoi (ADR 0094).
 // Une station qui a reçu la première reçoit la seconde à la montée de
 // version, sans perdre ce qu'un opérateur a inscrit : une fiche dont le
 // matricule ou l'immatriculation est déjà pris n'est pas semée.
@@ -40,7 +42,7 @@ import type {
 } from "@/modules/roster/domain/roster";
 
 /** Version du jeu semé par ce fichier. */
-export const ROSTER_DEMO_VERSION = 4;
+export const ROSTER_DEMO_VERSION = 5;
 
 interface Person {
   by: string;
@@ -239,6 +241,23 @@ const VEHICLES_V4: DemoVehicle[] = [
   ["morgue:MM1", "MMF-0103", "light", "Tout-terrain de liaison", "maintenance", "Freins à reprendre"],
 ];
 
+/** Version 5 : de quoi faire partir un convoi depuis Marrakech, Benguerir et Tahannaout. */
+const VEHICLES_V5: DemoVehicle[] = [
+  ["unit:U16", "21-1601", "ambulance", "Ambulance tout-terrain", "available"],
+  ["unit:U16", "21-1602", "ambulance", "Ambulance tout-terrain", "available"],
+  ["unit:U16", "21-1603", "ambulance", "Ambulance de réanimation (type C)", "available"],
+  ["unit:U16", "21-1610", "medical", "Poste médical avancé mobile", "available"],
+  ["unit:U17", "21-1701", "truck", "Camion de transport 6x6", "available"],
+  ["unit:U17", "21-1702", "truck", "Camion de transport 6x6", "available"],
+  ["unit:U17", "21-1703", "truck", "Camion de transport 6x6", "available"],
+  ["unit:U17", "21-1704", "truck", "Camion de transport 6x6", "maintenance", "Embrayage à remplacer"],
+  ["unit:U17", "21-1720", "tanker", "Citerne à eau 10 000 L", "available"],
+  ["unit:U18", "21-1801", "engineering", "Bulldozer sur porte-engins", "available"],
+  ["unit:U18", "21-1802", "truck", "Camion benne 6x6", "available"],
+  ["unit:U15", "FA-1501", "truck", "Camion de ravitaillement", "available"],
+  ["unit:U15", "FA-1502", "bus", "Autocar de 40 places", "available"],
+];
+
 const holderOf = (h: `${HolderKind}:${string}`): { holderKind: HolderKind; holderId: string } => {
   const [kind, ...rest] = h.split(":");
   return { holderKind: kind as HolderKind, holderId: rest.join(":") };
@@ -344,6 +363,7 @@ export function topUpDemo(state: RosterState, now: Date): RosterState {
   if (out.demoVersion < 2) out = { ...sow(out, MEMBERS_V2, VEHICLES_V2, now, 14), demoVersion: 2 };
   if (out.demoVersion < 3) out = { ...sow(out, MEMBERS_V3, VEHICLES_V3, now, 7), demoVersion: 3 };
   if (out.demoVersion < 4) out = { ...sow(out, MEMBERS_V4, VEHICLES_V4, now, 0.2), demoVersion: 4 };
+  if (out.demoVersion < 5) out = { ...sow(out, [], VEHICLES_V5, now, 2), demoVersion: 5 };
   return out;
 }
 

@@ -78,15 +78,36 @@ export interface DispatchOrders {
 }
 export const DISPATCH_ORDERS = Symbol("DISPATCH_ORDERS");
 
+/** Un convoi, tel que la file le suit. */
+export interface ConvoyState {
+  id: string;
+  label: string;
+  /** Parti, il est attendu à `etaAt` ; pas encore parti, on sait seulement qu'il se prépare. */
+  departed: boolean;
+  etaAt: string | null;
+}
+
+/** Les convois qui répondent à une demande (ADR 0094). L'envoi passe par le lecteur, qui porte les droits du compte. */
+export interface DispatchConvoys {
+  find(convoyId: string): ConvoyState | undefined;
+  /** Celui qui l'attendait le dit arrivé. */
+  received(convoyId: string, by: string): void;
+}
+export const DISPATCH_CONVOYS = Symbol("DISPATCH_CONVOYS");
+
 /** Prévient les postes ouverts que la file a changé. */
 export interface DispatchEvents {
   changed(): void;
 }
 export const DISPATCH_EVENTS = Symbol("DISPATCH_EVENTS");
 
-/** Ce que devient une demande : une unité part, elle est réglée autrement, refusée, ou transmise plus haut. */
+/**
+ * Ce que devient une demande : une unité ou un convoi part, arrive, ou n'ira
+ * pas ; elle est réglée autrement, refusée, ou transmise plus haut.
+ */
 export type NeedAnswer =
   | { outcome: "served"; unitName: string }
+  | { outcome: "convoy" | "arrived" | "reopened"; by: string }
   | { outcome: "settled" | "refused"; note: string }
   | { outcome: "forwarded"; level: NeedLevel };
 

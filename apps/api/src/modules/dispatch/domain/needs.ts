@@ -9,13 +9,16 @@
 //
 // Il attend à un NIVEAU (`levels.ts`), qui le règle ou le transmet, et finit
 // d'une de trois façons :
-// - servi : une unité est engagée pour lui (un ordre part vers elle) ;
+// - servi : une unité est engagée pour lui (un ordre part vers elle), ou un
+//   convoi le lui apporte (ADR 0094) ;
 // - réglé : le niveau y répond avec ce qu'il a, et dit comment ;
 // - annulé : son auteur le retire, ou le niveau le refuse, motif à l'appui.
 //
 // Un besoin servi n'est pas figé : si l'ordre qui le sert tombe (l'unité le
-// refuse, son émetteur la relève), le besoin revient dans la file. Sinon il
-// resterait « servi » par une unité qui n'y va pas.
+// refuse, son émetteur la relève) ou si le convoi est annulé, le besoin revient
+// dans la file. Sinon il resterait « servi » par un moyen qui n'y va pas. Et
+// servi n'est pas arrivé : l'unité sur place ou le convoi reçu le dit
+// (`arrivedAt`), et c'est là que la demande finit.
 // ============================================================================
 
 import { NEED_LEVELS, alertAt, type NeedLevel } from "@/modules/dispatch/domain/levels";
@@ -43,13 +46,26 @@ export interface NeedActor {
   name: string;
 }
 
-/** L'engagement qui sert le besoin. */
+/** Le convoi qui sert le besoin. */
+export interface NeedConvoy {
+  /** « TR-<n> ». */
+  id: string;
+  label: string;
+}
+
+/** Ce qui sert le besoin : l'unité engagée, ou le convoi. */
 export interface NeedAssignment {
+  /** Vide quand c'est un convoi. */
   unitId: string;
   /** Nom de l'unité au moment de l'engagement. */
   unitName: string;
-  /** L'ordre émis vers l'unité (mission « M-… »). */
+  /** L'ordre émis vers l'unité (mission « M-… ») ; vide pour un convoi. */
   missionId: string;
+  convoy?: NeedConvoy;
+  /** Quand il est attendu, si on l'a dit. */
+  etaAt: string | null;
+  /** Arrivé sur place : la demande est satisfaite. */
+  arrivedAt: string | null;
   /** Horodatage serveur (ISO 8601). */
   at: string;
   by: string;
@@ -57,8 +73,8 @@ export interface NeedAssignment {
 }
 
 /** Nature d'un geste de l'historique. */
-export type NeedEventKind = "created" | "forwarded" | "alerted" | "served" | "settled" | "cancelled" | "reopened";
-export const NEED_EVENT_KINDS: readonly NeedEventKind[] = ["created", "forwarded", "alerted", "served", "settled", "cancelled", "reopened"];
+export type NeedEventKind = "created" | "forwarded" | "alerted" | "served" | "arrived" | "settled" | "cancelled" | "reopened";
+export const NEED_EVENT_KINDS: readonly NeedEventKind[] = ["created", "forwarded", "alerted", "served", "arrived", "settled", "cancelled", "reopened"];
 
 /** Un geste sur le besoin. */
 export interface NeedEvent {
@@ -71,6 +87,8 @@ export interface NeedEvent {
   unitId?: string;
   /** L'ordre émis (servi) ou tombé (revenu dans la file). */
   missionId?: string;
+  /** Le convoi parti pour lui, arrivé, ou annulé. */
+  convoy?: NeedConvoy;
   /** Pourquoi le besoin est revenu dans la file. */
   cause?: NeedReopenCause;
   /** À qui la demande est transmise, ou qui IRIS alerte ; à la création, le premier niveau. */
@@ -196,7 +214,11 @@ export interface ServeInput {
   missionId: string;
   /** Motif de l'engagement, déjà validé (`reasonOf`). */
   reason: string;
+  etaAt: string | null;
 }
+
+/** Ce qui sert un besoin : l'ordre donné à une unité, ou un convoi. */
+export type NeedCarrier = { missionId: string } | { convoyId: string };
 
 export const NEED_LIMITS = {
   labelChars: 160,
@@ -347,13 +369,16 @@ export function createNeed(
   return { ...state, needs: [...state.needs, need] };
 }
 
+/** Qui le sert, tel qu'un refus le nomme. */
+const servedBy = (need: DispatchNeed): string => need.served?.convoy?.label || need.served?.unitName || need.served?.unitId || "une unité";
+
 /**
  * Le besoin attend-il encore dans la file ? Vérifié AVANT d'émettre l'ordre
  * qui le servira : un besoin déjà servi ou annulé ne fait partir aucun ordre.
  */
 export function assertOpen(state: DispatchState, id: string): DispatchNeed {
   const need = state.needs[find(state, id)];
-  if (need.status === "served") throw new NeedStateError(`Le besoin ${id} est déjà servi par ${need.served?.unitName || need.served?.unitId || "une unité"}.`);
+  if (need.status === "served") throw new NeedStateError(`Le besoin ${id} est déjà servi par ${servedBy(need)}.`);
   if (need.status === "settled") throw new NeedStateError(`Le besoin ${id} est déjà réglé.`);
   if (need.status === "cancelled") throw new NeedStateError(`Le besoin ${id} est annulé.`);
   return need;
@@ -392,9 +417,33 @@ export function serveNeed(state: DispatchState, id: string, input: ServeInput, a
   assertOpen(state, id);
   const index = find(state, id);
   const need = state.needs[index];
-  const served: NeedAssignment = { unitId: input.unitId, unitName: input.unitName, missionId: input.missionId, at, by: actor.username, byName: actor.name };
+  const served: NeedAssignment = { unitId: input.unitId, unitName: input.unitName, missionId: input.missionId, etaAt: input.etaAt, arrivedAt: null, at, by: actor.username, byName: actor.name };
   const event: NeedEvent = { kind: "served", at, by: actor.username, byName: actor.name, unitId: input.unitId, missionId: input.missionId, note: input.reason };
   return replaceAt(state, index, { ...need, status: "served", served, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/** Le besoin est servi : un convoi l'apporte. */
+export function serveByConvoy(state: DispatchState, id: string, convoy: NeedConvoy, actor: NeedActor, at: string): DispatchState {
+  const need = assertOpen(state, id);
+  const served: NeedAssignment = { unitId: "", unitName: "", missionId: "", convoy: { ...convoy }, etaAt: null, arrivedAt: null, at, by: actor.username, byName: actor.name };
+  const event: NeedEvent = { kind: "served", at, by: actor.username, byName: actor.name, convoy: { ...convoy } };
+  return replaceAt(state, find(state, id), { ...need, status: "served", served, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/** Le besoin que cet ordre ou ce convoi sert, tant que rien n'est arrivé. */
+export function carriedBy(state: DispatchState, carrier: NeedCarrier): DispatchNeed | undefined {
+  return state.needs.find(
+    (n) => n.status === "served" && n.served !== null && !n.served.arrivedAt && ("missionId" in carrier ? n.served.missionId === carrier.missionId && !n.served.convoy : n.served.convoy?.id === carrier.convoyId),
+  );
+}
+
+/** L'unité est sur place, le convoi est arrivé. Rend l'état tel quel si aucun besoin ne l'attend. */
+export function arriveNeed(state: DispatchState, carrier: NeedCarrier, actor: NeedActor, at: string): DispatchState {
+  const need = carriedBy(state, carrier);
+  if (!need?.served) return state;
+  const { convoy, unitId, missionId } = need.served;
+  const event: NeedEvent = { kind: "arrived", at, by: actor.username, byName: actor.name, ...(convoy ? { convoy: { ...convoy } } : { unitId, missionId }) };
+  return replaceAt(state, find(state, need.id), { ...need, served: { ...need.served, arrivedAt: at }, updatedAt: at, history: withEvent(need.history, event) });
 }
 
 /** Le besoin quitte la file sans engagement, motif à l'appui. */
@@ -402,7 +451,9 @@ export function cancelNeed(state: DispatchState, id: string, note: unknown, acto
   const index = find(state, id);
   const need = state.needs[index];
   if (need.status === "served") {
-    throw new NeedStateError(`Le besoin ${id} est servi par ${need.served?.unitName || need.served?.unitId || "une unité"} : relevez-la d'abord.`);
+    if (need.served?.arrivedAt) throw new NeedStateError(`Le besoin ${id} est satisfait : ${servedBy(need)} est sur place.`);
+    if (need.served?.convoy) throw new NeedStateError(`Le besoin ${id} est servi par le convoi « ${servedBy(need)} » : annulez-le d'abord.`);
+    throw new NeedStateError(`Le besoin ${id} est servi par ${servedBy(need)} : relevez-la d'abord.`);
   }
   if (need.status === "settled") throw new NeedStateError(`Le besoin ${id} est déjà réglé.`);
   if (need.status === "cancelled") throw new NeedStateError(`Le besoin ${id} est déjà annulé.`);
@@ -413,32 +464,25 @@ export function cancelNeed(state: DispatchState, id: string, note: unknown, acto
 
 /**
  * L'ordre qui servait un besoin est tombé (refusé par l'unité, annulé par son
- * émetteur) : le besoin revient dans la file. Rend l'état tel quel (même
- * objet) si aucun besoin servi n'attend cet ordre.
+ * émetteur), ou le convoi est annulé : le besoin revient dans la file. Ce qui
+ * est arrivé l'est : une unité relevée après coup ne rouvre rien. Rend l'état
+ * tel quel (même objet) si aucun besoin n'attend ce moyen.
  */
-export function reopenNeed(
-  state: DispatchState,
-  missionId: string,
-  cause: NeedReopenCause,
-  note: string,
-  actor: NeedActor,
-  at: string,
-): DispatchState {
-  const index = state.needs.findIndex((n) => n.status === "served" && n.served?.missionId === missionId);
-  if (index < 0) return state;
-  const need = state.needs[index];
+export function reopenNeed(state: DispatchState, carrier: NeedCarrier, cause: NeedReopenCause, note: string, actor: NeedActor, at: string): DispatchState {
+  const need = carriedBy(state, carrier);
+  if (!need?.served) return state;
+  const { convoy, unitId, missionId } = need.served;
   const reason = clean(note).slice(0, NEED_LIMITS.noteChars);
   const event: NeedEvent = {
     kind: "reopened",
     at,
     by: actor.username,
     byName: actor.name,
-    unitId: need.served?.unitId,
-    missionId,
+    ...(convoy ? { convoy: { ...convoy } } : { unitId, missionId }),
     cause,
     ...(reason ? { note: reason } : {}),
   };
-  return replaceAt(state, index, { ...need, status: "open", served: null, since: at, alertedAt: null, updatedAt: at, history: withEvent(need.history, event) });
+  return replaceAt(state, find(state, need.id), { ...need, status: "open", served: null, since: at, alertedAt: null, updatedAt: at, history: withEvent(need.history, event) });
 }
 
 /** Les entités qui restent ouvertes quand l'opération se ferme : elles hébergent, elles soignent, elles gardent. */
@@ -482,6 +526,10 @@ export function restoreDispatchState(raw: unknown): DispatchState {
   const r = raw as Partial<DispatchState>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const level = (v: unknown): NeedLevel | undefined => (NEED_LEVELS.includes(v as NeedLevel) ? (v as NeedLevel) : undefined);
+  const convoy = (v: unknown): { convoy?: NeedConvoy } => {
+    const c = v && typeof v === "object" ? (v as Partial<NeedConvoy>) : {};
+    return str(c.id) ? { convoy: { id: str(c.id), label: str(c.label) || str(c.id) } } : {};
+  };
   const event = (v: unknown): NeedEvent | null => {
     if (!v || typeof v !== "object") return null;
     const e = v as Partial<NeedEvent>;
@@ -493,6 +541,7 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       byName: str(e.byName),
       ...(str(e.unitId) ? { unitId: str(e.unitId) } : {}),
       ...(str(e.missionId) ? { missionId: str(e.missionId) } : {}),
+      ...convoy(e.convoy),
       ...(NEED_REOPEN_CAUSES.includes(e.cause as NeedReopenCause) ? { cause: e.cause } : {}),
       ...(level(e.level) ? { level: level(e.level) } : {}),
       ...(str(e.note) ? { note: str(e.note) } : {}),
@@ -512,8 +561,18 @@ export function restoreDispatchState(raw: unknown): DispatchState {
     if (typeof n.createdAt !== "string" || typeof n.updatedAt !== "string") continue;
     const s = n.served as Partial<NeedAssignment> | null | undefined;
     const served: NeedAssignment | null =
-      n.status === "served" && s && typeof s === "object" && str(s.unitId) && str(s.missionId) && typeof s.at === "string"
-        ? { unitId: str(s.unitId), unitName: str(s.unitName), missionId: str(s.missionId), at: s.at, by: str(s.by), byName: str(s.byName) }
+      n.status === "served" && s && typeof s === "object" && ((str(s.unitId) && str(s.missionId)) || convoy(s.convoy).convoy) && typeof s.at === "string"
+        ? {
+            unitId: str(s.unitId),
+            unitName: str(s.unitName),
+            missionId: str(s.missionId),
+            ...convoy(s.convoy),
+            etaAt: str(s.etaAt) || null,
+            arrivedAt: str(s.arrivedAt) || null,
+            at: s.at,
+            by: str(s.by),
+            byName: str(s.byName),
+          }
         : null;
     // Un besoin « servi » sans engagement lisible n'est servi par personne : il revient dans la file.
     const status: NeedStatus = n.status === "served" && !served ? "open" : (n.status as NeedStatus);

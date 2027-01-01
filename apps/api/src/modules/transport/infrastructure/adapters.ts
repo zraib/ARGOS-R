@@ -4,6 +4,7 @@
 
 import type { DomainService } from "@/modules/domain/domain.service";
 import { seatedOn } from "@/modules/domain/on-operation";
+import type { EngagementsService } from "@/modules/engagements/application/engagements.service";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
@@ -24,6 +25,7 @@ import type {
   TransportFleet,
   TransportIncidents,
   TransportRoads,
+  TransportStock,
   TransportTrackers,
 } from "@/modules/transport/ports/transport.ports";
 import { leadLabel } from "@/shared/leads";
@@ -105,6 +107,15 @@ export class TracedRoads implements TransportRoads {
       .filter((t) => stopsConvoy(t, road))
       .flatMap((t) => roadBar(t) ?? [])
       .sort((a, b) => a.state.localeCompare(b.state));
+  }
+}
+
+/** Les parcs : ce qu'un convoi annulé emportait y rentre en entier. */
+export class EngagedStock implements TransportStock {
+  constructor(private readonly engagements: Pick<EngagementsService, "giveBack">) {}
+
+  giveBack(engagementIds: readonly string[], note: string, by: string): void {
+    this.engagements.giveBack(engagementIds, note, by);
   }
 }
 
