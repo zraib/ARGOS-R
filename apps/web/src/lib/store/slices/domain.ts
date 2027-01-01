@@ -115,7 +115,7 @@ export const DOMAIN_READS = {
   reference: null,
   incidentTypes: "incidents:view",
   dashStats: "dashboard:view",
-  subCatalog: "subincidents:view",
+  subCatalog: "incidents:view",
   responsables: "comms:view",
   notices: "comms:view",
   posts: "map:view",

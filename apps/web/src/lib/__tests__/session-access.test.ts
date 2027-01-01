@@ -633,7 +633,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     await useArgos.getState().loadDomain();
     expect(routesLues()).toEqual(
       [
-        "/api/incidents", "/api/feed", "/api/incident-types", "/api/hospitals", "/api/field-hospitals",
+        "/api/incidents", "/api/feed", "/api/incident-types", "/api/sub-incident-types", "/api/hospitals", "/api/field-hospitals",
         "/api/comms", "/api/comms/responsables", "/api/comms/notices", "/api/posts", "/api/morgues",
         // Ouvertes à tout compte connecté.
         "/api/reference", "/api/catalog",
@@ -659,13 +659,15 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     useArgos.getState().chooseRole(etroit, "resp_hospital");
     serveur.appels.length = 0;
     await useArgos.getState().loadDomain();
-    expect(routesLues()).toEqual(["/api/catalog", "/api/feed", "/api/incident-types", "/api/incidents", "/api/reference"]);
+    expect(routesLues()).toEqual(["/api/catalog", "/api/feed", "/api/incident-types", "/api/incidents", "/api/reference", "/api/sub-incident-types"]);
     const s = useArgos.getState();
     // Lectures ouvertes : relues.
     expect(s.incidents).toHaveLength(1);
     expect(s.incidentTypes).toHaveLength(1);
     expect(s.provinces).toHaveLength(1);
     expect(s.feed).toHaveLength(1);
+    // Les sous-incidents arrivent avec l'incident : leurs noms aussi (ADR 0098).
+    expect(s.subCatalog.types).toHaveLength(1);
     // Le catalogue est relu lui aussi : le serveur en filtre les sections selon le rôle.
     expect(s.catalog).toMatchObject({ marque: "catalogue du serveur" });
     // Lectures fermées : vidées, pas gardées de l'ancien rôle.
@@ -681,7 +683,6 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.rtNotices).toEqual([]);
     expect(s.dashStats).toBeNull();
     expect(s.analytics).toBeNull();
-    expect(s.subCatalog).toEqual({ types: [], byParent: {} });
     expect(s.comChannels).toEqual([]);
     expect(s.comInvitations).toEqual([]);
     expect(s.comThreads).toEqual({});

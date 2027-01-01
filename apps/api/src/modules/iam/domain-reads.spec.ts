@@ -29,7 +29,7 @@ const LECTURES: [string, Permission | null][] = [
   ["/api/reference", null],
   ["/api/incident-types", "incidents:view"],
   ["/api/dashboard/stats", "dashboard:view"],
-  ["/api/sub-incident-types", "subincidents:view"],
+  ["/api/sub-incident-types", "incidents:view"],
   ["/api/comms/responsables", "comms:view"],
   ["/api/comms/notices", "comms:view"],
   ["/api/posts", "map:view"],

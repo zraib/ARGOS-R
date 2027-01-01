@@ -13,6 +13,7 @@ import type { Incident, SubIncident } from "@/lib/types";
 import { IncidentAhead } from "@/components/anticipation/IncidentAhead";
 import { DispositifSummary } from "@/components/command/DispositifSummary";
 import { HazardFacts } from "@/components/incidents/hazard/HazardFacts";
+import { useIncidentSubstance } from "@/components/incidents/hazard/useIncidentSubstance";
 import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
 import { TollButton } from "@/components/incidents/victims/TollButton";
 import { TollFigures } from "@/components/incidents/TollFigures";
@@ -24,6 +25,7 @@ import { SubIncidentSection } from "@/app/operations/incidents/_parts/SubInciden
 import { formatIncidentTime } from "@/lib/derive";
 import { incidentHref } from "@/lib/nav";
 import { unitsOn } from "@/lib/engagements";
+import { useCan } from "@/lib/usePermissions";
 import { useUnitsInPlace } from "@/lib/useUnitsInPlace";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents, vigilance du lieu). */
@@ -42,12 +44,15 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
   const engagedIds = unitsOn(incident, engagements);
   const engUnits = units.filter((u) => engagedIds.includes(u.id));
   const engHosps = hospitals.filter((h) => incident.responders?.hospitals.includes(h.id));
-  const personnel = engUnits.reduce((n, u) => n + u.eff, 0);
+  // Un effectif ne se totalise que si l'on lit toutes les unités engagées : un hôpital lisait « 0 » (ADR 0098).
+  const personnel = engUnits.length === engagedIds.length ? engUnits.reduce((n, u) => n + u.eff, 0) : null;
   const amb = engHosps.reduce((n, h) => n + h.amb, 0);
   const heli = engHosps.reduce((n, h) => n + h.heli, 0);
-  const hasResp = engUnits.length > 0 || engHosps.length > 0;
+  const hasResp = engagedIds.length > 0 || engHosps.length > 0;
 
   const showPlume = useArgos((s) => s.showPlume);
+  const substance = useIncidentSubstance(incident);
+  const readsPlume = useCan("nrbc:view");
 
   const sev = sevBadge(incident.sev, t);
   const st = stBadge(incident.st, t);
@@ -101,7 +106,11 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
         <section>
           <h3 className={`mb-1.5 ${MICRO}`}>{t.det_responders}</h3>
           <dl className="mb-2.5 grid grid-cols-3 gap-x-6 gap-y-3 text-sm">
-            <Detail label={t.det_personnel} value={<span className="tabular-nums">{n(personnel)}</span>} />
+            {personnel === null ? (
+              <Detail label={t.idash_units} value={<span className="tabular-nums">{n(engagedIds.length)}</span>} />
+            ) : (
+              <Detail label={t.det_personnel} value={<span className="tabular-nums">{n(personnel)}</span>} />
+            )}
             <Detail label={t.lbl_amb} value={<span className="tabular-nums">{n(amb)}</span>} />
             <Detail label={t.lbl_heli} value={<span className="tabular-nums">{n(heli)}</span>} />
           </dl>
@@ -133,7 +142,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
               {t.nrbc_title}
               <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: nrbcFamilyLabel(incident.nrbc.family, t) })} />
             </h3>
-            {incident.nrbc.family === "C" && onMap && (
+            {incident.nrbc.family === "C" && readsPlume && onMap && (
               <button
                 type="button"
                 className={second}
@@ -146,7 +155,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
               </button>
             )}
           </div>
-          <HazardFacts nrbc={incident.nrbc} />
+          <HazardFacts incidentId={incident.id} nrbc={incident.nrbc} reading={substance} />
         </section>
       )}
 

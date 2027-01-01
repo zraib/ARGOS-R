@@ -95,6 +95,10 @@ export const TERRAIN: Catalogue = {
     "Incident {0} not found.",
     "الحادث {0} غير موجود.",
   ],
+  "Aucune substance du catalogue n'est identifiée sur {0}.": [
+    "No substance from the catalogue is identified on {0}.",
+    "لم تُحدَّد أي مادة من الفهرس في {0}.",
+  ],
   "{0} n'est pas un incident NRBC : changez d'abord sa nature sur sa fiche.": [
     "{0} is not a CBRN incident: change its type on its record first.",
     "{0} ليس حادثا نوويا أو إشعاعيا أو بيولوجيا أو كيميائيا: غيّر نوعه في بطاقته أولا.",

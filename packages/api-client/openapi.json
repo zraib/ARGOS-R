@@ -6476,6 +6476,46 @@
         ]
       }
     },
+    "/api/nrbc/incidents/{incidentId}/substance": {
+      "get": {
+        "description": "À qui lit l'incident, sans ouvrir le référentiel ni le simulateur : l'hôpital qui reçoit les blessés et l'unité engagée lisent l'isolement, la protection et les premiers soins de ce qui s'est répandu (ADR 0098).",
+        "operationId": "NrbcController_incidentSubstance",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Substance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Substance"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Incident inconnu ou hors périmètre, ou aucune substance identifiée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fiche de la substance identifiée sur un incident NRBC.",
+        "tags": [
+          "nrbc"
+        ]
+      }
+    },
     "/api/nrbc/incidents/{incidentId}": {
       "patch": {
         "description": "Remplace le volet NRBC de la fiche. Les distances et le panache en dépendent : le PC tactique, le PC FAR, le PC opérationnel et les responsables engagés en sont alertés.",

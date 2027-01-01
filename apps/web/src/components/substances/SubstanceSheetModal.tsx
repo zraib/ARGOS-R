@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF, plumeHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
-import { isRead, pictogramFor, type Substance, type SubstanceDetail, type SubstanceRef } from "@/lib/nrbc/substance";
+import { isRead, isWhole, pictogramFor, type Substance, type SubstanceDetail, type SubstanceRef } from "@/lib/nrbc/substance";
 import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 
 // ============================================================================
@@ -46,12 +46,16 @@ interface Props {
   /**
    * Ce qu'on sait déjà : le résumé de la liste, affiché sans attendre, ou la
    * simple référence qu'un panache porte de sa substance — les distances
-   * attendent alors la fiche, plutôt que d'être dites absentes.
+   * attendent alors la fiche, plutôt que d'être dites absentes. Une fiche déjà
+   * complète (celle d'un incident, ADR 0098) n'est pas relue au référentiel,
+   * que son lecteur n'ouvre pas forcément.
    */
   summary: Substance | SubstanceRef;
   onClose: () => void;
-  /** La fiche est lue depuis le simulateur de panache : elle n'offre pas d'y mener. */
+  /** La fiche est lue depuis le simulateur de panache, ou depuis un incident qui a le sien : elle n'offre pas d'y mener. */
   inPlume?: boolean;
+  /** D'où la fiche est lue. Par défaut le référentiel de la Simulation ; sur un incident réel, l'incident. */
+  eyebrow?: string;
 }
 
 /** Nom réglementaire d'une classe ADR (« 2.3 » → « Gaz toxiques »), s'il est connu. */
@@ -130,19 +134,23 @@ function Note({ tone, children }: { tone: "amber" | "danger" | "neutral"; childr
   );
 }
 
-export function SubstanceSheetModal({ summary, onClose, inPlume = false }: Props) {
+export function SubstanceSheetModal({ summary, onClose, inPlume = false, eyebrow }: Props) {
   const t = useDict();
   const m = useModules();
   const c = m.simu.chem;
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const opens = useOpens();
-  const [detail, setDetail] = useState<SubstanceDetail | null>(null);
+  const given = isWhole(summary) ? summary : null;
+  const [fetched, setDetail] = useState<SubstanceDetail | null>(null);
+  const detail = given ?? fetched;
   const [echec, setEchec] = useState(false);
   /** Incrémenté par « Réessayer » : relance la lecture sans rouvrir la fiche. */
   const [essai, setEssai] = useState(0);
 
+  const toRead = !given;
   useEffect(() => {
+    if (!toRead) return;
     let vivant = true;
     setDetail(null);
     setEchec(false);
@@ -155,7 +163,7 @@ export function SubstanceSheetModal({ summary, onClose, inPlume = false }: Props
     return () => {
       vivant = false;
     };
-  }, [summary.id, essai]);
+  }, [summary.id, essai, toRead]);
 
   /** Ce qu'on a lu de la substance : sa fiche, son résumé, ou rien encore quand on n'en tient que la référence. */
   const lue: Substance | null = detail ?? (isRead(summary) ? summary : null);
@@ -184,7 +192,7 @@ export function SubstanceSheetModal({ summary, onClose, inPlume = false }: Props
   return (
     <RecordModal
       title={nom}
-      eyebrow={m.fenetres.eb.substance}
+      eyebrow={eyebrow ?? m.fenetres.eb.substance}
       onClose={onClose}
       summary={
         // L'essentiel, à droite sur un écran large. Sur un écran étroit la colonne passe sous la fiche :

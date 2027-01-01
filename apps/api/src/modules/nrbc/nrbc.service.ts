@@ -190,6 +190,14 @@ export class NrbcService {
     return this.catalog.findById(id);
   }
 
+  /** Fiche de la substance identifiée sur un incident. Sans substance, ou retirée du catalogue, il n'y a rien à lire. */
+  async substanceOf(incidentId: string): Promise<Substance> {
+    const id = this.domain.findIncident(incidentId)?.nrbc?.substanceId;
+    const substance = id ? await this.catalog.findById(id) : null;
+    if (!substance) throw new NotFoundException(`Aucune substance du catalogue n'est identifiée sur ${incidentId}.`);
+    return substance;
+  }
+
   /**
    * Identifier la nature du danger, ou la corriger (ADR 0065). À la déclaration
    * on ne sait souvent que « nuage suspect » : la plaque orange se lit ensuite.

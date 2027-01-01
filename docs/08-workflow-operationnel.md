@@ -1203,7 +1203,8 @@ le rejet ([ADR 0065](adr/0065-aucun-droit-sans-geste.md)).
 | --- | --- |
 | Identifier ou corriger le danger | COIA ; chef, planification et opérations du PC FAR ; chef, sécurité et opérations du PC tactique ; opérations et technique du PC opérationnel |
 | Tracer l'isolement, au rayon du guide ERG | ceux qui tracent sur cette opération (§ 11) |
-| Voir le panache | tous ceux qui lisent l'incident |
+| Lire la substance, les distances et la fiche de conduite | tous ceux qui lisent l'incident, hôpitaux et unités engagés compris ([ADR 0098](adr/0098-qui-sert-l-operation-lit-sa-substance.md)) |
+| Voir le panache | les PC et les autorités ; les responsables d'une entité n'ouvrent ni le simulateur ni le référentiel |
 
 Le danger identifié, le COIA, les PC de l'opération et les responsables de ce qui y est engagé
 sont prévenus, avec le nom de la substance dans leur langue et la distance à tenir. Redire la

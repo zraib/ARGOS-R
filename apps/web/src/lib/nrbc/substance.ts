@@ -36,6 +36,11 @@ export function isRead(s: Substance | SubstanceRef): s is Substance {
   return "state" in s;
 }
 
+/** La fiche complète, par opposition à l'entrée de la liste, qui dit seulement si la fiche existe. */
+export function isWhole(s: Substance | SubstanceRef): s is SubstanceDetail {
+  return isRead(s) && !("hasSheet" in s);
+}
+
 /** Classe ADR → pictogramme réglementaire (lot N-1). */
 export function pictogramFor(s: Pick<Substance, "hazardClass">): HazardKind {
   if (s.hazardClass === "7") return "radioactive";

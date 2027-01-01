@@ -2415,6 +2415,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/nrbc/incidents/{incidentId}/substance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche de la substance identifiée sur un incident NRBC.
+         * @description À qui lit l'incident, sans ouvrir le référentiel ni le simulateur : l'hôpital qui reçoit les blessés et l'unité engagée lisent l'isolement, la protection et les premiers soins de ce qui s'est répandu (ADR 0098).
+         */
+        get: operations["NrbcController_incidentSubstance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/nrbc/incidents/{incidentId}": {
         parameters: {
             query?: never;
@@ -19560,6 +19580,35 @@ export interface operations {
                 };
             };
             /** @description Substance inconnue. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NrbcController_incidentSubstance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Substance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Substance"];
+                };
+            };
+            /** @description Incident inconnu ou hors périmètre, ou aucune substance identifiée. */
             404: {
                 headers: {
                     [name: string]: unknown;

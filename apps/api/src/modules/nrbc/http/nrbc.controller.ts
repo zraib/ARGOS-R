@@ -120,6 +120,21 @@ export class NrbcController {
     return s;
   }
 
+  @Get("incidents/:incidentId/substance")
+  @ApiReturns("Substance")
+  @RequirePermission("incidents:view")
+  @ApiOperation({
+    summary: "Fiche de la substance identifiée sur un incident NRBC.",
+    description:
+      "À qui lit l'incident, sans ouvrir le référentiel ni le simulateur : l'hôpital qui reçoit les blessés et " +
+      "l'unité engagée lisent l'isolement, la protection et les premiers soins de ce qui s'est répandu (ADR 0098).",
+  })
+  @ApiResponse({ status: 404, description: "Incident inconnu ou hors périmètre, ou aucune substance identifiée." })
+  async incidentSubstance(@Param("incidentId") incidentId: string, @CurrentUser() user: AuthUser) {
+    this.assertReach(incidentId, user);
+    return this.nrbc.substanceOf(incidentId);
+  }
+
   @Patch("incidents/:incidentId")
   @ApiReturns("Incident")
   @RequirePermission("nrbc:update")
