@@ -85,6 +85,7 @@ export const SHELL_EN: ShellDict = {
     simNrbc: "Chemical release, danger zones, ERG, ATP-45",
     simFire: "Fire front, wind, terrain",
     simFlood: "Flood, inundation, gauges",
+    simTsunami: "Tsunami, tidal wave, offshore earthquake, Gulf of Cadiz, coast",
     simAir: "Tracked aircraft",
     simulation: "Scenario, levers, incident risk",
     chemlib: "Substances, UN number, CAS number, ERG distances",

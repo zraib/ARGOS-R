@@ -7,7 +7,7 @@
 //
 // Ils racontent le travail d'une cellule planification sur un an : un séisme
 // rejoué et exploité, un panache sur une zone industrielle, une crue calculée
-// mais pas encore conclue, un feu à l'état de brouillon. Les chiffres des
+// mais pas encore conclue, un feu et un tsunami à l'état de brouillon. Les chiffres des
 // résultats sont ceux qu'un calcul rendrait — ils nomment leur modèle.
 // ============================================================================
 
@@ -125,6 +125,18 @@ export function demoScenariosState(now: Date): ScenariosState {
       daysAgo: 3,
       author: planif,
     },
+    {
+      id: "SIM-005",
+      name: "Tsunami du golfe de Cadix — littoral de Casablanca",
+      hazard: "tsunami",
+      place: { label: "Corniche et port de Casablanca", province: "Casablanca", region: "Casablanca-Settat", ll: [-7.63, 33.61] },
+      params: { fault: "hsf", horizonH: 4 },
+      toll: { injured: 1200, urgent: 150, dead: 80, sheltered: 25_000, units: 12 },
+      note: "Rupture de la faille du Fer à cheval, l'une des sources candidates du séisme de 1755. À calculer sur la carte : l'heure d'arrivée dit le délai d'évacuation du front de mer.",
+      status: "draft",
+      daysAgo: 1,
+      author: planif,
+    },
   ];
 
   const scenarios = seeds.map((seed): Scenario => {
@@ -159,7 +171,7 @@ export function demoScenariosState(now: Date): ScenariosState {
     };
   });
 
-  return { scenarios, seq: 4 };
+  return { scenarios, seq: 5 };
 }
 
 /** Retire les scénarios de démonstration ; rend le nombre de fiches retirées. */

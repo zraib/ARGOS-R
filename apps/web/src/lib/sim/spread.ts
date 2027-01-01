@@ -93,8 +93,15 @@ export function frameAt(run: SpreadRun, progress: number): { k: number; f: numbe
   return { k, f: k < run.head ? idx - k : 0 };
 }
 
-/** Une palette : écrit la couleur RVBA d'une valeur (> 0) à l'offset `o` de `out`. */
-export type SpreadPalette = (value: number, out: Uint8ClampedArray, o: number) => void;
+/**
+ * Une palette : écrit la couleur RVBA d'une valeur (> 0) à l'offset `o` de `out`.
+ *
+ * `rest` est pour un champ signé autour d'un repos, comme la surface de la mer :
+ * là où une seule des deux images porte une donnée, l'autre vaut ce repos, et
+ * non « rien ». Sans lui, une cellule que l'onde vient d'atteindre passerait
+ * par toutes les valeurs du creux avant d'arriver à la sienne.
+ */
+export type SpreadPalette = ((value: number, out: Uint8ClampedArray, o: number) => void) & { rest?: number };
 
 /**
  * Peint dans `out` (RVBA de la grille entière, `width` colonnes) la valeur
@@ -114,10 +121,15 @@ export function paintSpread(
   interpolate: boolean,
 ): void {
   const fb = b && interpolate ? Math.min(1, Math.max(0, f)) : 0;
+  const rest = palette.rest ?? 0;
   for (let y = box.y0; y < box.y1; y++) {
     for (let x = box.x0; x < box.x1; x++) {
       const va = a ? frameValue(a, x, y) : 0;
-      const v = fb > 0 && b ? va + (frameValue(b, x, y) - va) * fb : va;
+      let v = va;
+      if (fb > 0 && b) {
+        const vb = frameValue(b, x, y);
+        v = rest > 0 && va > 0 !== vb > 0 ? (va || rest) + ((vb || rest) - (va || rest)) * fb : va + (vb - va) * fb;
+      }
       const o = (y * width + x) * 4;
       if (v <= 0) {
         out[o + 3] = 0;

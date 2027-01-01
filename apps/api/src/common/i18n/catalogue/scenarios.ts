@@ -119,4 +119,24 @@ export const SCENARIOS: Catalogue = {
     "This scenario comes back to “{0}”.",
     "يعود هذا السيناريو إلى «{0}».",
   ],
+  "Faille du tsunami inconnue.": [
+    "Unknown tsunami fault.",
+    "فالق التسونامي غير معروف.",
+  ],
+  "Mécanisme de la faille inconnu.": [
+    "Unknown fault mechanism.",
+    "آلية الفالق غير معروفة.",
+  ],
+  "Tsunami : une durée de {0} à {1} heures est attendue.": [
+    "Tsunami: a duration of {0} to {1} hours is expected.",
+    "تسونامي: تُنتظر مدة من {0} إلى {1} ساعات.",
+  ],
+  "Tsunami : une magnitude de {0} à {1} est attendue.": [
+    "Tsunami: a magnitude of {0} to {1} is expected.",
+    "تسونامي: تُنتظر قوة من {0} إلى {1}.",
+  ],
+  "Paramètre « {0} » manquant pour un séisme libre.": [
+    "Parameter “{0}” missing for a free earthquake.",
+    "المعطى «{0}» ناقص بالنسبة لزلزال حر.",
+  ],
 };

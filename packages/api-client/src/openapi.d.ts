@@ -8342,7 +8342,7 @@ export interface components {
             ll: number[];
         };
         ScenarioParamsDto: {
-            /** @description Séisme : magnitude. */
+            /** @description Séisme, tsunami (séisme libre) : magnitude. */
             magnitude?: number;
             /** @description Séisme : profondeur du foyer (km). */
             depthKm?: number;
@@ -8376,7 +8376,27 @@ export interface components {
             source?: "river" | "lake" | "dam";
             /** @description Crue : débit (m³/s) ou volume relâché (milliers de m³). */
             flow?: number;
-            /** @description Feu, crue : durée jouée (heures). */
+            /**
+             * @description Tsunami : la faille qui rompt ; `custom` pour un séisme libre.
+             * @enum {string}
+             */
+            fault?: "hsf" | "mpf" | "gbf" | "pbf" | "cwf" | "custom";
+            /**
+             * @description Tsunami, séisme libre : comment la faille a joué.
+             * @enum {string}
+             */
+            mechanism?: "reverse" | "normal" | "strike";
+            /** @description Tsunami, séisme libre : azimut de la faille (degrés, 0 = nord). */
+            strikeDeg?: number;
+            /** @description Tsunami, séisme libre : pendage du plan de faille (degrés). */
+            dipDeg?: number;
+            /** @description Tsunami, séisme libre : profondeur du haut de la faille sous le fond (km). */
+            topKm?: number;
+            /** @description Tsunami, séisme libre : longitude de l'épicentre. */
+            srcLng?: number;
+            /** @description Tsunami, séisme libre : latitude de l'épicentre. */
+            srcLat?: number;
+            /** @description Feu, crue, tsunami : durée jouée (heures). */
             horizonH?: number;
         };
         ScenarioTollDto: {
@@ -8398,7 +8418,7 @@ export interface components {
              * @description L'aléa joué.
              * @enum {string}
              */
-            hazard: "quake" | "plume" | "fire" | "flood";
+            hazard: "quake" | "plume" | "fire" | "flood" | "tsunami";
             place: components["schemas"]["ScenarioPlaceDto"];
             params: components["schemas"]["ScenarioParamsDto"];
             toll: components["schemas"]["ScenarioTollDto"];
@@ -8421,7 +8441,7 @@ export interface components {
             id: string;
             name: string;
             /** @description Minutes après le départ ; absent quand le modèle ne date pas son effet. */
-            minutes?: Record<string, never>;
+            minutes?: number | null;
             /** @description La valeur atteinte alors (lame d'eau, intensité, distance). */
             value?: number;
             /** @enum {string} */
@@ -8440,12 +8460,12 @@ export interface components {
              * @description Le modèle qui produit ces chiffres.
              * @enum {string}
              */
-            model: "atp45" | "erg" | "bakun-wentworth" | "front" | "runoff";
+            model: "atp45" | "erg" | "bakun-wentworth" | "front" | "runoff" | "okada-swe";
             figures: components["schemas"]["ScenarioFigureDto"][];
             reached: components["schemas"]["ScenarioReachDto"][];
             zones: components["schemas"]["ScenarioZoneDto"][];
             /** @description Population exposée, quand le modèle sait la dire. */
-            exposed?: Record<string, never>;
+            exposed?: number | null;
         };
         ScenarioLessonDto: {
             /** @description Ce que le scénario apprend, et ce qu'il faut en faire. */
@@ -13048,7 +13068,7 @@ export interface components {
             status?: "archived" | "computed" | "draft" | "used";
             fields?: components["schemas"]["ScenarioField"][];
             /** @enum {string} */
-            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "runoff";
+            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "runoff";
             link?: components["schemas"]["ScenarioLink"];
         };
         /** @enum {string} */
@@ -13105,6 +13125,22 @@ export interface components {
             source?: "dam" | "lake" | "river";
             /** @description Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
             flow?: number;
+            /**
+             * @description La faille qui rompt ; `custom` : un séisme libre, décrit par ce qui suit.
+             * @enum {string}
+             */
+            fault?: "custom" | "cwf" | "gbf" | "hsf" | "mpf" | "pbf";
+            /** @enum {string} */
+            mechanism?: "normal" | "reverse" | "strike";
+            /** @description Azimut de la faille (degrés, 0 = nord) ; elle plonge à droite de cet azimut. */
+            strikeDeg?: number;
+            /** @description Pendage du plan de faille (degrés sous l'horizontale). */
+            dipDeg?: number;
+            /** @description Profondeur du haut de la faille sous le fond de la mer (km). */
+            topKm?: number;
+            /** @description L'épicentre d'un séisme libre. */
+            srcLng?: number;
+            srcLat?: number;
             horizonH?: number;
         };
         /** @description Le lieu du scénario : le point, et la province qui le porte. */
@@ -13138,7 +13174,7 @@ export interface components {
             by: string;
             byName: string;
             /** @enum {string} */
-            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "runoff";
+            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "runoff";
             figures: components["schemas"]["ScenarioFigure"][];
             reached: components["schemas"]["ScenarioReach"][];
             zones: components["schemas"]["ScenarioZone"][];
@@ -13181,7 +13217,7 @@ export interface components {
             place: components["schemas"]["ScenarioPlace"];
             createdBy: string;
             /** @enum {string} */
-            hazard: "fire" | "flood" | "plume" | "quake";
+            hazard: "fire" | "flood" | "plume" | "quake" | "tsunami";
             params: components["schemas"]["ScenarioParams"];
             toll: components["schemas"]["ScenarioToll"];
             /** @description Le dernier résultat enregistré ; `null` tant qu'il n'a pas été calculé. */

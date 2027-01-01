@@ -19,16 +19,19 @@ import { useScenarioWords } from "@/components/scenarios/words";
 import {
   CHOICES_OF,
   COUNTRY_CENTRE,
+  FAULT_MECHANISMS,
+  FREE_QUAKE_FIELDS,
   HAZARD_ICON,
   contentOf,
   FLOOD_SOURCES,
   FUEL_KINDS,
   MODELS_OF,
-  PARAMS_OF,
   RELEASE_KINDS,
   SCENARIO_HAZARDS,
   SCENARIO_LIMITS,
+  TSUNAMI_FAULTS,
   draftFor,
+  fieldsOf,
   type Scenario,
   type ScenarioDraft,
   type ScenarioHazard,
@@ -48,8 +51,14 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
   const set = (patch: Partial<ScenarioDraft>) => onChange({ ...value, ...patch });
   const setParam = (key: string, v: number | string | boolean) => set({ params: { ...value.params, [key]: v } as ScenarioParams });
   const setToll = (key: (typeof TOLL_FIELDS)[number], v: number) => set({ toll: { ...value.toll, [key]: v } as ScenarioToll });
-  const fields = PARAMS_OF[value.hazard];
+  const fields = fieldsOf(value.hazard, value.params);
   const choices = CHOICES_OF[value.hazard];
+  /** Une faille connue porte sa géométrie ; un séisme libre se décrit, et part des valeurs conseillées. */
+  const setFault = (fault: string) => {
+    const kept = Object.fromEntries(Object.entries(value.params).filter(([k]) => k !== "mechanism" && !FREE_QUAKE_FIELDS.some((p) => p.key === k)));
+    const free = fault === "custom" ? { mechanism: "reverse", ...Object.fromEntries(FREE_QUAKE_FIELDS.map((p) => [p.key, p.preset])) } : {};
+    set({ params: { ...kept, ...free, fault } as ScenarioParams });
+  };
   const ll = value.place.ll;
 
   return (
@@ -59,7 +68,7 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
           <TextField label={d.name_label} value={value.name} maxLength={SCENARIO_LIMITS.name} placeholder={d.name_ph} onChange={(name) => set({ name })} />
           <ChoiceTiles<ScenarioHazard>
             label={d.col_hazard}
-            columns="grid-cols-2 sm:grid-cols-4"
+            columns="grid-cols-2 sm:grid-cols-3"
             tiles={SCENARIO_HAZARDS.map((h) => ({ value: h, title: w.hazard(h), icon: HAZARD_ICON[h], sub: w.model(MODELS_OF[h][0]) }))}
             value={value.hazard}
             onChange={(hazard) => hazard !== value.hazard && onChange({ ...draftFor(hazard), name: value.name, place: value.place, toll: value.toll, ...(value.note ? { note: value.note } : {}) })}
@@ -68,7 +77,7 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
         </div>
       </ComposerStep>
 
-      <ComposerStep index={2} title={d.step_where} hint={d.place_hint} done={ok.place}>
+      <ComposerStep index={2} title={d.step_where} hint={value.hazard === "tsunami" ? d.place_hint_coast : d.place_hint} done={ok.place}>
         <div className="flex flex-col gap-4">
           <PointPicker
             value={ll}
@@ -89,6 +98,12 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
 
       <ComposerStep index={3} title={d.step_params} hint={tpl("{model}", { model: w.model(MODELS_OF[value.hazard][0]) })} done={ok.params}>
         <div className="flex flex-col gap-4">
+          {choices.includes("fault") && (
+            <SelectField label={d.param.fault} value={String(value.params.fault ?? "hsf")} options={TSUNAMI_FAULTS.map((k) => ({ value: k, label: d.fault_name[k] }))} onChange={setFault} hint={value.params.fault === "custom" ? d.fault_free_hint : d.fault_known_hint} />
+          )}
+          {value.params.fault === "custom" && (
+            <SelectField label={d.param.mechanism} value={String(value.params.mechanism ?? "reverse")} options={FAULT_MECHANISMS.map((k) => ({ value: k, label: d.mechanism[k] }))} onChange={(v) => setParam("mechanism", v)} />
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {fields.map((p) => {
               const v = Number((value.params as Record<string, number | undefined>)[String(p.key)] ?? p.preset);
@@ -166,7 +181,7 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
 
 /** Ce qu'un scénario demande avant d'être inscrit ou modifié. */
 export function draftChecks(v: ScenarioDraft): { name: boolean; place: boolean; params: boolean; toll: boolean } {
-  const params = PARAMS_OF[v.hazard].every((p) => {
+  const params = fieldsOf(v.hazard, v.params).every((p) => {
     const x = (v.params as Record<string, number | undefined>)[String(p.key)];
     return typeof x === "number" && x >= p.min && x <= p.max;
   });

@@ -96,6 +96,7 @@ export const SHELL_FR = {
     simNrbc: "Rejet chimique, zones de danger, ERG, ATP-45",
     simFire: "Front de feu, vent, relief",
     simFlood: "Crue, inondation, jauges",
+    simTsunami: "Tsunami, raz-de-marée, séisme en mer, golfe de Cadix, littoral",
     simAir: "Aéronefs suivis",
     simulation: "Scénario, leviers, risque d'un incident",
     chemlib: "Substances, n° ONU, n° CAS, distances ERG",

@@ -17,15 +17,20 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
+import { HREF } from "@/lib/nav";
+import { useOpens } from "@/lib/useNavContext";
 import { AreaField, ComposerModal, ComposerStep, RecordAction, RecordModal, RecordNote, RecordSection, SelectField, TextField } from "@/components/console";
 import { failureText } from "@/components/scenarios/failure";
 import { TrialTable } from "@/components/scenarios/TrialTable";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
 import type { ScenariosResult } from "@/lib/store/slices/scenarios";
-import { MODELS_OF, SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioLink } from "@/lib/scenarios";
+import { MODELS_OF, SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioHazard, type ScenarioLink } from "@/lib/scenarios";
 import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFields";
 
 type Mode = "view" | "edit" | "lesson" | "link" | "remove";
+
+/** L'écran où le modèle d'un aléa se joue avec l'hypothèse d'une fiche (`?scenario=`). */
+const MODEL_SCREEN: Partial<Record<ScenarioHazard, string>> = { tsunami: HREF.simTsunami };
 
 /** Le contenu a-t-il changé ? Sans changement, le serveur refuse la modification. */
 function changed(draft: ScenarioDraft, from: Scenario): boolean {
@@ -44,6 +49,7 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
   const setScenarioStatus = useArgos((s) => s.setScenarioStatus);
   const deleteScenario = useArgos((s) => s.deleteScenario);
   const showToast = useArgos((s) => s.showToast);
+  const opens = useOpens();
   const s = register?.scenarios.find((x) => x.id === id) ?? null;
   const [mode, setMode] = useState<Mode>("view");
   const [draft, setDraft] = useState<ScenarioDraft | null>(null);
@@ -198,6 +204,9 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
 
   const r = s.result;
   const toll = hasToll(s.toll);
+  // Le modèle de l'aléa se joue sur la carte, avec l'hypothèse de cette fiche ; le résultat revient s'y enregistrer.
+  const model = MODEL_SCREEN[s.hazard];
+  const compute = model && s.status !== "archived" && opens(model) ? `${model}?scenario=${s.id}` : null;
   return (
     <RecordModal
       title={`${s.id} · ${s.name}`}
@@ -207,7 +216,9 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
       summary={sheet}
       actions={
         <>
+          {compute && r === null && <RecordAction tone="main" icon={UI_ICONS.play} label={d.compute} href={compute} />}
           {s.mayWrite && s.status !== "archived" && r !== null && s.lesson === null && <RecordAction tone="main" icon={UI_ICONS.edit} label={d.lesson_write} disabled={busy} onClick={() => open("lesson")} />}
+          {compute && r !== null && <RecordAction icon={UI_ICONS.play} label={d.recompute} href={compute} />}
           {s.mayWrite && s.status === "used" && <RecordAction icon={UI_ICONS.plus} label={d.link_add} disabled={busy} onClick={() => open("link")} />}
           {s.mayWrite && s.status !== "archived" && <RecordAction icon={UI_ICONS.edit} label={d.edit} disabled={busy} onClick={() => open("edit")} />}
           {s.mayWrite && (

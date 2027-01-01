@@ -6,7 +6,9 @@
 // Un scénario s'inscrit en brouillon : l'hypothèse est posée, le modèle
 // tournera ensuite. L'identifiant (SIM-xxx), l'heure et l'auteur sont ceux du
 // serveur. Ouverte depuis une case de la matrice, la fenêtre connaît déjà
-// l'aléa et la région.
+// l'aléa et la région ; ouverte depuis un modèle qui vient de tourner, elle
+// connaît aussi ses paramètres et le lieu qu'il propose, et rend la main au
+// modèle une fois la fiche inscrite pour qu'il y enregistre son résultat.
 // ============================================================================
 
 import { useState } from "react";
@@ -15,10 +17,20 @@ import { Pill } from "@/components/ui/Pill";
 import { ComposerModal } from "@/components/console";
 import { failureText } from "@/components/scenarios/failure";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
-import { bodyOf, draftFor, type ScenarioHazard } from "@/lib/scenarios";
+import { bodyOf, draftFor, type ScenarioHazard, type ScenarioParams, type ScenarioPlaceDraft } from "@/lib/scenarios";
 import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFields";
 
-export function NewScenarioModal({ start, onClose }: { /** D'où l'on part : l'aléa d'une case de la matrice, et la région qu'elle vise. */ start: { hazard?: ScenarioHazard; region?: string }; onClose: () => void }) {
+export function NewScenarioModal({
+  start,
+  onClose,
+  onCreated,
+}: {
+  /** D'où l'on part : l'aléa d'une case de la matrice et la région qu'elle vise, ou l'hypothèse qu'un modèle vient de jouer. */
+  start: { hazard?: ScenarioHazard; region?: string; params?: ScenarioParams; name?: string; place?: ScenarioPlaceDraft };
+  onClose: () => void;
+  /** La fiche est inscrite : ce qu'il reste à y porter (le résultat d'un calcul). Dit alors lui-même ce qui s'est passé. */
+  onCreated?: (id: string) => void | Promise<void>;
+}) {
   const m = useModules();
   const d = m.simu.scen;
   const w = useScenarioWords();
@@ -26,7 +38,13 @@ export function NewScenarioModal({ start, onClose }: { /** D'où l'on part : l'a
   const showToast = useArgos((s) => s.showToast);
   const [draft, setDraft] = useState(() => {
     const base = draftFor(start.hazard ?? "quake");
-    return start.region ? { ...base, place: { ...base.place, region: start.region } } : base;
+    return {
+      ...base,
+      ...(start.name ? { name: start.name } : {}),
+      ...(start.params ? { params: start.params } : {}),
+      ...(start.region ? { place: { ...base.place, region: start.region } } : {}),
+      ...(start.place ? { place: start.place } : {}),
+    };
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,10 +54,17 @@ export function NewScenarioModal({ start, onClose }: { /** D'où l'on part : l'a
     if (busy || checks.some((c) => !c.ok)) return;
     setBusy(true);
     setError(null);
+    const known = new Set(useArgos.getState().scenariosRegister?.scenarios.map((s) => s.id));
     const r = await createScenario(bodyOf(draft));
+    if (!r.ok) {
+      setBusy(false);
+      return setError(failureText(r, d));
+    }
+    // La fiche qui vient d'entrer au registre : celle qu'il ne connaissait pas.
+    const created = useArgos.getState().scenariosRegister?.scenarios.find((s) => !known.has(s.id))?.id;
+    if (created && onCreated) await onCreated(created);
+    else showToast(d.created);
     setBusy(false);
-    if (!r.ok) return setError(failureText(r, d));
-    showToast(d.created);
     onClose();
   };
 

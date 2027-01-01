@@ -25,6 +25,8 @@ export interface SpreadLayerIds {
   layer: string;
   /** La couche sous laquelle se glisser. */
   before: string;
+  /** Lisser entre les cellules : pour un champ continu (la surface de la mer), pas pour une emprise aux bords nets. */
+  smooth?: boolean;
 }
 
 /** Comment la lecture parle au magasin : lire l'avancement, le publier, se déclarer arrêtée. */
@@ -125,7 +127,7 @@ export function applySpreadSim(
   }
   map.addSource(ids.source, { type: "canvas", canvas: rt.canvas, coordinates: coins, animate: true });
   rt.sourceCanvas = rt.canvas;
-  map.addLayer({ id: ids.layer, type: "raster", source: ids.source, paint: { "raster-opacity": 0.85, "raster-resampling": "nearest" } }, ids.before);
+  map.addLayer({ id: ids.layer, type: "raster", source: ids.source, paint: { "raster-opacity": 0.85, "raster-resampling": ids.smooth ? "linear" : "nearest" } }, ids.before);
   if (!playing) (map.getSource(ids.source) as maplibregl.CanvasSource).pause();
 }
 
