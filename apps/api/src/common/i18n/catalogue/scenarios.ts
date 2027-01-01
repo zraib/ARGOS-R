@@ -119,6 +119,14 @@ export const SCENARIOS: Catalogue = {
     "This scenario comes back to “{0}”.",
     "يعود هذا السيناريو إلى «{0}».",
   ],
+  "Combustible du feu inconnu.": [
+    "Unknown fire fuel.",
+    "وقود الحريق غير معروف.",
+  ],
+  "Feu : une durée de {0} à {1} heures est attendue.": [
+    "Fire: a duration of {0} to {1} hours is expected.",
+    "حريق: تُنتظر مدة من {0} إلى {1} ساعة.",
+  ],
   "Faille du tsunami inconnue.": [
     "Unknown tsunami fault.",
     "فالق التسونامي غير معروف.",

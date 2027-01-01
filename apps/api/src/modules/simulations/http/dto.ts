@@ -10,6 +10,7 @@ import {
   FAULT_MECHANISMS,
   FIGURE_UNITS,
   FLOOD_SOURCES,
+  FUEL_KINDS,
   RELEASE_KINDS,
   SCENARIO_HAZARDS,
   SCENARIO_LIMITS,
@@ -19,6 +20,7 @@ import {
   type FaultMechanism,
   type FigureUnit,
   type FloodSource,
+  type FuelKind,
   type ReleaseKind,
   type ScenarioHazard,
   type ScenarioModel,
@@ -135,11 +137,10 @@ export class ScenarioParamsDto {
   @IsNumber()
   windFromDeg?: number;
 
-  @ApiPropertyOptional({ description: "Feu : combustible dominant." })
+  @ApiPropertyOptional({ enum: FUEL_KINDS, description: "Feu : combustible dominant, un des lits normalisés." })
   @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  fuel?: string;
+  @IsIn(FUEL_KINDS)
+  fuel?: FuelKind;
 
   @ApiPropertyOptional({ minimum: -20, maximum: 55, description: "Feu : température de l'air (°C)." })
   @IsOptional()
@@ -150,6 +151,11 @@ export class ScenarioParamsDto {
   @IsOptional()
   @IsNumber()
   humidityPct?: number;
+
+  @ApiPropertyOptional({ minimum: 30, maximum: 300, description: "Feu : eau dans la végétation vivante (% de la masse sèche)." })
+  @IsOptional()
+  @IsNumber()
+  livePct?: number;
 
   @ApiPropertyOptional({ enum: FLOOD_SOURCES, description: "Crue : d'où vient l'eau." })
   @IsOptional()

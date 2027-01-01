@@ -1,108 +1,201 @@
 // ============================================================================
-// ARGOS — modèle de propagation d'un feu de forêt sur le relief (simulateur)
+// IRIS — un feu de forêt qui gagne le relief (ADR 0102)
 //
-// Ce que ce module calcule : l'HEURE D'ARRIVÉE du front de flammes en chaque
-// cellule de la grille d'altitude, depuis un point de départ, par la méthode
-// du temps minimal de parcours (Huygens / Dijkstra) : de chaque cellule
-// atteinte, le feu gagne ses huit voisines à une vitesse qui dépend de la
-// direction — une ellipse allongée dans le sens du vent (Alexander 1985,
-// Richards 1990), déformée par la pente (la vitesse double tous les 10° de
-// montée, règle de McArthur) — et du combustible, de l'humidité de l'air et
-// de la température (facteurs des abaques de Rothermel 1972).
+// Ce que ce module calcule : l'HEURE D'ARRIVÉE du front en chaque cellule du
+// relief, depuis un point d'allumage, et la vitesse à laquelle il y arrive.
 //
-// Ce que ce module NE fait PAS : ni sautes de feu (brandons), ni couronnement,
-// ni combustible réel (pas de carte d'occupation du sol : l'opérateur choisit
-// le type dominant), ni humidité du combustible mesurée, ni action des
-// secours. Un ORDRE DE GRANDEUR de propagation — où le feu va, en combien de
-// temps — pour cadrer une évacuation et des coupures, pas une prévision. Pur.
+// En chaque cellule, le modèle de Rothermel (`rothermel.ts`) donne la vitesse
+// du feu pour le combustible choisi et son humidité ; le vent et la pente de
+// la cellule s'y composent en un seul vecteur (Rothermel 1983), qui dit vers
+// où le feu court le plus vite, à quelle vitesse, et l'allongement de son
+// ellipse. Le front est ensuite propagé par le temps minimal de parcours
+// (Finney 2002) : de chaque cellule atteinte, le feu gagne en ligne droite les
+// cellules des alentours, chaque cellule du trajet étant franchie à la vitesse
+// que son ellipse donne dans cette direction.
+//
+// Ce que ce module ne fait pas : ni sautes de feu, ni passage en cimes, ni
+// carte du combustible (l'opérateur choisit le lit dominant, le même partout),
+// ni action des secours. La mer ne brûle pas ; un lac, une ville ou une route
+// ne sont pas connus et n'arrêtent rien. C'est une enveloppe de propagation
+// libre pour cadrer une évacuation et des coupures, pas une prévision. Pur.
 // ============================================================================
 
 import type { DemGrid } from "@/lib/flood/grid";
 import type { PixelBox } from "@/lib/sim/spread";
-
-export type FuelKind = "grass" | "shrub" | "conifer" | "broadleaf" | "sparse";
-export const FUEL_KINDS: readonly FuelKind[] = ["grass", "shrub", "conifer", "broadleaf", "sparse"];
-
-/** Vitesse de base du front (m/min) sans vent, à plat, par temps sec — ordres de grandeur des abaques. */
-export const FUEL_BASE_ROS: Record<FuelKind, number> = { grass: 9, shrub: 4.5, conifer: 2.5, broadleaf: 1.2, sparse: 0.5 };
-/** Temps de résidence des flammes (min) : au-delà, la cellule n'est plus que braises. */
-export const FUEL_RESIDENCE_MIN: Record<FuelKind, number> = { grass: 6, shrub: 15, conifer: 35, broadleaf: 40, sparse: 8 };
+import type { FuelKind } from "@/lib/fire/fuels";
+import {
+  burning,
+  deadMoisture,
+  eccentricity,
+  firelineIntensity,
+  flameClass,
+  flameLength,
+  fuelBed,
+  lengthToBreadth,
+  midflameWind,
+  slopeFactor,
+  windFactor,
+  windOfFactor,
+  type Burning,
+  type FlameClass,
+  type FuelBed,
+} from "@/lib/fire/rothermel";
 
 export interface FireParams {
   fuel: FuelKind;
   /** Vent à 10 m (km/h) et direction D'OÙ il vient (degrés, convention météo). */
   windKmh: number;
   windFromDeg: number;
-  /** Humidité relative de l'air (%) et température (°C). */
+  /** Humidité relative de l'air (%) et température (°C) : elles fixent l'humidité du combustible mort. */
   humidityPct: number;
   tempC: number;
+  /** Eau dans la végétation vivante (% de la masse sèche) : 60 en fin d'été, 100 en saison, 150 au printemps. */
+  livePct: number;
 }
 
-/** Facteur du vent sur la vitesse de tête — il croît plus vite que le vent lui-même. */
-export function windFactor(windKmh: number): number {
-  return 1 + 0.06 * Math.pow(Math.max(0, windKmh), 1.2);
+/** Les réglages du simulateur : l'hypothèse, et la durée jouée (h). */
+export interface FireSetup extends FireParams {
+  horizonH: number;
 }
 
-/** Facteur de l'humidité de l'air : sec, ça court ; saturé, ça peine. */
-export function moistureFactor(humidityPct: number): number {
-  return Math.min(1.6, Math.max(0.25, 1.6 - humidityPct / 80));
-}
+/** Un après-midi d'été sur un matorral, vent d'ouest : ce que le simulateur propose à l'ouverture. */
+export const FIRE_DEFAULTS: FireSetup = { fuel: "matorral", windKmh: 25, windFromDeg: 270, humidityPct: 25, tempC: 32, livePct: 80, horizonH: 6 };
 
-/** Facteur de la température, autour de 25 °C. */
-export function temperatureFactor(tempC: number): number {
-  return Math.min(1.3, Math.max(0.6, 1 + (tempC - 25) / 60));
-}
-
-/** Vitesse de tête (m/min) : la base du combustible, poussée par le vent, modulée par l'air. */
-export function headRos(p: FireParams): number {
-  return FUEL_BASE_ROS[p.fuel] * windFactor(p.windKmh) * moistureFactor(p.humidityPct) * temperatureFactor(p.tempC);
-}
-
-/** Allongement de l'ellipse de propagation selon le vent (Alexander 1985), borné. */
-export function lengthToBreadth(windKmh: number): number {
-  return Math.min(8, 1 + 0.0012 * Math.pow(Math.max(0, windKmh), 2.154));
-}
-
-/** Vitesse dans une direction faisant l'angle `theta` (rad) avec le vent — l'ellipse vue depuis son foyer arrière. */
-export function rosTowards(head: number, lb: number, theta: number): number {
-  const e = Math.sqrt(Math.max(0, 1 - 1 / (lb * lb)));
-  return (head * (1 - e)) / (1 - e * Math.cos(theta));
-}
-
-/** La pente : la vitesse double tous les 10° de montée, se divise par deux tous les 10° de descente (borné à ±30°). */
-export function slopeFactor(dzMeters: number, distMeters: number): number {
-  const deg = Math.max(-30, Math.min(30, (Math.atan2(dzMeters, Math.max(1, distMeters)) * 180) / Math.PI));
-  return Math.pow(2, deg / 10);
-}
-
-/** Les huit voisines : décalage de colonne, de ligne, et facteur de distance. */
-const VOISINES: readonly { ox: number; oy: number; d: number }[] = [
-  { ox: 1, oy: 0, d: 1 },
-  { ox: -1, oy: 0, d: 1 },
-  { ox: 0, oy: 1, d: 1 },
-  { ox: 0, oy: -1, d: 1 },
-  { ox: 1, oy: 1, d: Math.SQRT2 },
-  { ox: 1, oy: -1, d: Math.SQRT2 },
-  { ox: -1, oy: 1, d: Math.SQRT2 },
-  { ox: -1, oy: -1, d: Math.SQRT2 },
-];
+/** Le relief se charge entre ces zooms : cellules d'environ 30 m au plus fin, 260 m au plus large. */
+export const RELIEF_ZOOM = [9, 12] as const;
 
 /**
- * Le calcul lui-même : un Dijkstra sur la grille, l'heure d'arrivée (min)
- * pour coût, avançable par tranches (`run`) pour ne pas figer l'écran. Une
- * altitude inconnue (tuile absente) ne brûle pas ; les bords de la grille
- * arrêtent le calcul, pas le feu — l'emprise peut être tronquée, et se dit.
+ * Le zoom du relief à charger : le plus fin dont une tuile contient la course
+ * attendue du front de tête. Trois tuiles de côté sont chargées, le point
+ * d'allumage dans celle du milieu : le front a ainsi au moins une tuile devant
+ * lui. La pente peut l'allonger, d'où la marge.
+ */
+export function reliefZoom(setup: FireSetup, lat: number): number {
+  const reachKm = (behaviourOf(setup).head * setup.horizonH * 60) / 1000;
+  for (let z = RELIEF_ZOOM[1]; z > RELIEF_ZOOM[0]; z--) {
+    const tileKm = (40_075 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
+    if (reachKm * 1.3 <= tileKm) return z;
+  }
+  return RELIEF_ZOOM[0];
+}
+
+/** Ce que les réglages donnent en terrain plat, avant tout calcul : ce que le panneau annonce. */
+export interface FireBehaviour {
+  /** Humidité du combustible mort fin (%). */
+  deadPct: number;
+  /** Le lit brûle-t-il à cette humidité ? */
+  burns: boolean;
+  /** Vitesse de tête, de flanc et à contre-vent (m/min). */
+  head: number;
+  flank: number;
+  back: number;
+  /** Allongement de l'ellipse. */
+  lb: number;
+  /** Puissance du front de tête (kW/m), sa flamme (m), et ce que les secours peuvent en faire. */
+  intensityKw: number;
+  flameM: number;
+  flameClass: FlameClass;
+}
+
+/** L'humidité du combustible que ces réglages donnent. */
+function moistureOf(p: FireParams) {
+  return { ...deadMoisture(p.tempC, p.humidityPct), live: Math.max(0.3, p.livePct / 100) };
+}
+
+export function behaviourOf(p: FireParams): FireBehaviour {
+  const bed = fuelBed(p.fuel);
+  const m = moistureOf(p);
+  const b = burning(bed, m);
+  const midflame = midflameWind(bed.model, p.windKmh);
+  const head = b.r0 * (1 + windFactor(bed, midflame));
+  const lb = lengthToBreadth(midflame);
+  const e = eccentricity(lb);
+  const intensityKw = firelineIntensity(b.heatKj, head);
+  const flameM = flameLength(intensityKw);
+  return {
+    deadPct: m.h1 * 100,
+    burns: b.r0 > 0,
+    head,
+    back: (head * (1 - e)) / (1 + e),
+    // La demi-largeur d'une ellipse dont le point d'allumage occupe le foyer arrière.
+    flank: head * Math.sqrt((1 - e) / (1 + e)),
+    lb,
+    intensityKw,
+    flameM,
+    flameClass: flameClass(flameM),
+  };
+}
+
+/** Une voisine : décalage de colonne et de ligne, distance en cellules, direction (cosinus vers l'est, sinus vers le nord), et les cellules du trajet. */
+export interface Neighbour {
+  ox: number;
+  oy: number;
+  d: number;
+  cx: number;
+  sy: number;
+  /** Les cellules que le trajet touche, de la première après le départ jusqu'à l'arrivée comprise : décalages (colonne, ligne) à la suite. */
+  path: number[];
+}
+
+/**
+ * Les voisines d'une cellule : toutes celles à `reach` cellules au plus dont le
+ * décalage ne se réduit pas (1,0 mais pas 2,0). Plus il y en a, plus le front
+ * peut prendre de directions : avec seize seulement, un feu très allongé par le
+ * vent sort en pointe au lieu d'une ellipse, et perd jusqu'au tiers de sa
+ * surface.
+ */
+export function neighbours(reach: number): Neighbour[] {
+  const pgcd = (a: number, b: number): number => (b === 0 ? a : pgcd(b, a % b));
+  const out: Neighbour[] = [];
+  for (let oy = -reach; oy <= reach; oy++) {
+    for (let ox = -reach; ox <= reach; ox++) {
+      if ((ox === 0 && oy === 0) || pgcd(Math.abs(ox), Math.abs(oy)) !== 1) continue;
+      const d = Math.hypot(ox, oy);
+      // Un pas par unité du plus grand décalage, arrondi à la cellule.
+      const steps = Math.max(Math.abs(ox), Math.abs(oy));
+      const path: number[] = [];
+      for (let k = 1; k <= steps; k++) path.push(Math.round((ox * k) / steps), Math.round((oy * k) / steps));
+      // Les lignes de la grille descendent vers le sud.
+      out.push({ ox, oy, d, cx: ox / d, sy: -oy / d, path });
+    }
+  }
+  return out;
+}
+
+/**
+ * Jusqu'où une cellule voit ses voisines : huit cellules, soit 176 directions.
+ * Mesuré en terrain plat contre l'ellipse exacte : la surface est retrouvée à
+ * 5 % près dans le pire cas (allongement de 4,5, vent dans l'axe de la grille),
+ * à 1 % près pour un allongement de 2,5. À seize directions il en manquait
+ * jusqu'à la moitié.
+ */
+export const NEIGHBOUR_REACH = 8;
+const NEIGHBOURS = neighbours(NEIGHBOUR_REACH);
+
+/** Au niveau de la mer ou dessous : de l'eau, qui ne brûle pas. */
+const SEA_LEVEL_M = 0;
+
+/**
+ * Le calcul lui-même : un temps minimal de parcours sur la grille, avançable
+ * par tranches (`run`) pour ne pas figer l'écran. Une altitude inconnue ne
+ * brûle pas ; les bords de la grille arrêtent le calcul, pas le feu : l'emprise
+ * peut être tronquée, et se dit.
  */
 export class FireSpread {
-  /** Heure d'arrivée du front (min) par cellule ; Infinity = jamais atteinte avant l'horizon. */
+  /** Heure d'arrivée du front (min) par cellule ; Infinity : jamais atteinte avant l'horizon. */
   readonly arrival: Float32Array;
-  readonly head: number;
-  readonly lb: number;
-  private readonly rosDir: number[];
+  /** Vitesse à laquelle le front y est arrivé (m/min). */
+  readonly rate: Float32Array;
+  readonly bed: FuelBed;
+  readonly burning: Burning;
+  readonly behaviour: FireBehaviour;
+  /** Par cellule : la vitesse de l'ellipse vers l'arrière de son grand axe, et son excentricité portée par la direction de plus grande vitesse. */
+  private readonly num: Float32Array;
+  private readonly ex: Float32Array;
+  private readonly ey: Float32Array;
   private readonly settled: Uint8Array;
   private readonly heapT: number[] = [];
   private readonly heapI: number[] = [];
-  private readonly elev: Float32Array;
   private readonly width: number;
   private readonly height: number;
   /** Cellules atteintes avant l'horizon, la plus tardive, et si le front a touché un bord. */
@@ -120,24 +213,74 @@ export class FireSpread {
     readonly params: FireParams,
     /** Horizon (min) au-delà duquel on ne calcule plus. */
     readonly horizonMin: number,
+    /** Les voisines que chaque cellule gagne ; celles du module, sauf pour en mesurer l'effet. */
+    private readonly voisines: readonly Neighbour[] = NEIGHBOURS,
   ) {
-    this.width = grid.width;
-    this.height = grid.height;
-    this.elev = grid.elev;
-    const n = grid.width * grid.height;
+    const w = (this.width = grid.width);
+    const h = (this.height = grid.height);
+    const n = w * h;
     this.arrival = new Float32Array(n).fill(Infinity);
+    this.rate = new Float32Array(n);
     this.settled = new Uint8Array(n);
-    this.head = headRos(params);
-    this.lb = lengthToBreadth(params.windKmh);
-    // Vers où souffle le vent, en angle mathématique (est = 0, nord = π/2).
-    const versDeg = (params.windFromDeg + 180) % 360;
-    const vent = Math.PI / 2 - (versDeg * Math.PI) / 180;
-    this.rosDir = VOISINES.map((v) => rosTowards(this.head, this.lb, Math.atan2(-v.oy, v.ox) - vent));
-    const seed = seedPy * grid.width + seedPx;
-    if (seedPx >= 0 && seedPy >= 0 && seedPx < grid.width && seedPy < grid.height && Number.isFinite(this.elev[seed])) {
+    this.num = new Float32Array(n);
+    this.ex = new Float32Array(n);
+    this.ey = new Float32Array(n);
+    this.bed = fuelBed(params.fuel);
+    this.burning = burning(this.bed, moistureOf(params));
+    this.behaviour = behaviourOf(params);
+    this.field(grid.elev);
+    const seed = seedPy * w + seedPx;
+    if (this.burning.r0 > 0 && seedPx >= 0 && seedPy >= 0 && seedPx < w && seedPy < h && this.num[seed] > 0) {
       this.arrival[seed] = 0;
+      this.rate[seed] = this.behaviour.head;
       this.push(0, seed);
     } else this.done = true;
+  }
+
+  /**
+   * L'ellipse de chaque cellule. Le vent pousse le feu là où il souffle, la
+   * pente vers le haut ; les deux poussées s'ajoutent en vecteur. Leur somme
+   * donne la direction de plus grande vitesse, cette vitesse, et le vent
+   * efficace dont se tire l'allongement.
+   */
+  private field(elev: Float32Array): void {
+    const { width: w, height: h, bed, dx } = this;
+    const r0 = this.burning.r0;
+    if (r0 <= 0) return;
+    const phiW = windFactor(bed, midflameWind(bed.model, this.params.windKmh));
+    // Vers où souffle le vent, en angle mathématique (est = 0, nord = π/2).
+    const to = Math.PI / 2 - (((this.params.windFromDeg + 180) % 360) * Math.PI) / 180;
+    const wx = phiW * Math.cos(to);
+    const wy = phiW * Math.sin(to);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const z = elev[i];
+        // Inconnue, ou de l'eau : ne brûle pas.
+        if (!(z > SEA_LEVEL_M)) continue;
+        // Le gradient du relief, par différences centrées ; au bord ou contre une cellule inconnue, d'un seul côté.
+        const e = x + 1 < w && elev[i + 1] === elev[i + 1] ? elev[i + 1] : z;
+        const o = x > 0 && elev[i - 1] === elev[i - 1] ? elev[i - 1] : z;
+        const s = y + 1 < h && elev[i + w] === elev[i + w] ? elev[i + w] : z;
+        const nn = y > 0 && elev[i - w] === elev[i - w] ? elev[i - w] : z;
+        const gx = (e - o) / (2 * dx);
+        const gy = (nn - s) / (2 * dx);
+        const tan = Math.hypot(gx, gy);
+        // La pente pousse vers le haut : dans le sens du gradient. Bornée à 45°, au-delà le modèle n'a pas été mesuré.
+        const phiS = slopeFactor(bed, Math.min(1, tan));
+        const sx = tan > 0 ? (phiS * gx) / tan : 0;
+        const sy = tan > 0 ? (phiS * gy) / tan : 0;
+        const vx = wx + sx;
+        const vy = wy + sy;
+        const phi = Math.hypot(vx, vy);
+        const ecc = eccentricity(lengthToBreadth(windOfFactor(bed, phi)));
+        this.num[i] = r0 * (1 + phi) * (1 - ecc);
+        if (phi > 0) {
+          this.ex[i] = (ecc * vx) / phi;
+          this.ey[i] = (ecc * vy) / phi;
+        }
+      }
+    }
   }
 
   private push(t: number, i: number): void {
@@ -183,7 +326,7 @@ export class FireSpread {
   /** Règle au plus `budget` cellules ; rend `true` quand tout est réglé ou que l'horizon est dépassé. */
   run(budget: number): boolean {
     if (this.done) return true;
-    const { width: w, height: h, elev, arrival, settled } = this;
+    const { width: w, height: h, arrival, rate, settled, num, ex, ey, dx, voisines } = this;
     let reglees = 0;
     while (this.heapT.length > 0 && reglees < budget) {
       const t = this.heapT[0];
@@ -200,26 +343,49 @@ export class FireSpread {
       const cx = c % w;
       const cy = (c - cx) / w;
       if (cx === 0 || cy === 0 || cx === w - 1 || cy === h - 1) this.truncated = true;
-      for (let k = 0; k < 8; k++) {
-        const v = VOISINES[k];
+      for (let k = 0; k < voisines.length; k++) {
+        const v = voisines[k];
         const nx = cx + v.ox;
         const ny = cy + v.oy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const nIdx = ny * w + nx;
-        if (settled[nIdx]) continue;
-        const zn = elev[nIdx];
-        if (zn !== zn) continue; // tuile absente : ne brûle pas
-        const dist = v.d * this.dx;
-        const ros = this.rosDir[k] * slopeFactor(zn - elev[c], dist);
-        const nt = t + dist / Math.max(1e-3, ros);
+        if (settled[nIdx] || num[nIdx] <= 0) continue;
+        // Le trajet, cellule après cellule : chacune est franchie à la vitesse que son ellipse donne dans cette direction.
+        // Une cellule qui ne brûle pas l'arrête : le feu ne saute pas.
+        const path = v.path;
+        const pas = path.length / 2;
+        let lent = 1 / (num[c] / (1 - (v.cx * ex[c] + v.sy * ey[c])));
+        let somme = 0;
+        let coupe = false;
+        for (let q = 0; q < path.length; q += 2) {
+          const i = (cy + path[q + 1]) * w + cx + path[q];
+          if (num[i] <= 0) {
+            coupe = true;
+            break;
+          }
+          const ici = (1 - (v.cx * ex[i] + v.sy * ey[i])) / num[i];
+          somme += (lent + ici) / 2;
+          lent = ici;
+        }
+        if (coupe) continue;
+        const dist = v.d * dx;
+        const dt = (dist / pas) * somme;
+        const nt = t + dt;
         if (nt < arrival[nIdx]) {
           arrival[nIdx] = nt;
+          // La vitesse du front en arrivant : celle de cette cellule, dans la direction d'où il vient.
+          rate[nIdx] = 1 / lent;
           this.push(nt, nIdx);
         }
       }
     }
     if (this.heapT.length === 0) this.done = true;
     return this.done;
+  }
+
+  /** La flamme (m) du front à son passage sur une cellule ; 0 si elle n'est pas atteinte. */
+  flameAt(i: number): number {
+    return this.arrival[i] <= this.horizonMin ? flameLength(firelineIntensity(this.burning.heatKj, this.rate[i])) : 0;
   }
 
   /** La boîte (px, bornes hautes exclusives) des cellules atteintes avant l'horizon, ou `null`. */

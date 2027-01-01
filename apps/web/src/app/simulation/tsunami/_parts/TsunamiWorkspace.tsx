@@ -18,7 +18,7 @@ import { TYPE_ICONS } from "@/lib/icons";
 import { useArgos, useModules } from "@/lib/store";
 import { resolvePoint } from "@/lib/geo";
 import type { ScenarioParams, ScenarioPlaceDraft } from "@/lib/scenarios";
-import { paramsOf, resultOf, summarise } from "@/lib/tsunami/result";
+import { paramsOf, resultOf, setupOf, summarise } from "@/lib/tsunami/result";
 import { NewScenarioModal } from "../../scenarios/_parts/NewScenarioModal";
 
 /**
@@ -32,7 +32,8 @@ function startOf(name: string): { hazard: "tsunami"; params: ScenarioParams; nam
   const where = worst ? resolvePoint(worst.ll, { provinces: st.provinces, cities: st.cities }) : null;
   return {
     hazard: "tsunami",
-    params: paramsOf(st.tsunamiSetup, st.tsunamiEpicentre),
+    // L'hypothèse que le calcul a jouée, pas celle que l'écran montre si elle a bougé depuis.
+    params: st.tsunamiPlayed ? paramsOf(st.tsunamiPlayed.setup, st.tsunamiPlayed.epicentre) : paramsOf(st.tsunamiSetup, st.tsunamiEpicentre),
     name,
     ...(worst ? { place: { ll: worst.ll, label: worst.name, ...(where?.province ? { province: where.province } : {}), ...(where?.region ? { region: where.region } : {}) } } : {}),
   };
@@ -71,12 +72,12 @@ export function TsunamiWorkspace() {
 
   return (
     <>
-      <SimWorkspace title={x.title} icon={TYPE_ICONS.tsunami} note={x.computed} armed={arming} onDisarm={() => setArming(false)}>
+      <SimWorkspace title={x.title} icon={TYPE_ICONS.tsunami} note={m.simu.model.computed} armed={arming} onDisarm={() => setArming(false)}>
         <TsunamiPanel onRegister={() => setRegistering(true)} />
       </SimWorkspace>
       {registering && (
         <NewScenarioModal
-          start={startOf(tpl(x.new_name, { fault: m.simu.scen.fault_name[useArgos.getState().tsunamiSetup.fault] }))}
+          start={startOf(tpl(x.new_name, { fault: m.simu.scen.fault_name[(useArgos.getState().tsunamiPlayed?.setup ?? useArgos.getState().tsunamiSetup).fault] }))}
           onClose={() => setRegistering(false)}
           onCreated={async (id) => {
             // Le calcul qu'on vient d'inscrire s'enregistre sur sa fiche, et le simulateur s'y attache.
@@ -84,10 +85,17 @@ export function TsunamiWorkspace() {
             const created = st.scenariosRegister?.scenarios.find((k) => k.id === id);
             const run = st.tsunamiSim;
             if (!created || !run || !run.done) return;
+            // La fenêtre a pu changer la source : ce calcul n'est alors pas celui de la fiche, qui se jouera d'elle-même.
+            const mine = setupOf(created.params);
+            if (!st.tsunamiPlayed || JSON.stringify(paramsOf(mine.setup, mine.epicentre)) !== JSON.stringify(paramsOf(st.tsunamiPlayed.setup, st.tsunamiPlayed.epicentre))) {
+              st.playTsunamiScenario(created);
+              st.showToast(m.simu.scen.created);
+              return;
+            }
             const r = await st.recordScenarioResult(id, resultOf(run, [created.place.ll[0], created.place.ll[1]]));
             st.attachTsunamiScenario(id);
             if (r.ok) st.markTsunamiSaved(run);
-            st.showToast(r.ok ? tpl(x.saved_new, { id }) : m.simu.scen.created);
+            st.showToast(r.ok ? tpl(m.simu.model.saved_new, { id }) : m.simu.scen.created);
           }}
         />
       )}

@@ -86,7 +86,7 @@ export const WATCHED_AS: Readonly<Record<ScenarioHazard, HazardKind | null>> = {
 export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]>> = {
   quake: ["bakun-wentworth"],
   plume: ["atp45", "erg"],
-  fire: ["front"],
+  fire: ["rothermel", "front"],
   flood: ["runoff"],
   tsunami: ["okada-swe"],
 };
@@ -118,7 +118,9 @@ export const PARAMS_OF: Readonly<Record<ScenarioHazard, readonly ParamField[]>> 
     { key: "windFromDeg", unit: "deg", min: 0, max: 359, step: 5, preset: 0 },
     { key: "tempC", unit: "c", min: -20, max: 55, step: 1, preset: 32 },
     { key: "humidityPct", unit: "pct", min: 0, max: 100, step: 1, preset: 25 },
-    { key: "horizonH", unit: "h", min: 1, max: SCENARIO_LIMITS.horizonH, step: 1, preset: 6 },
+    { key: "livePct", unit: "pct", min: 30, max: 300, step: 5, preset: 80 },
+    // Au-delà d'une journée, un feu libre sur un combustible uniforme ne dit plus rien.
+    { key: "horizonH", unit: "h", min: 1, max: 24, step: 1, preset: 6 },
   ],
   flood: [
     { key: "flow", unit: "m3s", min: 1, max: 20_000, step: 10, preset: 500 },
@@ -162,8 +164,8 @@ export const FLOOD_SOURCES = ["river", "lake", "dam"] as const;
 export const TSUNAMI_FAULTS = ["hsf", "mpf", "gbf", "pbf", "cwf", "custom"] as const;
 export type TsunamiFault = (typeof TSUNAMI_FAULTS)[number];
 export const FAULT_MECHANISMS = ["reverse", "normal", "strike"] as const;
-/** Les combustibles du simulateur de feu (`lib/fire/spread.ts`). */
-export const FUEL_KINDS = ["grass", "maquis", "forest", "crops"] as const;
+/** Les combustibles d'un feu : les dix lits normalisés du simulateur (`lib/fire/fuels.ts`), les mêmes clés que le serveur. */
+export { FUEL_KINDS } from "@/lib/fire/fuels";
 
 /** Un scénario qui a tout ce qu'il faut pour être calculé. */
 export function computable(s: Scenario): boolean {
@@ -298,7 +300,7 @@ export function draftFor(hazard: ScenarioHazard): ScenarioDraft {
   for (const f of PARAMS_OF[hazard]) (params as Record<string, number>)[f.key] = f.preset;
   if (hazard === "plume") params.release = "continuous";
   if (hazard === "flood") params.source = "river";
-  if (hazard === "fire") params.fuel = "maquis";
+  if (hazard === "fire") params.fuel = "matorral";
   if (hazard === "tsunami") params.fault = "hsf";
   return {
     name: "",

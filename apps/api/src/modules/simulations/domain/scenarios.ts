@@ -32,18 +32,26 @@ export type ScenarioStatus = (typeof SCENARIO_STATUSES)[number];
  * Le modèle qui produit les chiffres d'un résultat. Écrit dans la fiche : un
  * chiffre sans son modèle ne se vérifie pas.
  */
-export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "front", "runoff", "okada-swe"] as const;
+export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "rothermel", "front", "runoff", "okada-swe"] as const;
 export type ScenarioModel = (typeof SCENARIO_MODELS)[number];
 
 /** Les modèles qu'un aléa accepte ; le premier est celui par défaut. */
 export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]>> = {
   quake: ["bakun-wentworth"],
   plume: ["atp45", "erg"],
-  fire: ["front"],
+  // Vitesse de Rothermel (1972) sur le relief, par le temps minimal de parcours (ADR 0102). `front` : le modèle d'avant, gardé pour lire les fiches qu'il a calculées.
+  fire: ["rothermel", "front"],
   flood: ["runoff"],
   // Déformation du fond (Okada 1985), puis ondes longues sur la bathymétrie (ADR 0101).
   tsunami: ["okada-swe"],
 };
+
+/**
+ * Les combustibles d'un feu : dix des treize lits normalisés (Anderson 1982),
+ * ceux de la forêt méditerranéenne. Le poste en tient les valeurs.
+ */
+export const FUEL_KINDS = ["grass", "savanna", "crops", "scrub", "matorral", "maquis", "understory", "litter", "litter_loose", "forest"] as const;
+export type FuelKind = (typeof FUEL_KINDS)[number];
 
 /** Nature d'un rejet de substance. */
 export const RELEASE_KINDS = ["instant", "continuous"] as const;
@@ -113,9 +121,11 @@ export interface ScenarioParams {
   /** Direction D'OÙ vient le vent, en degrés (0 = nord). */
   windFromDeg?: number;
   // --- feu ---
-  fuel?: string;
+  fuel?: FuelKind;
   tempC?: number;
   humidityPct?: number;
+  /** Eau dans la végétation vivante (% de la masse sèche). */
+  livePct?: number;
   // --- crue ---
   source?: FloodSource;
   /** Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
@@ -339,6 +349,8 @@ export const requiredParams = (hazard: ScenarioHazard): readonly (keyof Scenario
 const FREE_QUAKE: readonly (keyof ScenarioParams)[] = ["magnitude", "mechanism", "strikeDeg", "dipDeg", "topKm", "srcLng", "srcLat"];
 /** Un tsunami se joue sur quelques heures : au-delà, l'onde a quitté la grille. */
 export const TSUNAMI_BOUNDS = { magnitude: [6, 9], horizonH: [1, 8] } as const;
+/** Un feu se joue sur une journée au plus : au-delà, il a quitté le relief chargé. */
+export const FIRE_HORIZON_H = [1, 24] as const;
 
 /** Bornes d'un paramètre : hors de là, ce n'est plus un scénario, c'est une erreur de saisie. */
 const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> = {
@@ -349,6 +361,7 @@ const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> =
   windFromDeg: [0, 359],
   tempC: [-20, 55],
   humidityPct: [0, 100],
+  livePct: [30, 300],
   flow: [1, 20_000],
   horizonH: [1, SCENARIO_LIMITS.horizonH],
   strikeDeg: [0, 359],
@@ -390,7 +403,8 @@ export function cleanParams(hazard: ScenarioHazard, raw: ScenarioParams): Scenar
     else if (key === "source") out.source = pick(value, FLOOD_SOURCES, "Source de la crue inconnue.");
     else if (key === "fault") out.fault = pick(value, TSUNAMI_FAULTS, "Faille du tsunami inconnue.");
     else if (key === "mechanism") out.mechanism = pick(value, FAULT_MECHANISMS, "Mécanisme de la faille inconnu.");
-    else if (key === "substanceId" || key === "substanceName" || key === "fuel") out[key] = clean(value, 80);
+    else if (key === "fuel") out.fuel = pick(value, FUEL_KINDS, "Combustible du feu inconnu.");
+    else if (key === "substanceId" || key === "substanceName") out[key] = clean(value, 80);
     else {
       if (!isNum(value)) throw new ScenarioValidationError(`Paramètre « ${key} » : un nombre est attendu.`);
       const bound = BOUNDS[key];
@@ -404,6 +418,9 @@ export function cleanParams(hazard: ScenarioHazard, raw: ScenarioParams): Scenar
     if (out[key] === undefined) throw new ScenarioValidationError(`Paramètre « ${key} » manquant pour cet aléa.`);
   }
   if (hazard === "tsunami") return tsunamiParams(out);
+  if (hazard === "fire" && ((out.horizonH ?? 0) < FIRE_HORIZON_H[0] || (out.horizonH ?? 0) > FIRE_HORIZON_H[1])) {
+    throw new ScenarioValidationError(`Feu : une durée de ${FIRE_HORIZON_H[0]} à ${FIRE_HORIZON_H[1]} heures est attendue.`);
+  }
   return out;
 }
 
@@ -435,7 +452,7 @@ function optionalParams(hazard: ScenarioHazard): readonly (keyof ScenarioParams)
     case "plume":
       return ["substanceId", "substanceName"];
     case "fire":
-      return ["tempC", "humidityPct"];
+      return ["tempC", "humidityPct", "livePct"];
     case "flood":
       return [];
     case "tsunami":

@@ -43,6 +43,8 @@ export interface TsunamiSlice {
    * ceux de la fiche, et le résultat s'enregistre dessus. `null` : calcul libre.
    */
   tsunamiFor: string | null;
+  /** L'hypothèse que le calcul affiché a jouée : ce qu'on en enregistre est ce qui a été calculé, même si l'écran a bougé depuis. */
+  tsunamiPlayed: { setup: TsunamiSetup; epicentre: [number, number] | null } | null;
   /** Le calcul dont le résultat est déjà sur la fiche : l'écran ne propose pas de l'enregistrer deux fois. */
   tsunamiSaved: TsunamiView | null;
   markTsunamiSaved: (run: TsunamiView) => void;
@@ -81,6 +83,7 @@ export const createTsunamiSlice: StateCreator<ArgosState, [], [], TsunamiSlice> 
   tsunamiFor: null,
   tsunamiLook: false,
   tsunamiSaved: null,
+  tsunamiPlayed: null,
 
   markTsunamiSaved: (run) => set({ tsunamiSaved: run }),
   lookAtTsunami: (v) => set({ tsunamiLook: v }),
@@ -112,7 +115,7 @@ export const createTsunamiSlice: StateCreator<ArgosState, [], [], TsunamiSlice> 
   clearTsunami: () => {
     ticket++;
     get().tsunamiSim?.abort();
-    set({ tsunamiSim: null, tsunamiSaved: null, tsunamiFrames: 0, tsunamiPhase: null, tsunamiBusy: false, tsunamiError: null, tsunamiPlaying: false, tsunamiProgress: 0, tsunamiFocus: null });
+    set({ tsunamiSim: null, tsunamiSaved: null, tsunamiPlayed: null, tsunamiFrames: 0, tsunamiPhase: null, tsunamiBusy: false, tsunamiError: null, tsunamiPlaying: false, tsunamiProgress: 0, tsunamiFocus: null });
   },
   setTsunamiProgress: (p) => set({ tsunamiProgress: Math.min(1, Math.max(0, p)) }),
   setTsunamiPlaying: (v) => set((s) => ({ tsunamiPlaying: v && s.tsunamiSim !== null, tsunamiProgress: v && s.tsunamiProgress >= 1 ? 0 : s.tsunamiProgress })),
@@ -126,7 +129,7 @@ export const createTsunamiSlice: StateCreator<ArgosState, [], [], TsunamiSlice> 
       return;
     }
     s0.tsunamiSim?.abort();
-    set({ tsunamiBusy: true, tsunamiError: null, tsunamiSim: null, tsunamiSaved: null, tsunamiFrames: 0, tsunamiPhase: "source", tsunamiPlaying: false, tsunamiProgress: 0, tsunamiArming: false, tsunamiFocus: null });
+    set({ tsunamiBusy: true, tsunamiError: null, tsunamiSim: null, tsunamiSaved: null, tsunamiPlayed: { setup: s0.tsunamiSetup, epicentre: s0.tsunamiEpicentre }, tsunamiFrames: 0, tsunamiPhase: "source", tsunamiPlaying: false, tsunamiProgress: 0, tsunamiArming: false, tsunamiFocus: null });
     const mine = ++ticket;
     let run: TsunamiView;
     try {

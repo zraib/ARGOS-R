@@ -1,6 +1,7 @@
 # ADR 0011 — Feux de forêt : simulateur de propagation local sur la carte
 
-- **Statut :** accepté
+- **Statut :** accepté ; le modèle de propagation (point 1 de la décision) est
+  remplacé par l'ADR 0102, le reste tient
 - **Date :** 2026-09-15
 - **Portée :** `apps/web` : `lib/fire/` (modèle, course), `lib/sim/spread.ts`
   (socle commun aux propagations), `components/map/layers/{spread,fire}.ts`,

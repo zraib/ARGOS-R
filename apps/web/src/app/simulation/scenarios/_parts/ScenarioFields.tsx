@@ -16,6 +16,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { AreaField, ChoiceTiles, ComposerStep, ComposerSummary, Delta, PointPicker, SelectField, TextField, type PreflightItem } from "@/components/console";
 import { useScenarioWords } from "@/components/scenarios/words";
+import { fuelOf } from "@/lib/fire/fuels";
 import {
   CHOICES_OF,
   COUNTRY_CENTRE,
@@ -132,7 +133,13 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
             <SelectField label={d.param.source} value={String(value.params.source ?? "river")} options={FLOOD_SOURCES.map((k) => ({ value: k, label: d.flood_source[k] }))} onChange={(v) => setParam("source", v)} />
           )}
           {choices.includes("fuel") && (
-            <SelectField label={d.param.fuel} value={String(value.params.fuel ?? "maquis")} options={FUEL_KINDS.map((k) => ({ value: k, label: d.fuel_kind[k] }))} onChange={(v) => setParam("fuel", v)} />
+            <SelectField
+              label={d.param.fuel}
+              value={fuelOf(value.params.fuel) ?? "matorral"}
+              options={FUEL_KINDS.map((k) => ({ value: k, label: d.fuel_kind[k] }))}
+              onChange={(v) => setParam("fuel", v)}
+              hint={m.simu.fire.fuel_what[fuelOf(value.params.fuel) ?? "matorral"]}
+            />
           )}
           {choices.includes("night") && (
             <ChoiceTiles<"day" | "night">
