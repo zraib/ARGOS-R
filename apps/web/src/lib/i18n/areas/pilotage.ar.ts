@@ -17,8 +17,10 @@ export const PILOTAGE_AR: PilotageDict = {
   },
   stages: { alert: "الإنذار", command: "الترتيب", engage: "التعبئة", conduct: "التسيير", close: "الإغلاق" },
   stage_at: "المرحلة {n} من {total}: {stage}",
+  stage_unseen: "{stage}، البقية غير ظاهرة",
   next: {
     calm: "العملية جارية ولا شيء ينتظر.",
+    led: "مركز قيادة القوات المسلحة الملكية يقود العملية.",
     what: {
       closure: "المصادقة على الإغلاق المقترح",
       end: "إنهاء مركز القيادة كما اقتُرح",
@@ -28,6 +30,7 @@ export const PILOTAGE_AR: PilotageDict = {
       tactical: "نصب مركز قيادة تكتيكي",
       pct_chief: "تعيين رئيس لمركز القيادة التكتيكي",
       units: "تعيين وحدات",
+      units_civil: "النظر في الحاجة إلى وحدات مدنية",
       answer: "الحصول على رد الوحدات المستنفرة",
       point: "كتابة نقطة الوضعية",
     },
@@ -40,6 +43,7 @@ export const PILOTAGE_AR: PilotageDict = {
       tactical: "مركز قيادة القوات المسلحة الملكية",
       pct_chief: "COIA أو رئيس مركز قيادة القوات المسلحة الملكية",
       units: "COIA أو مركز قيادة القوات المسلحة الملكية أو مركز القيادة العملياتي",
+      units_civil: "مركز القيادة العملياتي",
       answer: "قادة الوحدات",
       point: "مركز قيادة القوات المسلحة الملكية",
     },
@@ -55,7 +59,8 @@ export const PILOTAGE_AR: PilotageDict = {
     show: "عرض على الخريطة",
     show_named: "عرض على الخريطة: {name}",
     units: "الوحدات: {n}، منها {site} في الميدان",
-    units_unseen: "وحدات يقودها مركز قيادة القوات المسلحة الملكية",
+    units_seen: "الوحدات الظاهرة لك: {n}، منها {site} في الميدان",
+    units_unseen: "لا وحدة مدنية معبأة",
   },
   follow: {
     label: "العملية المتابَعة",

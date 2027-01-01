@@ -155,7 +155,7 @@ export function useBriefingText(incident: Incident): BriefingText {
         todo: survey.todo.flatMap((x) => (x.kind === "attach" || x.kind === "recheck" || x.kind === "confirm" ? [] : [{ kind: x.kind, name: placed(x.damage), people: x.people ?? 0 }])),
       },
       care: chain?.totals,
-      gaps: (chain?.gaps ?? []).map((g) => ({ text: `${tpl(m.chaine.gaps[g.kind], { n: f.n(g.count), m: f.n(g.minutes ?? 0) })}${g.nom ? ` (${g.nom})` : ""}`, civil: !g.nom || !hidden.includes(g.nom) })),
+      gaps: (chain?.gaps ?? []).map((g) => ({ text: `${tpl(state.civil && g.kind === "no_morgue" ? m.chaine.civil.no_morgue : m.chaine.gaps[g.kind], { n: f.n(g.count), m: f.n(g.minutes ?? 0) })}${g.nom ? ` (${g.nom})` : ""}`, civil: !g.nom || !hidden.includes(g.nom) })),
       log: (log.data?.entries ?? []).filter((e) => !e.struck).map((e) => ({ at: e.at, event: e.event, action: e.action, civil: e.side === "civil" || e.audience === "all" })).reverse(),
       point: point && { at: point.at, situation: point.situation, asks: point.asks, nextAt: point.nextAt && Date.parse(point.nextAt) > now ? point.nextAt : undefined, civil: point.audience === "civil" },
       reports: latestReports(reports.data?.sitreps ?? [], i.id).flatMap((r) => (r.state === "nominal" ? [] : [{ name: r.nom, state: r.state, needs: r.needs, civil: r.side === "civil" || shared.has(`${r.entityKind}:${r.entityId}`) }])),
@@ -167,7 +167,7 @@ export function useBriefingText(incident: Incident): BriefingText {
       lead: chief?.name,
       zones: tacticalPosts(i).map((p) => p.zone || m.briefing.line.whole),
       units: (chain?.units ?? []).map((u) => ({ corps: corpsLabel(corpsOf(units.find((x) => x.id === u.id) ?? {}), m.console).short, onSite: u.state === "on_site", civil: seen("unit", u) })),
-      unitsUnseen: state.unseen,
+      forCivils: state.civil,
       sites: (chain?.sites ?? []).map((s) => ({ name: s.nom, free: s.free, tight: s.free !== null && (s.free <= 0 || (s.beds !== null && s.free <= s.beds * TIGHT)), civil: seen(s.kind, s) })),
       shelters: (chain?.shelters ?? []).map((s) => ({ name: s.nom, occupants: s.occupants, capacity: s.capacity, civil: seen("shelter", s) })),
       traces: standingOf(traces, i.id).map((x) => ({ label: `${x.name} (${tracingWords.rule(x.kind, x.rule).toLocaleLowerCase()})`, planned: x.state === "planned" })),
@@ -179,7 +179,7 @@ export function useBriefingText(incident: Incident): BriefingText {
       step: state.next && state.next.key !== "conduct" ? { who: m.pilotage.next.who[state.next.key], what: m.pilotage.next.what[state.next.key], civil: state.next.key === "closure" } : undefined,
       requests: (needs?.needs ?? []).filter((x) => x.incidentId === i.id && x.status === "open").map((x) => ({ label: x.label, civil: x.from === "civil" || x.to === "civil" })),
     };
-  }, [incident, t, m, f, lang, vigil, planWords, tracingWords, now, chain, log.data, watch, survey, plans, state.unseen, state.next, points, reports.data, traces, needs, units, incidentTypes, subCatalog, shared, hidden]);
+  }, [incident, t, m, f, lang, vigil, planWords, tracingWords, now, chain, log.data, watch, survey, plans, state.civil, state.next, points, reports.data, traces, needs, units, incidentTypes, subCatalog, shared, hidden]);
 
   const texts = useMemo(() => {
     const words = { d: m.briefing, n: f.n, when: f.when };

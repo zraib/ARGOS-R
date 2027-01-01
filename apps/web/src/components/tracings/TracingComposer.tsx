@@ -14,6 +14,7 @@ import { nearestIncident } from "@/lib/posts";
 import { sideOfUnit } from "@/lib/sides";
 import { useArgos, useModules } from "@/lib/store";
 import { RULES_OF, TRACING_LIMITS, anchorOf, draftMeasure, draftShape, heldByUnit, obstaclesOf, shapeBody, type TracingDraft, type TracingRule, type TracingView } from "@/lib/tracings";
+import { useAccountSide } from "@/lib/useAccountSide";
 
 type Props = { onClose: () => void; onSaved?: (t: TracingView) => void } & ({ draft: TracingDraft; tracing?: undefined } | { tracing: TracingView; draft?: undefined });
 
@@ -24,6 +25,7 @@ export function TracingComposer({ draft, tracing, onClose, onSaved }: Props) {
   const w = useTracingWords();
   const uid = useId();
   const failure = useCommandFailure();
+  const civil = useAccountSide() === "civil";
   const board = useArgos((s) => s.tracingsBoard);
   const incidents = useArgos((s) => s.incidents);
   const units = useArgos((s) => s.units);
@@ -153,7 +155,7 @@ export function TracingComposer({ draft, tracing, onClose, onSaved }: Props) {
       {heldByUnit(kind) && (
         <ComposerStep index={3} last={!!tracing} title={k.step_who} hint={k.step_who_hint} done={unit !== undefined}>
           {engaged.length === 0 ? (
-            <p className="text-[13px] text-fg-3">{k.no_units}</p>
+            <p className="text-[13px] text-fg-3">{civil ? k.no_units_civil : k.no_units}</p>
           ) : (
             <div role="radiogroup" aria-label={k.step_who} className="flex flex-wrap gap-2">
               {[undefined, ...engaged].map((u) => {

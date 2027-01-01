@@ -1883,6 +1883,11 @@ bouton n'apparaît qu'à celui qui peut la faire ; ce qui l'attend passe en têt
 | Conduite | la clôture est proposée | le point du PC FAR à l'heure dite |
 | Clôture | elle est validée, et le PC FAR a pris fin | la validation par une autre personne, puis la fin du PC FAR par le COIA |
 
+Un compte civil ne reçoit pas les moyens militaires qu'on ne lui partage pas. Là où il ne voit
+aucune unité, la ligne dit « Dispositif, suite non visible » et « Aucune unité civile engagée » :
+elle ne prétend ni que l'opération attend des unités, ni qu'elle en a
+([ADR 0099](adr/0099-un-civil-lit-ce-qu-il-voit-et-rien-de-faux.md)).
+
 Choisir une opération dans le bandeau borne à elle la répartition, le triage, les proches, les
 comptes rendus, les formulaires ICS et les communiqués, et ouvre la carte sur elle
 ([ADR 0089](adr/0089-une-operation-se-suit-d-un-bout-a-l-autre.md)).

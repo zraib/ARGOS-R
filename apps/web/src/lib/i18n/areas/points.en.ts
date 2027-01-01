@@ -7,7 +7,7 @@ export const POINTS_EN: PointsDict = {
   title: "Operation updates",
   write: "Write an update",
   all: "All updates",
-  empty: "No update published.",
+  empty: "No update to read.",
   empty_hint: "From the reports, the FAR CP writes a summary for the COIA and a situation update for the civil authorities. Until there is a FAR CP, the operational CP writes them.",
   empty_mine: "You have not published any update on this operation yet.",
   audience: { coia: "Summary for the COIA", civil: "Update for the civil authorities" },

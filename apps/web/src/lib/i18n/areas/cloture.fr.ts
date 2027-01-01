@@ -8,6 +8,9 @@ export const CLOTURE_FR = {
   failed: "La liste n'a pas pu être lue.",
   retry: "Réessayer",
   nothing: "Plus rien ni personne n'est engagé pour cette opération.",
+  nothing_civil: "Plus rien de civil n'est engagé pour cette opération.",
+  /** Sous la liste, pour un compte civil : clore relève aussi ce qu'il ne voit pas. */
+  civil_view: "Cette liste ne dit rien des moyens militaires qui ne vous sont pas partagés. S'il y en a, la clôture les relève aussi.",
   nothing_far: "Aucun moyen militaire n'est engagé pour cette opération.",
   fates: { blocks: "Empêche de clore", ends: "Prend fin avec la clôture", stays: "Reste après la clôture" },
   fates_far: { blocks: "À lever avant la fin du PC FAR", ends: "Se retire avec le PC FAR", stays: "Reste sans le PC FAR" },

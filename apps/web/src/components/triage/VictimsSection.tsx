@@ -10,6 +10,7 @@
 
 import { useMemo, useState } from "react";
 import { useModules } from "@/lib/store";
+import { useHiddenName } from "@/lib/useHiddenName";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -190,16 +191,17 @@ export function VictimsSection({ board, onOpen }: { board: TriageBoardView; onOp
 /** Où elle va : l'établissement qui la reçoit, celui à qui le lit est demandé, ou les refus reçus. */
 function WhereTo({ victim: v }: { victim: TriageVictim }) {
   const e = useModules().evacuation;
+  const said = useHiddenName();
   const f = useFormat();
   if (v.bed && v.stage !== "evacuating") {
     return (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Pill tone={v.bed.state === "asked" ? "amber" : "blue"} label={e.bed_state[v.bed.state]} size="sm" />
-        <bdi className="text-fg-2">{v.bed.nom}</bdi>
+        <bdi className="text-fg-2">{said(v.bed.nom)}</bdi>
       </span>
     );
   }
-  if (v.destination) return <bdi>{v.destination}</bdi>;
+  if (v.destination) return <bdi>{said(v.destination)}</bdi>;
   if (v.refusals?.length) return <span className="text-red-700 dark:text-danger-400">{tpl(e.refusals_n, { n: f.n(v.refusals.length) })}</span>;
   return <>—</>;
 }

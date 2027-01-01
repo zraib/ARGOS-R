@@ -4,7 +4,8 @@
 // IRIS — les cinq étapes d'une opération, en une ligne ou en schéma (ADR 0089)
 //
 // Plein : fait ; cerclé : en cours ; vide : à faire. L'étape courante est écrite
-// en toutes lettres, la couleur ne la porte pas seule.
+// en toutes lettres, la couleur ne la porte pas seule. En pointillé : ce que ce
+// compte ne voit pas, ni fait ni à faire (ADR 0099).
 // ============================================================================
 
 import { Icon } from "@/components/ui/Icon";
@@ -17,14 +18,19 @@ import { useModules } from "@/lib/store";
 export function StageLine({ marks, stage }: { marks: Record<Stage, StageMark>; stage: Stage }) {
   const p = useModules().pilotage;
   const at = STAGES.indexOf(stage);
+  const unseen = marks.conduct === "unseen";
+  const said = tpl(p.stage_at, { n: at + 1, total: STAGES.length, stage: p.stages[stage] });
   return (
-    <span className="flex items-center gap-2" title={tpl(p.stage_at, { n: at + 1, total: STAGES.length, stage: p.stages[stage] })}>
+    <span className="flex items-center gap-2" title={unseen ? tpl(p.stage_unseen, { stage: said }) : said}>
       <span aria-hidden className="flex items-center gap-[3px]">
         {STAGES.map((s) => (
-          <span key={s} className={`h-1.5 w-4 rounded-full ${s === stage ? "bg-sec" : marks[s] === "done" ? "bg-sec/45" : marks[s] === "now" ? "bg-sec/25" : "bg-surface-3"}`} />
+          <span key={s} className={`h-1.5 w-4 rounded-full ${s === stage ? "bg-sec" : marks[s] === "done" ? "bg-sec/45" : marks[s] === "now" ? "bg-sec/25" : marks[s] === "unseen" ? "border border-dashed border-line-strong" : "bg-surface-3"}`} />
         ))}
       </span>
-      <span className="text-xs font-semibold text-fg">{p.stages[stage]}</span>
+      <span className="text-xs font-semibold text-fg">
+        {p.stages[stage]}
+        {unseen && <span className="font-normal text-fg-3">{tpl(p.stage_unseen, { stage: "" })}</span>}
+      </span>
     </span>
   );
 }
@@ -43,13 +49,13 @@ export function StageTrack({ marks, stage, notes }: { marks: Record<Stage, Stage
             <span
               aria-hidden
               className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                mark === "done" ? "border-sec bg-sec text-white" : mark === "now" ? "border-sec bg-surface text-sec" : "border-line-strong bg-surface text-fg-3"
+                mark === "done" ? "border-sec bg-sec text-white" : mark === "now" ? "border-sec bg-surface text-sec" : `border-line-strong bg-surface text-fg-3 ${mark === "unseen" ? "border-dashed" : ""}`
               } ${here ? "ring-4 ring-sec/15" : ""}`}
             >
               {mark === "done" ? <Icon path={UI_ICONS.check} size={12} strokeWidth={3} /> : mark === "now" ? <span className="h-2 w-2 rounded-full bg-sec" /> : null}
             </span>
             <span className="min-w-0">
-              <span className={`block text-[13px] leading-tight ${here ? "font-semibold text-fg" : mark === "todo" ? "text-fg-3" : "font-medium text-fg-2"}`}>{p.stages[s]}</span>
+              <span className={`block text-[13px] leading-tight ${here ? "font-semibold text-fg" : mark === "todo" || mark === "unseen" ? "text-fg-3" : "font-medium text-fg-2"}`}>{p.stages[s]}</span>
               {notes[s] && <span className="mt-0.5 block break-words text-xs leading-snug text-fg-3">{notes[s]}</span>}
             </span>
           </li>

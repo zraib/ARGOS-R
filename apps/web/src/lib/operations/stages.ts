@@ -6,6 +6,11 @@
 // ne se coche à la main. De là se tire UNE chose à faire, et qui la fait : une
 // opération dont personne ne sait ce qu'elle attend n'aboutit pas.
 //
+// Un compte civil ne reçoit pas les moyens militaires qu'on ne lui partage pas
+// (ADR 0041). Là où il ne voit aucune unité, la suite n'est ni faite ni à faire :
+// elle ne lui est pas visible, et c'est ce que l'écran dit (ADR 0099). La règle
+// est la même qu'il y ait des unités cachées ou non, pour n'en rien révéler.
+//
 // Module pur : ni magasin ni API.
 // ============================================================================
 
@@ -16,7 +21,8 @@ import type { Incident } from "@/lib/types";
 
 export const STAGES = ["alert", "command", "engage", "conduct", "close"] as const;
 export type Stage = (typeof STAGES)[number];
-export type StageMark = "done" | "now" | "todo";
+/** `unseen` : ce compte ne peut pas le savoir, et on ne lui fait pas croire le contraire. */
+export type StageMark = "done" | "now" | "todo" | "unseen";
 
 /** Ce qu'il faut savoir d'une opération, en plus de sa fiche. */
 export interface OperationFacts {
@@ -41,10 +47,10 @@ export function unitsAt(i: Op, engagements: readonly Engagement[]): { total: num
 }
 
 /**
- * Un PC FAR conduit, et ce compte civil ne voit aucune de ses unités : il ne
- * faut pas en conclure que l'opération n'a personne.
+ * Ce compte civil ne voit aucune unité sur l'opération : il n'y en a pas de
+ * civile, et il ne faut pas en conclure que l'opération n'a personne.
  */
-export const unitsUnseen = (i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): boolean => !!facts.civil && farActive(i) && unitsOn(i, facts.engagements).length === 0;
+export const unitsUnseen = (i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): boolean => !!facts.civil && unitsOn(i, facts.engagements).length === 0;
 
 /** L'état de chaque étape. Une étape sautée reste « à faire » : le schéma montre le manque, il ne le cache pas. */
 export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): Record<Stage, StageMark> {
@@ -54,25 +60,28 @@ export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civ
   const units = unitsAt(i, facts.engagements);
   const unseen = unitsUnseen(i, facts);
   const mark = (done: boolean, now: boolean): StageMark => (done ? "done" : now && !closed ? "now" : "todo");
+  // Sans PC FAR, le PC opérationnel conduit ; savoir s'il a engagé demande de voir les unités.
+  const led = !far && !awaitingFar(i) && (closed || i.sev !== "high");
   return {
     alert: "done",
     // Sans PC FAR ni demande d'en activer un, le PC opérationnel conduit : rien ne manque dès qu'il a engagé.
-    command: mark(!far ? !awaitingFar(i) && (closed || (i.sev !== "high" && units.total > 0)) : (closed || !!far.ended || (tacticalPosts(i).length > 0 && !vacantChief(i))), farActive(i) || awaitingFar(i)),
+    command: mark(!far ? led && (closed || units.total > 0) : (closed || !!far.ended || (tacticalPosts(i).length > 0 && !vacantChief(i))), farActive(i) || awaitingFar(i) || (led && unseen)),
     // Une unité que la fiche nomme sans ordre est déjà au travail : rien ne dit qu'elle est en route.
-    engage: mark(unseen || (units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0)), units.total > 0),
-    conduct: mark(closed || proposed, unseen || units.total > 0),
+    engage: unseen ? "unseen" : mark(units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0), units.total > 0),
+    conduct: unseen && !closed && !proposed ? "unseen" : mark(closed || proposed, units.total > 0),
     close: mark(closed, proposed),
   };
 }
 
-/** L'étape où en est l'opération : la plus avancée qui est en cours, sinon la première qui manque. */
+/** L'étape où en est l'opération : la plus avancée qui est en cours, sinon la première qui manque ; pour qui ne voit pas la suite, la dernière qu'il connaît. */
 export function stageOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): Stage {
   const marks = stagesOf(i, facts);
   if (i.st === "closed") return "close";
+  if (marks.conduct === "unseen") return "command";
   return [...STAGES].reverse().find((s) => marks[s] === "now") ?? STAGES.find((s) => marks[s] === "todo") ?? "conduct";
 }
 
-export type NextKey = "closure" | "end" | "dissolve" | "activate" | "far_chief" | "tactical" | "pct_chief" | "units" | "answer" | "point" | "conduct";
+export type NextKey = "closure" | "end" | "dissolve" | "activate" | "far_chief" | "tactical" | "pct_chief" | "units" | "units_civil" | "answer" | "point" | "conduct";
 
 export interface NextStep {
   key: NextKey;
@@ -82,6 +91,8 @@ export interface NextStep {
   seat?: VacantChief;
   /** Quelqu'un attend, ou rien n'avance sans cela. Faux : à envisager, l'opération suit son cours. */
   pressing: boolean;
+  /** Le PC FAR conduit, et ce compte civil ne voit pas ce qu'il attend : on dit qui conduit, pas que rien n'est en attente. */
+  led?: true;
 }
 
 /** Au-delà, un PC FAR qui n'a pas écrit laisse le COIA sans nouvelles. */
@@ -107,12 +118,16 @@ export function nextStep(i: Op, facts: OperationFacts, me: CommandAccount): Next
   if (vacant?.role === "far_chef") return chief("far_chief", vacant);
   if (led && tacticalPosts(i).length === 0) return step("tactical", "tactical");
   if (vacant) return chief("pct_chief", vacant);
-  if (units.total === 0 && !unitsUnseen(i, facts)) return step("units");
+  const conduct = step("conduct", undefined, false);
+  // Un compte civil ne voit ni toutes les unités du PC FAR, ni tous ses points.
+  const ledByFar: NextStep = facts.civil ? { ...conduct, led: true } : conduct;
+  if (unitsUnseen(i, facts)) return led ? ledByFar : step("units_civil");
+  if (units.total === 0) return step("units");
   if (units.unanswered > 0) return step("answer");
   if (led) {
     const last = facts.points.filter((p) => p.incidentId === i.id).sort((a, b) => b.at.localeCompare(a.at))[0];
     const due = last ? Date.parse(last.nextAt ?? "") || Date.parse(last.at) + SILENCE_MS : 0;
-    if (due < facts.now) return step("point");
+    if (due < facts.now) return facts.civil ? ledByFar : step("point");
   }
-  return step("conduct", undefined, false);
+  return conduct;
 }

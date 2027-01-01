@@ -10,6 +10,8 @@ export const CLOTURE_EN: ClotureDict = {
   failed: "The list could not be read.",
   retry: "Try again",
   nothing: "Nothing and nobody is engaged for this operation any more.",
+  nothing_civil: "Nothing civilian is engaged for this operation any more.",
+  civil_view: "This list says nothing of the military means that are not shared with you. If there are any, the closure releases them too.",
   nothing_far: "No military means are engaged for this operation.",
   fates: { blocks: "Prevents closure", ends: "Ends with the closure", stays: "Remains after the closure" },
   fates_far: { blocks: "To lift before the FAR CP ends", ends: "Leaves with the FAR CP", stays: "Remains without the FAR CP" },

@@ -14,8 +14,10 @@ export const MOYENS_FR = {
   /** Le badge du compte, à côté de son rôle. */
   account_civil: "Collaborateur civil",
   account_civil_hint: "Des moyens militaires, ce compte voit seulement ceux que le PC FAR partage avec lui.",
-  /** À la place du nom d'une unité que le lecteur ne voit pas. */
+  /** À la place du nom d'un moyen que le lecteur ne voit pas ; le serveur écrit les mêmes mots. */
   hidden_unit: "Moyen militaire",
+  hidden_hospital: "Hôpital militaire",
+  hidden_morgue: "Morgue militaire",
 
   share: {
     title: "Partage avec les civils",

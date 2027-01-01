@@ -40,7 +40,7 @@ const COLUMN: Record<AxisKey, number> = { rescue: 1, triage: 3, evac: 4, care: 5
 
 const NONE: ReadonlySet<string> = new Set();
 
-export function ExplodedChain({ chain }: { chain: CareChain }) {
+export function ExplodedChain({ chain, civil = false }: { chain: CareChain; /** Lu par un compte civil : une colonne vide ne l'est que de ce qu'il voit. */ civil?: boolean }) {
   const c = useModules().chaine;
   const rtl = useArgos((s) => s.lang) === "ar";
   const factsOf = usePieceFacts();
@@ -90,7 +90,7 @@ export function ExplodedChain({ chain }: { chain: CareChain }) {
   const column = (s: CareStage): ReactNode => {
     const list = visible(s);
     const rest = pieces[s].length - list.length;
-    if (pieces[s].length === 0) return <p className="relative rounded-lg border border-dashed border-line-strong bg-surface px-3 py-2.5 text-xs text-fg-3">{c.none[s]}</p>;
+    if (pieces[s].length === 0) return <p className="relative rounded-lg border border-dashed border-line-strong bg-surface px-3 py-2.5 text-xs text-fg-3">{civil && s !== "triage" ? c.civil[s] : c.none[s]}</p>;
     return (
       <>
         {list.map((p) => (
@@ -121,7 +121,7 @@ export function ExplodedChain({ chain }: { chain: CareChain }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Gaps chain={chain} active={gap} onPoint={(k) => { setPicked(null); setGap((g) => (g === k ? null : k)); }} />
+      <Gaps chain={chain} civil={civil} active={gap} onPoint={(k) => { setPicked(null); setGap((g) => (g === k ? null : k)); }} />
       <div ref={frame} className="relative">
         {wide ? (
           <div className="grid items-start" style={{ gridTemplateColumns: COLUMNS }}>
@@ -224,7 +224,7 @@ function Cap({ chain, stage, index, last, axis = false }: { chain: CareChain; st
 /** Où se comble un manque qui n'a pas encore de pièce. */
 const GAP_NAV: Partial<Record<CareGap["kind"], NavKey>> = { no_point: "triage", no_morgue: "morgue" };
 
-function Gaps({ chain, active, onPoint }: { chain: CareChain; active: CareGap["kind"] | null; onPoint: (k: CareGap["kind"]) => void }) {
+function Gaps({ chain, civil, active, onPoint }: { chain: CareChain; civil: boolean; active: CareGap["kind"] | null; onPoint: (k: CareGap["kind"]) => void }) {
   const c = useModules().chaine;
   const { n } = useFormat();
   const ctx = useNavContext();
@@ -233,7 +233,7 @@ function Gaps({ chain, active, onPoint }: { chain: CareChain; active: CareGap["k
   return (
     <ul aria-label={c.gaps_title} className="flex flex-wrap gap-2">
       {chain.gaps.map((g) => {
-        const text = `${tpl(c.gaps[g.kind], { n: n(g.count), m: n(g.minutes ?? 0) })}${g.nom ? ` · ${g.nom}` : ""}`;
+        const text = `${tpl(civil && g.kind === "no_morgue" ? c.civil.no_morgue : c.gaps[g.kind], { n: n(g.count), m: n(g.minutes ?? 0) })}${g.nom ? ` · ${g.nom}` : ""}`;
         const dot = <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${g.level === "now" ? "bg-danger-500" : "bg-amber-500"}`} />;
         const nav = GAP_NAV[g.kind];
         const item = nav && navItem(nav);

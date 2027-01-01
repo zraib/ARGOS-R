@@ -17,6 +17,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { incidentHref } from "@/lib/nav";
 import { useArgos, useModules, type Engagement } from "@/lib/store";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { useDuration } from "./MovementParts";
 
 // Les trois temps d'un engagement, toujours dits ET colorés : l'ordre attend
@@ -49,6 +50,7 @@ export function EngagedView({ rows }: { rows: readonly Commitment[] }) {
   const c = m.conduite.dispatch;
   const f = useFormat();
   const duree = useDuration();
+  const civil = useAccountSide() === "civil";
   const units = useArgos((s) => s.units);
   const incidents = useArgos((s) => s.incidents);
   // Une unité que ce compte ne voit pas n'a pas de nom ici : on dit seulement qu'elle est militaire.
@@ -64,7 +66,7 @@ export function EngagedView({ rows }: { rows: readonly Commitment[] }) {
   const tripOf = (eng: Engagement) => (eng.etaMin !== undefined && !eng.mission?.milestones.some((x) => x.key === "on_site") ? tpl(m.repartition.trip_time, { t: duree(eng.etaMin) }) : null);
   return (
     <>
-      {rows.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: m.repartition.view.desk })} />}
+      {rows.length === 0 && <EmptyState carte label={tpl(civil ? c.eng_empty_civil : c.eng_empty, { view: m.repartition.view.desk })} />}
 
       {/* Tableau : à partir de md, la densité des colonnes redevient lisible. */}
       {rows.length > 0 && (

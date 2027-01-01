@@ -17,8 +17,10 @@ export interface OperationState {
   marks: Record<Stage, StageMark>;
   stage: Stage;
   units: { total: number; onSite: number; unanswered: number };
-  /** Un PC FAR conduit et ce compte civil ne voit pas ses unités. */
+  /** Ce compte civil n'y voit aucune unité : il n'y en a pas de civile, le reste ne lui est pas dit. */
   unseen: boolean;
+  /** Lu par un compte civil : les chiffres sont ceux qu'il voit. */
+  civil: boolean;
   next: NextStep | null;
   /** L'écran où l'étape suivante se fait, quand ce compte peut la faire et que ce n'est pas une fenêtre. */
   href?: string;
@@ -50,11 +52,11 @@ export function useOperationReader(): (i: Incident) => OperationState {
     return (incident) => {
       const next = nextStep(incident, facts, { role, matricule, can });
       const href =
-        next?.key === "units" && can("unit_assignments:create") && opens(HREF.dispatch) ? dispatchHref(incident.id)
+        (next?.key === "units" || next?.key === "units_civil") && can("unit_assignments:create") && opens(HREF.dispatch) ? dispatchHref(incident.id)
         : next?.key === "answer" && (can("unit_assignments:create") || heard(incident.id)) && opens(HREF.dispatch) ? `${dispatchHref(incident.id)}&vue=engagements`
         : next?.key === "point" && writesFor?.includes(incident.id) && opens(HREF.reports) ? `${HREF.reports}?incident=${encodeURIComponent(incident.id)}&rediger=${encodeURIComponent(incident.id)}`
         : undefined;
-      return { incident, marks: stagesOf(incident, facts), stage: stageOf(incident, facts), units: unitsAt(incident, engagements), unseen: unitsUnseen(incident, facts), next, ...(href ? { href } : {}), mine: !!next?.pressing && (!!next.gesture || !!next.seat || !!href) };
+      return { incident, marks: stagesOf(incident, facts), stage: stageOf(incident, facts), units: unitsAt(incident, engagements), unseen: unitsUnseen(incident, facts), civil, next, ...(href ? { href } : {}), mine: !!next?.pressing && (!!next.gesture || !!next.seat || !!href) };
     };
   }, [engagements, points, writesFor, now, role, matricule, permissions, opens, civil]);
 }

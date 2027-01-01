@@ -17,8 +17,10 @@ export const PILOTAGE_EN: PilotageDict = {
   },
   stages: { alert: "Alert", command: "Command", engage: "Engagement", conduct: "Conduct", close: "Closure" },
   stage_at: "Stage {n} of {total}: {stage}",
+  stage_unseen: "{stage}, the rest is not visible",
   next: {
     calm: "Under way, nothing is waiting.",
+    led: "The FAR CP leads the operation.",
     what: {
       closure: "Approve the proposed closure",
       end: "End the FAR CP, as proposed",
@@ -28,6 +30,7 @@ export const PILOTAGE_EN: PilotageDict = {
       tactical: "Install a tactical CP",
       pct_chief: "Appoint a chief to the tactical CP",
       units: "Assign units",
+      units_civil: "See whether civilian units are needed",
       answer: "Get the alerted units' answer",
       point: "Write the situation update",
     },
@@ -40,6 +43,7 @@ export const PILOTAGE_EN: PilotageDict = {
       tactical: "FAR CP",
       pct_chief: "COIA or FAR CP chief",
       units: "COIA, FAR CP or operational CP",
+      units_civil: "Operational CP",
       answer: "Unit commanders",
       point: "FAR CP",
     },
@@ -55,7 +59,8 @@ export const PILOTAGE_EN: PilotageDict = {
     show: "Show on the map",
     show_named: "Show on the map: {name}",
     units: "Units: {n}, {site} on site",
-    units_unseen: "Units led by the FAR CP",
+    units_seen: "Units you can see: {n}, {site} on site",
+    units_unseen: "No civilian unit engaged",
   },
   follow: {
     label: "Followed operation",

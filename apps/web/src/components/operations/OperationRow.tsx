@@ -37,7 +37,7 @@ export function OperationRow({ state, now, on, onShow }: { state: OperationState
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const { incident: i, units } = state;
-  const unitsSaid = state.unseen ? p.list.units_unseen : tpl(p.list.units, { n: f.n(units.total), site: f.n(units.onSite) });
+  const unitsSaid = state.unseen ? p.list.units_unseen : tpl(state.civil ? p.list.units_seen : p.list.units, { n: f.n(units.total), site: f.n(units.onSite) });
   const ref = useRef<HTMLLIElement>(null);
   // Choisie sur la carte : sa ligne vient sous les yeux, sans bouger la page.
   useEffect(() => {

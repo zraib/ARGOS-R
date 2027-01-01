@@ -21,6 +21,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
+import { useAccountSide } from "@/lib/useAccountSide";
 
 export type Picked = { kind: "need" | "incident"; id: string };
 
@@ -34,6 +35,7 @@ export function NeedsList({ groups, operations, picked, onPick, unread, folded }
   const f = useFormat();
   const t = useDict();
   const engagements = useArgos((s) => s.engagements);
+  const civil = useAccountSide() === "civil";
   const on = (kind: Picked["kind"], id: string) => picked?.kind === kind && picked.id === id;
   const needs = (rows: readonly DispatchNeed[]) => (
     <ul>
@@ -64,7 +66,7 @@ export function NeedsList({ groups, operations, picked, onPick, unread, folded }
                     <Badge type={sev.type} label={sev.label} />
                   </span>
                   <span dir="auto" className="mt-1 block text-[13px] font-medium leading-snug text-fg [text-align:match-parent]">{i.titre}</span>
-                  <span className="mt-0.5 block text-[11px] text-fg-2">{n > 0 ? tpl(l.units, { n: f.n(n) }) : l.no_units}</span>
+                  <span className="mt-0.5 block text-[11px] text-fg-2">{n > 0 ? tpl(civil ? l.units_civil : l.units, { n: f.n(n) }) : civil ? l.no_units_civil : l.no_units}</span>
                 </Line>
               );
             })}

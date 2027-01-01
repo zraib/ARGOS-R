@@ -106,6 +106,7 @@ export const TRACES_AR: TracesDict = {
     step_who_hint: "وحدة ملتزمة في العملية",
     nobody: "لا أحد حاليا",
     no_units: "لا توجد وحدة ملتزمة في هذه العملية.",
+    no_units_civil: "لا توجد وحدة مدنية ملتزمة في هذه العملية.",
     step_when: "أين وصلنا",
     when: "الحالة",
     planned: "مقرر",

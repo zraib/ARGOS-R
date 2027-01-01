@@ -32,6 +32,18 @@ export const SANTE_FR = {
     civ: "Hôpital civil",
     civ_field: "Hôpital de campagne civil",
   },
+  /** Les échelons du réseau public et du service de santé des armées, tels que le registre les écrit en français. */
+  echelon: {
+    chu: "Centre hospitalier universitaire (CHU)",
+    chir: "Centre hospitalier inter-régional (CHIR)",
+    chr: "Centre hospitalier régional (CHR)",
+    chp: "Centre hospitalier provincial (CHP)",
+    local: "Hôpital local",
+    psychiatric: "Hôpital psychiatrique",
+    mil_teaching: "Hôpital militaire d'instruction (CHU)",
+    mil_general: "Hôpital militaire général",
+    mil_regional: "Hôpital militaire régional",
+  },
 
   // --- Hospinet : écran ---
   hn_reset_filters: "Effacer les filtres",

@@ -30,6 +30,13 @@ export const CHAINE_FR = {
     care: "Aucun établissement.",
     after: "Ni abri ni morgue.",
   },
+  /** Lu par un compte civil : il ne voit pas les moyens militaires qu'on ne lui partage pas. */
+  civil: {
+    rescue: "Aucune unité civile affectée.",
+    care: "Aucun établissement civil.",
+    after: "Ni abri civil ni morgue civile.",
+    no_morgue: "Aucune morgue civile ne sert l'opération, décédés : {n}",
+  },
   unit: {
     eff: "Effectif : {n}",
     states: { named: "Affectée", ordered: "Prévenue", moving: "En route", on_site: "Sur zone", impeded: "Empêchée" },

@@ -148,7 +148,7 @@ export class MissionsController {
       "Le destinataire est résolu depuis la session (rôle + entité affectée), jamais depuis la requête.",
   })
   async inbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
-    return { missions: this.view(await this.missions.inbox(actorOf(user)), user) };
+    return { missions: this.view((await this.missions.inbox(actorOf(user))).filter(this.readerOf(user)), user) };
   }
 
   @Get("outbox")
@@ -156,7 +156,7 @@ export class MissionsController {
   @RequirePermission("missions:view")
   @ApiOperation({ summary: "Missions ouvertes que j'ai émises — le suivi de mes ordres et de mes demandes." })
   async outbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
-    return { missions: this.view(await this.missions.outbox(actorOf(user)), user) };
+    return { missions: this.view((await this.missions.outbox(actorOf(user))).filter(this.readerOf(user)), user) };
   }
 
   @Get(":id")

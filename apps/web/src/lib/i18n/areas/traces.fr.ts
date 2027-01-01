@@ -108,6 +108,7 @@ export const TRACES_FR = {
     step_who_hint: "Une unité engagée sur l'opération",
     nobody: "Personne pour l'instant",
     no_units: "Aucune unité n'est engagée sur cette opération.",
+    no_units_civil: "Aucune unité civile n'est engagée sur cette opération.",
     step_when: "Où en est-on",
     when: "État",
     planned: "Prévu",

@@ -20,6 +20,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useModules } from "@/lib/store";
+import { useHiddenName } from "@/lib/useHiddenName";
 import { BED_LATE_MIN, bedWaitMin, historyRows, type TriageColor, type TriageEvent, type TriageGesture, type TriageMove, type TriageVictim } from "@/lib/triage";
 import { useNow } from "@/components/incidents/useNow";
 import { BedModal } from "./BedModal";
@@ -43,6 +44,7 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
   const e = m.evacuation;
   const d = m.deces;
   const f = useFormat();
+  const hidden = useHiddenName();
   const uid = useId();
   const board = useArgos((s) => s.triageBoard);
   const move = useArgos((s) => s.moveTriageVictim);
@@ -82,7 +84,7 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
   const gestures = order.filter((g) => v.gestures.includes(g)).flatMap((g) => buttons[g].map((b, i) => ({ ...b, key: `${g}-${i}` })));
   // La main est à l'établissement : aucun geste d'ici n'est celui qu'on attend.
   const waiting = v.bed?.state === "asked" && !v.gestures.includes("answer_bed");
-  const final = v.stage === "morgue" ? tpl(d.final, { name: v.destination }) : dead ? d.waits : v.stage === "released" ? c.final_released : v.stage === "hospital" && gestures.length === 0 ? c.final_hospital : null;
+  const final = v.stage === "morgue" ? tpl(d.final, { name: hidden(v.destination ?? "") }) : dead ? d.waits : v.stage === "released" ? c.final_released : v.stage === "hospital" && gestures.length === 0 ? c.final_hospital : null;
 
   return (
     <>
@@ -160,6 +162,7 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
 /** Le lit : ce qui est demandé, à qui, depuis quand ; et les refus déjà reçus. */
 function BedCard({ victim: v }: { victim: TriageVictim }) {
   const e = useModules().evacuation;
+  const hidden = useHiddenName();
   const f = useFormat();
   const now = useNow(30_000);
   if (v.color === "black" || v.stage === "released" || v.stage === "morgue" || (v.stage === "hospital" && !v.bed)) return null;
@@ -168,10 +171,10 @@ function BedCard({ victim: v }: { victim: TriageVictim }) {
   const said = !bed
     ? e.bed_none
     : bed.state === "asked"
-      ? tpl(e.bed_asked, { site: bed.nom, name: bed.byName, when: f.dayTime(bed.at) })
+      ? tpl(e.bed_asked, { site: hidden(bed.nom), name: bed.byName, when: f.dayTime(bed.at) })
       : bed.answeredByName
-        ? tpl(e.bed_reserved_by, { site: bed.nom, name: bed.answeredByName, when: f.dayTime(bed.answeredAt ?? bed.at) })
-        : tpl(e.bed_reserved_auto, { site: bed.nom });
+        ? tpl(e.bed_reserved_by, { site: hidden(bed.nom), name: bed.answeredByName, when: f.dayTime(bed.answeredAt ?? bed.at) })
+        : tpl(e.bed_reserved_auto, { site: hidden(bed.nom) });
   return (
     <section aria-label={e.bed_section} className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2/60 p-3.5">
       <p dir="auto" className="text-[13px] leading-snug text-fg [text-align:match-parent]">{said}</p>
@@ -198,8 +201,9 @@ function Event({ e: ev, confirmed, point }: { e: TriageEvent; confirmed: boolean
   const c = m.conduite.triage;
   const words = m.evacuation.ev;
   const f = useFormat();
+  const hidden = useHiddenName();
   const named = (col: TriageColor | undefined) => (col ? `${c.names[col]} (${c.meanings[col]})` : "—");
-  const destination = ev.destination ?? "—";
+  const destination = ev.destination ? hidden(ev.destination) : "—";
   const what = (): string => {
     switch (ev.kind) {
       case "tagged":

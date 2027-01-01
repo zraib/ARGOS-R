@@ -17,7 +17,7 @@ export function NextAction({ state, primary = false }: { state: OperationState; 
   const { next, incident, href } = state;
   if (!next || next.key === "conduct") return null;
   const g = next.gesture;
-  const label = g ? (g === "activate" || g === "tactical" ? d.acts[g] : d.acts[g].button) : next.key === "units" ? p.next.do_units : next.key === "answer" ? p.next.do_answer : p.next.do_point;
+  const label = g ? (g === "activate" || g === "tactical" ? d.acts[g] : d.acts[g].button) : next.key === "units" || next.key === "units_civil" ? p.next.do_units : next.key === "answer" ? p.next.do_answer : p.next.do_point;
   const name = tpl(p.next.do_named, { action: label, name: incident.titre });
   const style = `${primary ? "btn-primaire" : "btn-secondaire"} cible-tactile relative shrink-0 whitespace-nowrap text-xs`;
   if (g) {
@@ -38,12 +38,12 @@ export function NextAction({ state, primary = false }: { state: OperationState; 
   return href ? <Link href={href} aria-label={name} className={style}>{label}</Link> : null;
 }
 
-/** « À faire : installer un PC tactique · PC FAR », ou la conduite qui suit son cours. */
+/** « À faire : installer un PC tactique · PC FAR », la conduite qui suit son cours, ou qui la mène quand ce compte n'en voit pas la suite. */
 export function NextLine({ state }: { state: OperationState }) {
   const p = useModules().pilotage.next;
   if (!state.next) return null;
   const key = state.next.key;
-  if (key === "conduct") return <span className="text-xs text-fg-3">{p.calm}</span>;
+  if (key === "conduct") return <span className="text-xs text-fg-3">{state.next.led ? p.led : p.calm}</span>;
   return (
     <span className="min-w-0 text-xs leading-snug text-fg-2">
       <span className="font-semibold text-fg">{p.what[key]}</span>

@@ -19,7 +19,7 @@ const BASE: BriefingFacts = {
   damage: { total: 4, out: 2, roads: ["Pont d'Asni"], homeless: 12, todo: [] },
   care: { onSite: 5, coming: 2, admitted: 9 }, gaps: [], log: [], reports: [],
   hazards: [{ name: "Pluie", level: "orange", day: "demain", worsens: false }], possible: ["Réplique"],
-  far: true, lead: "Col. Mansouri", zones: ["Rive gauche"], units: [{ corps: "FAR", onSite: true, civil: false }], unitsUnseen: false,
+  far: true, lead: "Col. Mansouri", zones: ["Rive gauche"], units: [{ corps: "FAR", onSite: true, civil: false }], forCivils: false,
   sites: [{ name: "CHU", free: 20, tight: false, civil: true }], shelters: [{ name: "Foyer", occupants: 80, capacity: 100, civil: true }],
   traces: [{ label: "Zone de Tikht (zone interdite)", planned: false }], plans: [], requests: [],
 };
