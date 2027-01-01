@@ -398,6 +398,7 @@ export const SIMULATION_EN: SimulationDict = {
     links: "What the scenario led to writing or playing",
     links_none: "Nothing has yet been written or played from this scenario.",
     play: "Play as an exercise",
+    substance_sheet: "Read the substance's sheet",
     link_pick: { plan: "Plan from the register", exercise: "Exercise from the register" },
     link_other: "Another reference, typed by hand",
     link_typed: { plan: "The plans register has nothing else to link: type the reference.", exercise: "No other exercise to link: type the reference." },
@@ -514,6 +515,10 @@ export const SIMULATION_EN: SimulationDict = {
     erg_ok: "Distances taken from the guide",
     erg_check: "Distances to be confirmed",
     erg_none: "No distances",
+    trace: "Draw a plume",
+    plume_with: "For a plume",
+    plume_erg: "ERG 2024 and ATP-45",
+    plume_atp: "ATP-45 only",
     list_label: "Substances found",
     count: "Substances: {n}",
     letter_count: "Letter {l}, substances: {n}",
@@ -551,6 +556,7 @@ export const SIMULATION_EN: SimulationDict = {
     grp_response: "Conduct of the response",
     grp_identify: "Recognising the substance",
     sheet_loading: "Reading the sheet…",
+    sheet_unknown: "This substance is not in the reference.",
   },
   // What every model shares: the record whose hypothesis is played, the computation, the result kept.
   model: {
@@ -684,6 +690,9 @@ export const SIMULATION_EN: SimulationDict = {
     new_name: "{substance} release, {place}",
     new_name_bare: "Chemical release, {place}",
     new_nowhere: "a point on the map",
+    read_sheet: "Read the sheet",
+    substance_gone: "This substance is not in the reference: the hypothesis stays without a substance.",
+    from_sheet: "Hypothesis opened on {name}: place the release on the map.",
   },
   // --- tsunami simulator (ADR 0101) ---
   tsu: {

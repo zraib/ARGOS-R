@@ -18,8 +18,8 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenLink } from "@/components/ui/ScreenLink";
 import { Pill } from "@/components/ui/Pill";
-import { UI_ICONS } from "@/lib/icons";
-import { HREF, exercisePlayHref } from "@/lib/nav";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { HREF, exercisePlayHref, substanceHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 import { AreaField, ComposerModal, ComposerStep, RecordAction, RecordModal, RecordNote, RecordSection } from "@/components/console";
 import { failureText } from "@/components/scenarios/failure";
@@ -227,6 +227,8 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
   const compute = model && s.status !== "archived" && opens(model) ? `${model}?scenario=${s.id}` : null;
   // Jouer la fiche en exercice : à qui en ouvre, tant qu'aucun ne tourne. Dans un exercice, le registre des exercices ne se lit pas : le bouton n'y est pas.
   const play_ = mayPlay(board, s.status) && opens(HREF.exercises) ? exercisePlayHref(s.id) : null;
+  // Un rejet qui nomme une substance du référentiel mène à sa fiche (ADR 0109).
+  const substance = s.hazard === "plume" && typeof s.params.substanceId === "string" && s.params.substanceId && opens(HREF.chemlib) ? substanceHref(s.params.substanceId) : null;
   return (
     <RecordModal
       title={`${s.id} · ${s.name}`}
@@ -240,6 +242,7 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
           {s.mayWrite && s.status !== "archived" && r !== null && s.lesson === null && <RecordAction tone="main" icon={UI_ICONS.edit} label={d.lesson_write} disabled={busy} onClick={() => open("lesson")} />}
           {compute && r !== null && <RecordAction icon={UI_ICONS.play} label={d.recompute} href={compute} />}
           {play_ && <RecordAction icon={UI_ICONS.flag} label={d.play} href={play_} />}
+          {substance && <RecordAction icon={NAV_ICONS.chemlib} label={d.substance_sheet} href={substance} />}
           {s.mayWrite && s.status === "used" && <RecordAction icon={UI_ICONS.plus} label={d.link_add} disabled={busy} onClick={() => open("link")} />}
           {s.mayWrite && s.status !== "archived" && <RecordAction icon={UI_ICONS.edit} label={d.edit} disabled={busy} onClick={() => open("edit")} />}
           {s.mayWrite && (

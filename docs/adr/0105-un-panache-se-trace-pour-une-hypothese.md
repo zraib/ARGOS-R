@@ -4,7 +4,8 @@
 ERG 2024) ; remplace, dans l'ADR 0100, l'hypothèse du panache et ce que sa
 fiche enregistre. Prolonge les ADR 0041 (un compte civil ne voit rien des
 moyens militaires), 0101 (l'espace de modélisation) et 0102 (un résultat ne
-s'enregistre que sous l'hypothèse qui l'a produit).
+s'enregistre que sous l'hypothèse qui l'a produit). Complété par l'ADR 0109 (la
+fiche d'une substance mène au panache, et le panache à la fiche).
 
 ## Contexte
 

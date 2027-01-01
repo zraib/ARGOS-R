@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ALPHABET, indexLetter, pictogramFor } from "@/lib/nrbc/substance";
+import { plumeHref, substanceHref } from "@/lib/nav";
+import { ALPHABET, indexLetter, isRead, pictogramFor } from "@/lib/nrbc/substance";
 
 describe("bibliothèque des substances — helpers", () => {
   it("la lettre d'index ignore les accents et range le reste sous #", () => {
@@ -17,5 +18,21 @@ describe("bibliothèque des substances — helpers", () => {
     expect(pictogramFor({ hazardClass: "6.2" })).toBe("biohazard");
     expect(pictogramFor({ hazardClass: "2.3" })).toBe("toxic");
     expect(pictogramFor({})).toBe("toxic");
+  });
+  it("une entrée de la bibliothèque est lue, la référence que porte un panache ne l'est pas", () => {
+    const ref = { id: "chlorine", un: "1017", ergGuide: "124", labels: { fr: "Chlore", en: "Chlorine", ar: "الكلور" }, ergVerified: true };
+    expect(isRead(ref)).toBe(false);
+    expect(isRead({ ...ref, state: "gas", hasSheet: true })).toBe(true);
+  });
+});
+
+describe("une substance et son panache (ADR 0109)", () => {
+  it("la fiche d'une substance a son adresse, et le simulateur s'ouvre sur elle", () => {
+    expect(substanceHref("chlorine")).toBe("/simulation/substances?fiche=chlorine");
+    expect(plumeHref("chlorine")).toBe("/simulation/nrbc?substance=chlorine");
+  });
+  it("un identifiant venu d'un jeu importé passe tel quel dans l'adresse", () => {
+    expect(substanceHref("un 1005/a")).toBe("/simulation/substances?fiche=un%201005%2Fa");
+    expect(new URL(plumeHref("un 1005/a"), "http://x").searchParams.get("substance")).toBe("un 1005/a");
   });
 });

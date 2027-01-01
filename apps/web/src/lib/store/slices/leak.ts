@@ -51,6 +51,11 @@ export interface LeakSlice {
   setLeakLead: (model: PlumeModel | null) => void;
   /** Charge l'hypothèse d'un scénario (ou la quitte, avec `null`). */
   playLeakScenario: (s: Pick<Scenario, "id" | "params" | "place"> | null) => void;
+  /**
+   * Part de la fiche d'une substance (ADR 0109) : l'hypothèse redevient libre,
+   * prend cette substance, et la carte attend le point du rejet s'il n'est pas posé.
+   */
+  leakFromSubstance: (id: string, name: string) => void;
   /** Attache le calcul en cours à la fiche qu'on vient d'en tirer, sans rien effacer. */
   attachLeakScenario: (id: string) => void;
   markLeakSaved: (run: LeakRun, model: PlumeModel) => void;
@@ -129,6 +134,12 @@ export const createLeakSlice: StateCreator<ArgosState, [], [], LeakSlice> = (set
       if (s.id === st.leakFor && same) return;
       set({ leakFor: s.id, simPicking: null, ...(same ? {} : { leakSetup: setup, leakPoint: point, leakSaved: null, leakLead: null }) });
       if (!same || !st.leakRun) void get().runLeak();
+    },
+    leakFromSubstance: (id, name) => {
+      // Le référentiel retenu revient à son défaut : l'ERG quand il parle de cette substance, sinon l'ATP-45.
+      set((st) => ({ leakFor: null, leakLead: null, plumeModels: { ...st.plumeModels } }));
+      get().setLeakSetup({ substanceId: id, substanceName: name });
+      if (!get().leakPoint) set({ simPicking: "leak" });
     },
     attachLeakScenario: (id) => set({ leakFor: id }),
     markLeakSaved: (run, model) => set({ leakSaved: { run, model } }),

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
@@ -42,6 +43,10 @@ import {
 //   • la FICHE EN MODALE, qui laisse la liste intacte derrière elle.
 // Les résultats tiennent en UNE colonne, numéros alignés : on cherche un nom ou
 // un numéro en descendant du regard, pas en balayant une grille.
+//
+// LA FICHE OUVERTE EST DANS L'ADRESSE (`?fiche=chlorine`, ADR 0109). Une fiche
+// se retrouve, se transmet, et c'est par cette adresse qu'un scénario ou le
+// simulateur de panache renvoient à la substance dont ils parlent.
 //
 // Le plafond de résultats est SERVEUR : la bibliothèque entière pèse 2,2 Mo de
 // résumés, intransportable à chaque frappe sur une liaison de campagne.
@@ -91,7 +96,16 @@ const COLONNES = "md:grid md:grid-cols-[30px_minmax(0,1.6fr)_76px_112px_76px_min
 /** Tiret d'une valeur absente (trait horizontal). */
 const TIRET = "M6 12h12";
 
+/** `useSearchParams` demande une frontière de chargement. */
 export default function SubstancesPage() {
+  return (
+    <Suspense fallback={null}>
+      <Substances />
+    </Suspense>
+  );
+}
+
+function Substances() {
   const t = useDict();
   const c = useModules().simu.chem;
   const f = useFormat();
@@ -107,6 +121,12 @@ export default function SubstancesPage() {
   /** Incrémenté par « Réessayer » : relance la même requête. */
   const [essai, setEssai] = useState(0);
   const [ouverte, setOuverte] = useState<Substance | null>(null);
+  /** La fiche ouverte, lue par l'effet de l'adresse sans en dépendre. */
+  const ouverteRef = useRef<Substance | null>(null);
+  ouverteRef.current = ouverte;
+  /** La fiche que l'adresse demande. */
+  const demandee = useSearchParams().get("fiche");
+  const showToast = useArgos((s) => s.showToast);
   const [recentes, setRecentes] = useState<string[]>([]);
 
   // --- la liste déroulante de la recherche ---------------------------------
@@ -118,6 +138,29 @@ export default function SubstancesPage() {
   const champId = useId();
 
   useEffect(() => setRecentes(lireRecentes()), []);
+
+  /** L'adresse suit la fiche ouverte, sans quitter l'écran. */
+  const adresse = useCallback((id: string | null) => window.history.replaceState(null, "", `${window.location.pathname}${id ? `?fiche=${encodeURIComponent(id)}` : ""}`), []);
+
+  // L'adresse ouvre la fiche qu'elle nomme, et la referme quand elle ne la nomme plus (retour arrière).
+  // Une fiche ouverte d'ici est déjà à l'écran quand l'adresse la rattrape : rien à relire.
+  useEffect(() => {
+    if (!demandee) return setOuverte(null);
+    let vivant = true;
+    void (async () => {
+      if (ouverteRef.current?.id === demandee) return;
+      const { data } = await api.getSubstance(demandee);
+      if (!vivant) return;
+      if (data) return setOuverte(data);
+      showToast(c.sheet_unknown);
+      adresse(null);
+    })();
+    return () => {
+      vivant = false;
+    };
+    // `c` change avec la langue : une fiche ouverte ne se relit pas pour autant.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demandee]);
 
   const nom = useCallback((s: Substance) => s.labels[lang] || s.labels.fr, [lang]);
   /** « Substances : 12 » — le libellé d'abord : la phrase reste juste à un comme à mille, dans les trois langues. */
@@ -181,6 +224,12 @@ export default function SubstancesPage() {
     setDeroule(false);
     memoriser(nom(s));
     setOuverte(s);
+    adresse(s.id);
+  };
+
+  const fermer = () => {
+    setOuverte(null);
+    adresse(null);
   };
 
   const reprendre = (terme: string) => {
@@ -527,7 +576,7 @@ export default function SubstancesPage() {
         </p>
       )}
 
-      {ouverte && <SubstanceSheetModal summary={ouverte} onClose={() => setOuverte(null)} />}
+      {ouverte && <SubstanceSheetModal summary={ouverte} onClose={fermer} />}
     </div>
   );
 }

@@ -37,6 +37,7 @@ export const FENETRES_EN: FenetresDict = {
     scenario: "Simulation · scenario of the register",
     lesson: "Scenario · what it teaches",
     scenario_link: "Scenario · what it brought about",
+    substance: "Simulation · substance of the reference",
   },
   step: {
     job: "Position and skills",

@@ -400,6 +400,7 @@ export const SIMULATION_FR = {
     links: "Ce que le scénario a fait écrire ou jouer",
     links_none: "Rien n'a encore été écrit ni joué à partir de ce scénario.",
     play: "Jouer en exercice",
+    substance_sheet: "Lire la fiche de la substance",
     link_pick: { plan: "Plan du registre", exercise: "Exercice du registre" },
     link_other: "Autre référence, saisie à la main",
     link_typed: { plan: "Le registre des plans n'a rien d'autre à relier : saisissez la référence.", exercise: "Aucun autre exercice à relier : saisissez la référence." },
@@ -517,6 +518,10 @@ export const SIMULATION_FR = {
     erg_ok: "Distances relevées",
     erg_check: "Distances à confirmer",
     erg_none: "Sans distances",
+    trace: "Tracer un panache",
+    plume_with: "Pour un panache",
+    plume_erg: "ERG 2024 et ATP-45",
+    plume_atp: "ATP-45 seul",
     list_label: "Substances trouvées",
     count: "Substances\u00a0: {n}",
     letter_count: "Lettre {l}, substances\u00a0: {n}",
@@ -555,6 +560,7 @@ export const SIMULATION_FR = {
     grp_response: "Conduite de l'intervention",
     grp_identify: "Reconnaître la matière",
     sheet_loading: "Lecture de la fiche…",
+    sheet_unknown: "Cette substance n'est pas au référentiel.",
   },
   // Ce que tous les modèles partagent : la fiche dont on joue l'hypothèse, le calcul, le résultat qu'on garde.
   model: {
@@ -688,6 +694,9 @@ export const SIMULATION_FR = {
     new_name: "{substance}, rejet à {place}",
     new_name_bare: "Rejet chimique à {place}",
     new_nowhere: "un point de la carte",
+    read_sheet: "Lire la fiche",
+    substance_gone: "Cette substance n'est pas au référentiel\u00a0: l'hypothèse reste sans substance.",
+    from_sheet: "Hypothèse ouverte sur {name}\u00a0: posez le rejet sur la carte.",
   },
   // --- simulateur de tsunami (ADR 0101) ---
   tsu: {

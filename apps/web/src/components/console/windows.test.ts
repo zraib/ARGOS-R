@@ -22,7 +22,6 @@ const NUES: Record<string, string> = {
   "components/morgue/AddMorgueModal.tsx": "`Composer` posé à la main, avec sa carte",
   "components/morgue/DeployMobileModal.tsx": "`Composer` posé à la main, avec sa carte",
   "components/org/AddEntityModals.tsx": "`Composer` posé à la main, avec sa carte",
-  "components/substances/SubstanceSheetModal.tsx": "la fiche d'une substance",
   "components/triage/VictimModal.tsx": "le parcours d'une victime, dont chaque geste a sa fenêtre",
 };
 
