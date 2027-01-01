@@ -17,6 +17,16 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { watchDays } from "@/modules/anticipation/domain/outlook";
+import { HAZARD_FEEDS, type HazardFeeds } from "@/modules/anticipation/ports/anticipation.ports";
+
+/** De la pluie forte demain à Al Haouz ; aucune source n'est jointe pour de vrai. */
+const AT = new Date().toISOString();
+const FEEDS: HazardFeeds = {
+  weather: async () => ({ ok: true, at: AT, data: [{ province: "Al Haouz", days: watchDays(new Date()).map((date, i) => ({ date, tmax: 20, tmin: 8, rain: i === 1 ? 95 : 0, rainProb: 90, wind: 20, gust: 40, snow: 0, humidity: 60 })) }] }),
+  rivers: async () => ({ ok: true, at: AT, data: [] }),
+  quakes: async () => ({ ok: true, at: AT, data: [] }),
+};
 
 let runtime: Server;
 const runtimeCalls: { path: string; system: string; user: string }[] = [];
@@ -69,7 +79,7 @@ describe("Assistant — droits et flux via HTTP", () => {
   beforeAll(async () => {
     process.env.AUTH_MODE = "dev";
     process.env.LLM_URL = await fakeOllama();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(HAZARD_FEEDS).useValue(FEEDS).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
@@ -202,7 +212,7 @@ describe("Assistant — droits et flux via HTTP", () => {
       const res = await base().post("/api/assistant/copilot").set(await auth(role)).send(question("Vigilance sur sept jours ?")).expect(200);
       return eventsOf(res.text).find((e) => e.type === "layer1")!.answer!;
     };
-    expect(await answerFor("strategic")).toMatchObject({ intent: "outlook", text: expect.stringContaining("Ce que la vigilance annonce") });
+    expect(await answerFor("strategic")).toMatchObject({ intent: "outlook", text: expect.stringMatching(/Ce que la vigilance annonce[\s\S]*Marrakech-Safi[\s\S]*pluie en \*\*rouge\*\*/) });
     expect(await answerFor("resp_equipment")).toMatchObject({ intent: "outlook", text: expect.stringContaining("aucune prévision à rapporter") });
   });
 });
