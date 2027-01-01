@@ -24,7 +24,7 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { pointInMorocco } from "@/lib/map/morocco";
 import { playGlobalAlert, playNationalAlert } from "@/lib/sound";
-import { HREF } from "@/lib/nav";
+import { HREF, quakeHref } from "@/lib/nav";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { useOpens } from "@/lib/useNavContext";
@@ -37,7 +37,8 @@ export function QuakeAlert() {
   const a = useModules().anticipation;
   const fmt = useFormat();
   const router = useRouter();
-  const mapOpen = useOpens()(HREF.map);
+  const opens = useOpens();
+  const mapOpen = opens(HREF.map);
   const quakesOn = useArgos((s) => s.quakesOn);
   const loadQuakes = useArgos((s) => s.loadQuakes);
   const seisConfig = useArgos((s) => s.seisConfig);
@@ -71,6 +72,7 @@ export function QuakeAlert() {
 
   if (!alert) return null;
   const view = () => { focusQuake(alert); dismiss(); router.push(HREF.map); };
+  const effects = () => { dismiss(); router.push(quakeHref(alert.id)); };
   const nContacts = seisConfig?.contacts.length ?? 0;
   const titre = isMa ? f.alert_ma_title : f.alert_title;
 
@@ -168,6 +170,10 @@ export function QuakeAlert() {
               <button type="button" className="btn-primaire min-h-[44px] flex-1 text-[13px] sm:min-h-[36px] sm:flex-none" onClick={view}>
                 <Icon path={UI_ICONS.map} size={15} /> {f.alert_view}
               </button>
+            )}
+            {/* Ses effets estimés : seulement pour un séisme du pays, le suivi ne couvre pas le monde. */}
+            {isMa && opens(HREF.seismic) && (
+              <button type="button" className="btn-secondaire min-h-[44px] text-[13px] sm:min-h-[36px]" onClick={effects}>{a.seis.effects}</button>
             )}
             <button type="button" className="btn-discret min-h-[44px] text-[13px] sm:min-h-[36px]" onClick={dismiss}>
               {f.alert_dismiss}

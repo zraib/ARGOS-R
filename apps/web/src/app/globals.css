@@ -57,6 +57,12 @@
   --serie-cat-2: 192 138 18;
   --serie-cat-3: 164 58 168;
   --serie-cat-4: 15 154 140;
+  /* Vigilance : jaune, orange, rouge. La clarté baisse à chaque cran : l'ordre
+     se lit aussi sans les teintes. Le jaune doit rester jaune : sur blanc, il
+     tient par son contour. */
+  --vigi-2: 240 185 11;
+  --vigi-3: 214 80 12;
+  --vigi-4: 153 27 27;
   --or-text-500: 132 100 16;
   --or-text-600: 112 85 12;
 
@@ -109,6 +115,9 @@
   --serie-cat-2: 196 147 42;
   --serie-cat-3: 207 119 201;
   --serie-cat-4: 31 166 148;
+  --vigi-2: 250 204 21;
+  --vigi-3: 249 115 22;
+  --vigi-4: 220 38 38;
   --or-text-500: 208 171 75;
   --or-text-600: 221 187 92;
 

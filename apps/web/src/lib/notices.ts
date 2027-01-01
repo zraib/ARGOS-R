@@ -4,8 +4,9 @@
 
 import type { Dict } from "@/lib/i18n/translations";
 import type { ModulesDict } from "@/lib/i18n/modules";
-import { tpl } from "@/lib/i18n/format";
+import { formatWeekday, localeOf, tpl } from "@/lib/i18n/format";
 import { nrbcFamilyLabel } from "@/lib/helpers";
+import { dayDate, type HazardKind, type Level } from "@/lib/anticipation/vigilance";
 import type { NeedLevel } from "@/lib/data/dispatch";
 import type { Role } from "@/lib/roles";
 import type { Lang, MyEntity, Notice } from "@/lib/types";
@@ -48,7 +49,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "bons" | "exercice" | "deces" | "roles">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "bons" | "exercice" | "deces" | "roles">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -111,6 +112,11 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const h = m.operations.hazard.notice;
       const what = tpl(h.what, { name: n.substance?.[lang] ?? nrbcFamilyLabel(n.family, t) });
       return { title: n.titre, what: [what, n.isolationM ? tpl(h.isolation, { n: n.isolationM }) : "", n.byName].filter(Boolean).join(" · "), detail: n.incidentId };
+    }
+    case "watch": {
+      const v = m.veille;
+      const said = (h: (typeof n.hazards)[number]) => tpl(v.notice.hazard, { hazard: v.hazard[h.hazard as HazardKind], day: formatWeekday(dayDate(h.date), lang), province: h.province });
+      return { title: n.region, what: [tpl(v.notice.what, { level: v.level[n.level as Level].toLocaleLowerCase(localeOf(lang)) }), ...n.hazards.map(said)].join(" · ") };
     }
     case "means":
       return { title: n.name, what: [m.moyens.notice.kinds[n.means], tpl(m.moyens.notice[n.step], { name: n.byName })].join(" · "), detail: n.incidentId };

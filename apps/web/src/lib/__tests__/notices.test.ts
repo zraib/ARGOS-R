@@ -14,12 +14,13 @@ import { TRACES_FR } from "@/lib/i18n/areas/traces.fr";
 import { EXERCICE_FR } from "@/lib/i18n/areas/exercice.fr";
 import { FAMILLES_FR } from "@/lib/i18n/areas/familles.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
+import { VEILLE_FR } from "@/lib/i18n/areas/veille.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { MyEntity, Notice } from "@/lib/types";
 
-const AREAS = { bons: BONS_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
+const AREAS = { bons: BONS_FR, veille: VEILLE_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {
@@ -65,6 +66,16 @@ describe("alertes adressées", () => {
     expect(noticeText({ ...base, ...chlore }, FR_DICT, "fr", AREAS)).toEqual({ title: "Fuite au port", what: "Danger identifié\u00a0: Chlore · isolement 1000 m · Cdt H. Amrani", detail: "INC-1" });
     expect(noticeText({ ...base, ...chlore }, FR_DICT, "en", AREAS).what).toContain("Chlorine");
     expect(noticeText({ ...base, family: "R" }, FR_DICT, "fr", AREAS).what).toBe("Danger identifié\u00a0: Radiologique · Cdt H. Amrani");
+  });
+  it("une région qui monte dit son niveau, puis chaque aléa, son jour et sa province", () => {
+    const n: Notice = {
+      id: "x", at: "2027-01-01T08:00:00Z", kind: "watch", region: "Fès-Meknès", level: 3,
+      hazards: [
+        { hazard: "rain", level: 3, date: "2027-01-04", province: "Taounate" },
+        { hazard: "wind", level: 3, date: "2027-01-03", province: "Ifrane" },
+      ],
+    };
+    expect(noticeText(n, FR_DICT, "fr", AREAS)).toEqual({ title: "Fès-Meknès", what: "Vigilance orange · Pluie lun. 4, Taounate · Vent dim. 3, Ifrane" });
   });
   it("un site dit ce qu'il est et ce qu'il devient ; un moyen partagé, qui le partage", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "means" as const, meansId: "MM1", incidentId: "INC-1", name: "Morgue mobile du port", byName: "Gén. T. Mansouri" };

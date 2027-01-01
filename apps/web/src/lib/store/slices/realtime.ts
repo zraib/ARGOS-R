@@ -171,6 +171,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           void get().loadForecasts();
           return;
         }
+        if (e.kind === "anticipation") {
+          // La vigie a vu un niveau changer : le tableau se relit, et les écrans de détail avec lui.
+          get().refreshWatch();
+          return;
+        }
         if (e.kind === "domain") {
           // Quelqu'un a changé un incident, une victime, une unité, un
           // hôpital… : on relit ce qu'on a le droit de voir, et les prévisions
@@ -233,6 +238,8 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
         if (e.kind === "plans") {
           // Un plan a été inscrit, modifié, déclenché, levé ou retiré : même règle.
           if (get().plansRegister) void get().loadPlans();
+          // La couverture des aléas annoncés en dépend.
+          if (get().watch) get().refreshWatch();
           return;
         }
         if (e.kind === "triage") {

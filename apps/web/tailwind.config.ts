@@ -61,6 +61,8 @@ const config: Config = {
           3: token("serie-cat-3"),
           4: token("serie-cat-4"),
         },
+        // Vigilance d'un aléa (jaune, orange, rouge), pour une marque pleine.
+        vigi: { 2: token("vigi-2"), 3: token("vigi-3"), 4: token("vigi-4") },
         // Anneau de focus du thème courant.
         focus: token("focus"),
         // Vert de l'insigne — identité, bouton primaire du thème clair.

@@ -22,6 +22,7 @@ import type { PosteDict } from "@/lib/i18n/areas/poste.fr";
 import type { OrganisationDict } from "@/lib/i18n/areas/organisation.fr";
 import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
 import type { TableauxDict } from "@/lib/i18n/areas/tableaux.fr";
+import type { VeilleDict } from "@/lib/i18n/areas/veille.fr";
 import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
@@ -838,4 +839,5 @@ export interface ModulesDict {
   organisation: OrganisationDict;
   /** Tableaux de bord de Capacité (ADR 0037) : l'accueil et les six registres. */
   tableaux: TableauxDict;
+  veille: VeilleDict;
 }

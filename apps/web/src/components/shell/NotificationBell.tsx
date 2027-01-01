@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, morgueHref, movementHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HOME_HREF, HREF, SIGNALS_HREF, channelHref, exerciseHref, forecastHref, incidentHref, morgueHref, movementHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
@@ -61,6 +61,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   tracing: { icon: UI_ICONS.outline, urgent: false },
   convoy: { icon: NAV_ICONS.dispatch, urgent: true },
   hazard: { icon: UI_ICONS.nrbc, urgent: true },
+  watch: { icon: UI_ICONS.eye, urgent: true },
   means: { icon: UI_ICONS.tent, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
   exercise: { icon: UI_ICONS.flag, urgent: false },
@@ -210,6 +211,11 @@ export function NotificationBell() {
       router.push(relativeHref(n.requestId));
       return;
     }
+    if (n.kind === "watch") {
+      // Une vigilance qui monte se lit dans la prévision de sa région.
+      router.push(opens(forecastHref(n.region)) ? forecastHref(n.region) : HOME_HREF);
+      return;
+    }
     if (n.kind === "hazard") {
       // La substance et ses distances sont sur la fiche, pour le responsable comme pour les PC.
       router.push(incidentHref(n.incidentId));
@@ -259,6 +265,7 @@ export function NotificationBell() {
     tracing: carte,
     convoy: opens(HREF.dispatch) ? m.conduite.transport.notice.open : carte,
     hazard: dispositif.open_incident,
+    watch: m.veille.notice.open,
     means: avis.open_site,
     channel_invite: m.comms.invitation.open,
     exercise: m.exercice.notice.open,

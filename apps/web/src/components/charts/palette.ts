@@ -45,6 +45,17 @@ export const SERIE_CAPACITE = {
 } as const;
 
 /**
+ * Vigilance d'un aléa, du vert au rouge. Le vert est discret : c'est l'état de
+ * repos, et l'œil doit aller aux trois autres.
+ */
+export const SERIE_VIGILANCE = {
+  1: "rgb(var(--serie-nominal) / 0.28)",
+  2: "rgb(var(--vigi-2))",
+  3: "rgb(var(--vigi-3))",
+  4: "rgb(var(--vigi-4))",
+} as const;
+
+/**
  * Grades de dommage EMS-98, du plus léger (1) au plus lourd (5) : les teintes
  * des pastilles de grade — vert, bleu, ambre, rouge, rouge profond (`red-700`).
  */

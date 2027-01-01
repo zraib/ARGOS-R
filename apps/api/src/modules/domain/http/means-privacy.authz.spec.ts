@@ -17,6 +17,7 @@ import { SwaggerModule } from "@nestjs/swagger";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { HAZARD_FEEDS, type HazardFeeds } from "@/modules/anticipation/ports/anticipation.ports";
 import { DomainService } from "@/modules/domain/domain.service";
 import { FieldHospitalsService } from "@/modules/field-hospitals/application/field-hospitals.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
@@ -38,8 +39,16 @@ const CIVILS: [role: string, matricule: string][] = [
   ["resp_shelter", "r.tahiri"],
 ];
 
+/** Un séisme assez fort pour que des moyens militaires soient à sa portée : la veille a de quoi se taire. */
+const FEEDS: HazardFeeds = {
+  weather: async () => ({ ok: true, at: null, data: [] }),
+  rivers: async () => ({ ok: true, at: null, data: [] }),
+  quakes: async () => ({ ok: true, at: new Date().toISOString(), data: [{ id: "q-fort", time: new Date().toISOString(), mag: 7.5, depth: 12, place: "MOROCCO", ll: [-7.4, 32.8] }] }),
+};
+
 /** De quoi remplir les chemins à paramètre ; plusieurs valeurs : toutes sont essayées. */
 const PARAMS: Record<string, string[]> = {
+  "/api/anticipation/quakes/{id}": ["q-fort"],
   "/api/incidents/{id}/victims": [SEISME],
   "/api/incidents/{id}/deployments": [SEISME],
   "/api/incidents/{id}/dashboard": [SEISME],
@@ -112,7 +121,7 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
 
   beforeAll(async () => {
     process.env.AUTH_MODE = "dev";
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(HAZARD_FEEDS).useValue(FEEDS).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
@@ -154,6 +163,8 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
     expect(leaks).toEqual([]);
     // Le filtre ne vaut que s'il a de quoi filtrer.
     expect(served).toBeGreaterThan(150);
+    const shaken = (await base().get("/api/anticipation/quakes/q-fort").set(await coia()).expect(200)).text;
+    expect(military().some((n) => shaken.includes(n))).toBe(true);
   }, 120_000);
 
   it("le PC FAR partage une unité : les civils de l'incident la voient, ceux d'une autre région non ; retirée, elle se tait", async () => {

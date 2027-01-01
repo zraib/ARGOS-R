@@ -27,6 +27,8 @@ import {
   type PlanStatus,
   type PlansState,
 } from "@/modules/plans/domain/plans";
+import { hazardsInText, regionsInText, type PlanHazard } from "@/modules/plans/domain/coverage";
+import { REGIONS } from "@/shared/regions";
 import {
   PLANS_CLOCK,
   PLANS_DIRECTORY,
@@ -57,6 +59,16 @@ export interface PlansRegisterView {
   canCommand: boolean;
   /** Le compte peut retirer un plan (`plans:delete`, Super Administrateur). */
   canDelete: boolean;
+}
+
+/** Ce qu'un plan couvre : les aléas et les régions (vide : tout le pays). */
+export interface PlanCoverFact {
+  id: string;
+  name: string;
+  active: boolean;
+  triggered: boolean;
+  hazards: PlanHazard[];
+  regions: string[];
 }
 
 /** Ce que le compte peut faire ici. */
@@ -102,6 +114,18 @@ export class PlansService {
           planNumber(a.id) - planNumber(b.id),
       );
     return { plans, ...rights };
+  }
+
+  /** Ce que chaque plan couvre, pour la veille des aléas. Une zone que le référentiel ne connaît pas ne couvre aucune région. */
+  facts(): PlanCoverFact[] {
+    return this.state.items.map((p) => ({
+      id: p.id,
+      name: p.name,
+      active: p.status === "active",
+      triggered: p.triggered !== null,
+      hazards: hazardsInText(`${p.name} ${p.type}`),
+      regions: regionsInText(p.zone, REGIONS) ?? [p.zone],
+    }));
   }
 
   create(input: NewPlanInput, username: string, rights: PlansRights): PlansRegisterView {

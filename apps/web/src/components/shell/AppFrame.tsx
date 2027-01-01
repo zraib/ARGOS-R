@@ -180,6 +180,12 @@ export function AppFrame({ children }: { children: ReactNode }) {
     if (ready && permissionsKnown) void loadExercises();
   }, [ready, permissionsKnown, role, loadExercises]);
 
+  // La vigilance des régions : l'accueil et la cloche s'en servent sur tous les écrans.
+  const loadWatch = useArgos((s) => s.loadWatch);
+  useEffect(() => {
+    if (ready && permissionsKnown) void loadWatch();
+  }, [ready, permissionsKnown, role, loadWatch]);
+
   // Dans un exercice, tout l'écran commence sous son bandeau.
   useEffect(() => {
     document.documentElement.toggleAttribute("data-exercice", exercise !== null);

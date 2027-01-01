@@ -516,6 +516,17 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getReference: () => client.GET("/api/reference"),
     getSeismicEvents: (minmag = 2.5, region: "morocco" | "world" = "world") =>
       client.GET("/api/seismic/events", { params: { query: { minmag: String(minmag), region } } }),
+    // --- anticipation : vigilance, prévisions, projections, séismes (ADR 0083) ---
+    /** Le tableau de vigilance : aléas par région sur sept jours, moyens, plans, manques (`seismic:view`). */
+    getWatch: () => client.GET("/api/anticipation/watch"),
+    /** La prévision d'une région, province par province et oued par oued. */
+    getRegionForecast: (region: string) => client.GET("/api/anticipation/forecast", { params: { query: { region } } }),
+    /** Où vont les capacités au rythme mesuré : chaque série selon les droits du compte. */
+    getProjections: () => client.GET("/api/anticipation/projections"),
+    /** Les séismes du Maroc et de ses abords sur trente jours. */
+    getNationalQuakes: () => client.GET("/api/anticipation/quakes"),
+    /** Ce qu'un séisme a pu toucher : intensités, moyens exposés, répliques. */
+    getQuakeImpact: (id: string) => client.GET("/api/anticipation/quakes/{id}", { params: { path: { id } } }),
     getSeismicAlertConfig: () => client.GET("/api/seismic/alert-config"),
     updateSeismicAlertConfig: (body: { maMinMag: number; globalMinMag: number; contacts: { name: string; phone: string; email: string }[] }) =>
       client.PATCH("/api/seismic/alert-config", { body }),

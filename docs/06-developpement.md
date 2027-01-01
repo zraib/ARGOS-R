@@ -131,6 +131,7 @@ Toutes les variables lues par le code, avec leur défaut. Gabarits :
 | `SEED_DEMO_ACCOUNTS` | `off` en production | `on` = semer aussi les comptes de démonstration en production (codes publiés dans le dépôt) ; toujours semés hors production |
 | `AVIATION_FEED` | `opensky` | `opensky` (flux réel) ou `exercise` (flux d'exercice, hors ligne) |
 | `AVIATION_FEED_TTL_MS` | `5000` | durée de vie du cache de positions |
+| `HAZARD_WATCH` | `on` | `off` = la vigie des aléas reste au repos (station sans accès à l'extérieur, tests) ; le tableau reste lisible (ADR 0083) |
 | `OPENSKY_USERNAME` / `OPENSKY_PASSWORD` | — | identifiants OpenSky (quota étendu ; anonymes sinon) |
 | `NRBC_DATA_DIR` | `apps/api/data` | données de la bibliothèque de substances |
 | `FMC920_PORT` | — (écouteur **non démarré** si absent) | port TCP de l'écouteur Teltonika Codec 8/8E |

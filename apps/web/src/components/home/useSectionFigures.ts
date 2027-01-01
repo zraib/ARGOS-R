@@ -9,17 +9,17 @@
 // Un chiffre que le rôle ne peut pas lire n'apparaît pas : un « 0 » laisserait
 // croire que rien ne se passe.
 
-import { quakesLast24h } from "@/app/anticipation/_parts/quakes";
 import { useArgos, useModules } from "@/lib/store";
 import { isActiveIncident, isSimulable } from "@/lib/derive";
 import type { SectionKey } from "@/lib/nav";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { ACT_LEVEL, regionsFrom } from "@/lib/anticipation/vigilance";
 import { mayRead } from "@/lib/permissions";
 import { DOMAIN_READS } from "@/lib/store/slices/domain";
 
 export interface SectionFigure {
   label: string;
-  /** Valeur affichée ; `null` : pas de chiffre, le libellé est un état (« Flux sismique indisponible »). */
+  /** Valeur affichée ; `null` : pas de chiffre, le libellé est un état (« Vigilance indisponible »). */
   value: string | null;
   /** Le chiffre est inconnu : « — » à l'écran, `m_none_sr` pour les lecteurs d'écran. */
   unknown?: boolean;
@@ -38,8 +38,8 @@ export function useSectionFigures(): Record<SectionKey, SectionFigure[]> {
   const incidents = useArgos((s) => s.incidents);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
-  const quakes = useArgos((s) => s.quakes);
-  const feed = useArgos((s) => s.quakesFeed);
+  const watch = useArgos((s) => s.watch);
+  const watchStatus = useArgos((s) => s.watchStatus);
 
   const inconnu = (label: string): SectionFigure => ({ label, value: sh.m_none, unknown: true });
   const chiffre = (perm: string, label: string, v: number, alert = false): SectionFigure[] =>
@@ -48,18 +48,19 @@ export function useSectionFigures(): Record<SectionKey, SectionFigure[]> {
   const active = incidents.filter(isActiveIncident);
   const critical = active.filter((i) => i.sev === "high").length;
   const freeBeds = hospitals.reduce((sum, h) => sum + Math.max(0, h.lits - h.occ), 0);
-  const maxMag = quakes.reduce((max, q) => Math.max(max, q.mag), 0);
+  // Aucune source n'a rien donné : une vigilance à zéro passerait pour un calme.
+  const mute = watch ? watch.regions.every((r) => r.level === null) : watchStatus === "error";
 
   const anticipation: SectionFigure[] =
     permissions !== null && !lisible("seismic:view")
       ? []
-      : feed === "down"
-        ? [{ label: sh.m_feed_down, value: null }]
-        : feed === "idle" || permissions === null
-          ? [inconnu(sh.m_quakes), inconnu(sh.m_mag_max)]
+      : mute
+        ? [{ label: sh.m_watch_down, value: null }]
+        : watch === null
+          ? [inconnu(sh.m_regions_high), inconnu(sh.m_gaps)]
           : [
-              { label: sh.m_quakes, value: n(quakesLast24h(quakes).length) },
-              maxMag > 0 ? { label: sh.m_mag_max, value: maxMag.toFixed(1) } : inconnu(sh.m_mag_max),
+              { label: sh.m_regions_high, value: n(regionsFrom(watch.regions, ACT_LEVEL).length), alert: regionsFrom(watch.regions, 4).length > 0 },
+              { label: sh.m_gaps, value: n(watch.gaps.length) },
             ];
 
   return {

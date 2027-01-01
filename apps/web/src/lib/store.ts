@@ -13,6 +13,7 @@ import { createAiSlice, type AiSlice } from "@/lib/store/slices/ai";
 import { createAviationSlice, type AviationSlice } from "@/lib/store/slices/aviation";
 import { createChatSlice, type ChatSlice } from "@/lib/store/slices/chat";
 import { createCommsSlice, type CommsSlice } from "@/lib/store/slices/comms";
+import { createAnticipationSlice, type AnticipationSlice } from "@/lib/store/slices/anticipation";
 import { createFloodSlice, type FloodSlice } from "@/lib/store/slices/flood";
 import { createFireSlice, type FireSlice } from "@/lib/store/slices/fire";
 import { createWardsSlice, type WardsSlice } from "@/lib/store/slices/wards";
@@ -48,7 +49,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -63,6 +64,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createAviationSlice(...a),
   ...createChatSlice(...a),
   ...createCommsSlice(...a),
+  ...createAnticipationSlice(...a),
   ...createFloodSlice(...a),
   ...createFireSlice(...a),
   ...createWardsSlice(...a),

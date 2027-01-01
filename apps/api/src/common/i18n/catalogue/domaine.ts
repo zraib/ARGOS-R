@@ -3,6 +3,14 @@
 import type { Catalogue } from "@/common/i18n/translate";
 
 export const DOMAINE: Catalogue = {
+  "Région inconnue du suivi.": [
+    "Region not covered by the watch.",
+    "جهة غير مشمولة باليقظة.",
+  ],
+  "Séisme inconnu du suivi.": [
+    "Earthquake not covered by the watch.",
+    "زلزال غير مشمول باليقظة.",
+  ],
   "L'opération {0} est close ou archivée.": [
     "Operation {0} is closed or archived.",
     "العملية {0} مغلقة أو مؤرشفة.",

@@ -37,7 +37,7 @@ export class StationAccounts implements ExerciseAccounts {
 }
 
 /** Réglages et relevés publics : les mêmes des deux côtés, pour ne pas les redemander aux services extérieurs. */
-const SHARED = ["incident-types", "seismic-alert-config", "seismic-notified", "assistant", "weather-grid", "weather-grid-world", "floods"] as const;
+const SHARED = ["incident-types", "seismic-alert-config", "seismic-notified", "assistant", "weather-grid", "weather-grid-world", "weather-provinces", "floods"] as const;
 
 export class StationMeans implements ExerciseMeans {
   constructor(

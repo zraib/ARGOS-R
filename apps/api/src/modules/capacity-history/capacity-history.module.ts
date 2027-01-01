@@ -30,5 +30,6 @@ import { RosterModule } from "@/modules/roster/roster.module";
     CapacityHistoryService,
     CapacityHistoryRegistrar,
   ],
+  exports: [CapacityHistoryService],
 })
 export class CapacityHistoryModule {}

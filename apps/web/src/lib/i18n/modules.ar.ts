@@ -18,6 +18,7 @@ import { POSTE_AR } from "@/lib/i18n/areas/poste.ar";
 import { ORGANISATION_AR } from "@/lib/i18n/areas/organisation.ar";
 import { SOINS_AR } from "@/lib/i18n/areas/soins.ar";
 import { TABLEAUX_AR } from "@/lib/i18n/areas/tableaux.ar";
+import { VEILLE_AR } from "@/lib/i18n/areas/veille.ar";
 import { OPERATIONS_AR } from "@/lib/i18n/areas/operations.ar";
 import { SIMULATION_AR } from "@/lib/i18n/areas/simulation.ar";
 import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
@@ -465,6 +466,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   soins: SOINS_AR,
   organisation: ORGANISATION_AR,
   tableaux: TABLEAUX_AR,
+  veille: VEILLE_AR,
   operations: OPERATIONS_AR,
   simu: SIMULATION_AR,
   admin: ADMIN_AR,

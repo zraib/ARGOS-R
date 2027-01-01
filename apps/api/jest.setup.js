@@ -44,3 +44,7 @@ NestApplication.prototype.init = async function initEtEcoute() {
   if (!serveur.listening) await new Promise((ok, ko) => serveur.once("error", ko).listen(0, "127.0.0.1", ok));
   return app;
 };
+
+// La vigie des aléas interroge des services extérieurs dès le démarrage : les
+// suites HTTP montent l'application entière et n'ont pas à les solliciter.
+process.env.HAZARD_WATCH = "off";

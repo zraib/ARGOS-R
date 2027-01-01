@@ -180,9 +180,9 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | --- | --- |
 | `/` | accueil : le globe (carte opérationnelle en projection globe) et la fenêtre des quatre sections, leurs chiffres, l'accès à chacune |
 | **Anticipation** | |
-| `/anticipation` | veille : niveau d'alerte, séismes récents, fil des événements |
-| `/anticipation/sismologie` | activité sismique CSEM/EMSC en direct |
-| `/anticipation/prediction` | conscience situationnelle et risques calculés |
+| `/anticipation` | veille (ADR 0083) : le schéma « de la mesure à la décision », la carte de vigilance par province, ce qui manque aux régions menacées, la matrice régions et aléas sur sept jours, les aléas face aux plans, ce qui a changé, les séismes et les capacités à 24 heures |
+| `/anticipation/sismologie` | séismes du Maroc et abords sur 30 jours ; fiche d'un séisme (`?seisme=…`) : intensité estimée par chef-lieu, hôpitaux, abris et unités à vérifier, répliques, opérations et plans ; le monde (`?vue=monde`) |
+| `/anticipation/prediction` | prévisions d'une région (`?region=…`, par défaut celle du compte, sinon la plus exposée) : aléas jour par jour, moyens, météo des provinces et oueds devant leurs seuils, capacités du pays projetées à 24 heures |
 | `/anticipation/analytique` | indicateurs et graphiques calculés par le serveur (`GET /analytics`) : délai moyen d'intervention et d'évacuation sur 30 jours avec leur nombre de mesures, délai par étape, tendance, utilisation, saturation, issues du triage (ADR 0023) |
 | `/anticipation/orsec` | tableau ORSEC : bilan, moyens et convois ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
 | `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
