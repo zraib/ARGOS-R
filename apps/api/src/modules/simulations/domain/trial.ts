@@ -140,7 +140,7 @@ export interface TrialElsewhere {
 }
 
 /**
- * Une épreuve posée hors de toute fiche (ADR 0106) : le bilan face aux moyens,
+ * Une épreuve posée hors de toute fiche (ADR 0107) : le bilan face aux moyens,
  * puis où ils sont. `holders` nomme, pour chaque besoin demandé, les moyens de
  * la région qui y répondent, les mieux pourvus d'abord ; `elsewhere` nomme,
  * pour chaque besoin que la région ne couvre pas, les régions qui en ont le plus.
