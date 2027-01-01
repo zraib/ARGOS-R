@@ -100,6 +100,7 @@ dépendance runtime.
 | [0092](0092-un-dommage-est-un-lieu-et-appelle-une-suite.md) | Un dommage est un lieu de l'opération, avec son point et ses sans-abri ; il appelle une suite (abri, barrage, périmètre, nouveau passage) et la clôture attend que chacun ait un abri |
 | [0093](0093-un-formulaire-part-des-donnees-et-s-approuve-a-deux.md) | Le dossier ICS d'une opération : chaque formulaire part des données, s'approuve à deux, se renvoie avec une raison ; le plan approuvé s'imprime d'un bloc |
 | [0094](0094-chaque-demande-mene-au-bon-moyen.md) | Répartition : à chaque demande, les dépôts, hôpitaux, abris ou unités qui peuvent y répondre ; un convoi y répond, le stock suit, et la demande finit quand le moyen est arrivé |
+| [0095](0095-une-route-coupee-mene-a-un-travail.md) | Un constat ouvre le bon de travail qui le répare et dit où il en est ; le travail contrôlé ramène quelqu'un sur place. Le tableau des bons se range par qui doit agir |
 | [0100](0100-un-scenario-laisse-une-trace.md) | Un scénario est une fiche tenue par le serveur : l'hypothèse, ce que le modèle en dit, l'épreuve des moyens, la leçon ; le bilan se pose, il ne se calcule pas ; plus de note sur cent |
 | [0101](0101-un-tsunami-se-calcule-sur-le-poste.md) | Le tsunami, cinquième aléa : une faille connue du golfe de Cadix ou un séisme libre, calculé sur le poste, dans un fil à part, sur des fonds marins embarqués ; heures d'arrivée, hauteur au pied de la côte, niveaux du système d'alerte, et ses limites dites à l'écran |
 

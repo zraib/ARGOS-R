@@ -5,7 +5,7 @@
 import { DamageService } from "@/modules/damage/application/damage.service";
 import { DamageNotFoundError, DamageStateError, DamageValidationError, emptyDamageState, type DamageState } from "@/modules/damage/domain/damage";
 import { demoDamageState, placedDemo, withoutDemo } from "@/modules/damage/infrastructure/demo-damage";
-import type { DamageStore } from "@/modules/damage/ports/damage.ports";
+import type { DamageStore, DamageWork } from "@/modules/damage/ports/damage.ports";
 
 class MemoryStore implements DamageStore {
   saved: DamageState[] = [];
@@ -23,7 +23,7 @@ const as = (username: string, sees: readonly string[] = ["INC-1", "INC-2"]) => (
 const terrain = as("m.terrain");
 const site = { incidentId: "INC-1", kind: "other", ll: [-8, 31] as [number, number] };
 
-function setup(initial?: DamageState, housed = 0) {
+function setup(initial?: DamageState, housed = 0, works: DamageWork[] = []) {
   const store = new MemoryStore(initial);
   let events = 0;
   let clock = Date.parse("2026-12-15T10:00:00Z");
@@ -32,6 +32,7 @@ function setup(initial?: DamageState, housed = 0) {
     { nameOf: (u) => (u === "m.terrain" ? "Sgt. H. Sebti" : "") },
     { isOpen: (id) => id !== "INC-2" },
     { housedFrom: () => housed },
+    { running: async () => works },
     { changed: () => void events++ },
     { now: () => new Date((clock += 60_000)) },
   );
@@ -50,6 +51,30 @@ describe("DamageService", () => {
     expect(all.service.homeless("INC-1")).toEqual([]);
     expect([all.service.dropIncident("INC-2"), all.service.dropIncident("INC-1")]).toEqual([0, 1]);
     expect(all.service.view(terrain).assessments).toEqual([]);
+  });
+
+  it("chaque lieu dit où en est son dernier travail, et l'unité à qui la voit", async () => {
+    const works: DamageWork[] = [
+      { id: "BT-2", damageId: "EV-1", status: "inprogress", at: "2026-12-15T12:00:00Z", due: "2026-12-15T18:00:00Z", unitId: "U2" },
+      { id: "BT-1", damageId: "EV-1", status: "verified", at: "2026-12-14T12:00:00Z", due: "2026-12-14T18:00:00Z", unitId: "U4" },
+    ];
+    const { service } = setup(undefined, 0, works);
+    service.record({ ...site, kind: "road", building: "Pont", zone: "Asni", grade: 4, habitability: "no" }, terrain);
+    service.record({ ...site, building: "École", zone: "Asni", grade: 2, habitability: "ok" }, terrain);
+    const read = async (sees: boolean) => (await service.withRepairs(service.view(terrain), () => sees)).assessments.map((d) => d.repair);
+    expect(await read(true)).toEqual([undefined, { id: "BT-2", status: "inprogress", at: "2026-12-15T12:00:00Z", due: "2026-12-15T18:00:00Z", unitId: "U2" }]);
+    expect(await read(false)).toEqual([undefined, { id: "BT-2", status: "inprogress", at: "2026-12-15T12:00:00Z", due: "2026-12-15T18:00:00Z" }]);
+  });
+
+  it("un travail s'ouvre sur un lieu d'une opération en cours que le compte suit", () => {
+    const { service } = setup();
+    service.record({ ...site, building: "Pont", zone: "Asni", grade: 4, habitability: "no" }, terrain);
+    expect(service.toRepair("EV-1", terrain)).toEqual({ incidentId: "INC-1" });
+    expect(() => service.toRepair("EV-1", as("x", []))).toThrow(DamageNotFoundError);
+    const closed = setup({ seq: 1, items: [{ ...service.view(terrain).assessments[0], incidentId: "INC-2" }] });
+    expect(() => closed.service.toRepair("EV-1", terrain)).toThrow("on n'y ouvre plus de travail");
+    const loose = setup({ seq: 1, items: [{ ...service.view(terrain).assessments[0], incidentId: "" }] });
+    expect(() => loose.service.toRepair("EV-1", terrain)).toThrow("rattachée à aucune opération");
   });
 
   it("ouvre des fiches au nom du compte et à l'heure du serveur, la dernière évaluée d'abord", () => {

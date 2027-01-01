@@ -29,16 +29,25 @@ import {
   DAMAGE_HOUSING,
   DAMAGE_INCIDENTS,
   DAMAGE_STORE,
+  DAMAGE_WORKS,
   type DamageClock,
   type DamageDirectory,
   type DamageEvents,
   type DamageHousing,
   type DamageIncidents,
   type DamageStore,
+  type DamageWork,
+  type DamageWorks,
 } from "@/modules/damage/ports/damage.ports";
 
+/** Le travail qui remet le lieu en état ; l'unité ne se dit qu'à qui la voit. */
+export type DamageRepairView = Omit<DamageWork, "damageId">;
+
 /** Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration). */
-export type DamageAssessmentView = Omit<DamageAssessment, "seeded">;
+export interface DamageAssessmentView extends Omit<DamageAssessment, "seeded"> {
+  /** Le dernier travail ouvert pour ce lieu, tant qu'il n'est pas annulé. */
+  repair?: DamageRepairView;
+}
 
 /** Ce que l'écran reçoit. */
 export interface DamageBoardView {
@@ -70,6 +79,7 @@ export class DamageService {
     @Inject(DAMAGE_DIRECTORY) private readonly directory: DamageDirectory,
     @Inject(DAMAGE_INCIDENTS) private readonly incidents: DamageIncidents,
     @Inject(DAMAGE_HOUSING) private readonly housing: DamageHousing,
+    @Inject(DAMAGE_WORKS) private readonly works: DamageWorks,
     @Inject(DAMAGE_EVENTS) private readonly events: DamageEvents,
     @Inject(DAMAGE_CLOCK) private readonly clock: DamageClock,
   ) {
@@ -84,6 +94,29 @@ export class DamageService {
       // La dernière évaluée d'abord ; à heure égale, la fiche la plus récente.
       .sort((a, b) => b.at.localeCompare(a.at) || this.order(b.id) - this.order(a.id));
     return { assessments, canRecord, canReassess, canDelete };
+  }
+
+  /** Le relevé, avec le travail en cours ou fini de chaque lieu. */
+  async withRepairs(board: DamageBoardView, seesUnit: (unitId: string) => boolean): Promise<DamageBoardView> {
+    const last = new Map<string, DamageWork>();
+    for (const w of await this.works.running()) if (!last.has(w.damageId)) last.set(w.damageId, w);
+    return {
+      ...board,
+      assessments: board.assessments.map((d) => {
+        const w = last.get(d.id);
+        if (!w) return d;
+        const { damageId: _damage, unitId, ...repair } = w;
+        return { ...d, repair: { ...repair, ...(unitId && seesUnit(unitId) ? { unitId } : {}) } };
+      }),
+    };
+  }
+
+  /** La fiche qu'un travail va remettre en état : elle appartient à une opération en cours. */
+  toRepair(id: string, reader: DamageReader): { incidentId: string } {
+    const { incidentId } = this.assertSeen(id, reader);
+    if (!incidentId) throw new DamageStateError("Cette fiche n'est rattachée à aucune opération : rattachez-la d'abord.");
+    this.assertOpen(incidentId, reader, "L'opération est close : on n'y ouvre plus de travail.");
+    return { incidentId };
   }
 
   record(input: NewAssessmentInput, reader: DamageReader): DamageBoardView {
@@ -143,9 +176,9 @@ export class DamageService {
     return d;
   }
 
-  private assertOpen(incidentId: string, reader: DamageReader): void {
+  private assertOpen(incidentId: string, reader: DamageReader, closed = "L'opération est close : on n'y ouvre plus de fiche."): void {
     if (!reader.reaches(incidentId)) throw new DamageNotFoundError(`Incident introuvable : ${incidentId}`);
-    if (!this.incidents.isOpen(incidentId)) throw new DamageStateError("L'opération est close : on n'y ouvre plus de fiche.");
+    if (!this.incidents.isOpen(incidentId)) throw new DamageStateError(closed);
   }
 
   private order(id: string): number {

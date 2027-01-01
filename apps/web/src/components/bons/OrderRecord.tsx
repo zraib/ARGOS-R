@@ -9,7 +9,7 @@
 // toutes lettres : ils ont leur fenêtre.
 // ============================================================================
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { AreaField, ComposerModal, ComposerStep, ComposerSummary, Delta, FactList, RecordAction, RecordModal, RecordNote, RecordSection, TextField } from "@/components/console";
 import { useSave } from "@/components/console/useSave";
 import { OrderComposer } from "@/components/bons/OrderComposer";
@@ -17,8 +17,8 @@ import { OrderDue, PriorityPill, StatusPill, useDue, useOrderDesk } from "@/comp
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { UI_ICONS } from "@/lib/icons";
-import { incidentHref } from "@/lib/nav";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { damageHref, incidentHref } from "@/lib/nav";
 import { hasPermission } from "@/lib/permissions";
 import { useArgos, useModules } from "@/lib/store";
 import { ROSTER_READ } from "@/lib/store/slices/roster";
@@ -41,6 +41,11 @@ export function OrderRecord({ order, onClose, onChanged }: Props) {
   const holds = hasPermission(useMyPermissions(), "workorders:update");
   const showToast = useArgos((s) => s.showToast);
   const seesIncident = useArgos((s) => s.incidents.some((i) => i.id === order.incidentId));
+  const place = useArgos((s) => s.damageBoard?.assessments.find((d) => d.id === order.damageId));
+  const loadDamage = useArgos((s) => s.loadDamage);
+  useEffect(() => {
+    if (order.damageId) void loadDamage();
+  }, [order.damageId, loadDamage]);
   const due = useDue();
   const { busy, error, save } = useSave();
   const [mode, setMode] = useState<"view" | "assign" | "edit" | "back" | "cancel">("view");
@@ -92,12 +97,14 @@ export function OrderRecord({ order, onClose, onChanged }: Props) {
             // Un bon d'avant l'ADR 0066 ne porte qu'une heure écrite.
             { label: b.col.created, value: deadlineOf(order.created) === null ? order.created : when(order.created) },
             ...(order.incidentId || order.incidentElsewhere ? [{ label: b.col.incident, value: order.incidentId ? <span dir="ltr" className="font-mono text-xs">{order.incidentId}</span> : b.incident_hidden }] : []),
+            ...(place ? [{ label: b.col.place, value: <bdi>{`${place.building}, ${place.zone}`}</bdi> }] : []),
             ...(order.cancelReason ? [{ label: b.col.cancel, value: <span dir="auto">{order.cancelReason}</span> }] : []),
           ]}
         />
-        {order.incidentId && seesIncident && (
-          <div className="sm:max-w-xs">
-            <RecordAction icon={UI_ICONS.target} label={b.act.incident} href={incidentHref(order.incidentId)} />
+        {(seesIncident || place) && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {place && <RecordAction icon={NAV_ICONS.damage} label={b.act.damage} href={damageHref(place.id)} />}
+            {order.incidentId && seesIncident && <RecordAction icon={UI_ICONS.target} label={b.act.incident} href={incidentHref(order.incidentId)} />}
           </div>
         )}
       </RecordSection>

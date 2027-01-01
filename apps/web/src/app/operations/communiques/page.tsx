@@ -11,18 +11,17 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ConsoleBand } from "@/components/console";
 import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
 import { useScope } from "@/components/operations/useFollowed";
 import { ReleaseComposer } from "@/components/releases/ReleaseComposer";
 import { ReleaseRecord } from "@/components/releases/ReleaseRecord";
 import { ReleaseRow } from "@/components/releases/ReleaseRow";
-import { STAGE_SIGNAL } from "@/components/releases/stages";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { tpl } from "@/lib/i18n/format";
+import { Segmented } from "@/components/ui/Segmented";
+import { StatTile } from "@/components/ui/StatTile";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { UI_ICONS } from "@/lib/icons";
+import { FLUX_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { hasPermission } from "@/lib/permissions";
 import { awaitingMe, RELEASE_STAGES, type ReleaseStage } from "@/lib/releases";
 import { useArgos, useModules } from "@/lib/store";
@@ -93,30 +92,27 @@ function Releases() {
   return (
     <div className="flex flex-col gap-4">
       {/* Au téléphone, un communiqué ouvert prend l'écran : on vient le lire, pas compter. */}
-      <div className={asking ? "max-lg:hidden" : ""}>
-        <ConsoleBand
-          eyebrow={c.eyebrow}
-          caption={mine.length === 0 ? c.waits.none : mine.length === 1 ? c.waits.one : tpl(c.waits.many, { n: n(mine.length) })}
-          metrics={[
-            { key: "check", label: c.metric.check, value: n(count("check")) },
-            { key: "approval", label: c.metric.approval, value: n(count("approval")) },
-            { key: "approved", label: c.metric.approved, value: n(count("approved")), signal: count("approved") > 0 ? "high" : undefined },
-            { key: "out", label: c.metric.out, value: n(count("out")) },
-          ]}
-          rail={stages.map((k) => ({ key: k, label: c.stages[k], value: count(k), signal: STAGE_SIGNAL[k] }))}
-          railLabel={c.rail}
-          activeSegment={stage}
-          onSegment={(k) => setStage(k as ReleaseStage | null)}
-          format={n}
-          actions={
-            mayWrite && (
-              <button type="button" className="btn-primaire cible-tactile justify-center text-sm" onClick={() => setWriting(true)}>
-                <Icon path={UI_ICONS.plus} size={14} />
-                {c.write}
-              </button>
-            )
-          }
-        />
+      <div className={`flex flex-col gap-4 ${asking ? "max-lg:hidden" : ""}`}>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile label={c.metric.mine} value={n(mine.length)} icon={FLUX_ICONS.clock} tint={mine.length > 0 ? "amber" : "gray"} />
+          <StatTile label={c.metric.review} value={n(count("check") + count("approval"))} icon={NAV_ICONS.reports} tint="blue" />
+          <StatTile label={c.metric.approved} value={n(count("approved"))} icon={UI_ICONS.megaphone} tint={count("approved") > 0 ? "amber" : "gray"} />
+          <StatTile label={c.metric.out} value={n(count("out"))} icon={UI_ICONS.check} tint="green" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented<ReleaseStage | "all">
+            label={c.rail}
+            value={stage ?? "all"}
+            onChange={(k) => setStage(k === "all" ? null : k)}
+            options={[{ value: "all", label: m.conduite.all, count: releases.length }, ...stages.map((k) => ({ value: k, label: c.stages[k], count: count(k) }))]}
+          />
+          {mayWrite && (
+            <button type="button" className="btn-primaire cible-tactile ms-auto justify-center whitespace-nowrap text-sm max-sm:w-full" onClick={() => setWriting(true)}>
+              <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
+              {c.write}
+            </button>
+          )}
+        </div>
       </div>
 
       {releases.length === 0 && board.releases.length > 0 ? (

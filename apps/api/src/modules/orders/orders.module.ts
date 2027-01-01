@@ -64,5 +64,7 @@ import { OrdersRegistrar } from "@/modules/orders/infrastructure/registrar";
     },
     OrdersRegistrar,
   ],
+  // Le relevé des dommages y ouvre les travaux qu'il appelle.
+  exports: [OrderService],
 })
 export class OrdersModule {}

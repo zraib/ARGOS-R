@@ -1416,6 +1416,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "ISO 8601."
       },
+      "damageId": {
+        "type": "string",
+        "description": "La fiche de dommages du bâtiment qu'ils quittent."
+      },
       "by": {
         "type": "string"
       },
@@ -1432,10 +1436,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "shelterId": {
         "type": "string"
-      },
-      "damageId": {
-        "type": "string",
-        "description": "La fiche de dommages du bâtiment qu'ils quittent."
       }
     },
     "required": [
@@ -4345,6 +4345,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration).",
     "type": "object",
     "properties": {
+      "repair": {
+        "$ref": "#/components/schemas/DamageRepairView"
+      },
       "id": {
         "type": "string",
         "description": "« EV-<n> », attribué par le serveur."
@@ -4511,6 +4514,43 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       3,
       4,
       5
+    ]
+  },
+  "DamageRepairView": {
+    "description": "Le travail qui remet le lieu en état ; l'unité ne se dit qu'à qui la voit.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "Son dernier pas."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "assigned",
+          "done",
+          "inprogress",
+          "requested",
+          "verified"
+        ]
+      },
+      "due": {
+        "type": "string",
+        "description": "L'échéance."
+      },
+      "unitId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "at",
+      "status",
+      "due"
     ]
   },
   "DashStats": {
@@ -7579,18 +7619,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Gestes, du plus ancien au plus récent."
       },
-      "period": {
-        "type": "string",
-        "description": "Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide."
-      },
-      "sections": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "string"
-        },
-        "description": "Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit)."
-      },
       "status": {
         "$ref": "#/components/schemas/IcsStatus"
       },
@@ -7602,6 +7630,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "nullable": true,
         "description": "L'approbation en cours ; null tant que le formulaire n'est pas approuvé."
+      },
+      "period": {
+        "type": "string",
+        "description": "Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide."
+      },
+      "sections": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit)."
       },
       "createdAt": {
         "type": "string",
@@ -7624,10 +7664,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId",
       "kind",
       "history",
-      "period",
-      "sections",
       "status",
       "approved",
+      "period",
+      "sections",
       "createdAt",
       "by",
       "byName",
@@ -10647,6 +10687,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string"
       },
+      "unitId": {
+        "type": "string",
+        "description": "Le parc dont le stock a varié : celui qui reçoit pour une entrée, celui qui envoie sinon."
+      },
       "by": {
         "type": "string"
       },
@@ -10695,10 +10739,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "cat": {
         "type": "string"
       },
-      "unitId": {
-        "type": "string",
-        "description": "Le parc dont le stock a varié : celui qui reçoit pour une entrée, celui qui envoie sinon."
-      },
       "unitName": {
         "type": "string"
       },
@@ -10730,6 +10770,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId",
       "note",
       "at",
+      "unitId",
       "by",
       "byName",
       "from",
@@ -10740,7 +10781,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "itemId",
       "item",
       "cat",
-      "unitId",
       "unitName",
       "delta",
       "stockAfter",
@@ -11612,16 +11652,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "done": {
             "type": "number"
           },
+          "requested": {
+            "type": "number"
+          },
           "approved": {
             "type": "number"
           },
-          "cancelled": {
-            "type": "number"
-          },
           "assigned": {
-            "type": "number"
-          },
-          "requested": {
             "type": "number"
           },
           "inprogress": {
@@ -11629,16 +11666,19 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           },
           "verified": {
             "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
           }
         },
         "required": [
           "done",
-          "approved",
-          "cancelled",
-          "assigned",
           "requested",
+          "approved",
+          "assigned",
           "inprogress",
-          "verified"
+          "verified",
+          "cancelled"
         ]
       }
     },
@@ -11672,6 +11712,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Incident de rattachement, si le bon découle d'une opération."
       },
+      "damageId": {
+        "type": "string",
+        "description": "La fiche de dommage que ce travail remet en état (ADR 0095)."
+      },
       "status": {
         "type": "string",
         "enum": [
@@ -11684,13 +11728,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "verified"
         ]
       },
-      "updatedAt": {
-        "type": "string",
-        "description": "Dernière modification (ISO 8601) — utile au tri et à la synchronisation."
-      },
       "unitId": {
         "type": "string",
         "description": "L'unité elle-même. Absente des seuls bons écrits avant l'ADR 0066."
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernière modification (ISO 8601) — utile au tri et à la synchronisation."
       },
       "subject": {
         "type": "string"

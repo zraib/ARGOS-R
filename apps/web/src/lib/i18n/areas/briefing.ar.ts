@@ -70,6 +70,7 @@ export const BRIEFING_AR: BriefingDict = {
     rehouse: "إيواء سكان {name}: {n}.",
     rehouse_one: "إيواء شخص واحد من {name}.",
     block: "إغلاق الطريق نحو {name}.",
+    repair: "إعادة {name} إلى الخدمة.",
     cordon: "وضع نطاق أمني حول {name}.",
     search: "مواصلة البحث عن {n} مفقودين.",
     place: "ما يجب وضعه: {list}.",

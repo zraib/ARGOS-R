@@ -50,7 +50,7 @@ export interface BriefingFacts {
   losses: Figure[];
   subs: { name: string; note?: string; critical: boolean }[];
   /** Le relevé des dommages, et ce qu'il appelle encore. Chacun le lit : il ne nomme aucun moyen. */
-  damage?: { total: number; out: number; roads: string[]; homeless: number; todo: { kind: "rehouse" | "block" | "cordon"; name: string; people: number }[] };
+  damage?: { total: number; out: number; roads: string[]; homeless: number; todo: { kind: "rehouse" | "block" | "cordon" | "repair"; name: string; people: number }[] };
   care?: { onSite: number; coming: number; admitted: number };
   /** Ce qui manque à la prise en charge, déjà en phrases. */
   gaps: { text: string; civil: boolean }[];

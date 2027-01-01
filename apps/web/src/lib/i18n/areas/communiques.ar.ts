@@ -3,13 +3,11 @@
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
 
 export const COMMUNIQUES_AR: CommuniquesDict = {
-  eyebrow: "ما يُقال للجمهور",
-  waits: { none: "لا شيء ينتظرك هنا.", one: "بيان واحد ينتظرك.", many: "{n} بيانات تنتظرك." },
   write: "تحرير بيان",
   rail: "البيانات حسب المرحلة",
   stages: { draft: "مسودة", check: "قيد التحقق", approval: "لدى الوالي", approved: "في انتظار النشر", out: "منشور", dropped: "متروك" },
   back_to_write: "للمراجعة",
-  metric: { check: "قيد التحقق", approval: "لدى الوالي", approved: "في انتظار النشر", out: "منشورة" },
+  metric: { mine: "في انتظارك", review: "قيد المراجعة", approved: "في انتظار النشر", out: "منشورة" },
   none: "لا توجد بيانات في عملياتك.",
   none_write: "لا توجد بيانات بعد. حرّر الأول: يُرسل إلى الوالي، وإلى مركز قيادة القوات المسلحة الملكية إذا تحدث عن العسكريين.",
   none_here: "لا توجد بيانات في هذه المرحلة.",

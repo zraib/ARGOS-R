@@ -10,7 +10,7 @@
 // ============================================================================
 
 import { OrderService, type OrderActor } from "@/modules/orders/application/order.service";
-import { OrderNotFoundError, OrderRightError, OrderTransitionError, OrderValidationError } from "@/modules/orders/domain/order-errors";
+import { OrderNotFoundError, OrderOverlapError, OrderRightError, OrderTransitionError, OrderValidationError } from "@/modules/orders/domain/order-errors";
 import type { OrderSnapshot } from "@/modules/orders/domain/order";
 import type { Clock } from "@/modules/orders/ports/clock.port";
 import type { OrderIdGenerator } from "@/modules/orders/ports/order-id.port";
@@ -197,6 +197,17 @@ describe("OrderService — cas d'usage des bons de travail", () => {
     const started = await give({ assignee: "Adj. R. Rahmouni" });
     await service.changeStatus(started.id, "inprogress", GENIE);
     await expect(service.amend(started.id, { unitId: "U4" }, LOG)).rejects.toBeInstanceOf(OrderTransitionError);
+  });
+
+  it("un lieu à remettre en état n'a qu'un travail en cours ; changé d'opération, le bon ne le répare plus", async () => {
+    const { id } = await give({ incidentId: "INC-1", damageId: "EV-1" });
+    await expect(give({ incidentId: "INC-1", damageId: "EV-1" })).rejects.toBeInstanceOf(OrderOverlapError);
+    expect((await give({ incidentId: "INC-1", damageId: "EV-2" })).damageId).toBe("EV-2");
+    await service.cancel(id, "Le pont est remplacé par un gué", LOG);
+    const next = await give({ incidentId: "INC-1", damageId: "EV-1" });
+    expect((await service.repairs()).map((o) => o.damageId).sort()).toEqual(["EV-1", "EV-2"]);
+    expect((await service.amend(next.id, { incidentId: "INC-1" }, LOG)).damageId).toBe("EV-1");
+    expect(await service.amend(next.id, { incidentId: "INC-2" }, LOG)).not.toHaveProperty("damageId");
   });
 
   it("chacun ne lit que les bons qui le regardent", async () => {

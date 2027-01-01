@@ -113,6 +113,29 @@ describe("Dommages — droits et gestes via HTTP", () => {
     expect(res.body.assessments.find((x: { id: string }) => x.id === id)).toMatchObject({ building: "Collège", ll: [-8.235, 31.215], zone: fiche.zone, grade: 3, history: [] });
   });
 
+  it("un pont coupé mène à un travail : la logistique le donne, tous ceux qui lisent le relevé le suivent", async () => {
+    const pont = { ...fiche, kind: "road", building: "Pont de Tamri", grade: 4, habitability: "no" };
+    const id = (await base().post("/api/damage").set(await auth("resp_unit")).send(pont).expect(201)).body.assessments[0].id as string;
+    const work = { subject: "Poser un pont de secours", unitId: "U2", priority: "urgent", sla: new Date(Date.now() + 6 * 3_600_000).toISOString() };
+    const repair = async (role: string, username?: string, body: object = work) => base().post(`/api/damage/${id}/repair`).set(await auth(role, username)).send(body);
+    const read = async (role: string, username?: string) => (await base().get("/api/damage").set(await auth(role, username)).expect(200)).body.assessments.find((x: { id: string }) => x.id === id).repair;
+
+    expect((await repair("pct_operations", "z.lahlou")).status).toBe(403);
+    // Sans relevé à lire, une fiche n'existe pas.
+    expect((await repair("resp_equipment", "e.saidi")).status).toBe(404);
+    expect((await repair("far_logistique", "f.alaoui", { ...work, incidentId: "INC-2617" })).status).toBe(400);
+    const res = await repair("far_logistique", "f.alaoui");
+    expect(res.status).toBe(201);
+    const given = res.body.assessments.find((x: { id: string }) => x.id === id).repair;
+    expect(given).toMatchObject({ status: "approved", unitId: "U2", due: work.sla });
+    const order = (await base().get(`/api/orders/${given.id}`).set(await auth("far_logistique", "f.alaoui")).expect(200)).body;
+    expect(order).toMatchObject({ incidentId: fiche.incidentId, damageId: id });
+    expect((await repair("far_logistique", "f.alaoui")).status).toBe(409);
+    expect(await read("pct_operations", "z.lahlou")).toMatchObject({ id: given.id, unitId: "U2" });
+    // Un collaborateur civil sait qu'un travail est en cours, pas quelle unité militaire le fait.
+    expect(await read("pco_technique", "l.berrada")).toEqual({ id: given.id, status: "approved", at: given.at, due: work.sla });
+  });
+
   it("le catalogue ne porte plus de relevé des dommages", async () => {
     const res = await base().get("/api/catalog").set(await auth("admin")).expect(200);
     expect(res.body).not.toHaveProperty("damage");

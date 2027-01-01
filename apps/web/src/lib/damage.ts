@@ -3,7 +3,8 @@
 //
 // Les fiches viennent de `/damage` (ADR 0019, 0092) ; ce fichier les compte, les
 // filtre et les ordonne pour l'écran, et dit ce que chaque constat appelle :
-// des familles à reloger, un bâtiment à isoler, une route à barrer. Sans état.
+// des familles à reloger, un bâtiment à isoler, une route à barrer puis à
+// rétablir. Sans état.
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
@@ -157,7 +158,7 @@ const BLOCK_NEAR_KM = 2;
 /** Un accès restreint se revoit dans la journée : les répliques et la pluie changent un constat. */
 export const RECHECK_MS = 24 * 3_600_000;
 
-export type FollowUpKind = "rehouse" | "block" | "cordon" | "attach" | "recheck";
+export type FollowUpKind = "rehouse" | "block" | "cordon" | "repair" | "confirm" | "attach" | "recheck";
 export interface FollowUp {
   kind: FollowUpKind;
   damage: DamageAssessment;
@@ -165,7 +166,19 @@ export interface FollowUp {
   people?: number;
 }
 
-const ORDER: Record<FollowUpKind, number> = { rehouse: 0, block: 1, cordon: 2, attach: 3, recheck: 4 };
+const ORDER: Record<FollowUpKind, number> = { rehouse: 0, block: 1, cordon: 2, repair: 3, confirm: 4, attach: 5, recheck: 6 };
+
+/**
+ * Où en est la remise en état : rien n'est commandé, quelqu'un y travaille, ou
+ * le travail est contrôlé et personne n'est encore repassé. Un constat fait
+ * après le contrôle dit ce qu'il en reste : s'il est encore mauvais, un autre
+ * travail est à donner.
+ */
+export function workOn(d: Pick<DamageAssessment, "habitability" | "repair" | "at">): "none" | "running" | "over" {
+  if (!d.repair) return "none";
+  if (d.repair.status !== "verified") return "running";
+  return d.habitability !== "ok" && d.repair.at > d.at ? "over" : "none";
+}
 
 export const pointOf = (d: Pick<DamageAssessment, "ll">): LngLat | undefined => (d.ll ? [d.ll[0], d.ll[1]] : undefined);
 
@@ -202,13 +215,17 @@ export function followUps(
     if (!ctx.live(damage.incidentId)) continue;
     const people = toRehouse(damage, ctx.arrivals);
     if (people > 0) out.push({ kind: "rehouse", damage, people });
+    const work = workOn(damage);
     const mine = ctx.tracings?.filter((t) => t.incidentId === damage.incidentId);
     if (mine && !held(damage, mine)) {
       if (damage.kind === "road") {
-        if (damage.habitability === "no") out.push({ kind: "block", damage });
+        // Le travail contrôlé, on va voir si l'on passe avant de barrer.
+        if (damage.habitability === "no" && work !== "over") out.push({ kind: "block", damage });
       } else if (damage.grade >= COLLAPSE_GRADE) out.push({ kind: "cordon", damage });
     }
-    if (damage.habitability === "restricted" && ctx.now - Date.parse(damage.at) > RECHECK_MS) out.push({ kind: "recheck", damage });
+    if (work === "over") out.push({ kind: "confirm", damage });
+    else if (damage.habitability === "no" && !lodges(damage.kind) && work === "none") out.push({ kind: "repair", damage });
+    else if (damage.habitability === "restricted" && ctx.now - Date.parse(damage.at) > RECHECK_MS) out.push({ kind: "recheck", damage });
   }
   return out.sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || (b.people ?? 0) - (a.people ?? 0) || b.damage.grade - a.damage.grade || a.damage.at.localeCompare(b.damage.at));
 }

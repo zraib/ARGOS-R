@@ -5,9 +5,10 @@
 // du domaine ; ici, la forme et les bornes.
 // ============================================================================
 
-import { ApiProperty, ApiPropertyOptional, IntersectionType, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, IntersectionType, OmitType, PartialType } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { DAMAGE_KINDS, DAMAGE_LIMITS, HABITABILITIES, type DamageKind, type Habitability } from "@/modules/damage/domain/damage";
+import { CreateOrderDto } from "@/modules/orders/http/dto";
 
 export class ReassessmentDto {
   @ApiProperty({ minimum: 1, maximum: 5, description: "Grade de dommage EMS-98 : 1 négligeable … 5 destruction." })
@@ -67,3 +68,6 @@ export class NewAssessmentDto extends IntersectionType(ReassessmentDto, SiteDto)
 
 /** Ce qui n'est pas donné reste. */
 export class RelocateDto extends PartialType(SiteDto) {}
+
+/** Le travail qui remet un lieu en état : l'opération est celle de la fiche. */
+export class RepairDto extends OmitType(CreateOrderDto, ["incidentId"] as const) {}

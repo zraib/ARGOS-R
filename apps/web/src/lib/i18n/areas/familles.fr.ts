@@ -98,8 +98,6 @@ export const FAMILLES_FR = {
     done: "Départ enregistré.",
   },
   search: {
-    eyebrow: "Actions sociales · recherche d'un proche",
-    caption: "Une famille appelle : IRIS cherche dans les abris, les hôpitaux, les disparus et les morgues.",
     ask: "Inscrire une demande",
     stages: { searching: "En recherche", located: "Famille à rappeler", closed: "Fermée" },
     rail: "Demandes par étape",
@@ -111,7 +109,6 @@ export const FAMILLES_FR = {
     none: "Aucune demande. Inscrivez la première quand une famille appelle.",
     none_read: "Aucune demande n'a été inscrite.",
     none_here: "Aucune demande à cette étape.",
-    pick: "Choisissez une demande pour voir les pistes.",
     back: "Toutes les demandes",
     load_error: "Les demandes n'ont pas pu être lues.",
     denied: "La recherche d'un proche est tenue par l'équipe chargée des Actions sociales.",

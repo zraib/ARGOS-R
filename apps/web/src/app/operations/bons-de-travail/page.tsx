@@ -1,12 +1,13 @@
 "use client";
 
 // ============================================================================
-// IRIS — bons de travail (ADR 0066)
+// IRIS — bons de travail (ADR 0066, 0095)
 //
 // La logistique y donne le travail et le contrôle ; le responsable d'une unité
-// ou de son parc y lit le sien. Deux vues des mêmes bons : le tableau par étape
-// (les bons en cours), et la liste, qui garde aussi les bons annulés pour qu'on
-// puisse en relire le motif. Le bon ouvert est dans l'adresse (`?bon=`).
+// ou de son parc y lit le sien. Deux vues des mêmes bons : le tableau, rangé par
+// qui doit agir, et la liste, qui garde aussi les bons annulés pour qu'on puisse
+// en relire le motif. L'écran suit l'opération choisie dans le bandeau ; le bon
+// ouvert est dans l'adresse (`?bon=`).
 // ============================================================================
 
 import { usePathname, useSearchParams } from "next/navigation";
@@ -16,25 +17,23 @@ import { OrderCard, OrderDue, PriorityPill, StatusPill, useOrderDesk } from "@/c
 import { OrderRecord } from "@/components/bons/OrderRecord";
 import { STATUS_TONE } from "@/components/bons/tones";
 import { useOrders } from "@/components/bons/useOrders";
+import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
+import { useScope } from "@/components/operations/useFollowed";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { Table, TD, TD_MUTED, TD_STRONG, TR } from "@/components/ui/Table";
-import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { FLUX_ICONS, KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { hasPermission } from "@/lib/permissions";
 import { useArgos, useModules } from "@/lib/store";
 import { useMyPermissions } from "@/lib/usePermissions";
-import { useReading } from "@/lib/useReading";
-import { deadlineOf, type OrderStatus, type OrderSummary, type WorkOrder } from "@/lib/workorders";
+import { deadlineOf, isLate, isOrderClosed, ORDER_COLUMNS, waitsFor, type OrderDesk, type OrderStatus, type WorkOrder } from "@/lib/workorders";
 
 type View = "board" | "list";
-
-const COLUMNS: Exclude<OrderStatus, "cancelled">[] = ["requested", "approved", "assigned", "inprogress", "done", "verified"];
 
 /** `useSearchParams` demande une frontière de chargement : la page l'enveloppe. */
 export default function WorkOrdersPage() {
@@ -48,13 +47,11 @@ export default function WorkOrdersPage() {
 function WorkOrders() {
   const m = useModules();
   const b = m.bons;
-  const { when } = useFormat();
+  const { n, when } = useFormat();
   const showToast = useArgos((s) => s.showToast);
   const canCreate = hasPermission(useMyPermissions(), "workorders:create");
   const { desk, unitId } = useOrderDesk();
-  const turn = useArgos((s) => s.ordersTurn);
   const orders = useOrders();
-  const summary = useReading<OrderSummary>("", () => api.getOrdersSummary(), turn);
   const [creating, setCreating] = useState(false);
   const [view, setView] = useState<View>("board");
   const [query, setQuery] = useState("");
@@ -71,13 +68,10 @@ function WorkOrders() {
     },
     [path],
   );
-  const reread = () => {
-    orders.retry();
-    summary.retry();
-  };
-
-  const { data } = orders;
-  const sel = data?.find((o) => o.id === asked);
+  const reread = orders.retry;
+  const sel = orders.data?.find((o) => o.id === asked);
+  const scope = useScope(sel?.incidentId);
+  const data = useMemo(() => orders.data?.filter((o) => !scope || o.incidentId === scope), [orders.data, scope]);
   const matched = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (data ?? []).filter((o) => !q || `${o.id} ${o.subject} ${o.unit} ${o.assignee}`.toLowerCase().includes(q));
@@ -85,18 +79,18 @@ function WorkOrders() {
   const onBoard = matched.filter((o) => o.status !== "cancelled");
   const failed = !data && orders.status === "error";
   const newLabel = desk === "unit" ? b.ask.title : b.give.title;
-  const tile = (v: number | undefined) => v ?? "—";
-  const sums = summary.data;
+  const count = (test: (o: WorkOrder) => boolean) => (data ? n(data.filter(test).length) : "—");
+  const late = data?.some((o) => isLate(o)) ?? false;
 
   // Un responsable sans unité n'a rien à lire ici : le dire vaut mieux qu'un tableau vide.
   if (desk === "unit" && !unitId) return <EmptyState carte label={b.no_unit} />;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={b.kpi.open} value={tile(sums?.open)} icon={NAV_ICONS.plans} tint="gray" />
-        <StatTile label={b.kpi.progress} value={tile(sums?.inProgress)} icon={KPI_ICONS.units} tint="blue" />
-        <StatTile label={b.kpi.late} value={tile(sums?.overdue)} icon={FLUX_ICONS.clock} tint={sums && sums.overdue > 0 ? "danger" : "gray"} />
-        <StatTile label={b.kpi.verified} value={tile(sums?.byStatus.verified)} icon={UI_ICONS.check} tint="green" />
+        <StatTile label={b.kpi.open} value={count((o) => !isOrderClosed(o.status))} icon={NAV_ICONS.plans} tint="gray" />
+        <StatTile label={b.waits.logistics} value={count((o) => waitsFor(o.status) === "logistics")} icon={NAV_ICONS.dis} tint="amber" />
+        <StatTile label={b.waits.unit} value={count((o) => waitsFor(o.status) === "unit")} icon={KPI_ICONS.units} tint="blue" />
+        <StatTile label={b.kpi.late} value={count((o) => isLate(o))} icon={FLUX_ICONS.clock} tint={late ? "danger" : "gray"} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +142,8 @@ function WorkOrders() {
           </button>
         </EmptyState>
       )}
-      {data && matched.length === 0 && (
+      {data && data.length === 0 && scope && <ScopeEmpty />}
+      {data && matched.length === 0 && !(data.length === 0 && scope) && (
         // Aucun bon : à qui peut en créer, dire par où commencer.
         <EmptyState carte label={query.trim() ? m.conduite.no_match : canCreate ? tpl(b.empty_create, { action: newLabel }) : b.empty}>
           {query.trim() && (
@@ -159,7 +154,7 @@ function WorkOrders() {
         </EmptyState>
       )}
 
-      {view === "board" && onBoard.length > 0 && <Board orders={onBoard} unit={desk === "logistics"} onOpen={open} />}
+      {view === "board" && onBoard.length > 0 && <Board orders={onBoard} desk={canCreate ? desk : null} onOpen={open} />}
 
       {/* Liste : à partir de `md` un tableau, en dessous une carte par bon. */}
       {view === "list" && matched.length > 0 && (
@@ -194,6 +189,7 @@ function WorkOrders() {
 
       {creating && (
         <OrderComposer
+          forIncident={scope ?? undefined}
           onClose={() => setCreating(false)}
           onSaved={(said) => {
             setCreating(false);
@@ -208,39 +204,42 @@ function WorkOrders() {
 }
 
 /**
- * Le tableau par étape. Six colonnes côte à côte demandent ~1080 px : sous `md`
- * on les empile en sections pleine largeur (aucune colonne masquée), et le
- * défilement horizontal ne reprend qu'à partir de `md`.
+ * Le tableau, une colonne par geste attendu. Celle qui attend ce compte le dit.
+ * Cinq colonnes côte à côte demandent un écran de bureau ; en dessous elles
+ * s'empilent, sans rien masquer.
  */
-function Board({ orders, unit, onOpen }: { orders: readonly WorkOrder[]; unit: boolean; onOpen: (id: string) => void }) {
+function Board({ orders, desk, onOpen }: { orders: readonly WorkOrder[]; /** `null` : ce compte lit, sans agir. */ desk: OrderDesk | null; onOpen: (id: string) => void }) {
   const b = useModules().bons;
+  const { n } = useFormat();
   return (
-    <div className="md:overflow-x-auto md:pb-1">
-      <div className="flex flex-col gap-3 md:grid md:min-w-[1080px] md:grid-cols-6">
-        {COLUMNS.map((status) => {
-          const items = orders.filter((w) => w.status === status);
-          return (
-            <section key={status} aria-labelledby={`etape-${status}`} className="flex min-w-0 flex-col rounded-card border border-line bg-surface-2">
-              <header className="flex items-center gap-2 px-3 py-2.5">
-                <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATUS_TONE[status].dot}`} />
-                <h2 id={`etape-${status}`} className="surtitre min-w-0 truncate text-fg-2">{b.status[status]}</h2>
-                <span className="ms-auto shrink-0 rounded-full bg-surface-3 px-1.5 font-mono text-[11px] tabular-nums text-fg-2">{items.length}</span>
-              </header>
-              {items.length > 0 ? (
-                <ul className="flex flex-col gap-2 px-2 pb-2">
-                  {items.map((w) => (
-                    <li key={w.id}><OrderCard order={w} unit={unit} onOpen={() => onOpen(w.id)} /></li>
-                  ))}
-                </ul>
-              ) : (
-                // Une étape vide ne prend sa place qu'au bureau : empilée sur
-                // téléphone, son en-tête à zéro suffit.
-                <p className="mx-2 mb-2 rounded-lg border border-dashed border-line-strong py-5 text-center text-xs text-fg-3 max-md:hidden">{b.col_empty}</p>
-              )}
-            </section>
-          );
-        })}
-      </div>
+    <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-5">
+      {ORDER_COLUMNS.map(({ key, statuses, waits }) => {
+        const items = orders.filter((w) => (statuses as readonly OrderStatus[]).includes(w.status));
+        const mine = waits !== null && waits === desk && items.length > 0;
+        return (
+          <section key={key} aria-labelledby={`etape-${key}`} className={`flex min-w-0 flex-col rounded-card border bg-surface-2 ${mine ? "border-accent/50" : "border-line"}`}>
+            <header className="px-3 py-2.5">
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${STATUS_TONE[statuses[0]].dot}`} />
+                <h2 id={`etape-${key}`} className="surtitre min-w-0 truncate text-fg-2">{b.columns[key]}</h2>
+                <span className="ms-auto shrink-0 rounded-full bg-surface-3 px-1.5 font-mono text-[11px] tabular-nums text-fg-2">{n(items.length)}</span>
+              </span>
+              <p className={`mt-0.5 ps-4 text-xs ${mine ? "font-semibold text-accent" : "text-fg-3"}`}>{b.waits[mine ? "you" : (waits ?? "none")]}</p>
+            </header>
+            {items.length > 0 ? (
+              <ul className="flex flex-col gap-2 px-2 pb-2">
+                {items.map((w) => (
+                  <li key={w.id}><OrderCard order={w} unit={desk !== "unit"} onOpen={() => onOpen(w.id)} /></li>
+                ))}
+              </ul>
+            ) : (
+              // Une étape vide ne prend sa place qu'au bureau : empilée sur
+              // téléphone, son en-tête à zéro suffit.
+              <p className="mx-2 mb-2 rounded-lg border border-dashed border-line-strong py-5 text-center text-xs text-fg-3 max-lg:hidden">{b.col_empty}</p>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

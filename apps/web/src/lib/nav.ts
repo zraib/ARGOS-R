@@ -416,7 +416,7 @@ export const AREAS: NavArea[] = [
     // en charge les victimes, rendre compte, se parler.
     groups: [
       { key: "conduite", items: [item("map", { bleed: true, hidesMenu: true }), item("incidents"), item("briefing", { needs: "logbook:view", follows: true })] },
-      { key: "moyens", items: [item("dispatch", { follows: true }), item("workorders")] },
+      { key: "moyens", items: [item("dispatch", { follows: true }), item("workorders", { follows: true })] },
       { key: "victimes", items: [item("triage", { follows: true }), item("relatives", { needs: "relatives:view", follows: true })] },
       { key: "suivi", items: [item("reports", { follows: true }), item("damage", { follows: true }), item("ics", { follows: true })] },
       { key: "liaison", items: [item("comms", { bleed: true }), item("releases", { needs: "releases:view", follows: true })] },

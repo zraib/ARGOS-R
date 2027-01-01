@@ -2,14 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
+import { useOrderDesk } from "@/components/bons/OrderParts";
 import { useNow } from "@/components/incidents/useNow";
 import { followUps, ofOperation, toRehouse, type DamageAssessment, type FollowUp, type FollowUpKind } from "@/lib/damage";
 import { isActiveIncident } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { HREF } from "@/lib/nav";
+import { hasPermission } from "@/lib/permissions";
 import { useArgos, useModules } from "@/lib/store";
 import { newDraft, TRACING_LIMITS } from "@/lib/tracings";
 import { useOpens } from "@/lib/useNavContext";
+import { useMyPermissions } from "@/lib/usePermissions";
 
 const NONE: never[] = [];
 /** Le périmètre proposé autour d'un bâtiment qui menace : une fois et demie la hauteur de dix étages ; l'officier l'ajuste. */
@@ -65,16 +68,25 @@ export function useTraceFor(): (d: DamageAssessment) => (() => void) | null {
 }
 
 /** Une fenêtre du relevé, ouverte sur une fiche. */
-export type DamageWindow = { mode: "correct" | "reassess" | "remove" | "send"; id: string };
+export type DamageWindow = { mode: "correct" | "reassess" | "remove" | "send" | "repair"; id: string };
+
+/** La logistique donne le travail ; le responsable d'une unité le demande pour la sienne. */
+export function useMayRepair(): boolean {
+  const { desk, unitId } = useOrderDesk();
+  return hasPermission(useMyPermissions(), "workorders:create") && (desk === "logistics" || unitId !== null);
+}
 
 /** Le geste que chaque suite demande, si ce compte peut le faire. */
 export function useFollowUpActs(open: (w: DamageWindow) => void): (f: FollowUp) => (() => void) | null {
   const canReassess = useArgos((s) => s.damageBoard?.canReassess ?? false);
   const maySend = useArgos((s) => s.arrivalsBoard?.mayAnnounce ?? false);
+  const mayOrder = useMayRepair();
   const trace = useTraceFor();
   const window: Record<Exclude<FollowUpKind, "block" | "cordon">, DamageWindow["mode"] | false> = {
     rehouse: maySend && "send",
     attach: canReassess && "correct",
+    repair: mayOrder && "repair",
+    confirm: canReassess && "reassess",
     recheck: canReassess && "reassess",
   };
   return ({ kind, damage }) => {

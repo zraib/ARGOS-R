@@ -36,6 +36,13 @@
       "when": 1798737227651,
       "tag": "0004_work_orders_unit",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798815383735,
+      "tag": "0005_work_orders_damage",
+      "breakpoints": true
     }
   ]
 }

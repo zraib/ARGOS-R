@@ -40,6 +40,7 @@ function toSnapshot(r: Row): OrderSnapshot {
     ...(r.unitId ? { unitId: r.unitId } : {}),
     ...(r.openedBy ? { openedBy: r.openedBy } : {}),
     ...(r.incidentId ? { incidentId: r.incidentId } : {}),
+    ...(r.damageId ? { damageId: r.damageId } : {}),
     ...(r.cancelReason ? { cancelReason: r.cancelReason } : {}),
     ...(r.returnReason ? { returnReason: r.returnReason } : {}),
     ...(r.lateAlertedAt ? { lateAlertedAt: r.lateAlertedAt.toISOString() } : {}),
@@ -105,6 +106,7 @@ export class DrizzleOrderRepository implements OrderRepository {
       returnReason: order.returnReason ?? null,
       lateAlertedAt: order.lateAlertedAt ? new Date(order.lateAlertedAt) : null,
       incidentId: order.incidentId ?? null,
+      damageId: order.damageId ?? null,
       cancelReason: order.cancelReason ?? null,
       updatedAt: new Date(order.updatedAt),
     };

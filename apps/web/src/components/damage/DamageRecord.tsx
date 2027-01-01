@@ -6,25 +6,31 @@
 // La fiche est relue dans le magasin à chaque rendu : une réévaluation faite
 // sur un autre poste s'y voit aussitôt. Une fiche retirée ailleurs ferme la
 // fenêtre. Ses gestes vont jusqu'au bout : reloger ceux qui sont dehors,
-// isoler le bâtiment ou barrer la route, réévaluer.
+// isoler le bâtiment ou barrer la route, commander le travail, réévaluer.
 // ============================================================================
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { OrderComposer } from "@/components/bons/OrderComposer";
+import { STATUS_TONE } from "@/components/bons/tones";
+import { useReadsOrders } from "@/components/bons/useOrders";
 import { ComposerModal, ComposerStep, ComposerSummary, RecordAction, RecordModal, RecordSection } from "@/components/console";
 import { Pill } from "@/components/ui/Pill";
-import { arrivalsFrom, toRehouse, trendOf, type ArrivalView, type DamageAssessment, type DamageEvaluation } from "@/lib/damage";
+import { ScreenLink } from "@/components/ui/ScreenLink";
+import { arrivalsFrom, toRehouse, trendOf, workOn, type ArrivalView, type DamageAssessment, type DamageEvaluation } from "@/lib/damage";
+import { isActiveIncident } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { HREF, incidentHref } from "@/lib/nav";
+import { HREF, incidentHref, orderHref } from "@/lib/nav";
 import { useArgos, useModules } from "@/lib/store";
+import { isLate } from "@/lib/workorders";
 import { useOpens } from "@/lib/useNavContext";
 import { DamageComposer } from "./DamageComposer";
 import { EvaluationFields, EvaluationNote, draftReady, evaluationBody, useEvaluationFacts, type EvaluationDraft } from "./EvaluationFields";
 import { FollowUps } from "./FollowUps";
 import { Rehousing, SendToShelter } from "./SendToShelter";
-import { useDamage, type DamageWindow } from "./useDamage";
+import { useDamage, useMayRepair, type DamageWindow } from "./useDamage";
 import { GRADE_TONE, STATE_TONE, useDamageWords } from "./words";
 
 const NONE: ArrivalView[] = [];
@@ -42,6 +48,7 @@ export function DamageRecord({ id, start, onClose }: { id: string; start?: Damag
   if (mode === "correct") return <DamageComposer record={d} onClose={back} />;
   if (mode === "reassess") return <Reassess d={d} onClose={back} />;
   if (mode === "remove") return <Remove d={d} onClose={back} onRemoved={onClose} />;
+  if (mode === "repair") return <Repair d={d} onClose={back} />;
   if (mode === "send" && d.incidentId) return <SendToShelter damage={{ ...d, incidentId: d.incidentId }} onClose={back} />;
   return <Reading d={d} onMode={setMode} onClose={onClose} />;
 }
@@ -60,6 +67,7 @@ function Reading({ d, onMode, onClose }: { d: DamageAssessment; onMode: (m: Dama
   const { todo, arrivals } = useDamage(d.incidentId ?? null);
   const mine = todo.filter((f) => f.damage.id === d.id);
   const trend = trendOf(d);
+  const mayRepair = useMayRepair();
   const older = [...d.history].reverse();
 
   const seeOnMap = () => {
@@ -88,6 +96,7 @@ function Reading({ d, onMode, onClose }: { d: DamageAssessment; onMode: (m: Dama
       actions={
         <>
           {board?.canReassess && <RecordAction tone="main" icon={UI_ICONS.edit} label={c.reassess} onClick={() => onMode("reassess")} />}
+          {mayRepair && incident && isActiveIncident(incident) && d.habitability !== "ok" && workOn(d) === "none" && !mine.some((f) => f.kind === "repair") && <RecordAction icon={NAV_ICONS.dis} label={c.todo.act.repair} onClick={() => onMode("repair")} />}
           {d.ll && opens(HREF.map) && <RecordAction icon={NAV_ICONS.map} label={c.see_map} onClick={seeOnMap} />}
           {board?.canReassess && <RecordAction icon={UI_ICONS.pin} label={c.correct} onClick={() => onMode("correct")} />}
           {board?.canDelete && <RecordAction tone="danger" icon={UI_ICONS.trash} label={c.remove} onClick={() => onMode("remove")} />}
@@ -102,6 +111,11 @@ function Reading({ d, onMode, onClose }: { d: DamageAssessment; onMode: (m: Dama
       {(arrivalsFrom(arrivals, d.id).length > 0 || (d.displaced > 0 && !mine.some((f) => f.kind === "rehouse"))) && (
         <RecordSection title={c.housing.title}>
           <Rehousing damage={d} />
+        </RecordSection>
+      )}
+      {d.repair && (
+        <RecordSection title={c.work.title}>
+          <Work repair={d.repair} />
         </RecordSection>
       )}
       <RecordSection title={c.current} side={trend && <span className={trend === "worse" ? "font-medium text-red-700 dark:text-danger-400" : ""}>{c[`trend_${trend}`]}</span>}>
@@ -119,6 +133,46 @@ function Reading({ d, onMode, onClose }: { d: DamageAssessment; onMode: (m: Dama
         </RecordSection>
       )}
     </RecordModal>
+  );
+}
+
+/** Le travail donné pour ce lieu : où il en est, qui le fait, pour quand. */
+function Work({ repair }: { repair: NonNullable<DamageAssessment["repair"]> }) {
+  const m = useModules();
+  const w = m.conduite.damage.work;
+  const fmt = useFormat();
+  const unit = useArgos((s) => s.units.find((u) => u.id === repair.unitId)?.nom);
+  const reads = useReadsOrders();
+  const late = isLate({ sla: repair.due, status: repair.status });
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Pill tone={STATUS_TONE[repair.status].tone} label={m.bons.status[repair.status]} />
+      <p className="min-w-0 flex-1 basis-48 text-[13px] leading-snug text-fg">
+        {unit && <bdi className="block font-medium">{unit}</bdi>}
+        <span className={late ? "font-semibold text-red-700 dark:text-danger-400" : "text-fg-2"}>
+          {repair.status === "verified" ? tpl(w.done, { when: fmt.when(repair.at) }) : late ? tpl(m.bons.late_since, { when: fmt.when(repair.due) }) : tpl(w.due, { when: fmt.when(repair.due) })}
+        </span>
+      </p>
+      {reads && (
+        <ScreenLink href={orderHref(repair.id)} className="btn-secondaire cible-tactile whitespace-nowrap text-xs">{w.open}</ScreenLink>
+      )}
+    </div>
+  );
+}
+
+function Repair({ d, onClose }: { d: DamageAssessment; onClose: () => void }) {
+  const showToast = useArgos((s) => s.showToast);
+  const loadDamage = useArgos((s) => s.loadDamage);
+  return (
+    <OrderComposer
+      damage={d}
+      onClose={onClose}
+      onSaved={(said) => {
+        void loadDamage();
+        showToast(said);
+        onClose();
+      }}
+    />
   );
 }
 

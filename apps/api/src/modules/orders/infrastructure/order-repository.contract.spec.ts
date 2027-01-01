@@ -58,7 +58,7 @@ describe.each(ADAPTERS)("Contrat OrderRepository — %s", (_name, make) => {
   });
 
   it("save puis findById restitue un instantané identique", async () => {
-    const o = snapshot("BT-9001");
+    const o = snapshot("BT-9001", { incidentId: "INC-2616", damageId: "EV-8792" });
     await repo.save(o);
     expect(await repo.findById("BT-9001")).toEqual(o);
   });

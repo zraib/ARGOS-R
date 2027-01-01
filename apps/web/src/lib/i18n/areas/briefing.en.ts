@@ -70,6 +70,7 @@ export const BRIEFING_EN: BriefingDict = {
     rehouse: "Rehouse {n} people from {name}.",
     rehouse_one: "Rehouse 1 person from {name}.",
     block: "Close the way to {name}.",
+    repair: "Restore {name}.",
     cordon: "Set a perimeter around {name}.",
     search: "Keep searching for the {n} missing.",
     place: "Put in place: {list}.",

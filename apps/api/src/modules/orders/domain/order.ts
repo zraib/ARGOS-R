@@ -93,6 +93,8 @@ export interface OrderSnapshot {
   openedBy?: string;
   /** Incident de rattachement, si le bon découle d'une opération. */
   incidentId?: string;
+  /** La fiche de dommage que ce travail remet en état (ADR 0095). */
+  damageId?: string;
   /** Motif d'annulation, renseigné uniquement à l'annulation. */
   cancelReason?: string;
   /** Ce que la logistique a trouvé à reprendre au contrôle ; tombe quand le travail est rendu de nouveau. */
@@ -113,6 +115,7 @@ export interface NewOrderProps {
   sla: string;
   assignee?: string;
   incidentId?: string;
+  damageId?: string;
   openedBy: string;
   /** Un bon donné par la logistique est approuvé d'office ; une unité le demande. */
   desk: OrderDesk;
@@ -176,6 +179,7 @@ export class WorkOrder {
       created: now.toISOString(),
       openedBy: props.openedBy,
       ...(incidentId ? { incidentId } : {}),
+      ...(props.damageId ? { damageId: props.damageId } : {}),
       updatedAt: now.toISOString(),
     });
   }
@@ -256,6 +260,8 @@ export class WorkOrder {
     }
     if (patch.incidentId !== undefined) {
       const incidentId = patch.incidentId.trim();
+      // Le lieu à remettre en état appartient à l'opération que le bon quitte.
+      if (incidentId !== (next.incidentId ?? "")) delete next.damageId;
       if (incidentId) next.incidentId = incidentId;
       else delete next.incidentId;
     }

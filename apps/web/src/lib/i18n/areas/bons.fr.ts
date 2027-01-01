@@ -18,8 +18,8 @@ export const BONS_FR = {
   open_named: "Ouvrir le bon {id}",
   no_unit: "Votre compte ne tient aucune unité : aucun bon ne peut lui être adressé.",
 
-  kpi: { open: "Bons ouverts", progress: "En cours", late: "En retard", verified: "Vérifiés" },
-  col: { subject: "Objet", unit: "Unité", assignee: "Exécutant", due: "Échéance", created: "Ouvert", incident: "Opération", cancel: "Motif d'annulation" },
+  kpi: { open: "Bons ouverts", late: "En retard" },
+  col: { subject: "Objet", unit: "Unité", assignee: "Exécutant", due: "Échéance", created: "Ouvert", incident: "Opération", place: "Lieu à remettre en état", cancel: "Motif d'annulation" },
   priority: { low: "Basse", medium: "Moyenne", high: "Haute", urgent: "Urgente" },
   status: { requested: "Demandé", approved: "Approuvé", assigned: "Assigné", inprogress: "En cours", done: "Terminé", verified: "Vérifié", cancelled: "Annulé" },
   /** Ce que le bon attend, et de qui. */
@@ -32,6 +32,9 @@ export const BONS_FR = {
     verified: "Travail contrôlé : le bon est clos.",
     cancelled: "Bon annulé : il ne change plus.",
   },
+  /** Le tableau : une colonne par personne attendue, pas par état du registre. */
+  columns: { ask: "À approuver", todo: "À faire", doing: "En cours", check: "À contrôler", over: "Vérifiés" },
+  waits: { logistics: "Attendent la logistique", unit: "Attendent l'unité", none: "Travail clos", you: "À vous d'agir" },
   late: "En retard",
   late_since: "En retard : échéance {when}",
   unassigned: "Sans exécutant",
@@ -45,6 +48,9 @@ export const BONS_FR = {
   step_incident: "Pour une opération",
   unit_choose: "Choisir l'unité",
   unit_hint: "La Gendarmerie Royale demande elle-même ses travaux.",
+  unit_order: "Celles qui ont la capacité du travail d'abord, puis les plus proches.",
+  unit_line: "{name} · {city}, à {km} km",
+  unit_serves: "{line} (sur l'opération)",
   due_hint: "Passée cette heure sans que le travail soit terminé, l'unité et la logistique sont alertées.",
   due_past: "Cette échéance est déjà passée.",
   assignee_ph: "Nom de l'exécutant",
@@ -66,11 +72,15 @@ export const BONS_FR = {
     refuse: "Refuser la demande",
     withdraw: "Retirer la demande",
     incident: "Ouvrir l'opération",
+    damage: "Voir le constat",
   },
   back_said: "À reprendre : {reason}",
   back_reason: "Ce qui est à reprendre",
   cancel_reason: "Pourquoi",
   updated: "Bon mis à jour.",
+
+  /** Dans la fiche d'une opération. */
+  works: { title: "Travaux", none: "Aucun travail en cours pour cette opération.", all: "Tous les bons de l'opération" },
 
   /** Dans la fiche d'une unité ou d'un parc. */
   tab: "Bons de travail",

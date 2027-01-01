@@ -39,6 +39,18 @@ export const TERRAIN: Catalogue = {
     "People to rehouse: from 0 to {0}.",
     "الأشخاص الواجب إيواؤهم: من 0 إلى {0}.",
   ],
+  "L'opération est close : on n'y ouvre plus de travail.": [
+    "The operation is closed: no new work can be opened on it.",
+    "العملية مغلقة: لا يمكن فتح عمل جديد عليها.",
+  ],
+  "Cette fiche n'est rattachée à aucune opération : rattachez-la d'abord.": [
+    "This record is not linked to any operation: link it first.",
+    "هذه البطاقة غير مرتبطة بأي عملية: اربطوها أولاً.",
+  ],
+  "Un travail est déjà en cours pour ce lieu : {0}.": [
+    "Work is already under way for this place: {0}.",
+    "يوجد عمل جارٍ بالفعل في هذا الموقع: {0}.",
+  ],
   "L'opération est close : on n'y ouvre plus de fiche.": [
     "The operation is closed: no new record can be opened on it.",
     "العملية مغلقة: لا يمكن فتح بطاقة جديدة فيها.",

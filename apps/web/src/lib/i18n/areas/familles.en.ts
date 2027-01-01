@@ -99,8 +99,6 @@ export const FAMILLES_EN: FamillesDict = {
     done: "Departure saved.",
   },
   search: {
-    eyebrow: "Social action · search for a relative",
-    caption: "A family calls: IRIS looks in the shelters, the hospitals, the missing and the mortuaries.",
     ask: "Take a request",
     stages: { searching: "Searching", located: "Family to call", closed: "Closed" },
     rail: "Requests by stage",
@@ -112,7 +110,6 @@ export const FAMILLES_EN: FamillesDict = {
     none: "No request yet. Take the first one when a family calls.",
     none_read: "No request has been taken.",
     none_here: "No request at this stage.",
-    pick: "Choose a request to see its leads.",
     back: "All requests",
     load_error: "The requests could not be read.",
     denied: "The search for a relative is run by the social action team.",

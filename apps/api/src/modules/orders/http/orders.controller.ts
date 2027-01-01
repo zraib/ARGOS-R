@@ -15,7 +15,6 @@ import {
   Body,
   ConflictException,
   Controller,
-  ForbiddenException,
   Get,
   NotFoundException,
   Param,
@@ -28,13 +27,8 @@ import { DomainService } from "@/modules/domain/domain.service";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { OrderService, type OrderActor } from "@/modules/orders/application/order.service";
-import {
-  OrderNotFoundError,
-  OrderRightError,
-  OrderTransitionError,
-  OrderValidationError,
-} from "@/modules/orders/domain/order-errors";
 import { isOrderPriority, isOrderStatus, ORDER_PRIORITIES, ORDER_STATUSES, type OrderSnapshot } from "@/modules/orders/domain/order";
+import { orderActorOf, orderError } from "@/modules/orders/http/caller";
 import type { OrderQuery } from "@/modules/orders/ports/order-repository.port";
 import {
   AmendOrderDto,
@@ -47,31 +41,10 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import { responsibilityOfRole } from "@/shared/responsibilities";
-import { assignableSides } from "@/shared/sides";
 
 /** Un bon tel qu'il est servi : l'opération que le lecteur ne voit pas se tait. */
 export interface OrderView extends Omit<OrderSnapshot, "lateAlertedAt"> {
   incidentElsewhere?: boolean;
-}
-
-/**
- * Traduit une erreur de domaine en réponse HTTP. Point unique de conversion :
- * le domaine reste ignorant du protocole.
- */
-function toHttp(err: unknown): never {
-  if (err instanceof OrderNotFoundError) throw new NotFoundException(err.message);
-  if (err instanceof OrderTransitionError) throw new ConflictException(err.message);
-  if (err instanceof OrderRightError) throw new ForbiddenException(err.message);
-  if (err instanceof OrderValidationError) throw new BadRequestException(err.message);
-  throw err;
-}
-
-/** La logistique d'un côté, ou le responsable d'une unité ou de son parc, qui ne suit que la sienne. */
-function actorOf(user: AuthUser): OrderActor {
-  const kind = responsibilityOfRole(user.role);
-  if (kind) return { username: user.username, desk: "unit", unitId: user.scope?.[kind] };
-  return { username: user.username, desk: "logistics", sides: assignableSides(user.role) };
 }
 
 const FORBIDDEN = { status: 403, description: "Ce pas revient à la logistique, ou cette unité n'est pas de votre côté." } as const;
@@ -117,7 +90,7 @@ export class OrdersController {
       if (!reach(incidentId)) return [];
       query.incidentId = incidentId;
     }
-    return (await this.orders.list(actorOf(user), query)).map((o) => present(o, reach));
+    return (await this.orders.list(orderActorOf(user), query)).map((o) => present(o, reach));
   }
 
   @Get("summary")
@@ -125,7 +98,7 @@ export class OrdersController {
   @RequirePermission("workorders:view")
   @ApiOperation({ summary: "Indicateurs des bons que ce compte suit (ouverts, en cours, en retard)" })
   summary(@CurrentUser() user: AuthUser) {
-    return this.orders.summary(actorOf(user));
+    return this.orders.summary(orderActorOf(user));
   }
 
   @Get(":id")
@@ -200,14 +173,14 @@ export class OrdersController {
 
   private async answer(user: AuthUser, act: (actor: OrderActor) => Promise<OrderSnapshot>): Promise<OrderView> {
     try {
-      return present(await act(actorOf(user)), this.reachOf(user));
+      return present(await act(orderActorOf(user)), this.reachOf(user));
     } catch (err) {
-      return toHttp(err);
+      return orderError(err);
     }
   }
 }
 
-function present({ lateAlertedAt: _noted, incidentId, ...order }: OrderSnapshot, reach: (incidentId: string) => boolean): OrderView {
+function present({ lateAlertedAt: _noted, incidentId, damageId, ...order }: OrderSnapshot, reach: (incidentId: string) => boolean): OrderView {
   if (!incidentId) return order;
-  return reach(incidentId) ? { ...order, incidentId } : { ...order, incidentElsewhere: true };
+  return reach(incidentId) ? { ...order, incidentId, ...(damageId ? { damageId } : {}) } : { ...order, incidentElsewhere: true };
 }

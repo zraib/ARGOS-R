@@ -71,6 +71,7 @@ export const BRIEFING_FR = {
     rehouse: "Reloger {n} personnes de {name}.",
     rehouse_one: "Reloger 1 personne de {name}.",
     block: "Barrer l'accès à {name}.",
+    repair: "Rétablir {name}.",
     cordon: "Poser un périmètre autour de {name}.",
     search: "Poursuivre la recherche des {n} disparus.",
     place: "Mettre en place : {list}.",

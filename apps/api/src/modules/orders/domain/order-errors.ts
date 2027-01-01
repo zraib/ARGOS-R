@@ -47,6 +47,13 @@ export class OrderTransitionError extends OrderDomainError {
   }
 }
 
+/** Ce lieu a déjà un travail en cours : on n'y envoie pas deux unités sans le savoir. */
+export class OrderOverlapError extends OrderDomainError {
+  constructor(readonly id: string) {
+    super(`Un travail est déjà en cours pour ce lieu : ${id}.`);
+  }
+}
+
 /** Bon de travail introuvable. */
 export class OrderNotFoundError extends OrderDomainError {
   constructor(readonly id: string) {
