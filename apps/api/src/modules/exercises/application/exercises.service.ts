@@ -14,9 +14,11 @@ import {
   joinExercise,
   openExercise,
   reopenExercise,
+  ExerciseValidationError,
   type Exercise,
   type ExerciseActor,
   type ExerciseParticipant,
+  type ExerciseScenario,
   type ExercisesState,
   type ExerciseStart,
 } from "@/modules/exercises/domain/exercise";
@@ -25,6 +27,7 @@ import {
   EXERCISE_CLOCK,
   EXERCISE_EVENTS,
   EXERCISE_MEANS,
+  EXERCISE_SCENARIOS,
   EXERCISE_WORLD,
   EXERCISES_STORE,
   ExerciseWorldError,
@@ -32,8 +35,10 @@ import {
   type ExerciseClock,
   type ExerciseEvents,
   type ExerciseMeans,
+  type ExerciseScenarios,
   type ExercisesStore,
   type ExerciseWorld,
+  type PlayedScenario,
 } from "@/modules/exercises/ports/exercises.ports";
 
 export interface ExerciseView {
@@ -41,6 +46,8 @@ export interface ExerciseView {
   name: string;
   goal: string;
   start: ExerciseStart;
+  /** Le scénario joué, s'il y en a un (ADR 0108). */
+  scenario: ExerciseScenario | null;
   status: "open" | "closed";
   openedAt: string;
   openedByName: string;
@@ -48,6 +55,14 @@ export interface ExerciseView {
   closedByName: string | null;
   lesson: string;
   participants: ExerciseParticipant[];
+}
+
+/** Ce qu'il faut pour ouvrir un exercice. `scenarioId` : le scénario du registre qu'il joue. */
+export interface NewExercise {
+  name: string;
+  goal?: string;
+  start: ExerciseStart;
+  scenarioId?: string;
 }
 
 export interface ExercisesBoardView {
@@ -77,6 +92,7 @@ export class ExercisesService implements OnApplicationBootstrap, OnApplicationSh
     @Inject(EXERCISE_WORLD) private readonly world: ExerciseWorld,
     @Inject(EXERCISE_ACCOUNTS) private readonly accounts: ExerciseAccounts,
     @Inject(EXERCISE_MEANS) private readonly means: ExerciseMeans,
+    @Inject(EXERCISE_SCENARIOS) private readonly scenarios: ExerciseScenarios,
     @Inject(EXERCISE_EVENTS) private readonly events: ExerciseEvents,
     @Inject(EXERCISE_CLOCK) private readonly clock: ExerciseClock,
   ) {
@@ -98,13 +114,19 @@ export class ExercisesService implements OnApplicationBootstrap, OnApplicationSh
     return { exercises: this.state.items.map(viewOf), open: open ? viewOf(open) : null, canRun };
   }
 
-  async open(input: { name: string; goal?: string; start: ExerciseStart }, by: ExerciseActor): Promise<ExerciseView> {
+  /**
+   * `readsScenarios` : le compte lit le registre des scénarios. Sans cela, il
+   * n'en joue aucun : la référence d'une fiche ne doit rien lui apprendre.
+   */
+  async open(input: NewExercise, by: ExerciseActor, readsScenarios = false): Promise<ExerciseView> {
     const before = this.state;
-    const { state, exercise } = openExercise(before, input, by, this.now());
+    const played = this.playedOf(input.scenarioId, readsScenarios);
+    const { state, exercise } = openExercise(before, { name: input.name, goal: input.goal, start: input.start, scenario: played?.scenario }, by, this.now());
     // Le registre d'abord : deux ouvertures au même instant n'en font qu'une.
     this.state = state;
     try {
-      this.world.prepare(exercise.id, this.means.starting(exercise.start));
+      // L'exercice emporte la fiche qu'il joue : on l'y retrouve au registre des scénarios, et ses modèles se rejouent.
+      this.world.prepare(exercise.id, { ...this.means.starting(exercise.start), ...(played ? { scenarios: played.starting } : {}) });
       await this.world.run(exercise.id, exercise.start);
     } catch (e) {
       // Rien ne s'est ouvert : le registre n'en garde pas de trace.
@@ -114,9 +136,21 @@ export class ExercisesService implements OnApplicationBootstrap, OnApplicationSh
       throw e instanceof ExerciseWorldError ? e : new ExerciseWorldError((e as Error).message);
     }
     this.save();
+    // La fiche du scénario garde la trace de l'exercice qui l'a joué.
+    if (played) this.scenarios.note(played.scenario.id, exercise, by.username);
     this.events.opened(exercise, this.accounts.everyone().filter((m) => m !== by.username.toLowerCase()));
     this.events.changed();
     return viewOf(exercise);
+  }
+
+  /** Le scénario à jouer, ou la phrase qui dit pourquoi il ne se joue pas. */
+  private playedOf(id: string | undefined, readsScenarios: boolean): PlayedScenario | undefined {
+    const asked = id?.trim();
+    if (!asked) return undefined;
+    const played = readsScenarios ? this.scenarios.played(asked) : undefined;
+    if (!played) throw new ExerciseValidationError("Scénario inconnu.");
+    if (played.archived) throw new ExerciseValidationError("Un scénario archivé ne se joue pas : rouvrez-le d'abord.");
+    return played;
   }
 
   async enter(id: string, who: { username: string; role: string; entity?: string }): Promise<ExercisePass> {

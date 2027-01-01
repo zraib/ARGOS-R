@@ -83,6 +83,14 @@ export const COMMUN: Catalogue = {
     "The exercise \"{0}\" is already open: close it first.",
     "التمرين «{0}» مفتوح بالفعل: أغلقه أولا.",
   ],
+  "Scénario inconnu.": [
+    "Unknown scenario.",
+    "سيناريو غير معروف.",
+  ],
+  "Un scénario archivé ne se joue pas : rouvrez-le d'abord.": [
+    "An archived scenario cannot be played: reopen it first.",
+    "السيناريو المؤرشف لا يُلعب: أعد فتحه أولا.",
+  ],
   "Un exercice a un nom.": [
     "An exercise has a name.",
     "للتمرين اسم.",

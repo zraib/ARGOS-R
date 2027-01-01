@@ -8,6 +8,7 @@
 // autre poste s'y voit aussitôt, et un scénario retiré ailleurs ferme la
 // fenêtre. Les boutons sont ceux que le serveur acceptera : la leçon après le
 // calcul, le lien après la leçon, la modification dans la région du compte.
+// Un exercice s'ouvre sur la fiche (ADR 0108) : il s'y inscrit seul.
 // ============================================================================
 
 import { useEffect, useState } from "react";
@@ -18,16 +19,18 @@ import { Icon } from "@/components/ui/Icon";
 import { ScreenLink } from "@/components/ui/ScreenLink";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
-import { HREF } from "@/lib/nav";
+import { HREF, exercisePlayHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
-import { AreaField, ComposerModal, ComposerStep, RecordAction, RecordModal, RecordNote, RecordSection, SelectField, TextField } from "@/components/console";
+import { AreaField, ComposerModal, ComposerStep, RecordAction, RecordModal, RecordNote, RecordSection } from "@/components/console";
 import { failureText } from "@/components/scenarios/failure";
 import { TrialTable } from "@/components/scenarios/TrialTable";
+import { mayPlay } from "@/lib/scenario-links";
 import { trialHref } from "@/lib/trial";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
 import type { ScenariosResult } from "@/lib/store/slices/scenarios";
 import { SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioHazard, type ScenarioLink } from "@/lib/scenarios";
 import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFields";
+import { LinkFields, ScenarioLinksList, firstLink, useLinkRegisters } from "./ScenarioLinks";
 
 type Mode = "view" | "edit" | "lesson" | "link" | "remove";
 
@@ -51,12 +54,16 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
   const setScenarioStatus = useArgos((s) => s.setScenarioStatus);
   const deleteScenario = useArgos((s) => s.deleteScenario);
   const showToast = useArgos((s) => s.showToast);
+  const board = useArgos((s) => s.exercisesBoard);
+  const registers = useLinkRegisters();
   const opens = useOpens();
   const s = register?.scenarios.find((x) => x.id === id) ?? null;
   const [mode, setMode] = useState<Mode>("view");
   const [draft, setDraft] = useState<ScenarioDraft | null>(null);
   const [lesson, setLesson] = useState("");
   const [link, setLink] = useState<ScenarioLink>({ kind: "plan", id: "", label: "" });
+  /** La référence du lien se saisit à la main : le registre ne la tient pas. */
+  const [freeLink, setFreeLink] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const checks = useScenarioChecks(draft ?? { name: "", hazard: s?.hazard ?? "quake", place: { ll: null }, params: {}, toll: { injured: 0, urgent: 0, dead: 0, sheltered: 0, units: 0 } });
@@ -85,7 +92,11 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
     setError(null);
     if (next === "edit") setDraft(contentOf(s));
     if (next === "lesson") setLesson(s.lesson?.text ?? "");
-    if (next === "link") setLink({ kind: "plan", id: "", label: "" });
+    if (next === "link") {
+      const first = firstLink(registers, s.links);
+      setLink(first.link);
+      setFreeLink(first.free);
+    }
     setMode(next);
   };
   const save = async () => {
@@ -173,11 +184,16 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
         preview={sheet}
       >
         <ComposerStep index={1} last title={d.links} done={link.id.trim().length > 0 && link.label.trim().length > 0}>
-          <div className="flex flex-col gap-4">
-            <SelectField label={d.link_kind_label} value={link.kind} options={(["plan", "exercise"] as const).map((k) => ({ value: k, label: d.link_kind[k] }))} onChange={(k) => setLink({ ...link, kind: k as ScenarioLink["kind"] })} />
-            <TextField code label={d.link_id_label} value={link.id} placeholder={d.link_id_ph} maxLength={40} onChange={(x) => setLink({ ...link, id: x })} />
-            <TextField label={d.link_label_label} value={link.label} placeholder={d.link_label_ph} maxLength={SCENARIO_LIMITS.name} onChange={(x) => setLink({ ...link, label: x })} />
-          </div>
+          <LinkFields
+            link={link}
+            free={freeLink}
+            linked={s.links}
+            registers={registers}
+            onChange={(next, free) => {
+              setLink(next);
+              setFreeLink(free);
+            }}
+          />
         </ComposerStep>
       </ComposerModal>
     );
@@ -209,6 +225,8 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
   // Le modèle de l'aléa se joue sur la carte, avec l'hypothèse de cette fiche ; le résultat revient s'y enregistrer.
   const model = MODEL_SCREEN[s.hazard];
   const compute = model && s.status !== "archived" && opens(model) ? `${model}?scenario=${s.id}` : null;
+  // Jouer la fiche en exercice : à qui en ouvre, tant qu'aucun ne tourne. Dans un exercice, le registre des exercices ne se lit pas : le bouton n'y est pas.
+  const play_ = mayPlay(board, s.status) && opens(HREF.exercises) ? exercisePlayHref(s.id) : null;
   return (
     <RecordModal
       title={`${s.id} · ${s.name}`}
@@ -221,6 +239,7 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
           {compute && r === null && <RecordAction tone="main" icon={UI_ICONS.play} label={d.compute} href={compute} />}
           {s.mayWrite && s.status !== "archived" && r !== null && s.lesson === null && <RecordAction tone="main" icon={UI_ICONS.edit} label={d.lesson_write} disabled={busy} onClick={() => open("lesson")} />}
           {compute && r !== null && <RecordAction icon={UI_ICONS.play} label={d.recompute} href={compute} />}
+          {play_ && <RecordAction icon={UI_ICONS.flag} label={d.play} href={play_} />}
           {s.mayWrite && s.status === "used" && <RecordAction icon={UI_ICONS.plus} label={d.link_add} disabled={busy} onClick={() => open("link")} />}
           {s.mayWrite && s.status !== "archived" && <RecordAction icon={UI_ICONS.edit} label={d.edit} disabled={busy} onClick={() => open("edit")} />}
           {s.mayWrite && (
@@ -321,16 +340,7 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
         {s.links.length === 0 ? (
           <p className="text-[13px] text-fg-2">{d.links_none}</p>
         ) : (
-          <ul className="flex flex-col gap-1.5">
-            {s.links.map((x) => (
-              <li key={`${x.kind}-${x.id}`} className="flex items-baseline gap-2 text-[13px]">
-                <Icon path={UI_ICONS.check} size={13} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-                <span className="text-fg-2">{d.link_kind[x.kind]}</span>
-                <span dir="ltr" className="font-mono text-xs text-fg-2">{x.id}</span>
-                <span dir="auto" className="min-w-0 break-words text-fg [text-align:match-parent]">{x.label}</span>
-              </li>
-            ))}
-          </ul>
+          <ScenarioLinksList links={s.links} registers={registers} />
         )}
       </RecordSection>
 

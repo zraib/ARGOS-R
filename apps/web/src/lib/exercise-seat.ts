@@ -17,6 +17,8 @@ export interface ExerciseSeat {
   since: string;
   /** Dernier jeton demandé (ISO 8601). */
   passAt: string;
+  /** Le scénario que l'exercice joue (ADR 0108) : le bandeau y mène. */
+  scenario?: { id: string; name: string } | null;
 }
 
 /** Pourquoi on est revenu au réel : dit une fois, après le rechargement. */
@@ -58,13 +60,14 @@ export const worldBase = (station: string): string => (exerciseSeat() ? `${stati
 export const realToken = (): string | null => read<Record<string, string>>(REAL)?.argos_token ?? null;
 
 /** Met la session réelle de côté et prend place dans l'exercice. L'appelant recharge la page. */
-export function takeSeat(x: { id: string; name: string }, token: string, now = new Date()): void {
+export function takeSeat(x: { id: string; name: string; scenario?: { id: string; name: string } | null }, token: string, now = new Date()): void {
   const s = store();
   if (!s) return;
   const at = now.toISOString();
   const seated = exerciseSeat();
   if (!seated) s.setItem(REAL, JSON.stringify(Object.fromEntries(SESSION_KEYS.flatMap((k) => (s.getItem(k) === null ? [] : [[k, s.getItem(k)]])))));
-  s.setItem(SEAT, JSON.stringify({ id: x.id, name: x.name, since: seated?.since ?? at, passAt: at } satisfies ExerciseSeat));
+  const scenario = x.scenario ? { id: x.scenario.id, name: x.scenario.name } : null;
+  s.setItem(SEAT, JSON.stringify({ id: x.id, name: x.name, since: seated?.since ?? at, passAt: at, scenario } satisfies ExerciseSeat));
   s.setItem("argos_token", token);
 }
 

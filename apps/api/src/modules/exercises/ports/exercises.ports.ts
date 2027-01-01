@@ -2,7 +2,7 @@
 // IRIS — ports des exercices : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { Exercise, ExercisesState, ExerciseStart } from "@/modules/exercises/domain/exercise";
+import type { Exercise, ExerciseScenario, ExercisesState, ExerciseStart } from "@/modules/exercises/domain/exercise";
 
 export interface ExercisesStore {
   load(): ExercisesState;
@@ -31,6 +31,24 @@ export interface ExerciseMeans {
   starting(start: ExerciseStart): StartingState;
 }
 export const EXERCISE_MEANS = Symbol("EXERCISE_MEANS");
+
+/** Le scénario qu'un exercice va jouer, tel que le registre des scénarios le tient. */
+export interface PlayedScenario {
+  scenario: ExerciseScenario;
+  /** Archivé : il ne se joue pas tant qu'il n'est pas rouvert. */
+  archived: boolean;
+  /** Le registre des scénarios que l'exercice emporte : cette fiche, seule. */
+  starting: unknown;
+}
+
+/** Le registre des scénarios, vu des exercices (ADR 0108). */
+export interface ExerciseScenarios {
+  /** La fiche à jouer ; rien si la référence est inconnue. */
+  played(id: string): PlayedScenario | undefined;
+  /** Écrit sur la fiche du scénario qu'un exercice l'a joué. */
+  note(scenarioId: string, exercise: Pick<Exercise, "id" | "name">, by: string): void;
+}
+export const EXERCISE_SCENARIOS = Symbol("EXERCISE_SCENARIOS");
 
 /** L'exercice ne s'est pas ouvert, ou s'est arrêté. */
 export class ExerciseWorldError extends Error {}

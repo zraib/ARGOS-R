@@ -53,6 +53,22 @@ describe("Exercices : le registre", () => {
     expect(() => reopenExercise(second.state, "EX-1")).toThrow(ExerciseConflictError);
   });
 
+  it("garde le scénario qu'il joue, d'une fermeture à l'autre, et relit un registre d'avant (ADR 0108)", () => {
+    const played = { id: "SIM-3", name: "  Séisme   du Haouz ", hazard: "earthquake" };
+    const x = openExercise(emptyExercisesState(), { name: "Nuit blanche", start: "means", scenario: played }, COIA, T0);
+    expect(x.exercise.scenario).toEqual({ id: "SIM-3", name: "Séisme du Haouz", hazard: "earthquake" });
+    const closed = closeExercise(x.state, "EX-1", "", COIA, T1).state;
+    expect(reopenExercise(closed, "EX-1").exercise.scenario).toMatchObject({ id: "SIM-3" });
+    expect(restoreExercisesState(JSON.parse(JSON.stringify(closed))).items[0].scenario).toEqual({ id: "SIM-3", name: "Séisme du Haouz", hazard: "earthquake" });
+    // Sans scénario, ou avec une référence qui ne se lit pas : aucun.
+    expect(opened().items[0].scenario).toBeNull();
+    const old = JSON.parse(JSON.stringify(closed)) as { items: Record<string, unknown>[] };
+    delete old.items[0].scenario;
+    expect(restoreExercisesState(old).items[0].scenario).toBeNull();
+    old.items[0].scenario = { id: "../SIM-3", name: "x" };
+    expect(restoreExercisesState(old).items[0].scenario).toBeNull();
+  });
+
   it("relit son état, écarte ce qui est illisible et ne réemploie pas un numéro", () => {
     const s = closeExercise(opened(), "EX-1", "", COIA, T1).state;
     expect(restoreExercisesState(JSON.parse(JSON.stringify(s)))).toEqual(s);

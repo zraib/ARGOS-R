@@ -7,7 +7,8 @@ remplacés par l'ADR 0104, qui applique aussi au registre la règle des moyens
 militaires (ADR 0041). L'hypothèse du panache (masse, mode de rejet) et ce
 que sa fiche enregistre sont remplacés par l'ADR 0105. Le retrait de l'écran
 « Et si », décidé ici, est fait par l'ADR 0107, qui pose aussi l'épreuve des
-moyens hors de toute fiche.
+moyens hors de toute fiche. L'exercice qui part d'un scénario, annoncé ici,
+est fait par l'ADR 0108.
 
 ## Contexte
 

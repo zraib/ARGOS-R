@@ -5388,6 +5388,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "role"
     ]
   },
+  "ExerciseScenario": {
+    "description": "Le scénario qu'un exercice joue (ADR 0108) : sa référence au registre des\nscénarios, et ce qu'il s'appelait le jour de l'ouverture. La fiche, elle,\nreste au registre : l'exercice ne la consomme pas.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "hazard": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "hazard"
+    ]
+  },
   "ExerciseView": {
     "type": "object",
     "properties": {
@@ -5406,6 +5426,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "means",
           "sample"
         ]
+      },
+      "scenario": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ExerciseScenario"
+          }
+        ],
+        "nullable": true,
+        "description": "Le scénario joué, s'il y en a un (ADR 0108)."
       },
       "status": {
         "type": "string",
@@ -5443,6 +5472,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "name",
       "goal",
       "start",
+      "scenario",
       "status",
       "openedAt",
       "openedByName",

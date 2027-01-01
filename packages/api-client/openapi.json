@@ -14828,7 +14828,7 @@
         ]
       },
       "post": {
-        "description": "Un seul à la fois. Tous les comptes en sont prévenus.",
+        "description": "Un seul à la fois. Tous les comptes en sont prévenus. Avec `scenarioId`, l'exercice joue un scénario du registre : il en emporte la fiche, et la fiche du scénario garde la trace de l'exercice (ADR 0108).",
         "operationId": "ExercisesController_open",
         "parameters": [],
         "requestBody": {
@@ -14851,6 +14851,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Scénario inconnu, archivé, ou que ce compte ne lit pas."
           },
           "409": {
             "description": "Un autre exercice est ouvert, ou celui-ci n'en est plus là."
@@ -15034,6 +15037,434 @@
         "summary": "Effacer un exercice fermé, avec tout ce qui s'y est passé",
         "tags": [
           "exercises"
+        ]
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "operationId": "ScenariosController_register",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens",
+        "tags": [
+          "scenarios"
+        ]
+      },
+      "post": {
+        "operationId": "ScenariosController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Paramètre manquant pour cet aléa, ou bilan hors bornes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un scénario (brouillon) — la province et la région se déduisent du point",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/scenarios/trial": {
+      "get": {
+        "description": "Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).",
+        "operationId": "ScenariosController_trial",
+        "parameters": [
+          {
+            "name": "region",
+            "required": true,
+            "in": "query",
+            "description": "Nom exact de la région (« Marrakech-Safi »).",
+            "schema": {
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "injured",
+            "required": false,
+            "in": "query",
+            "description": "Blessés à hospitaliser, urgences absolues comprises. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "urgent",
+            "required": false,
+            "in": "query",
+            "description": "Urgences absolues, comprises dans les blessés. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "dead",
+            "required": false,
+            "in": "query",
+            "description": "Morts. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sheltered",
+            "required": false,
+            "in": "query",
+            "description": "Personnes à héberger. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 200000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "units",
+            "required": false,
+            "in": "query",
+            "description": "Unités à engager. Défaut : 0.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 500,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TrialReport",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Région inconnue, ou bilan hors bornes"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/scenarios/{id}": {
+      "patch": {
+        "description": "Des chiffres tenus sous une autre hypothèse seraient un mensonge de fiche : le scénario redevient à calculer.",
+        "operationId": "ScenariosController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat",
+        "tags": [
+          "scenarios"
+        ]
+      },
+      "delete": {
+        "operationId": "ScenariosController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un scénario (inscription en double) — Super Administrateur seulement",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/scenarios/{id}/result": {
+      "post": {
+        "description": "Le front d'un feu et la lame d'une crue se calculent au poste, sur le relief : il apporte ses chiffres, avec le modèle qui les produit.",
+        "operationId": "ScenariosController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer le résultat d'un calcul — le scénario devient « calculé »",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/scenarios/{id}/lesson": {
+      "post": {
+        "operationId": "ScenariosController_lesson",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioLessonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/scenarios/{id}/link": {
+      "post": {
+        "operationId": "ScenariosController_link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Relier ce que la leçon a fait écrire : un plan, un exercice",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/scenarios/{id}/status": {
+      "post": {
+        "operationId": "ScenariosController_setStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ScenariosRegisterView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenariosRegisterView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste",
+        "tags": [
+          "scenarios"
         ]
       }
     },
@@ -16290,434 +16721,6 @@
         "summary": "Relayer un message de mise en relation WebRTC à un autre participant de la salle (transitoire, non journalisé)",
         "tags": [
           "comms"
-        ]
-      }
-    },
-    "/api/scenarios": {
-      "get": {
-        "operationId": "ScenariosController_register",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens",
-        "tags": [
-          "scenarios"
-        ]
-      },
-      "post": {
-        "operationId": "ScenariosController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScenarioContentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Paramètre manquant pour cet aléa, ou bilan hors bornes."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un scénario (brouillon) — la province et la région se déduisent du point",
-        "tags": [
-          "scenarios"
-        ]
-      }
-    },
-    "/api/scenarios/trial": {
-      "get": {
-        "description": "Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).",
-        "operationId": "ScenariosController_trial",
-        "parameters": [
-          {
-            "name": "region",
-            "required": true,
-            "in": "query",
-            "description": "Nom exact de la région (« Marrakech-Safi »).",
-            "schema": {
-              "maxLength": 60,
-              "type": "string"
-            }
-          },
-          {
-            "name": "injured",
-            "required": false,
-            "in": "query",
-            "description": "Blessés à hospitaliser, urgences absolues comprises. Défaut : 0.",
-            "schema": {
-              "minimum": 0,
-              "maximum": 200000,
-              "type": "number"
-            }
-          },
-          {
-            "name": "urgent",
-            "required": false,
-            "in": "query",
-            "description": "Urgences absolues, comprises dans les blessés. Défaut : 0.",
-            "schema": {
-              "minimum": 0,
-              "maximum": 200000,
-              "type": "number"
-            }
-          },
-          {
-            "name": "dead",
-            "required": false,
-            "in": "query",
-            "description": "Morts. Défaut : 0.",
-            "schema": {
-              "minimum": 0,
-              "maximum": 200000,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sheltered",
-            "required": false,
-            "in": "query",
-            "description": "Personnes à héberger. Défaut : 0.",
-            "schema": {
-              "minimum": 0,
-              "maximum": 200000,
-              "type": "number"
-            }
-          },
-          {
-            "name": "units",
-            "required": false,
-            "in": "query",
-            "description": "Unités à engager. Défaut : 0.",
-            "schema": {
-              "minimum": 0,
-              "maximum": 500,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "TrialReport",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrialReport"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Région inconnue, ou bilan hors bornes"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer",
-        "tags": [
-          "scenarios"
-        ]
-      }
-    },
-    "/api/scenarios/{id}": {
-      "patch": {
-        "description": "Des chiffres tenus sous une autre hypothèse seraient un mensonge de fiche : le scénario redevient à calculer.",
-        "operationId": "ScenariosController_edit",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScenarioContentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat",
-        "tags": [
-          "scenarios"
-        ]
-      },
-      "delete": {
-        "operationId": "ScenariosController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un scénario (inscription en double) — Super Administrateur seulement",
-        "tags": [
-          "scenarios"
-        ]
-      }
-    },
-    "/api/scenarios/{id}/result": {
-      "post": {
-        "description": "Le front d'un feu et la lame d'une crue se calculent au poste, sur le relief : il apporte ses chiffres, avec le modèle qui les produit.",
-        "operationId": "ScenariosController_record",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScenarioResultDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Enregistrer le résultat d'un calcul — le scénario devient « calculé »",
-        "tags": [
-          "scenarios"
-        ]
-      }
-    },
-    "/api/scenarios/{id}/lesson": {
-      "post": {
-        "operationId": "ScenariosController_lesson",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScenarioLessonDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat",
-        "tags": [
-          "scenarios"
-        ]
-      }
-    },
-    "/api/scenarios/{id}/link": {
-      "post": {
-        "operationId": "ScenariosController_link",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScenarioLinkDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Relier ce que la leçon a fait écrire : un plan, un exercice",
-        "tags": [
-          "scenarios"
-        ]
-      }
-    },
-    "/api/scenarios/{id}/status": {
-      "post": {
-        "operationId": "ScenariosController_setStatus",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ScenarioStatusDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "ScenariosRegisterView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ScenariosRegisterView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste",
-        "tags": [
-          "scenarios"
         ]
       }
     }
@@ -23068,6 +23071,11 @@
               "sample"
             ],
             "description": "`means` : les moyens réels de la station, sans incident. `sample` : la situation de démonstration."
+          },
+          "scenarioId": {
+            "type": "string",
+            "example": "SIM-3",
+            "description": "Le scénario du registre que l'exercice joue (ADR 0108). Le compte doit lire le registre des scénarios."
           }
         },
         "required": [
@@ -23084,6 +23092,516 @@
             "description": "Ce qu'on en retient"
           }
         }
+      },
+      "ScenarioPlaceDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »)."
+          },
+          "province": {
+            "type": "string",
+            "description": "Province ; déduite du point si elle est absente."
+          },
+          "region": {
+            "type": "string",
+            "description": "Région ; déduite de la province si elle est absente."
+          },
+          "ll": {
+            "description": "Le point du scénario, [longitude, latitude].",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "ll"
+        ]
+      },
+      "ScenarioParamsDto": {
+        "type": "object",
+        "properties": {
+          "magnitude": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 9,
+            "description": "Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9."
+          },
+          "depthKm": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 200,
+            "description": "Séisme : profondeur du foyer (km)."
+          },
+          "night": {
+            "type": "boolean",
+            "description": "Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin)."
+          },
+          "substanceId": {
+            "type": "string",
+            "description": "Panache : fiche de la bibliothèque des substances."
+          },
+          "substanceName": {
+            "type": "string",
+            "description": "Panache : nom de la substance, tel qu'il s'affiche."
+          },
+          "spill": {
+            "type": "string",
+            "enum": [
+              "small",
+              "large"
+            ],
+            "description": "Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis)."
+          },
+          "windKmh": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "Panache, feu : vitesse du vent (km/h)."
+          },
+          "windFromDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 359,
+            "description": "Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord)."
+          },
+          "fuel": {
+            "type": "string",
+            "enum": [
+              "grass",
+              "savanna",
+              "crops",
+              "scrub",
+              "matorral",
+              "maquis",
+              "understory",
+              "litter",
+              "litter_loose",
+              "forest"
+            ],
+            "description": "Feu : combustible dominant, un des lits normalisés."
+          },
+          "tempC": {
+            "type": "number",
+            "minimum": -20,
+            "maximum": 55,
+            "description": "Feu : température de l'air (°C)."
+          },
+          "humidityPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Feu : humidité relative (%)."
+          },
+          "livePct": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300,
+            "description": "Feu : eau dans la végétation vivante (% de la masse sèche)."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "river",
+              "lake",
+              "dam"
+            ],
+            "description": "Crue : d'où vient l'eau."
+          },
+          "flow": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "Crue de rivière : débit de pointe (m³/s)."
+          },
+          "durationH": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 72,
+            "description": "Crue de rivière, déversement : durée de l'apport (heures)."
+          },
+          "volumeHm3": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5000,
+            "description": "Déversement, rupture de barrage : volume relâché (hm³, millions de m³)."
+          },
+          "damHeightM": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 250,
+            "description": "Rupture de barrage : hauteur d'eau derrière l'ouvrage (m)."
+          },
+          "fault": {
+            "type": "string",
+            "enum": [
+              "hsf",
+              "mpf",
+              "gbf",
+              "pbf",
+              "cwf",
+              "custom"
+            ],
+            "description": "Tsunami : la faille qui rompt ; `custom` pour un séisme libre."
+          },
+          "mechanism": {
+            "type": "string",
+            "enum": [
+              "reverse",
+              "normal",
+              "strike"
+            ],
+            "description": "Tsunami, séisme libre : comment la faille a joué."
+          },
+          "strikeDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 359,
+            "description": "Tsunami, séisme libre : azimut de la faille (degrés, 0 = nord)."
+          },
+          "dipDeg": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 90,
+            "description": "Tsunami, séisme libre : pendage du plan de faille (degrés)."
+          },
+          "topKm": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "Tsunami, séisme libre : profondeur du haut de la faille sous le fond (km)."
+          },
+          "srcLng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "Tsunami, séisme libre : longitude de l'épicentre."
+          },
+          "srcLat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "Tsunami, séisme libre : latitude de l'épicentre."
+          },
+          "horizonH": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 48,
+            "description": "Feu, crue, tsunami : durée jouée (heures)."
+          }
+        }
+      },
+      "ScenarioTollDto": {
+        "type": "object",
+        "properties": {
+          "injured": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200000,
+            "description": "Blessés, urgences absolues comprises."
+          },
+          "urgent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200000,
+            "description": "Urgences absolues (triage rouge), comprises dans les blessés."
+          },
+          "dead": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200000,
+            "description": "Morts."
+          },
+          "sheltered": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200000,
+            "description": "Personnes à héberger."
+          },
+          "units": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "Unités à engager, telles que l'auteur les estime."
+          }
+        },
+        "required": [
+          "injured",
+          "urgent",
+          "dead",
+          "sheltered",
+          "units"
+        ]
+      },
+      "ScenarioContentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom du scénario (« Séisme d'Al Haouz rejoué »)."
+          },
+          "hazard": {
+            "type": "string",
+            "enum": [
+              "quake",
+              "plume",
+              "fire",
+              "flood",
+              "tsunami"
+            ],
+            "description": "L'aléa joué."
+          },
+          "place": {
+            "$ref": "#/components/schemas/ScenarioPlaceDto"
+          },
+          "params": {
+            "$ref": "#/components/schemas/ScenarioParamsDto"
+          },
+          "toll": {
+            "$ref": "#/components/schemas/ScenarioTollDto"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "L'intention du scénario, sa source, l'exercice visé."
+          }
+        },
+        "required": [
+          "name",
+          "hazard",
+          "place",
+          "params",
+          "toll"
+        ]
+      },
+      "ScenarioFigureDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Clé du chiffre ; l'écran l'écrit dans sa langue."
+          },
+          "value": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "",
+              "km",
+              "km2",
+              "m",
+              "min",
+              "h",
+              "deg",
+              "kmh",
+              "people",
+              "provinces",
+              "ems",
+              "hm3",
+              "m3s"
+            ],
+            "description": "Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité."
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "unit"
+        ]
+      },
+      "ScenarioReachDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "unit",
+              "shelter",
+              "city",
+              "province"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "minutes": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Minutes après le départ ; absent quand le modèle ne date pas son effet."
+          },
+          "value": {
+            "type": "number",
+            "description": "La valeur atteinte alors (lame d'eau, intensité, distance)."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "",
+              "km",
+              "km2",
+              "m",
+              "min",
+              "h",
+              "deg",
+              "kmh",
+              "people",
+              "provinces",
+              "ems",
+              "hm3",
+              "m3s"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "ScenarioZoneDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "« danger », « protection », « vigilance », « flooded », « burnt »."
+          },
+          "ring": {
+            "description": "Anneau fermé de points [longitude, latitude].",
+            "items": {
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "km2": {
+            "type": "number",
+            "description": "Surface du contour (km²)."
+          }
+        },
+        "required": [
+          "key",
+          "ring"
+        ]
+      },
+      "ScenarioResultDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "enum": [
+              "atp45",
+              "erg",
+              "allen-2012",
+              "bakun-wentworth",
+              "rothermel",
+              "front",
+              "inertial",
+              "runoff",
+              "okada-swe"
+            ],
+            "description": "Le modèle qui produit ces chiffres."
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioFigureDto"
+            }
+          },
+          "reached": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioReachDto"
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioZoneDto"
+            }
+          },
+          "exposed": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Population exposée, quand le modèle sait la dire."
+          }
+        },
+        "required": [
+          "model",
+          "figures",
+          "reached",
+          "zones"
+        ]
+      },
+      "ScenarioLessonDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1200,
+            "description": "Ce que le scénario apprend, et ce qu'il faut en faire."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ScenarioLinkDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "exercise"
+            ],
+            "description": "Ce que la leçon a fait écrire."
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ]
+      },
+      "ScenarioStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "computed",
+              "used",
+              "archived"
+            ],
+            "description": "« archived » pour archiver ; l'état d'avant pour rouvrir. Les autres se prennent par le geste qui les produit."
+          }
+        },
+        "required": [
+          "status"
+        ]
       },
       "NewIcsFormDto": {
         "type": "object",
@@ -23729,516 +24247,6 @@
         "required": [
           "session",
           "to"
-        ]
-      },
-      "ScenarioPlaceDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »)."
-          },
-          "province": {
-            "type": "string",
-            "description": "Province ; déduite du point si elle est absente."
-          },
-          "region": {
-            "type": "string",
-            "description": "Région ; déduite de la province si elle est absente."
-          },
-          "ll": {
-            "description": "Le point du scénario, [longitude, latitude].",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          }
-        },
-        "required": [
-          "ll"
-        ]
-      },
-      "ScenarioParamsDto": {
-        "type": "object",
-        "properties": {
-          "magnitude": {
-            "type": "number",
-            "minimum": 3,
-            "maximum": 9,
-            "description": "Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9."
-          },
-          "depthKm": {
-            "type": "number",
-            "minimum": 5,
-            "maximum": 200,
-            "description": "Séisme : profondeur du foyer (km)."
-          },
-          "night": {
-            "type": "boolean",
-            "description": "Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin)."
-          },
-          "substanceId": {
-            "type": "string",
-            "description": "Panache : fiche de la bibliothèque des substances."
-          },
-          "substanceName": {
-            "type": "string",
-            "description": "Panache : nom de la substance, tel qu'il s'affiche."
-          },
-          "spill": {
-            "type": "string",
-            "enum": [
-              "small",
-              "large"
-            ],
-            "description": "Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis)."
-          },
-          "windKmh": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 200,
-            "description": "Panache, feu : vitesse du vent (km/h)."
-          },
-          "windFromDeg": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 359,
-            "description": "Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord)."
-          },
-          "fuel": {
-            "type": "string",
-            "enum": [
-              "grass",
-              "savanna",
-              "crops",
-              "scrub",
-              "matorral",
-              "maquis",
-              "understory",
-              "litter",
-              "litter_loose",
-              "forest"
-            ],
-            "description": "Feu : combustible dominant, un des lits normalisés."
-          },
-          "tempC": {
-            "type": "number",
-            "minimum": -20,
-            "maximum": 55,
-            "description": "Feu : température de l'air (°C)."
-          },
-          "humidityPct": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100,
-            "description": "Feu : humidité relative (%)."
-          },
-          "livePct": {
-            "type": "number",
-            "minimum": 30,
-            "maximum": 300,
-            "description": "Feu : eau dans la végétation vivante (% de la masse sèche)."
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "river",
-              "lake",
-              "dam"
-            ],
-            "description": "Crue : d'où vient l'eau."
-          },
-          "flow": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 20000,
-            "description": "Crue de rivière : débit de pointe (m³/s)."
-          },
-          "durationH": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 72,
-            "description": "Crue de rivière, déversement : durée de l'apport (heures)."
-          },
-          "volumeHm3": {
-            "type": "number",
-            "minimum": 0.1,
-            "maximum": 5000,
-            "description": "Déversement, rupture de barrage : volume relâché (hm³, millions de m³)."
-          },
-          "damHeightM": {
-            "type": "number",
-            "minimum": 5,
-            "maximum": 250,
-            "description": "Rupture de barrage : hauteur d'eau derrière l'ouvrage (m)."
-          },
-          "fault": {
-            "type": "string",
-            "enum": [
-              "hsf",
-              "mpf",
-              "gbf",
-              "pbf",
-              "cwf",
-              "custom"
-            ],
-            "description": "Tsunami : la faille qui rompt ; `custom` pour un séisme libre."
-          },
-          "mechanism": {
-            "type": "string",
-            "enum": [
-              "reverse",
-              "normal",
-              "strike"
-            ],
-            "description": "Tsunami, séisme libre : comment la faille a joué."
-          },
-          "strikeDeg": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 359,
-            "description": "Tsunami, séisme libre : azimut de la faille (degrés, 0 = nord)."
-          },
-          "dipDeg": {
-            "type": "number",
-            "minimum": 5,
-            "maximum": 90,
-            "description": "Tsunami, séisme libre : pendage du plan de faille (degrés)."
-          },
-          "topKm": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 50,
-            "description": "Tsunami, séisme libre : profondeur du haut de la faille sous le fond (km)."
-          },
-          "srcLng": {
-            "type": "number",
-            "minimum": -180,
-            "maximum": 180,
-            "description": "Tsunami, séisme libre : longitude de l'épicentre."
-          },
-          "srcLat": {
-            "type": "number",
-            "minimum": -90,
-            "maximum": 90,
-            "description": "Tsunami, séisme libre : latitude de l'épicentre."
-          },
-          "horizonH": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 48,
-            "description": "Feu, crue, tsunami : durée jouée (heures)."
-          }
-        }
-      },
-      "ScenarioTollDto": {
-        "type": "object",
-        "properties": {
-          "injured": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 200000,
-            "description": "Blessés, urgences absolues comprises."
-          },
-          "urgent": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 200000,
-            "description": "Urgences absolues (triage rouge), comprises dans les blessés."
-          },
-          "dead": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 200000,
-            "description": "Morts."
-          },
-          "sheltered": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 200000,
-            "description": "Personnes à héberger."
-          },
-          "units": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 500,
-            "description": "Unités à engager, telles que l'auteur les estime."
-          }
-        },
-        "required": [
-          "injured",
-          "urgent",
-          "dead",
-          "sheltered",
-          "units"
-        ]
-      },
-      "ScenarioContentDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Nom du scénario (« Séisme d'Al Haouz rejoué »)."
-          },
-          "hazard": {
-            "type": "string",
-            "enum": [
-              "quake",
-              "plume",
-              "fire",
-              "flood",
-              "tsunami"
-            ],
-            "description": "L'aléa joué."
-          },
-          "place": {
-            "$ref": "#/components/schemas/ScenarioPlaceDto"
-          },
-          "params": {
-            "$ref": "#/components/schemas/ScenarioParamsDto"
-          },
-          "toll": {
-            "$ref": "#/components/schemas/ScenarioTollDto"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 600,
-            "description": "L'intention du scénario, sa source, l'exercice visé."
-          }
-        },
-        "required": [
-          "name",
-          "hazard",
-          "place",
-          "params",
-          "toll"
-        ]
-      },
-      "ScenarioFigureDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Clé du chiffre ; l'écran l'écrit dans sa langue."
-          },
-          "value": {
-            "type": "number"
-          },
-          "unit": {
-            "type": "string",
-            "enum": [
-              "",
-              "km",
-              "km2",
-              "m",
-              "min",
-              "h",
-              "deg",
-              "kmh",
-              "people",
-              "provinces",
-              "ems",
-              "hm3",
-              "m3s"
-            ],
-            "description": "Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité."
-          }
-        },
-        "required": [
-          "key",
-          "value",
-          "unit"
-        ]
-      },
-      "ScenarioReachDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "hospital",
-              "unit",
-              "shelter",
-              "city",
-              "province"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "maxLength": 60
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "minutes": {
-            "type": "number",
-            "nullable": true,
-            "minimum": 0,
-            "description": "Minutes après le départ ; absent quand le modèle ne date pas son effet."
-          },
-          "value": {
-            "type": "number",
-            "description": "La valeur atteinte alors (lame d'eau, intensité, distance)."
-          },
-          "unit": {
-            "type": "string",
-            "enum": [
-              "",
-              "km",
-              "km2",
-              "m",
-              "min",
-              "h",
-              "deg",
-              "kmh",
-              "people",
-              "provinces",
-              "ems",
-              "hm3",
-              "m3s"
-            ]
-          }
-        },
-        "required": [
-          "kind",
-          "id",
-          "name"
-        ]
-      },
-      "ScenarioZoneDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "maxLength": 24,
-            "description": "« danger », « protection », « vigilance », « flooded », « burnt »."
-          },
-          "ring": {
-            "description": "Anneau fermé de points [longitude, latitude].",
-            "items": {
-              "type": "array"
-            },
-            "type": "array"
-          },
-          "km2": {
-            "type": "number",
-            "description": "Surface du contour (km²)."
-          }
-        },
-        "required": [
-          "key",
-          "ring"
-        ]
-      },
-      "ScenarioResultDto": {
-        "type": "object",
-        "properties": {
-          "model": {
-            "type": "string",
-            "enum": [
-              "atp45",
-              "erg",
-              "allen-2012",
-              "bakun-wentworth",
-              "rothermel",
-              "front",
-              "inertial",
-              "runoff",
-              "okada-swe"
-            ],
-            "description": "Le modèle qui produit ces chiffres."
-          },
-          "figures": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScenarioFigureDto"
-            }
-          },
-          "reached": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScenarioReachDto"
-            }
-          },
-          "zones": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ScenarioZoneDto"
-            }
-          },
-          "exposed": {
-            "type": "number",
-            "nullable": true,
-            "minimum": 0,
-            "description": "Population exposée, quand le modèle sait la dire."
-          }
-        },
-        "required": [
-          "model",
-          "figures",
-          "reached",
-          "zones"
-        ]
-      },
-      "ScenarioLessonDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 1200,
-            "description": "Ce que le scénario apprend, et ce qu'il faut en faire."
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "ScenarioLinkDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "plan",
-              "exercise"
-            ],
-            "description": "Ce que la leçon a fait écrire."
-          },
-          "id": {
-            "type": "string",
-            "maxLength": 40
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 80
-          }
-        },
-        "required": [
-          "kind",
-          "id",
-          "label"
-        ]
-      },
-      "ScenarioStatusDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "computed",
-              "used",
-              "archived"
-            ],
-            "description": "« archived » pour archiver ; l'état d'avant pour rouvrir. Les autres se prennent par le geste qui les produit."
-          }
-        },
-        "required": [
-          "status"
         ]
       },
       "AccessToken": {
@@ -29627,6 +29635,26 @@
           "role"
         ]
       },
+      "ExerciseScenario": {
+        "description": "Le scénario qu'un exercice joue (ADR 0108) : sa référence au registre des\nscénarios, et ce qu'il s'appelait le jour de l'ouverture. La fiche, elle,\nreste au registre : l'exercice ne la consomme pas.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hazard": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hazard"
+        ]
+      },
       "ExerciseView": {
         "type": "object",
         "properties": {
@@ -29645,6 +29673,15 @@
               "means",
               "sample"
             ]
+          },
+          "scenario": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExerciseScenario"
+              }
+            ],
+            "nullable": true,
+            "description": "Le scénario joué, s'il y en a un (ADR 0108)."
           },
           "status": {
             "type": "string",
@@ -29682,6 +29719,7 @@
           "name",
           "goal",
           "start",
+          "scenario",
           "status",
           "openedAt",
           "openedByName",

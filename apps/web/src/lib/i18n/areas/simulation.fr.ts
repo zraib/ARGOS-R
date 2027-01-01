@@ -397,8 +397,12 @@ export const SIMULATION_FR = {
     lesson_needs_result: "La leçon s'écrit après le calcul.",
 
     // --- liens ---
-    links: "Ce que le scénario a fait écrire",
-    links_none: "Rien n'a encore été écrit à partir de ce scénario.",
+    links: "Ce que le scénario a fait écrire ou jouer",
+    links_none: "Rien n'a encore été écrit ni joué à partir de ce scénario.",
+    play: "Jouer en exercice",
+    link_pick: { plan: "Plan du registre", exercise: "Exercice du registre" },
+    link_other: "Autre référence, saisie à la main",
+    link_typed: { plan: "Le registre des plans n'a rien d'autre à relier : saisissez la référence.", exercise: "Aucun autre exercice à relier : saisissez la référence." },
     link_add: "Relier un plan ou un exercice",
     link_kind: { plan: "Plan", exercise: "Exercice" },
     link_kind_label: "Nature",

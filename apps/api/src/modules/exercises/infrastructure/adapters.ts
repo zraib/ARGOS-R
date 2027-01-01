@@ -6,7 +6,7 @@ import { flushDevState, loadDevState } from "@/common/dev-store";
 import type { DomainService } from "@/modules/domain/domain.service";
 import type { Exercise, ExerciseStart } from "@/modules/exercises/domain/exercise";
 import { restedDomain, restedFieldHospitals, restedFieldStock, restedPlans, restedRoster } from "@/modules/exercises/domain/starting-means";
-import type { AccountRegistry, ExerciseAccounts, ExerciseClock, ExerciseEvents, ExerciseMeans, StartingState } from "@/modules/exercises/ports/exercises.ports";
+import type { AccountRegistry, ExerciseAccounts, ExerciseClock, ExerciseEvents, ExerciseMeans, ExerciseScenarios, PlayedScenario, StartingState } from "@/modules/exercises/ports/exercises.ports";
 import { SnapshotFieldStore } from "@/modules/field-hospitals/infrastructure/snapshot-field.store";
 import { SnapshotFieldStockStore } from "@/modules/field-stock/infrastructure/snapshot-field-stock.store";
 import { accountName } from "@/modules/iam/account-name";
@@ -15,6 +15,7 @@ import { SnapshotPlansStore } from "@/modules/plans/infrastructure/snapshot-plan
 import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import { SnapshotRosterStore } from "@/modules/roster/infrastructure/snapshot-roster.store";
+import type { ScenariosService } from "@/modules/simulations/application/scenarios.service";
 
 export class StationAccounts implements ExerciseAccounts {
   constructor(private readonly users: Pick<UsersService, "registryForExercise" | "ownProfile" | "everyone" | "isSuspended">) {}
@@ -64,6 +65,22 @@ export class StationMeans implements ExerciseMeans {
       "field-stock": restedFieldStock({ ...new SnapshotFieldStockStore(openedAt).load() }),
       plans: restedPlans({ ...new SnapshotPlansStore().load() }),
     };
+  }
+}
+
+/** Le registre des scénarios de la station (ADR 0108). */
+export class RegisterScenarios implements ExerciseScenarios {
+  constructor(private readonly register: Pick<ScenariosService, "find" | "exerciseStart" | "noteExercise">) {}
+
+  played(id: string): PlayedScenario | undefined {
+    const found = this.register.find(id);
+    const starting = found && this.register.exerciseStart(id);
+    if (!found || !starting) return undefined;
+    return { scenario: { id: found.id, name: found.name, hazard: found.hazard }, archived: found.status === "archived", starting };
+  }
+
+  note(scenarioId: string, exercise: Pick<Exercise, "id" | "name">, by: string): void {
+    this.register.noteExercise(scenarioId, exercise.id, exercise.name, by);
   }
 }
 

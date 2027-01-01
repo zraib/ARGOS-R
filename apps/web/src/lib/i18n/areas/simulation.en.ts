@@ -395,8 +395,12 @@ export const SIMULATION_EN: SimulationDict = {
     lesson_needs_result: "The lesson is written after the computation.",
 
     // --- links ---
-    links: "What the scenario brought about",
-    links_none: "Nothing has yet been written from this scenario.",
+    links: "What the scenario led to writing or playing",
+    links_none: "Nothing has yet been written or played from this scenario.",
+    play: "Play as an exercise",
+    link_pick: { plan: "Plan from the register", exercise: "Exercise from the register" },
+    link_other: "Another reference, typed by hand",
+    link_typed: { plan: "The plans register has nothing else to link: type the reference.", exercise: "No other exercise to link: type the reference." },
     link_add: "Link a plan or an exercise",
     link_kind: { plan: "Plan", exercise: "Exercise" },
     link_kind_label: "Kind",
