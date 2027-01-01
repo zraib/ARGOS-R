@@ -30,7 +30,7 @@ import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFiel
 type Mode = "view" | "edit" | "lesson" | "link" | "remove";
 
 /** L'écran où le modèle d'un aléa se joue avec l'hypothèse d'une fiche (`?scenario=`). */
-const MODEL_SCREEN: Partial<Record<ScenarioHazard, string>> = { tsunami: HREF.simTsunami, fire: HREF.simFire, flood: HREF.simFlood };
+const MODEL_SCREEN: Partial<Record<ScenarioHazard, string>> = { quake: HREF.simQuake, tsunami: HREF.simTsunami, fire: HREF.simFire, flood: HREF.simFlood };
 
 /** Le contenu a-t-il changé ? Sans changement, le serveur refuse la modification. */
 function changed(draft: ScenarioDraft, from: Scenario): boolean {

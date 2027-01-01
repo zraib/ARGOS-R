@@ -21,7 +21,6 @@ import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import type { FloodFeedStatus, FloodForecast, FloodGauge, FloodInundationMap, FloodPolygon } from "@/lib/types";
 import { api, loadMyPermissions } from "@/lib/api";
-import { unitsInPlace } from "@/lib/engagements";
 import { mayRead } from "@/lib/permissions";
 import { loadDemRect } from "@/lib/flood/dem";
 import { cellSizeMeters, gridPixel, lngLatToTileFrac } from "@/lib/flood/grid";
@@ -29,9 +28,9 @@ import { isSea } from "@/lib/flood/hydro";
 import { SCOUT_Z, finalRect, scoutRect } from "@/lib/flood/plan";
 import { scoutFlood, startFlood } from "@/lib/flood/remote";
 import { FLOOD_DEFAULTS, hypothesisKey, setupOf, tidy } from "@/lib/flood/result";
-import type { FloodPoi, FloodSetup, FloodView } from "@/lib/flood/run";
+import type { FloodSetup, FloodView } from "@/lib/flood/run";
 import type { Scenario } from "@/lib/scenarios";
-import { shelterPosition } from "@/lib/ai/opsnetAffecteur";
+import { stationPlaces } from "@/lib/sim/places";
 
 /** Ce qui empêche le calcul : pas de point, pas de relief, un point sans altitude ou en mer, un calcul interrompu. */
 export type FloodSimError = "seed" | "dem" | "elevation" | "sea" | "failed";
@@ -102,10 +101,6 @@ export interface FloodSlice {
 }
 
 /** Les éléments qui portent une position — un élément sans point n'est ni dedans ni dehors. */
-function avecPosition<T extends { ll?: [number, number] }>(items: readonly T[]): (T & { ll: [number, number] })[] {
-  return items.filter((x): x is T & { ll: [number, number] } => Array.isArray(x.ll) && x.ll.length === 2);
-}
-
 /** Le dernier calcul demandé : un calcul effacé ou remplacé pendant le repérage ne doit pas s'installer. */
 let ticket = 0;
 /** Ce qui arrête le repérage en cours. */
@@ -294,15 +289,7 @@ export const createFloodSlice: StateCreator<ArgosState, [], [], FloodSlice> = (s
         }
       }
       const st = get();
-      const pois: FloodPoi[] = [
-        ...avecPosition(st.hospitals).map((h): FloodPoi => ({ id: `h:${h.nom}`, kind: "hospital", nom: h.nom, ll: h.ll })),
-        ...unitsInPlace(avecPosition(st.units), st.incidents, st.engagements).map((u): FloodPoi => ({ id: `u:${u.nom}`, kind: "unit", nom: u.nom, ll: u.ll })),
-        ...st.shelters
-          .map((a) => ({ nom: a.nom, ll: shelterPosition(a, st.cities) }))
-          .filter((a): a is { nom: string; ll: [number, number] } => a.ll !== null)
-          .map((a): FloodPoi => ({ id: `a:${a.nom}`, kind: "shelter", nom: a.nom, ll: a.ll })),
-        ...st.cities.map((c): FloodPoi => ({ id: `c:${c.v}`, kind: "city", nom: c.v, ll: c.ll })),
-      ];
+      const pois = stationPlaces(st);
 
       // --- 3. le calcul, dans son fil ; ses images arrivent au fil de l'eau et la lecture les suit ---
       const horizonS = setup.horizonH * 3600;

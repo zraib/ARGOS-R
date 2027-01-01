@@ -8606,7 +8606,7 @@ export interface components {
             ll: number[];
         };
         ScenarioParamsDto: {
-            /** @description Séisme, tsunami (séisme libre) : magnitude. */
+            /** @description Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9. */
             magnitude?: number;
             /** @description Séisme : profondeur du foyer (km). */
             depthKm?: number;
@@ -8735,7 +8735,7 @@ export interface components {
              * @description Le modèle qui produit ces chiffres.
              * @enum {string}
              */
-            model: "atp45" | "erg" | "bakun-wentworth" | "rothermel" | "front" | "inertial" | "runoff" | "okada-swe";
+            model: "atp45" | "erg" | "allen-2012" | "bakun-wentworth" | "rothermel" | "front" | "inertial" | "runoff" | "okada-swe";
             figures: components["schemas"]["ScenarioFigureDto"][];
             reached: components["schemas"]["ScenarioReachDto"][];
             zones: components["schemas"]["ScenarioZoneDto"][];
@@ -13072,13 +13072,13 @@ export interface components {
         /** @description Ce qu'un séisme a pu toucher, et ce qui peut suivre (`GET /anticipation/quakes/:id`). */
         QuakeImpactView: {
             quake: components["schemas"]["QuakeRow"];
-            /** @description Jusqu'où l'intensité estimée atteint 4 (ressenti par tous) et 6 (premiers dégâts), en kilomètres. */
+            /** @description Jusqu'où l'intensité estimée atteint le degré IV (largement ressenti) et le degré VI (premiers dégâts), en kilomètres. */
             reach: {
                 felt: number;
                 damage: number;
             };
             provinces: components["schemas"]["ProvinceIntensity"][];
-            /** @description Les moyens où l'intensité estimée atteint 4, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`. */
+            /** @description Les moyens où l'intensité estimée atteint le degré IV, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`. */
             sites: components["schemas"]["ExposedSite"][];
             kinds: components["schemas"]["SiteKind"][];
             aftershocks: components["schemas"]["AftershockOdds"][];
@@ -13501,7 +13501,7 @@ export interface components {
             status?: "archived" | "computed" | "draft" | "used";
             fields?: components["schemas"]["ScenarioField"][];
             /** @enum {string} */
-            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "inertial" | "okada-swe" | "rothermel" | "runoff";
+            model?: "allen-2012" | "atp45" | "bakun-wentworth" | "erg" | "front" | "inertial" | "okada-swe" | "rothermel" | "runoff";
             link?: components["schemas"]["ScenarioLink"];
         };
         /** @enum {string} */
@@ -13616,7 +13616,7 @@ export interface components {
             by: string;
             byName: string;
             /** @enum {string} */
-            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "inertial" | "okada-swe" | "rothermel" | "runoff";
+            model: "allen-2012" | "atp45" | "bakun-wentworth" | "erg" | "front" | "inertial" | "okada-swe" | "rothermel" | "runoff";
             figures: components["schemas"]["ScenarioFigure"][];
             reached: components["schemas"]["ScenarioReach"][];
             zones: components["schemas"]["ScenarioZone"][];

@@ -90,12 +90,12 @@ export class ScenarioTollDto {
 
 /** Les paramètres du modèle, à plat : chaque aléa exige les siens. */
 export class ScenarioParamsDto {
-  @ApiPropertyOptional({ minimum: 3, maximum: 9, description: "Séisme, tsunami (séisme libre) : magnitude." })
+  @ApiPropertyOptional({ minimum: 3, maximum: 9, description: "Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9." })
   @IsOptional()
   @IsNumber()
   magnitude?: number;
 
-  @ApiPropertyOptional({ minimum: 0, maximum: 200, description: "Séisme : profondeur du foyer (km)." })
+  @ApiPropertyOptional({ minimum: 5, maximum: 200, description: "Séisme : profondeur du foyer (km)." })
   @IsOptional()
   @IsNumber()
   depthKm?: number;

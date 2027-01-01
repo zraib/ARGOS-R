@@ -138,7 +138,7 @@ describe("chemins", () => {
 
   it("seuls les écrans posés sur la carte et le centre de communication sont en plein cadre", () => {
     const bleed = NAV_ITEMS.filter((it) => it.bleed).map((it) => it.key).sort();
-    expect(bleed).toEqual(["comms", "map", "simAir", "simFire", "simFlood", "simNrbc", "simTsunami"]);
+    expect(bleed).toEqual(["comms", "map", "simAir", "simFire", "simFlood", "simNrbc", "simQuake", "simTsunami"]);
   });
 });
 

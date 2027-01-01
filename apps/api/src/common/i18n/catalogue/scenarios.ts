@@ -135,6 +135,14 @@ export const SCENARIOS: Catalogue = {
     "Unknown fault mechanism.",
     "آلية الفالق غير معروفة.",
   ],
+  "Séisme : une magnitude de {0} à {1} est attendue.": [
+    "Earthquake: a magnitude of {0} to {1} is expected.",
+    "زلزال: تُنتظر قوة من {0} إلى {1}.",
+  ],
+  "Séisme : une profondeur de {0} à {1} km est attendue.": [
+    "Earthquake: a depth of {0} to {1} km is expected.",
+    "زلزال: يُنتظر عمق من {0} إلى {1} كم.",
+  ],
   "Tsunami : une durée de {0} à {1} heures est attendue.": [
     "Tsunami: a duration of {0} to {1} hours is expected.",
     "تسونامي: تُنتظر مدة من {0} إلى {1} ساعات.",

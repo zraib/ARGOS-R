@@ -2,7 +2,9 @@
 
 **Statut** : accepté. Fonde la refonte de la section Simulation ; prolonge les
 ADR 0005 (panache), 0010 (crues), 0011 (feux), 0060 (exercice) et 0086 (une
-seule vigilance).
+seule vigilance). Le modèle du séisme et les bornes de son hypothèse sont
+remplacés par l'ADR 0104, qui applique aussi au registre la règle des moyens
+militaires (ADR 0041).
 
 ## Contexte
 

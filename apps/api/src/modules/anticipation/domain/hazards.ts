@@ -50,8 +50,12 @@ export const THRESHOLDS = {
   tmin: { yellow: 0, orange: -5, red: -10, falling: true },
   /** Neige fraîche en 24 heures (cm). */
   snow: { yellow: 5, orange: 20, red: 35 },
-  /** Intensité estimée au chef-lieu (échelle de Mercalli modifiée). */
-  intensity: { yellow: 4, orange: 6, red: 7.5 },
+  /**
+   * Intensité estimée au chef-lieu. Une intensité se lit en degrés entiers, et
+   * un degré commence un demi-degré sous son chiffre : IV (ressenti par la
+   * plupart) à 3,5, VI (premiers dégâts) à 5,5, VIII (dégâts lourds) à 7,5.
+   */
+  intensity: { yellow: 3.5, orange: 5.5, red: 7.5 },
   /** Les trois conditions de la règle des trente, plus chacune de celles qui sont nettement dépassées. */
   fire: { yellow: 3, orange: 4, red: 6 },
 } as const satisfies Partial<Record<Measure, Steps>>;

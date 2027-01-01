@@ -26,6 +26,13 @@
   pointer-events: none !important;
 }
 
+/* Un modèle de l'espace de modélisation attend son point (départ de feu,
+   épicentre, source d'une crue) : le clic le pose, même sur un repère. */
+.carte-pointe .maplibregl-marker,
+.carte-pointe .maplibregl-marker.carte-repere * {
+  pointer-events: none !important;
+}
+
 /* Accueil, fenêtre des sections ouverte : les commandes natives de la carte
    (zoom, boussole, recentrage) s'effacent avec le reste de l'habillage. */
 .carte-ctrl-voilable {

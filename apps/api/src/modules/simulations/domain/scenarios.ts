@@ -32,12 +32,13 @@ export type ScenarioStatus = (typeof SCENARIO_STATUSES)[number];
  * Le modèle qui produit les chiffres d'un résultat. Écrit dans la fiche : un
  * chiffre sans son modèle ne se vérifie pas.
  */
-export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "rothermel", "front", "inertial", "runoff", "okada-swe"] as const;
+export const SCENARIO_MODELS = ["atp45", "erg", "allen-2012", "bakun-wentworth", "rothermel", "front", "inertial", "runoff", "okada-swe"] as const;
 export type ScenarioModel = (typeof SCENARIO_MODELS)[number];
 
 /** Les modèles qu'un aléa accepte ; le premier est celui par défaut. */
 export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]>> = {
-  quake: ["bakun-wentworth"],
+  // Intensité selon la magnitude et la distance au foyer (Allen, Wald et Worden 2012 ; ADR 0104). `bakun-wentworth` : le modèle d'avant, gardé pour lire les fiches qu'il a calculées.
+  quake: ["allen-2012", "bakun-wentworth"],
   plume: ["atp45", "erg"],
   // Vitesse de Rothermel (1972) sur le relief, par le temps minimal de parcours (ADR 0102). `front` : le modèle d'avant, gardé pour lire les fiches qu'il a calculées.
   fire: ["rothermel", "front"],
@@ -357,6 +358,11 @@ export const requiredParams = (hazard: ScenarioHazard): readonly (keyof Scenario
 const FREE_QUAKE: readonly (keyof ScenarioParams)[] = ["magnitude", "mechanism", "strikeDeg", "dipDeg", "topKm", "srcLng", "srcLat"];
 /** Un tsunami se joue sur quelques heures : au-delà, l'onde a quitté la grille. */
 export const TSUNAMI_BOUNDS = { magnitude: [6, 9], horizonH: [1, 8] } as const;
+/**
+ * Un séisme se joue là où son équation a été ajustée : magnitudes 5,0 à 7,9.
+ * Le foyer ne monte pas au-dessus de 5 km, comme dans la veille.
+ */
+export const QUAKE_BOUNDS = { magnitude: [5, 7.9], depthKm: [5, 200] } as const;
 /** Un feu se joue sur une journée au plus : au-delà, il a quitté le relief chargé. */
 export const FIRE_HORIZON_H = [1, 24] as const;
 /** Ce qui décrit l'eau d'une crue, selon sa source ; le reste ne va pas avec elle. */
@@ -443,10 +449,29 @@ export function cleanParams(hazard: ScenarioHazard, raw: ScenarioParams): Scenar
   }
   if (hazard === "tsunami") return tsunamiParams(out);
   if (hazard === "flood") return floodParams(out);
+  if (hazard === "quake") return quakeParams(out);
   if (hazard === "fire" && ((out.horizonH ?? 0) < FIRE_HORIZON_H[0] || (out.horizonH ?? 0) > FIRE_HORIZON_H[1])) {
     throw new ScenarioValidationError(`Feu : une durée de ${FIRE_HORIZON_H[0]} à ${FIRE_HORIZON_H[1]} heures est attendue.`);
   }
   return out;
+}
+
+/** Un séisme reste dans ce que son équation sait dire. */
+function quakeParams(out: ScenarioParams): ScenarioParams {
+  const [m0, m1] = QUAKE_BOUNDS.magnitude;
+  if ((out.magnitude ?? 0) < m0 || (out.magnitude ?? 0) > m1) throw new ScenarioValidationError(`Séisme : une magnitude de ${m0} à ${m1} est attendue.`);
+  const [d0, d1] = QUAKE_BOUNDS.depthKm;
+  if ((out.depthKm ?? 0) < d0 || (out.depthKm ?? 0) > d1) throw new ScenarioValidationError(`Séisme : une profondeur de ${d0} à ${d1} km est attendue.`);
+  return out;
+}
+
+/**
+ * Un séisme écrit avant l'ADR 0104 pouvait sortir de ces bornes. Il se relit
+ * ramené à la borne la plus proche : la fiche reste, et dit ce qu'elle joue.
+ */
+export function legacyQuake(raw: ScenarioParams): ScenarioParams {
+  const within = (v: unknown, [lo, hi]: readonly [number, number]) => (isNum(v) ? Math.min(hi, Math.max(lo, v)) : v);
+  return { ...raw, magnitude: within(raw.magnitude, QUAKE_BOUNDS.magnitude) as number, depthKm: within(raw.depthKm, QUAKE_BOUNDS.depthKm) as number };
 }
 
 /**
@@ -500,6 +525,13 @@ function floodParams(out: ScenarioParams): ScenarioParams {
     if (out[key] === undefined) throw new ScenarioValidationError(`Paramètre « ${key} » manquant pour cette source de crue.`);
   }
   return out;
+}
+
+/** Une hypothèse écrite sous d'anciennes règles, relue dans celles d'aujourd'hui. */
+function legacyParams(hazard: ScenarioHazard, raw: ScenarioParams): ScenarioParams {
+  if (hazard === "flood") return legacyFlood(raw);
+  if (hazard === "quake") return legacyQuake(raw);
+  return raw;
 }
 
 /** Ce que l'aléa accepte en plus de ce qu'il exige. */
@@ -787,7 +819,7 @@ function restoreScenario(raw: unknown): Scenario | null {
       name: clean(s.name, SCENARIO_LIMITS.nameChars) || s.id,
       hazard,
       place: wholePlace(s.place),
-      params: cleanParams(hazard, hazard === "flood" ? legacyFlood((s.params ?? {}) as ScenarioParams) : ((s.params ?? {}) as ScenarioParams)),
+      params: cleanParams(hazard, legacyParams(hazard, (s.params ?? {}) as ScenarioParams)),
       toll: wholeToll(s.toll),
       note: clean(s.note, SCENARIO_LIMITS.noteChars),
       status,
