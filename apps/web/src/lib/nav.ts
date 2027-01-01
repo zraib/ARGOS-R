@@ -253,6 +253,9 @@ export function relativeHref(id: string): string {
 /** Le briefing d'une opération, ou l'un de ceux qui y sont signés. */
 export const briefingHref = (incidentId: string, id?: string): string => `${HREF.briefing}?incident=${encodeURIComponent(incidentId)}${id ? `&briefing=${encodeURIComponent(id)}` : ""}`;
 
+/** Une fiche du relevé des dommages. */
+export const damageHref = (id: string): string => `${HREF.damage}?fiche=${encodeURIComponent(id)}`;
+
 /** Un communiqué, ouvert dans le registre. */
 export function releaseHref(id: string): string {
   return `${HREF.releases}?cp=${encodeURIComponent(id)}`;
@@ -412,7 +415,7 @@ export const AREAS: NavArea[] = [
       { key: "conduite", items: [item("map", { bleed: true, hidesMenu: true }), item("incidents"), item("briefing", { needs: "logbook:view", follows: true })] },
       { key: "moyens", items: [item("dispatch", { follows: true }), item("workorders")] },
       { key: "victimes", items: [item("triage", { follows: true }), item("relatives", { needs: "relatives:view", follows: true })] },
-      { key: "suivi", items: [item("reports", { follows: true }), item("damage"), item("ics", { follows: true })] },
+      { key: "suivi", items: [item("reports", { follows: true }), item("damage", { follows: true }), item("ics", { follows: true })] },
       { key: "liaison", items: [item("comms", { bleed: true }), item("releases", { needs: "releases:view", follows: true })] },
     ],
   },

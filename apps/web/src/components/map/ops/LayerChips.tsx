@@ -14,11 +14,12 @@ import { MAP_SURFACE } from "@/lib/map/overlay";
 // est dans le panneau « Couches ».
 // ============================================================================
 
-type ChipKey = "ops" | "units" | "health" | "shelters" | "zoning" | "convoys";
+type ChipKey = "ops" | "units" | "health" | "shelters" | "zoning" | "damage" | "convoys";
 const CHIPS: readonly { key: ChipKey; layers: readonly (keyof LayerState)[]; needs?: string }[] = [
   { key: "ops", layers: ["incidents"] },
   { key: "units", layers: ["units"] },
   { key: "zoning", layers: ["tracings", "sketches"], needs: "sketches:view" },
+  { key: "damage", layers: ["damage"], needs: "damage:view" },
   { key: "health", layers: ["hospitals", "hospitalsCiv", "field"] },
   { key: "shelters", layers: ["shelters"] },
   { key: "convoys", layers: ["vehicles", "trackers"] },

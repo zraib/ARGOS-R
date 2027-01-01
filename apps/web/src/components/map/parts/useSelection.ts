@@ -9,7 +9,7 @@ import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UNIT_PARAM, occupancyLevel } from "@/lib/entites";
-import { HREF, incidentHref, morgueHref, movementHref, trackerHref } from "@/lib/nav";
+import { HREF, damageHref, incidentHref, morgueHref, movementHref, trackerHref } from "@/lib/nav";
 import { hasPermission } from "@/lib/permissions";
 import { motionOf, trackedName } from "@/lib/tracking/tracker";
 import { postCaption } from "@/lib/posts";
@@ -17,6 +17,7 @@ import { canEditMap } from "@/lib/roles";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import type { SelInfo } from "@/components/map/parts/shared";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
+import { useDamageWords } from "@/components/damage/words";
 import { useSketchWords } from "@/components/sketches/useSketchWords";
 import { sketchMeasure } from "@/lib/sketches";
 import { useTracingWords, STATE_BADGE } from "@/components/tracings/useTracingWords";
@@ -63,6 +64,8 @@ export function useSelection(): SelInfo | null {
   const sketches = useArgos((s) => s.sketchesBoard?.sketches);
   const words = useTracingWords();
   const said = useSketchWords();
+  const damages = useArgos((s) => s.damageBoard?.assessments);
+  const dw = useDamageWords();
 
   if (!selMarker) return null;
   const { kind, id } = selMarker;
@@ -217,6 +220,23 @@ export function useSelection(): SelInfo | null {
         ...(s.edited ? [{ k: card.edited, v: at(s.edited) }] : []),
       ],
       sketch: s.id,
+    };
+  }
+
+  if (kind === "damage") {
+    const d = damages?.find((x) => x.id === id);
+    if (!d) return null;
+    const inc = incidents.find((i) => i.id === d.incidentId);
+    return {
+      titre: d.building, sub: d.zone, badgeType: d.habitability === "no" ? "high" : d.habitability === "restricted" ? "on_hold" : "active", badgeLabel: dw.state(d.kind, d.habitability),
+      lines: [
+        ...(d.incidentId ? [{ k: dw.c.operation, v: inc ? `${inc.id} · ${inc.titre}` : d.incidentId, ...(inc ? { href: incidentHref(inc.id) } : {}) }] : []),
+        { k: dw.c.kind_label, v: dw.c.kinds[d.kind] },
+        { k: dw.c.grade_label, v: dw.grade(d.grade) },
+        ...(d.displaced > 0 ? [{ k: dw.c.people_found, v: f.n(d.displaced) }] : []),
+        { k: dw.c.col_when, v: `${d.assessorName || d.assessor} · ${f.when(d.at)}` },
+      ],
+      action: to(damageHref(d.id)),
     };
   }
 

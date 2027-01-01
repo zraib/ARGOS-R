@@ -97,6 +97,7 @@ import type { SignalView, SignalsBoardView } from "@/modules/signals/application
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { ScenariosRegisterView } from "@/modules/simulations/application/scenarios.service";
+import type { ArrivalsView } from "@/modules/families/application/arrivals.service";
 import type { HouseholdsView } from "@/modules/families/application/households.service";
 import type { RelativesBoardView } from "@/modules/families/application/relatives.service";
 import type { Hit as TraceHit } from "@/modules/families/domain/relatives";
@@ -255,6 +256,7 @@ export interface ContractTypes {
   VoiceBoardView: VoiceBoardView;
   VoiceJoined: VoiceJoined;
   VoiceRoomView: VoiceRoomView;
+  ArrivalsView: ArrivalsView;
   HouseholdsView: HouseholdsView;
   RelativesBoardView: RelativesBoardView;
   TraceHit: TraceHit;

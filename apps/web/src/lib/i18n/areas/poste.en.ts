@@ -61,6 +61,7 @@ export const POSTE_EN: PosteDict = {
     shelter_full: "{pct} of places are taken, {n} left.",
     shelter_needs: "Needs written on the record, still to request: {n}.",
     census_gap: "The census counts {a} people, occupancy says {b}.",
+    families_expected: "People sent from the field, to register as they arrive: {n}.",
     families_receive: "Families that left another shelter for yours, to receive: {n}.",
     bodies_receive: "Bodies to receive: {n}.",
     bodies_identify: "Bodies to identify: {n}.",

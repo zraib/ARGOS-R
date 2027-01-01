@@ -55,6 +55,14 @@
   color: var(--pin);
   box-shadow: 0 1px 4px rgb(10 16 20 / 0.42), 0 0 0 0.5px rgb(10 16 20 / 0.28);
 }
+/* Un constat : disque blanc cerclé de son état. Rien d'un moyen : il ne bouge pas, on ne l'engage pas. */
+.pin-spot .pin-corps {
+  border: 2.5px solid var(--pin);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--pin);
+  box-shadow: 0 0 0 1.5px #ffffff, 0 1px 4px rgb(10 16 20 / 0.42);
+}
 .pin-drop .pin-corps {
   filter: drop-shadow(0 2px 2.5px rgb(10 16 20 / 0.42));
   transform-origin: 50% 97%;
@@ -153,7 +161,8 @@
 .pin-drop .pin-point {
   top: 100%;
 }
-.pin-puck .pin-point {
+.pin-puck .pin-point,
+.pin-spot .pin-point {
   border-color: var(--pin);
   background: #ffffff;
 }
@@ -218,6 +227,7 @@
 }
 .pin-square.est-choisi .pin-corps,
 .pin-round.est-choisi .pin-corps,
+.pin-spot.est-choisi .pin-corps,
 .pin-puck.est-choisi .pin-corps,
 .pin-tag.est-choisi .pin-corps {
   box-shadow: 0 0 0 2.5px var(--pin), 0 4px 12px rgb(10 16 20 / 0.5);

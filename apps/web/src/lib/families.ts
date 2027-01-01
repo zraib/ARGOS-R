@@ -12,6 +12,8 @@ type S = components["schemas"];
 export type HouseholdsView = S["HouseholdsView"];
 export type Household = S["HouseholdView"];
 export type AnnouncedHousehold = S["AnnouncedView"];
+/** Des personnes que le terrain envoie ici : on les inscrit famille par famille (ADR 0092). */
+export type ExpectedArrival = S["ExpectedView"];
 export type FamilyNeed = Household["needs"][number];
 export type Departure = NonNullable<Household["left"]>["to"];
 export type RelativesBoard = S["RelativesBoardView"];

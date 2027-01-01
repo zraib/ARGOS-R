@@ -98,6 +98,8 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const b = m.briefing.notice;
       return { title: n.titre, what: tpl(b.by, { title: n.given ? b.given : tpl(b.fixed, { n: n.n }), name: n.byName }), detail: n.incidentId };
     }
+    case "arrival":
+      return { title: n.shelter, what: tpl(m.familles.notice.arrival, { n: n.people, from: n.from, name: n.byName }), detail: n.incidentId };
     case "relative":
       return { title: n.sought, what: tpl(m.familles.notice[n.step], { state: m.familles.trace.state[n.state], place: n.place }), detail: n.incidentId };
     case "release":

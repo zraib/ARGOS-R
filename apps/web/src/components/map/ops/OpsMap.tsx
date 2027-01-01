@@ -72,6 +72,7 @@ export function OpsMap({ home = false }: { home?: boolean }) {
   const setMeasure = useArgos((s) => s.setMeasure);
   const loadTracings = useArgos((s) => s.loadTracings);
   const loadSketches = useArgos((s) => s.loadSketches);
+  const loadDamage = useArgos((s) => s.loadDamage);
   const draws = useArgos((s) => s.sketchesBoard?.draws || (s.tracingsBoard?.drawsFor.length ?? 0) > 0);
   const drawing = useArgos((s) => s.tracingDraft !== null || s.sketchDraft !== null);
   const tracingFor = useArgos((s) => s.tracingFor);
@@ -102,7 +103,8 @@ export function OpsMap({ home = false }: { home?: boolean }) {
   useEffect(() => {
     void loadTracings();
     void loadSketches();
-  }, [loadTracings, loadSketches, permissions]);
+    void loadDamage();
+  }, [loadTracings, loadSketches, loadDamage, permissions]);
 
   // Un seul outil à la fois prend les clics de la carte.
   const openTool = (next: Tool | null) => {
@@ -132,7 +134,11 @@ export function OpsMap({ home = false }: { home?: boolean }) {
   const drawAround = (incidentId: string) => {
     openTool("draw");
     setDrawOn(incidentId);
-    const ll = useArgos.getState().incidents.find((i) => i.id === incidentId)?.ll;
+    const { tracingDraft: begun, incidents } = useArgos.getState();
+    // Un tracé déjà posé (autour d'un bâtiment, sur une route coupée) se regarde de près : il tient dans une rue.
+    const at = begun?.pts[0];
+    if (at) return setMapCenter([at[0], at[1]], 16);
+    const ll = incidents.find((i) => i.id === incidentId)?.ll;
     if (ll) setMapCenter(ll, 11.5);
   };
   const drawAroundRef = useRef(drawAround);

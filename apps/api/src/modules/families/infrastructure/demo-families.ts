@@ -5,6 +5,7 @@
 // ============================================================================
 
 import { DEMO_PEOPLE } from "@/common/demo-people";
+import type { ArrivalsState } from "@/modules/families/domain/arrivals";
 import type { FamilyNeed, Household, HouseholdsState } from "@/modules/families/domain/households";
 import type { RelativeRequest, RequestsState } from "@/modules/families/domain/relatives";
 
@@ -65,6 +66,12 @@ export function demoHouseholds(now: Date): HouseholdsState {
     left: { at: at(35), to: "shelter", shelterId: "AB-01", ...BY }, ...BY, seeded: true,
   };
   return { items: [...items, moved], seq: items.length + 1 };
+}
+
+/** Des habitants d'Aghbar, en route vers le centre communal d'Ouirgane ; une partie est déjà inscrite. */
+export function demoArrivals(now: Date): ArrivalsState {
+  const at = new Date(now.getTime() - 25 * 60_000).toISOString();
+  return { seq: 1, items: [{ id: "AR-001", shelterId: "AB-03", incidentId: "INC-2616", damageId: "EV-8802", from: "Maison à étage · Aghbar", people: 11, received: 6, at, by: "z.lahlou", byName: DEMO_PEOPLE.pctOperations, seeded: true }] };
 }
 
 export function demoRequests(now: Date): RequestsState {

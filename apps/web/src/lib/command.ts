@@ -49,6 +49,8 @@ export type CommandWindow =
   /** Inscrire à la main courante, ou reprendre une ligne. */
   | { kind: "log"; incidentId: string; entry?: LogEntryView }
   | { kind: "strike"; incidentId: string; entry: LogEntryView }
+  /** Relever un dommage : pour une opération, ou au point qu'on vient de choisir sur la carte. */
+  | { kind: "damage"; incidentId?: string; ll?: [number, number] }
   | { kind: "signal" }
   | { kind: "decide"; signalId: string }
   | { kind: "alert" };

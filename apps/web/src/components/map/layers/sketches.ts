@@ -142,7 +142,8 @@ export function applySketches(board: PinBoard, map: maplibregl.Map | null, sketc
         spec: sketchPin(s, s.id === selected),
         name: name(s),
         rank: s.kind === "point" ? PIN_RANK.sketch : PIN_RANK.zone,
-        ...(s.kind === "point" || s.kind === "text" ? {} : { minZoom: NAMES_MIN_ZOOM }),
+        // Un point se cherche de plus loin ; un texte, vu du pays, recouvrirait les opérations.
+        minZoom: s.kind === "point" ? MARKERS_MIN_ZOOM : NAMES_MIN_ZOOM,
       })),
   );
 }

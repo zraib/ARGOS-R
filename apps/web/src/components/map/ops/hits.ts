@@ -5,8 +5,9 @@ import { cityName } from "@/lib/map/cities";
 import { typeLabel } from "@/lib/helpers";
 import { hospKind, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
-import { convoyPin, fieldLL, healthPin, incidentPin, morguePin, postPin, sevDigit, shelterPin, sketchIcon, tracingIcon, trackPin, unitPin } from "@/lib/map/markers";
+import { convoyPin, damagePin, fieldLL, healthPin, incidentPin, morguePin, postPin, sevDigit, shelterPin, sketchIcon, tracingIcon, trackPin, unitPin } from "@/lib/map/markers";
 import type { PinSpec } from "@/lib/map/pins";
+import { wordsOf } from "@/lib/damage";
 import type { MapHit } from "@/lib/map/search";
 import { unitsInPlace } from "@/lib/engagements";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
@@ -45,6 +46,7 @@ export function mapHits(st: ArgosState): MapHit[] {
   for (const x of st.morgues) if (x.ll && !(x.kind === "mobile" && !x.deployment)) hits.push(mk("morgue", x.id, x.nom, [t.lg_morgues, x.ville].filter(Boolean).join(" · "), x.ll, morguePin(x, sideOfMorgue(x, st.hospitals)), 3));
   for (const x of st.tracingsBoard?.tracings ?? []) if (x.state !== "lifted") hits.push(mk("trace", x.id, x.name, [m.traces.kinds[x.kind], x.incidentId].filter(Boolean).join(" · "), anchorOf(x), tracingIcon(x), 6));
   for (const x of st.sketchesBoard?.sketches ?? []) if (x.label) hits.push(mk("sketch", x.id, x.label, [m.croquis.tools[x.kind], x.incidentId ?? x.byName].join(" · "), sketchAnchor(x), sketchIcon(x), 5));
+  for (const d of st.damageBoard?.assessments ?? []) if (d.ll) hits.push(mk("damage", d.id, d.building, [d.zone, m.conduite.damage.states[wordsOf(d.kind)][d.habitability], d.id].join(" · "), [d.ll[0], d.ll[1]], damagePin(d), 4));
   const towns = new Set<string>();
   for (const c of st.cities) {
     towns.add(c.v);

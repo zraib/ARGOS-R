@@ -3,7 +3,7 @@ import { adviceOf, callable, familiesShown, familyCounts, fits, occupantsAfter, 
 
 const family = (id: string, over: Partial<Household> = {}): Household => ({ id, shelterId: "AB-01", people: 4, needs: [], arrivedAt: "2026-12-30T08:00:00Z", updatedAt: "2026-12-30T08:00:00Z", by: "x", byName: "X", ...over });
 const gone: Household["left"] = { at: "2026-12-31T08:00:00Z", to: "home", by: "x", byName: "X" };
-const view = (families: Household[], over: Partial<HouseholdsView> = {}): HouseholdsView => ({ shelterId: "AB-01", capacity: 20, occupants: 12, registered: 8, families, announced: [], canKeep: true, ...over });
+const view = (families: Household[], over: Partial<HouseholdsView> = {}): HouseholdsView => ({ shelterId: "AB-01", capacity: 20, occupants: 12, registered: 8, families, announced: [], expected: [], canKeep: true, ...over });
 
 describe("le registre des familles", () => {
   const rows = [family("FA-0001", { head: "Brahim Aït Lahcen", needs: ["infant"] }), family("FA-0002", { head: "Zohra El Idrissi", note: "Insuline" }), family("FA-0003", { head: "Omar Aït Lahcen", left: gone })];

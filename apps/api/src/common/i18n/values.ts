@@ -184,6 +184,7 @@ export const PHRASES: readonly { re: RegExp; said: readonly [en: string, ar: str
   { re: /^(\d+) hôpita(?:l|ux) de campagne ouverts? à replier$/, said: ["open field hospitals to stand down: {0}", "مستشفيات ميدانية مفتوحة يجب طيها: {0}"] },
   { re: /^(\d+) blessés? en route vers un établissement$/, said: ["casualties on their way to a facility: {0}", "جرحى في الطريق إلى مؤسسة: {0}"] },
   { re: /^(\d+) corps sans morgue au point « (.+) »$/, said: ["bodies without a morgue at point \"{1}\": {0}", "جثامين دون مشرحة في النقطة «{1}»: {0}"] },
+  { re: /^(\d+) personnes? sans abri \((.+)\)$/, said: ["homeless people ({1}): {0}", "أشخاص دون مأوى ({1}): {0}"] },
   { re: /^(\d+) blessés? en attente au point « (.+) »$/, said: ["casualties waiting at point \"{1}\": {0}", "جرحى ينتظرون في النقطة «{1}»: {0}"] },
   { re: /^« (.+) »$/, said: ["\"{0}\"", "«{0}»"] },
   { re: /^ et (\d+) autres$/, said: [" and {0} more", " و{0} غيرها"] },

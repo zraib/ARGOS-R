@@ -108,6 +108,32 @@ describe("Familles et proches — droits et gestes via HTTP", () => {
     await arrive("AB-01", { head: "Abdellah Ouakrim", people: 4, fromId: waiting[0].id }, 409);
   });
 
+  it("le terrain envoie des familles à un abri : il est prévenu, les places sont retenues, l'inscription fait baisser l'annonce", async () => {
+    const send = async (who: string, body: object, status = 201) => (await base().post("/api/arrivals").set(await auth(who)).send(body).expect(status)).body;
+    const { capacity, occupants } = await register("AB-01");
+    const free = capacity - occupants;
+    const body = { shelterId: "AB-01", incidentId: SEISME, damageId: "EV-8801", from: "Maisons en pisé · Douar Tnirt", people: free };
+    await send("wali", body, 403);
+    await send("pct_operations", { ...body, people: free + 1 }, 409);
+    await send("pct_operations", { ...body, shelterId: "AB-99" }, 404);
+    const sent = (await send("pct_operations", body)).arrivals.find((a: { people: number; damageId?: string }) => a.damageId === "EV-8801");
+    expect(sent).toMatchObject({ awaited: free, received: 0, mayClose: true });
+    expect(app.get(NoticesService).listFor("r.tahiri").filter((n) => n.kind === "arrival")).toHaveLength(1);
+    // Ces places sont promises : elles ne se promettent pas deux fois.
+    expect((await send("far_operations", { ...body, people: 1 }, 409)).message).toContain("plus de place");
+
+    const came: HouseholdsView = await arrive("AB-01", { head: "Aïcha Tnirt", people: 2, arrivalId: sent.id });
+    expect(came.expected.find((x) => x.id === sent.id)).toMatchObject({ awaited: free - 2 });
+    expect(came.occupants).toBe(occupants + 2);
+    // Les autres ne viennent plus : l'abri le dit, et le terrain le lit.
+    await base().post(`/api/arrivals/${sent.id}/close`).set(await auth("resp_hospital")).expect(403);
+    await base().post(`/api/arrivals/${sent.id}/close`).set(await auth("resp_shelter")).expect(200);
+    expect((await register("AB-01")).expected).toEqual([]);
+    await arrive("AB-01", { head: "Un De Plus", people: 1, arrivalId: sent.id }, 409);
+    const read = (await base().get("/api/arrivals").set(await auth("pct_operations")).expect(200)).body.arrivals.find((a: { id: string }) => a.id === sent.id);
+    expect(read).toMatchObject({ received: 2, awaited: 0, mayClose: false });
+  });
+
   it("recherche d'un proche : l'équipe des Actions sociales la tient, son chef et l'Administrateur lisent", async () => {
     for (const role of ROLES.filter((r) => r !== "superadmin")) {
       const reads = roleHasPermission(role, "relatives:view");

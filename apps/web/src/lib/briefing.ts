@@ -49,6 +49,8 @@ export interface BriefingFacts {
   missing: number;
   losses: Figure[];
   subs: { name: string; note?: string; critical: boolean }[];
+  /** Le relevé des dommages, et ce qu'il appelle encore. Chacun le lit : il ne nomme aucun moyen. */
+  damage?: { total: number; out: number; roads: string[]; homeless: number; todo: { kind: "rehouse" | "block" | "cordon"; name: string; people: number }[] };
   care?: { onSite: number; coming: number; admitted: number };
   /** Ce qui manque à la prise en charge, déjà en phrases. */
   gaps: { text: string; civil: boolean }[];
@@ -127,6 +129,9 @@ export function buildBriefing(f: BriefingFacts, { d, n, when }: BriefingWords): 
     f.context && ended(cut(oneLine(f.context), CONTEXT)),
     victims.length > 0 ? tpl(l.toll, { list: figures(f.toll) }) : l.toll_none,
     f.losses.some((x) => x.value > 0) && tpl(l.losses, { list: figures(f.losses.filter((x) => x.value > 0)) }),
+    f.damage && f.damage.total > 0 && (f.damage.total === 1 ? l.damage_one : tpl(l.damage, { n: n(f.damage.total), out: n(f.damage.out) })),
+    f.damage && f.damage.roads.length > 0 && tpl(l.cut, { list: list(f.damage.roads) }),
+    f.damage && f.damage.homeless > 0 && (f.damage.homeless === 1 ? l.homeless_one : tpl(l.homeless, { n: n(f.damage.homeless) })),
     f.care && f.care.onSite + f.care.coming + f.care.admitted > 0 && tpl(l.care, { site: n(f.care.onSite), coming: n(f.care.coming), admitted: n(f.care.admitted) }),
     f.subs.length > 0 && tpl(l.subs, { list: list(f.subs.map((s) => (s.note ? `${s.name} (${bare(oneLine(s.note))})` : s.name))) }),
     f.point && ended(tpl(l.point, { when: when(f.point.at), text: oneLine(f.point.situation) })),
@@ -183,6 +188,7 @@ export function buildBriefing(f: BriefingFacts, { d, n, when }: BriefingWords): 
     f.step && tpl(l.who, { who: f.step.who, what: f.step.what }),
     ...due.slice(0, LISTED + 1).map((a) => tpl(a.late ? l.late : a.dueAt ? l.before : l.who, { who: a.who, what: bare(oneLine(a.what)), when: a.dueAt ? when(a.dueAt) : "" })),
     ...f.gaps.map((g) => ended(g.text)),
+    ...(f.damage?.todo ?? []).slice(0, LISTED).map((x) => tpl(x.kind === "rehouse" && x.people === 1 ? l.rehouse_one : l[x.kind], { n: n(x.people), name: x.name })),
     f.missing > 0 && tpl(l.search, { n: n(f.missing) }),
     f.requests.length > 0 && tpl(f.requests.length === 1 ? l.request_one : l.request_many, { n: n(f.requests.length), list: list(f.requests.map((r) => r.label), 3) }),
     planned.length > 0 && tpl(l.place, { list: list(planned) }),

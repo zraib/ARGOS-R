@@ -137,6 +137,8 @@ export const CARTE_EN: CarteDict = {
   chip_health: "Health",
   chip_shelters: "Shelters",
   chip_zoning: "Zoning",
+  chip_damage: "Damage",
+  layer_damage: "Damage",
   chip_convoys: "Convoys",
   controls: "Map controls",
   layers_see: "Layers and base map",

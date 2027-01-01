@@ -28,12 +28,15 @@ export function NewNeedModal({
   onClose,
   onCreated,
   defaultIncident,
+  draft,
 }: {
   open: boolean;
   onClose: () => void;
   onCreated: (id: string, incidentId: string) => void;
   /** L'opération choisie sur le bureau, proposée d'abord. */
   defaultIncident: string;
+  /** Ce que l'écran d'où l'on vient sait déjà du besoin. */
+  draft?: { kind: QueueKind; to: Side; label: string };
 }) {
   const m = useModules();
   const c = m.conduite.dispatch;
@@ -45,11 +48,11 @@ export function NewNeedModal({
   const showToast = useArgos((s) => s.showToast);
   const enCours = useMemo(() => incidents.filter((i) => i.st !== "closed"), [incidents]);
   // Un besoin va d'abord à ceux qui affectent les moyens militaires ; un militaire peut aussi demander un moyen civil.
-  const [to, setTo] = useState<Side>("military");
+  const [to, setTo] = useState<Side>(draft?.to ?? "military");
   const [incidentId, setIncidentId] = useState("");
-  const [kind, setKind] = useState<QueueKind>("logistics");
+  const [kind, setKind] = useState<QueueKind>(draft?.kind ?? "logistics");
   const [urgency, setUrgency] = useState<Urgency>("high");
-  const [label, setLabel] = useState("");
+  const [label, setLabel] = useState(draft?.label ?? "");
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   // L'opération choisie, sinon celle du bureau, sinon la seule en cours.

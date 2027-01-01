@@ -1,5 +1,6 @@
 // ============================================================================
-// lib/store/slices/damage.ts — relevé des dommages tenu par le serveur (ADR 0019)
+// lib/store/slices/damage.ts — relevé des dommages tenu par le serveur (ADR 0019),
+// et les familles que le terrain oriente vers un abri (ADR 0092)
 //
 // Tranche du magasin Zustand. Le serveur garde les fiches ; chaque geste
 // (ouvrir, réévaluer, retirer) renvoie le relevé entier, qui remplace celui
@@ -10,13 +11,14 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
-import type { NewDamageBody, ReassessDamageBody } from "@/lib/api-client";
+import type { NewArrivalBody, NewDamageBody, ReassessDamageBody, RelocateDamageBody } from "@/lib/api-client";
 import { mayRead } from "@/lib/permissions";
-import type { DamageBoardView } from "@/lib/damage";
+import type { ArrivalsView, DamageBoardView } from "@/lib/damage";
 
 /** Pourquoi un geste n'a pas abouti. */
 export type DamageFailure = "denied" | "missing" | "invalid" | "conflict" | "network";
-export type DamageResult = { ok: true } | { ok: false; reason: DamageFailure };
+/** `said` : les mots du serveur, quand il dit ce qui manque (plus de place, opération close). */
+export type DamageResult = { ok: true } | { ok: false; reason: DamageFailure; said?: string };
 
 export interface DamageSlice {
   /** Le relevé servi par `/damage` ; `null` tant qu'il n'a pas été lu (ou si la lecture est refusée). */
@@ -29,8 +31,21 @@ export interface DamageSlice {
   recordDamage: (body: NewDamageBody) => Promise<DamageResult>;
   /** Réévalue une fiche. */
   reassessDamage: (id: string, body: ReassessDamageBody) => Promise<DamageResult>;
+  /** Corrige ce qu'est la fiche, ou où elle est. */
+  relocateDamage: (id: string, body: RelocateDamageBody) => Promise<DamageResult>;
   /** Retire une fiche (Super Administrateur). */
   deleteDamage: (id: string) => Promise<DamageResult>;
+  /** Les familles orientées vers un abri ; `null` tant qu'elles n'ont pas été lues, ou si ce compte ne les lit pas. */
+  arrivalsBoard: ArrivalsView | null;
+  loadArrivals: () => Promise<void>;
+  announceArrival: (body: NewArrivalBody) => Promise<DamageResult>;
+  closeArrival: (id: string) => Promise<DamageResult>;
+}
+
+/** Un refus que le serveur explique se lit dans ses mots, déjà dans la langue de l'écran. */
+function said(status: number | undefined, error: unknown): { said?: string } {
+  const message = (error as { message?: unknown } | undefined)?.message;
+  return (status === 400 || status === 409) && typeof message === "string" ? { said: message } : {};
 }
 
 function failure(status: number | undefined): DamageFailure {
@@ -55,13 +70,13 @@ let gestes = 0;
 
 export const createDamageSlice: StateCreator<ArgosState, [], [], DamageSlice> = (set, get) => {
   /** Applique la réponse d'un geste : le relevé rendu remplace le précédent. */
-  const apply = async (call: () => Promise<{ data?: DamageBoardView; response: Response }>): Promise<DamageResult> => {
+  const apply = async (call: () => Promise<{ data?: DamageBoardView; error?: unknown; response: Response }>): Promise<DamageResult> => {
     try {
       const res = await call();
       if (!res.data) {
         // Fiche retirée entre-temps par un autre poste : on relit.
         if (res.response.status === 404) void get().loadDamage();
-        return { ok: false, reason: failure(res.response.status) };
+        return { ok: false, reason: failure(res.response.status), ...said(res.response.status, res.error) };
       }
       gestes += 1;
       set({ damageBoard: res.data, damageStatus: "ready" });
@@ -71,7 +86,29 @@ export const createDamageSlice: StateCreator<ArgosState, [], [], DamageSlice> = 
     }
   };
 
+  /** Même règle pour les arrivées : le geste rend la liste entière. */
+  const arrive = async (call: () => Promise<{ data?: ArrivalsView; error?: unknown; response: Response }>): Promise<DamageResult> => {
+    const res = await call().catch(() => null);
+    if (!res) return { ok: false, reason: "network" };
+    if (!res.data) {
+      if (res.response.status === 404) void get().loadArrivals();
+      return { ok: false, reason: failure(res.response.status), ...said(res.response.status, res.error) };
+    }
+    set({ arrivalsBoard: res.data });
+    return { ok: true };
+  };
+
   return {
+    arrivalsBoard: null,
+    loadArrivals: async () => {
+      if (!mayRead(get().permissions, "shelters:view")) return set({ arrivalsBoard: null });
+      const res = await api.getArrivals().catch(() => null);
+      // Serveur muet : la dernière liste lue reste affichée.
+      if (res?.data) set({ arrivalsBoard: res.data });
+      else if (res?.response.status === 403) set({ arrivalsBoard: null });
+    },
+    announceArrival: (body) => arrive(() => api.announceArrival(body)),
+    closeArrival: (id) => arrive(() => api.closeArrival(id)),
     damageBoard: null,
     damageStatus: "idle",
     loadDamage: () => {
@@ -110,6 +147,7 @@ export const createDamageSlice: StateCreator<ArgosState, [], [], DamageSlice> = 
     },
     recordDamage: (body) => apply(() => api.recordDamage(body)),
     reassessDamage: (id, body) => apply(() => api.reassessDamage(id, body)),
+    relocateDamage: (id, body) => apply(() => api.relocateDamage(id, body)),
     deleteDamage: (id) => apply(() => api.deleteDamage(id)),
   };
 };

@@ -23,6 +23,26 @@ export const TERRAIN: Catalogue = {
     "The type of building is required.",
     "نوع البناية إلزامي.",
   ],
+  "Choisissez l'opération de cette évaluation.": [
+    "Choose the operation this assessment belongs to.",
+    "اختر العملية التي يتبع لها هذا التقييم.",
+  ],
+  "Dites ce qui est touché.": [
+    "Say what is damaged.",
+    "حدد ما تضرر.",
+  ],
+  "Posez le point sur la carte.": [
+    "Place the point on the map.",
+    "حدد النقطة على الخريطة.",
+  ],
+  "Personnes à reloger : de 0 à {0}.": [
+    "People to rehouse: from 0 to {0}.",
+    "الأشخاص الواجب إيواؤهم: من 0 إلى {0}.",
+  ],
+  "L'opération est close : on n'y ouvre plus de fiche.": [
+    "The operation is closed: no new record can be opened on it.",
+    "العملية مغلقة: لا يمكن فتح بطاقة جديدة فيها.",
+  ],
   "Le lieu est requis.": [
     "The place is required.",
     "المكان إلزامي.",

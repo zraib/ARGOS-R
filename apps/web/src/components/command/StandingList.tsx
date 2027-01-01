@@ -28,6 +28,8 @@ const ICONS: Record<StandingItem["kind"], string> = {
   wounded: UI_ICONS.heart,
   body: NAV_ICONS.morgue,
   evacuating: UI_ICONS.ambulance,
+  homeless: NAV_ICONS.damage,
+  arriving: UI_ICONS.tent,
   unit: UI_ICONS.shield,
   people: UI_ICONS.users,
   vehicles: UI_ICONS.truck,

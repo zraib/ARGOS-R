@@ -269,6 +269,19 @@ export interface SitrepNotice extends NoticeBase {
   note?: string;
 }
 
+/** Le terrain envoie des familles à un abri : ceux qui le tiennent les attendent (ADR 0092). */
+export interface ArrivalNotice extends NoticeBase {
+  kind: "arrival";
+  arrivalId: string;
+  shelterId: string;
+  shelter: string;
+  incidentId: string;
+  /** D'où elles viennent. */
+  from: string;
+  people: number;
+  byName: string;
+}
+
 /** Le PC qui conduit a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
 export interface PointNotice extends NoticeBase {
   kind: "point";
@@ -457,7 +470,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | BriefingNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | BriefingNotice | ArrivalNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | PlanNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];
