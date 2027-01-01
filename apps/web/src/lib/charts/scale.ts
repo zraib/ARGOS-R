@@ -17,6 +17,16 @@ export function axisTicks(max: number): number[] {
   return [0, ...ticks, ...(last < max ? [last + step] : [])];
 }
 
+/** Les graduations rondes d'un axe qui peut descendre sous zéro (une température), dans les bornes. */
+export function rangeTicks(lo: number, hi: number, count = 5): number[] {
+  const span = hi - lo;
+  if (!(span > 0)) return [lo];
+  const ten = 10 ** Math.floor(Math.log10(span / count));
+  const step = [1, 2, 5, 10].map((k) => k * ten).find((s) => span / s <= count) ?? 10 * ten;
+  const first = Math.ceil(lo / step - 1e-9);
+  return Array.from({ length: Math.floor(hi / step + 1e-9) - first + 1 }, (_, i) => Number(((first + i) * step).toFixed(6)));
+}
+
 /** Le bas d'un axe de nuage de points : il ne part pas forcément de zéro, il laisse une marge sous la plus petite valeur. */
 export function axisFloor(values: readonly number[], step = 20): number {
   return values.length === 0 ? 0 : Math.max(0, Math.floor((Math.min(...values) - step / 4) / step) * step);

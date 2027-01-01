@@ -18,6 +18,7 @@ import { POSTE_EN } from "@/lib/i18n/areas/poste.en";
 import { ORGANISATION_EN } from "@/lib/i18n/areas/organisation.en";
 import { SOINS_EN } from "@/lib/i18n/areas/soins.en";
 import { TABLEAUX_EN } from "@/lib/i18n/areas/tableaux.en";
+import { VEILLE_EN } from "@/lib/i18n/areas/veille.en";
 import { OPERATIONS_EN } from "@/lib/i18n/areas/operations.en";
 import { SIMULATION_EN } from "@/lib/i18n/areas/simulation.en";
 import { ADMIN_EN } from "@/lib/i18n/areas/admin.en";
@@ -465,6 +466,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   soins: SOINS_EN,
   organisation: ORGANISATION_EN,
   tableaux: TABLEAUX_EN,
+  veille: VEILLE_EN,
   operations: OPERATIONS_EN,
   simu: SIMULATION_EN,
   admin: ADMIN_EN,

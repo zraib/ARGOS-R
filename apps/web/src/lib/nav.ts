@@ -48,9 +48,9 @@ export type NavKey =
   // Communiqués de presse (ADR 0055).
   | "releases"
   // --- écrans nés avec les quatre sections ---
-  /** Accueil d'Anticipation : la veille (niveau d'alerte, séismes, fil). */
+  /** Accueil d'Anticipation : la veille (vigilance, manques à traiter, couverture par les plans). */
   | "watch"
-  /** Prédiction : conscience situationnelle et risques calculés. */
+  /** Prévisions : aléas à sept jours d'une région, capacités à vingt-quatre heures. */
   | "prediction"
   /** Accueil de Capacité : synthèse des moyens. */
   | "capacity"
@@ -191,6 +191,16 @@ export function incidentHref(id: string): string {
 /** Les signalements à confirmer : un volet du registre des incidents. */
 export const SIGNALS_HREF = `${HREF.incidents}?vue=signalements`;
 
+/** La prévision détaillée d'une région. */
+export function forecastHref(region: string): string {
+  return `${HREF.prediction}?region=${encodeURIComponent(region)}`;
+}
+
+/** Un séisme suivi, ouvert dans Sismologie. */
+export function quakeHref(id: string): string {
+  return `${HREF.seismic}?seisme=${encodeURIComponent(id)}`;
+}
+
 /** Un point d'opération, ou un compte rendu, ouvert dans les rapports. */
 export function reportHref(id: string, kind: "point" | "cr"): string {
   return `${HREF.reports}?${kind}=${encodeURIComponent(id)}`;
@@ -316,11 +326,11 @@ export const AREAS: NavArea[] = [
     key: "anticipation",
     href: HREF.watch,
     icon: AREA_ICONS.anticipation,
-    home: item("watch"),
+    home: item("watch", { needs: "seismic:view" }),
     groups: [
       { key: "veille", items: [item("seismic", { needs: "seismic:view" })] },
-      // La prédiction lit la situation nationale : elle suit son module.
-      { key: "prevision", items: [item("prediction", { gate: "dashboard" }), item("analytics")] },
+      // Les prévisions lisent les mêmes sources que la veille et la sismologie.
+      { key: "prevision", items: [item("prediction", { needs: "seismic:view" }), item("analytics")] },
       { key: "planification", items: [item("orsec"), item("plans")] },
     ],
   },

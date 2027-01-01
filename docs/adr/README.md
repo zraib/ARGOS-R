@@ -88,6 +88,7 @@ dépendance runtime.
 | [0080](0080-les-unites-de-la-demonstration-ont-recu-leurs-ordres.md) | Chaque unité qu'une fiche de démonstration nomme a son ordre et ses jalons, réécrits à l'heure du démarrage tant qu'aucun opérateur n'y a touché ; l'écran dit « ordres », plus « boucles » |
 | [0081](0081-la-recommandation-suit-le-besoin.md) | La Répartition conseille selon la nature du besoin, jamais une unité qui n'y répond en rien ni une unité déjà sur place, et compte le trajet depuis l'opération où l'unité se trouve |
 | [0082](0082-une-unite-sur-zone-se-lit-a-son-operation.md) | Sur la carte et dans tout calcul de distance, une unité arrivée sur zone est à son opération, plus à sa garnison |
+| [0083](0083-la-vigilance-se-mesure.md) | Sept aléas comparés à des seuils sourcés, par province et sur sept jours ; la vigilance est confrontée aux plans, unités, lits et abris ; inconnu n'est pas vert |
 
 ## Écrire un ADR
 

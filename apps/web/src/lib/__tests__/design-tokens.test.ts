@@ -112,4 +112,10 @@ describe.each(THEMES)("thème %s", (theme, tk) => {
       expect(contrast(tk[`serie-${serie}`], tk.surface), `serie-${serie} sur surface`).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it("l'orange et le rouge d'une vigilance se détachent de la carte, et la clarté baisse à chaque cran", () => {
+    for (const n of [3, 4]) expect(contrast(tk[`vigi-${n}`], tk.surface), `vigi-${n} sur surface`).toBeGreaterThanOrEqual(3);
+    expect(luminance(tk["vigi-2"])).toBeGreaterThan(luminance(tk["vigi-3"]));
+    expect(luminance(tk["vigi-3"])).toBeGreaterThan(luminance(tk["vigi-4"]));
+  });
 });

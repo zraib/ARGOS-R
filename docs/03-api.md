@@ -567,6 +567,16 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/capacity/history` | authentifié (soi-même) | Relevés de capacité de la station (lits, abris, morgues, unités, personnel, véhicules) sur une durée — chaque série selon les droits du compte ; une série fermée est absente ; un compte civil ne reçoit que la part des moyens civils |
 
+## anticipation
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/anticipation/forecast` | `seismic:view` | Prévision d'une région, province par province et oued par oued, avec les seuils |
+| `GET` | `/api/anticipation/projections` | `seismic:view` | Où vont les lits, la réanimation, les abris et les morgues au rythme des douze dernières heures — chaque série selon les droits du compte |
+| `GET` | `/api/anticipation/quakes` | `seismic:view` | Séismes du Maroc et de ses abords sur trente jours, avec le chef-lieu le plus proche et l'intensité qui y est estimée |
+| `GET` | `/api/anticipation/quakes/{id}` | `seismic:view` | Ce qu'un séisme a pu toucher (provinces, moyens lisibles par le compte, opérations proches) et la probabilité de répliques |
+| `GET` | `/api/anticipation/watch` | `seismic:view` | Tableau de vigilance : sept aléas, douze régions, sept jours — le niveau, la mesure qui le donne, les moyens et les plans de la région (selon les droits du compte), ce qui manque et ce qui a changé |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -580,7 +590,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-283 chemins · 369 opérations · 35 groupes.
+288 chemins · 374 opérations · 36 groupes.
 
 ## Modifier le contrat
 

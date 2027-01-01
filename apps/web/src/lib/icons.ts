@@ -43,6 +43,17 @@ export const FLUX_ICONS = {
   rain: "M17.5 15a4.5 4.5 0 000-9 6 6 0 00-11.5 2A4 4 0 007 15h10.5z M8 19v1 M12 19v2 M16 19v1",
 } as const;
 
+/** Un pictogramme par aléa suivi (`/anticipation/watch`). */
+export const HAZARD_ICONS = {
+  quake: "M2 14h4l2-6 3 10 3-13 2 9h6",
+  flood: "M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0 M2 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0 M2 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
+  rain: FLUX_ICONS.rain,
+  wind: FLUX_ICONS.wind,
+  cold: "M12 2v20 M4 6.5l16 11 M20 6.5l-16 11 M9 3.5l3 3 3-3 M9 20.5l3-3 3 3",
+  heat: FLUX_ICONS.thermometer,
+  fire: "M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 .5-3.5 2-5 0 2 1 3 2 3 0-3-1-6 1-9z",
+} as const;
+
 export const KPI_ICONS = {
   incidents: "M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z",
   personnel: "M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8z M23 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75",

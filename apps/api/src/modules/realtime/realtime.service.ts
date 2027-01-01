@@ -43,6 +43,8 @@ export type RealtimeEvent =
   | { kind: "domain" }
   /** Les prévisions (risques, situation) ont été recalculées par le modèle : les écrans qui les montrent relisent. */
   | { kind: "forecasts" }
+  /** La vigilance a changé quelque part : le poste relit le tableau (`GET /anticipation/watch`). */
+  | { kind: "anticipation" }
   /** Le tableau ORSEC a changé (activation, organisation, permanence, main courante) : les écrans qui le montrent relisent. */
   | { kind: "orsec" }
   /** Le relevé des dommages a changé (fiche ouverte, réévaluée ou retirée) : les écrans qui le montrent relisent. */
@@ -347,6 +349,15 @@ export interface HazardNotice extends NoticeBase {
   byName: string;
 }
 
+/** La vigie voit monter un ou plusieurs aléas en orange ou en rouge dans une région (ADR 0083). */
+export interface WatchNotice extends NoticeBase {
+  kind: "watch";
+  region: string;
+  /** Le plus haut niveau atteint : 3 orange, 4 rouge. */
+  level: number;
+  hazards: { hazard: string; level: number; date: string; province: string }[];
+}
+
 /** Un pas d'un bon de travail, pour celui qui doit agir ensuite : l'unité qui l'exécute ou la logistique qui le contrôle (ADR 0066). */
 export const WORK_ORDER_STEPS = ["requested", "given", "approved", "changed", "withdrawn", "done", "returned", "cancelled", "late"] as const;
 export type WorkOrderStep = (typeof WORK_ORDER_STEPS)[number];
@@ -415,7 +426,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | SitrepDueNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ConvoyNotice | HazardNotice | WatchNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

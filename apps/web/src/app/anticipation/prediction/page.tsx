@@ -1,12 +1,13 @@
 "use client";
 
-import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
+import { Suspense } from "react";
+import { ForecastDashboard } from "@/components/anticipation/ForecastDashboard";
 
-/**
- * Prédiction : la conscience situationnelle et les risques calculés. Un
- * tableau de bord — il prend toute la largeur ; ses blocs sont posés à même la
- * page par le panneau.
- */
+/** Prévisions d'une région (`?region=`). `useSearchParams` demande une frontière de chargement. */
 export default function PredictionPage() {
-  return <SituationalAwarenessPanel />;
+  return (
+    <Suspense fallback={null}>
+      <ForecastDashboard />
+    </Suspense>
+  );
 }

@@ -25,5 +25,6 @@ import { PLANS_CLOCK, PLANS_DIRECTORY, PLANS_EVENTS, PLANS_JOURNAL, PLANS_STORE 
     { provide: PLANS_CLOCK, useClass: SystemClock },
     PlansService,
   ],
+  exports: [PlansService],
 })
 export class PlansModule {}

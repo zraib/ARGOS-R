@@ -51,9 +51,11 @@ formulaires ICS 201–214, communications par canaux.
 **Ressources** — inventaire d'équipements, roster du personnel, bons de travail
 en kanban.
 
-**Veille** — activité sismique CSEM/EMSC en direct avec alerte à deux seuils
-(national : SMS et e-mail aux autorités ; mondial : notification), prévisions
-Open-Meteo.
+**Anticipation** — vigilance de chaque province sur sept jours (séisme, crue,
+pluie, vent, froid et neige, chaleur, feu de forêt), confrontée aux plans, aux
+unités, aux lits et aux abris ; effets estimés d'un séisme et répliques ;
+alerte sismique à deux seuils (national : SMS et e-mail aux autorités ;
+mondial : notification).
 
 **Référentiels** — 75 provinces et préfectures, 113 établissements de santé
 (7 hôpitaux militaires, 106 civils) aux symboles cartographiques différenciés.

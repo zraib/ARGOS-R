@@ -44,6 +44,7 @@ import { PlansModule } from "@/modules/plans/plans.module";
 import { FamiliesModule } from "@/modules/families/families.module";
 import { TriageModule } from "@/modules/triage/triage.module";
 import { EngagementsModule } from "@/modules/engagements/engagements.module";
+import { AnticipationModule } from "@/modules/anticipation/anticipation.module";
 import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-history.module";
 
 @Module({
@@ -93,6 +94,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     VoiceModule,
     EngagementsModule,
     CapacityHistoryModule,
+    AnticipationModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis

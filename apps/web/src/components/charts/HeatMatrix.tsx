@@ -15,6 +15,8 @@ import type { Signal } from "@/components/console/signal";
 
 export interface HeatCell {
   text: string;
+  /** Une précision sous le texte (« 74 mm »). */
+  sub?: string;
   /** Intensité de la teinte de section, de 0 à 1. */
   level?: number;
   /** État de la case ; il remplace la teinte. */
@@ -62,10 +64,11 @@ export function HeatMatrix({
     <td key={key} className="p-px">
       <span
         title={c?.title}
-        className={`flex min-h-[30px] items-center justify-center rounded px-1.5 text-xs tabular-nums ${c ? "text-fg" : "text-fg-3"} ${c?.signal ? SIGNAL_TINT[c.signal] : ""}`}
+        className={`flex min-h-[30px] flex-col items-center justify-center rounded px-1.5 text-xs tabular-nums ${c?.sub ? "py-1 leading-tight" : ""} ${c ? "text-fg" : "text-fg-3"} ${c?.signal ? SIGNAL_TINT[c.signal] : ""}`}
         style={c && !c.signal && c.level ? { backgroundColor: `rgb(var(--sec) / ${(0.06 + 0.36 * Math.min(1, c.level)).toFixed(3)})` } : undefined}
       >
         {c?.text ?? "·"}
+        {c?.sub && <span className="whitespace-nowrap text-[11px] text-fg-2">{c.sub}</span>}
       </span>
     </td>
   );

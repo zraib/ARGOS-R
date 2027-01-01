@@ -30,7 +30,14 @@ export interface Column {
   fill?: string;
 }
 
-export function ColumnChart({ label, parts, columns, height = 168 }: { label: string; parts: readonly ColumnPart[]; columns: readonly Column[]; height?: number }) {
+export function ColumnChart({ label, parts, columns, height = 168, adds = true }: {
+  label: string;
+  parts: readonly ColumnPart[];
+  columns: readonly Column[];
+  height?: number;
+  /** Faux quand une même chose revient d'une colonne à l'autre (une région, plusieurs jours) : la légende n'en fait pas la somme. */
+  adds?: boolean;
+}) {
   const { n } = useFormat();
   const [hot, setHot] = useState<string | null>(null);
   const total = (c: Column) => parts.reduce((s, p) => s + (c.values[p.key] ?? 0), 0);
@@ -45,7 +52,7 @@ export function ColumnChart({ label, parts, columns, height = 168 }: { label: st
             <li key={p.key} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${p.fill}`} aria-hidden />
               {p.label}
-              <span className="font-semibold tabular-nums text-fg">{n((cur ? [cur] : columns).reduce((s, c) => s + (c.values[p.key] ?? 0), 0))}</span>
+              {(cur || adds) && <span className="font-semibold tabular-nums text-fg">{n((cur ? [cur] : columns).reduce((s, c) => s + (c.values[p.key] ?? 0), 0))}</span>}
             </li>
           ))}
         </ul>

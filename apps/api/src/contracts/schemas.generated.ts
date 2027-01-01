@@ -60,6 +60,32 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "role"
     ]
   },
+  "AftershockOdds": {
+    "description": "La probabilité d'au moins une réplique de cette magnitude, à partir de maintenant.",
+    "type": "object",
+    "properties": {
+      "mag": {
+        "type": "number",
+        "description": "Magnitude atteinte ou dépassée."
+      },
+      "day": {
+        "type": "number",
+        "description": "Probabilités de 0 à 1, sur un jour, sept jours et trente jours."
+      },
+      "week": {
+        "type": "number"
+      },
+      "month": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "mag",
+      "day",
+      "week",
+      "month"
+    ]
+  },
   "AiAnswerStats": {
     "type": "object",
     "properties": {
@@ -2237,6 +2263,57 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "readings"
     ]
   },
+  "CapacityProjection": {
+    "description": "La projection d'une capacité ; `projection` est `null` quand les relevés ne suffisent pas.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "enum": [
+          "beds",
+          "icu",
+          "morgues",
+          "shelters"
+        ]
+      },
+      "past": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "string"
+            },
+            "total": {
+              "type": "number"
+            },
+            "used": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "at",
+            "total",
+            "used"
+          ]
+        },
+        "description": "Les relevés des dernières heures, dont vient le rythme."
+      },
+      "projection": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Projection"
+          }
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "key",
+      "past",
+      "projection"
+    ]
+  },
   "CardEngagement": {
     "description": "L'engagement en cours d'une fiche sur un incident.",
     "type": "object",
@@ -4177,6 +4254,79 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "units"
     ]
   },
+  "DayLevels": {
+    "description": "Un niveau par jour couvert ; `null` : pas de donnée.",
+    "type": "array",
+    "items": {
+      "type": "number",
+      "enum": [
+        2,
+        1,
+        3,
+        4
+      ],
+      "nullable": true
+    }
+  },
+  "DayWeather": {
+    "description": "La prévision d'un jour en un lieu. Une valeur que la source ne donne pas est `null`.",
+    "type": "object",
+    "properties": {
+      "date": {
+        "type": "string",
+        "description": "Date locale (AAAA-MM-JJ)."
+      },
+      "tmax": {
+        "type": "number",
+        "nullable": true
+      },
+      "tmin": {
+        "type": "number",
+        "nullable": true
+      },
+      "rain": {
+        "type": "number",
+        "nullable": true,
+        "description": "Pluie en 24 heures (mm)."
+      },
+      "rainProb": {
+        "type": "number",
+        "nullable": true,
+        "description": "Probabilité de pluie (%)."
+      },
+      "wind": {
+        "type": "number",
+        "nullable": true,
+        "description": "Vent moyen le plus fort (km/h)."
+      },
+      "gust": {
+        "type": "number",
+        "nullable": true,
+        "description": "Rafale maximale (km/h)."
+      },
+      "snow": {
+        "type": "number",
+        "nullable": true,
+        "description": "Neige fraîche (cm)."
+      },
+      "humidity": {
+        "type": "number",
+        "nullable": true,
+        "description": "Humidité relative la plus basse du jour (%)."
+      }
+    },
+    "required": [
+      "date",
+      "tmax",
+      "tmin",
+      "rain",
+      "rainProb",
+      "wind",
+      "gust",
+      "snow",
+      "humidity"
+    ]
+  },
   "DbDriver": {
     "type": "string",
     "enum": [
@@ -4884,6 +5034,39 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canRun"
     ]
   },
+  "ExposedSite": {
+    "description": "Un moyen à portée d'un séisme.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/SiteKind"
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "town": {
+        "type": "string"
+      },
+      "km": {
+        "type": "number"
+      },
+      "intensity": {
+        "type": "number",
+        "description": "Intensité estimée au point du moyen."
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "name",
+      "town",
+      "km",
+      "intensity"
+    ]
+  },
   "FarPost": {
     "description": "Le PC FAR activé pour un incident ou une mission.",
     "type": "object",
@@ -4980,6 +5163,37 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "time",
       "c",
       "txt"
+    ]
+  },
+  "FeedName": {
+    "type": "string",
+    "enum": [
+      "quakes",
+      "rivers",
+      "weather"
+    ]
+  },
+  "FeedState": {
+    "description": "L'état d'une source d'aléas.",
+    "type": "object",
+    "properties": {
+      "source": {
+        "$ref": "#/components/schemas/FeedName"
+      },
+      "ok": {
+        "type": "boolean",
+        "description": "Faux : la source ne répond plus ; ce qui est servi est le dernier état connu, ou rien."
+      },
+      "at": {
+        "type": "string",
+        "nullable": true,
+        "description": "Heure de la donnée servie (ISO 8601) ; `null` : jamais lue."
+      }
+    },
+    "required": [
+      "source",
+      "ok",
+      "at"
     ]
   },
   "FieldBoardView": {
@@ -5948,6 +6162,61 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "pending"
     ]
   },
+  "Gap": {
+    "description": "Un manque à traiter, dans une région menacée.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "beds_tight",
+          "no_plan",
+          "no_ready_unit",
+          "no_shelter",
+          "plan_ready"
+        ]
+      },
+      "region": {
+        "type": "string"
+      },
+      "hazard": {
+        "type": "string",
+        "enum": [
+          "cold",
+          "fire",
+          "flood",
+          "heat",
+          "quake",
+          "rain",
+          "wind"
+        ]
+      },
+      "level": {
+        "$ref": "#/components/schemas/WatchLevel"
+      },
+      "date": {
+        "type": "string",
+        "description": "Le premier jour où l'aléa atteint ce niveau (AAAA-MM-JJ)."
+      },
+      "plan": {
+        "$ref": "#/components/schemas/PlanRef"
+      },
+      "free": {
+        "type": "number",
+        "description": "Lits ou places libres, selon le manque."
+      },
+      "total": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "kind",
+      "region",
+      "hazard",
+      "level",
+      "date"
+    ]
+  },
   "GlobalAlertLevel": {
     "type": "string",
     "enum": [
@@ -6040,6 +6309,53 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName",
       "id",
       "at"
+    ]
+  },
+  "HazardOutlook": {
+    "description": "Un aléa dans une région, sur sept jours.",
+    "type": "object",
+    "properties": {
+      "hazard": {
+        "type": "string",
+        "enum": [
+          "cold",
+          "fire",
+          "flood",
+          "heat",
+          "quake",
+          "rain",
+          "wind"
+        ]
+      },
+      "level": {
+        "type": "number",
+        "enum": [
+          2,
+          1,
+          3,
+          4
+        ],
+        "nullable": true,
+        "description": "Le plus haut niveau de la période ; `null` : aucune donnée."
+      },
+      "days": {
+        "$ref": "#/components/schemas/DayLevels"
+      },
+      "peak": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Peak"
+          }
+        ],
+        "nullable": true,
+        "description": "Ce qui fait ce niveau ; absent quand tout est vert ou inconnu."
+      }
+    },
+    "required": [
+      "hazard",
+      "level",
+      "days",
+      "peak"
     ]
   },
   "HealthStatus": {
@@ -10345,6 +10661,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/HazardNotice"
       },
       {
+        "$ref": "#/components/schemas/WatchNotice"
+      },
+      {
         "$ref": "#/components/schemas/MeansNotice"
       },
       {
@@ -10912,6 +11231,61 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom",
       "id",
       "at"
+    ]
+  },
+  "Peak": {
+    "description": "Le constat qui fait le niveau d'un aléa : où, quand, combien.",
+    "type": "object",
+    "properties": {
+      "date": {
+        "type": "string",
+        "description": "Le jour de la valeur la plus forte (AAAA-MM-JJ)."
+      },
+      "from": {
+        "type": "string",
+        "description": "Le premier jour où ce niveau est atteint : d'ici là, il faut être prêt."
+      },
+      "province": {
+        "type": "string",
+        "description": "La province concernée."
+      },
+      "site": {
+        "type": "string",
+        "description": "Le point de rivière ou l'épicentre, quand il y en a un."
+      },
+      "measure": {
+        "type": "string",
+        "enum": [
+          "discharge",
+          "fire",
+          "gust",
+          "intensity",
+          "rain",
+          "snow",
+          "tmax",
+          "tmin"
+        ]
+      },
+      "value": {
+        "type": "number",
+        "nullable": true,
+        "description": "`null` : la source donne un niveau sans le chiffre."
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "m",
+          "m3/s"
+        ],
+        "description": "L'unité d'un oued : débit ou hauteur. Les autres mesures ont la leur."
+      }
+    },
+    "required": [
+      "date",
+      "from",
+      "province",
+      "measure",
+      "value"
     ]
   },
   "PeopleCount": {
@@ -11558,6 +11932,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "zone"
     ]
   },
+  "PlanRef": {
+    "description": "Un plan en vigueur qui couvre l'aléa d'une région.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "triggered": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "triggered"
+    ]
+  },
   "PlanStatus": {
     "description": "Où en est le plan : brouillon, en révision, en vigueur, expiré.",
     "type": "string",
@@ -11773,6 +12167,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "features"
         ]
       },
+      "wind": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlumeWind"
+          }
+        ],
+        "nullable": true,
+        "description": "Vent du pas retenu — absent si la prévision est indisponible."
+      },
       "incidentId": {
         "type": "string"
       },
@@ -11848,15 +12251,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "number",
         "description": "Échéance : H+0 … H+6 (heures de prévision)."
       },
-      "wind": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PlumeWind"
-          }
-        ],
-        "nullable": true,
-        "description": "Vent du pas retenu — absent si la prévision est indisponible."
-      },
       "models": {
         "type": "array",
         "items": {
@@ -11873,11 +12267,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "fc",
+      "wind",
       "incidentId",
       "substance",
       "spill",
       "hour",
-      "wind",
       "models",
       "generatedAt"
     ]
@@ -12175,6 +12569,92 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "since"
     ]
   },
+  "ProjectedPoint": {
+    "description": "Un point projeté et sa fourchette.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "value": {
+        "type": "number"
+      },
+      "low": {
+        "type": "number"
+      },
+      "high": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "at",
+      "value",
+      "low",
+      "high"
+    ]
+  },
+  "Projection": {
+    "type": "object",
+    "properties": {
+      "total": {
+        "type": "number",
+        "description": "Capacité et occupation au dernier relevé."
+      },
+      "used": {
+        "type": "number"
+      },
+      "perHour": {
+        "type": "number",
+        "description": "Rythme mesuré : unités prises (ou rendues) par heure, au dixième."
+      },
+      "basisHours": {
+        "type": "number",
+        "description": "Heures de relevés dont vient ce rythme."
+      },
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProjectedPoint"
+        }
+      },
+      "fullAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Heure à laquelle la capacité serait pleine, si c'est avant 24 heures ; déjà pleine : l'heure du dernier relevé."
+      }
+    },
+    "required": [
+      "total",
+      "used",
+      "perHour",
+      "basisHours",
+      "points",
+      "fullAt"
+    ]
+  },
+  "ProjectionsView": {
+    "description": "Les projections (`GET /anticipation/projections`) ; une série fermée au compte est absente.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "aheadHours": {
+        "type": "number"
+      },
+      "series": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CapacityProjection"
+        }
+      }
+    },
+    "required": [
+      "at",
+      "aheadHours",
+      "series"
+    ]
+  },
   "Province": {
     "description": "Province du référentiel, avec sa position sur la silhouette du tableau de bord.",
     "type": "object",
@@ -12206,6 +12686,295 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "v",
       "region",
       "ll"
+    ]
+  },
+  "ProvinceForecast": {
+    "description": "La prévision d'une province, jour par jour.",
+    "type": "object",
+    "properties": {
+      "province": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "days": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DayWeather"
+        }
+      },
+      "levels": {
+        "$ref": "#/components/schemas/DayLevels"
+      }
+    },
+    "required": [
+      "province",
+      "ll",
+      "days",
+      "levels"
+    ]
+  },
+  "ProvinceIntensity": {
+    "description": "L'intensité estimée au chef-lieu d'une province.",
+    "type": "object",
+    "properties": {
+      "province": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "km": {
+        "type": "number"
+      },
+      "intensity": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "province",
+      "region",
+      "km",
+      "intensity"
+    ]
+  },
+  "ProvinceOutlook": {
+    "description": "Une province sur sept jours : ce que la carte dessine.",
+    "type": "object",
+    "properties": {
+      "province": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "days": {
+        "$ref": "#/components/schemas/DayLevels"
+      },
+      "alerts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "hazard": {
+              "type": "string",
+              "enum": [
+                "cold",
+                "fire",
+                "flood",
+                "heat",
+                "quake",
+                "rain",
+                "wind"
+              ]
+            },
+            "days": {
+              "$ref": "#/components/schemas/DayLevels"
+            }
+          },
+          "required": [
+            "hazard",
+            "days"
+          ]
+        },
+        "description": "Les seuls aléas au-dessus du vert."
+      }
+    },
+    "required": [
+      "province",
+      "region",
+      "ll",
+      "days",
+      "alerts"
+    ]
+  },
+  "QuakeImpactView": {
+    "description": "Ce qu'un séisme a pu toucher, et ce qui peut suivre (`GET /anticipation/quakes/:id`).",
+    "type": "object",
+    "properties": {
+      "quake": {
+        "$ref": "#/components/schemas/QuakeRow"
+      },
+      "reach": {
+        "type": "object",
+        "properties": {
+          "felt": {
+            "type": "number"
+          },
+          "damage": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "felt",
+          "damage"
+        ],
+        "description": "Jusqu'où l'intensité estimée atteint 4 (ressenti par tous) et 6 (premiers dégâts), en kilomètres."
+      },
+      "provinces": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProvinceIntensity"
+        }
+      },
+      "sites": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExposedSite"
+        },
+        "description": "Les moyens où l'intensité estimée atteint 4, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`."
+      },
+      "kinds": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SiteKind"
+        }
+      },
+      "aftershocks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AftershockOdds"
+        }
+      },
+      "operations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "km": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "km"
+          ]
+        },
+        "description": "Les opérations ouvertes à moins de 150 km."
+      },
+      "plans": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PlanRef"
+        },
+        "description": "Les plans séisme en vigueur dans la région ; absents quand le compte ne lit pas les plans."
+      }
+    },
+    "required": [
+      "quake",
+      "reach",
+      "provinces",
+      "sites",
+      "kinds",
+      "aftershocks",
+      "operations"
+    ]
+  },
+  "QuakeRow": {
+    "description": "Un séisme suivi, rapporté au territoire.",
+    "type": "object",
+    "properties": {
+      "province": {
+        "type": "string",
+        "description": "Le chef-lieu le plus proche, sa distance et l'intensité qui y est estimée."
+      },
+      "region": {
+        "type": "string"
+      },
+      "km": {
+        "type": "number"
+      },
+      "intensity": {
+        "type": "number"
+      },
+      "id": {
+        "type": "string"
+      },
+      "time": {
+        "type": "string",
+        "description": "Heure d'origine (ISO 8601)."
+      },
+      "mag": {
+        "type": "number"
+      },
+      "depth": {
+        "type": "number",
+        "description": "Profondeur en kilomètres."
+      },
+      "place": {
+        "type": "string",
+        "description": "Lieu nommé par la source."
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat]"
+      }
+    },
+    "required": [
+      "province",
+      "region",
+      "km",
+      "intensity",
+      "id",
+      "time",
+      "mag",
+      "depth",
+      "place",
+      "ll"
+    ]
+  },
+  "QuakesView": {
+    "description": "Les séismes du Maroc et de ses abords (`GET /anticipation/quakes`).",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "feed": {
+        "$ref": "#/components/schemas/FeedState"
+      },
+      "windowDays": {
+        "type": "number"
+      },
+      "quakes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/QuakeRow"
+        },
+        "description": "Du plus récent au plus ancien."
+      }
+    },
+    "required": [
+      "at",
+      "feed",
+      "windowDays",
+      "quakes"
     ]
   },
   "ReadableReading": {
@@ -12310,6 +13079,241 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "provinces",
       "cities"
+    ]
+  },
+  "RegionForecastView": {
+    "description": "La prévision détaillée d'une région (`GET /anticipation/forecast`).",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "days": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "feeds": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FeedState"
+        }
+      },
+      "thresholds": {
+        "$ref": "#/components/schemas/WatchThresholds"
+      },
+      "outlook": {
+        "$ref": "#/components/schemas/RegionOutlook"
+      },
+      "provinces": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProvinceForecast"
+        }
+      },
+      "rivers": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RiverForecast"
+        }
+      }
+    },
+    "required": [
+      "at",
+      "region",
+      "days",
+      "feeds",
+      "thresholds",
+      "outlook",
+      "provinces",
+      "rivers"
+    ]
+  },
+  "RegionMeans": {
+    "description": "Les moyens d'une région. Une part fermée au compte est absente.",
+    "type": "object",
+    "properties": {
+      "hospitals": {
+        "type": "object",
+        "properties": {
+          "sites": {
+            "type": "number",
+            "description": "Établissements de la région."
+          },
+          "declared": {
+            "type": "number",
+            "description": "Ceux qui ont déclaré leur occupation : eux seuls sont comptés dans les lits."
+          },
+          "beds": {
+            "type": "number"
+          },
+          "free": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sites",
+          "declared",
+          "beds",
+          "free"
+        ]
+      },
+      "shelters": {
+        "type": "object",
+        "properties": {
+          "sites": {
+            "type": "number"
+          },
+          "places": {
+            "type": "number"
+          },
+          "free": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sites",
+          "places",
+          "free"
+        ]
+      },
+      "units": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "number",
+            "description": "Unités prêtes, et leur effectif."
+          },
+          "readyMen": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "ready",
+          "readyMen"
+        ]
+      }
+    }
+  },
+  "RegionOutlook": {
+    "description": "Une région sur sept jours.",
+    "type": "object",
+    "properties": {
+      "region": {
+        "type": "string"
+      },
+      "population": {
+        "type": "number",
+        "description": "Population légale de 2024."
+      },
+      "level": {
+        "type": "number",
+        "enum": [
+          2,
+          1,
+          3,
+          4
+        ],
+        "nullable": true
+      },
+      "days": {
+        "$ref": "#/components/schemas/DayLevels"
+      },
+      "hazards": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HazardOutlook"
+        }
+      }
+    },
+    "required": [
+      "region",
+      "population",
+      "level",
+      "days",
+      "hazards"
+    ]
+  },
+  "RegionWatch": {
+    "description": "Une région : sa vigilance, ses moyens, les plans qui couvrent ses aléas.",
+    "type": "object",
+    "properties": {
+      "means": {
+        "$ref": "#/components/schemas/RegionMeans"
+      },
+      "cover": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "hazard": {
+              "type": "string",
+              "enum": [
+                "cold",
+                "fire",
+                "flood",
+                "heat",
+                "quake",
+                "rain",
+                "wind"
+              ]
+            },
+            "plans": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PlanRef"
+              }
+            }
+          },
+          "required": [
+            "hazard",
+            "plans"
+          ]
+        },
+        "description": "Par aléa au-dessus du vert ; absent quand le compte ne lit pas les plans."
+      },
+      "region": {
+        "type": "string"
+      },
+      "population": {
+        "type": "number",
+        "description": "Population légale de 2024."
+      },
+      "level": {
+        "type": "number",
+        "enum": [
+          2,
+          1,
+          3,
+          4
+        ],
+        "nullable": true
+      },
+      "days": {
+        "$ref": "#/components/schemas/DayLevels"
+      },
+      "hazards": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HazardOutlook"
+        }
+      }
+    },
+    "required": [
+      "means",
+      "region",
+      "population",
+      "level",
+      "days",
+      "hazards"
     ]
   },
   "RelativeNotice": {
@@ -13195,6 +14199,95 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "aggravation",
       "amelioration",
       "stable"
+    ]
+  },
+  "RiverForecast": {
+    "description": "Un oued de la région et ses seuils.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "site": {
+        "type": "string"
+      },
+      "province": {
+        "type": "string"
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "m",
+          "m3/s",
+          "unknown"
+        ]
+      },
+      "steps": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RiverSteps"
+          }
+        ],
+        "nullable": true
+      },
+      "days": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "date": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number"
+            },
+            "level": {
+              "type": "number",
+              "enum": [
+                2,
+                1,
+                3,
+                4
+              ],
+              "nullable": true
+            }
+          },
+          "required": [
+            "date",
+            "value",
+            "level"
+          ]
+        }
+      }
+    },
+    "required": [
+      "id",
+      "site",
+      "province",
+      "unit",
+      "steps",
+      "days"
+    ]
+  },
+  "RiverSteps": {
+    "description": "Seuils propres à un point de rivière, dans l'unité de sa série.",
+    "type": "object",
+    "properties": {
+      "yellow": {
+        "type": "number"
+      },
+      "orange": {
+        "type": "number"
+      },
+      "red": {
+        "type": "number",
+        "nullable": true
+      }
+    },
+    "required": [
+      "yellow",
+      "orange",
+      "red"
     ]
   },
   "RoadBar": {
@@ -14245,6 +15338,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName"
     ]
   },
+  "SiteKind": {
+    "type": "string",
+    "enum": [
+      "hospital",
+      "shelter",
+      "unit"
+    ]
+  },
   "SiteRef": {
     "type": "object",
     "properties": {
@@ -14844,6 +15945,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "fate",
       "id",
       "label"
+    ]
+  },
+  "Steps": {
+    "description": "À partir de quelle valeur le niveau devient jaune, orange, rouge.",
+    "type": "object",
+    "properties": {
+      "yellow": {
+        "type": "number"
+      },
+      "orange": {
+        "type": "number"
+      },
+      "red": {
+        "type": "number"
+      },
+      "falling": {
+        "type": "boolean",
+        "description": "Le danger croît quand la valeur baisse (le froid)."
+      }
+    },
+    "required": [
+      "yellow",
+      "orange",
+      "red"
     ]
   },
   "StockEntry": {
@@ -17675,6 +18800,226 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "channelId",
       "participants"
+    ]
+  },
+  "WatchChange": {
+    "description": "Un niveau a changé dans une région.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string",
+        "description": "Heure du constat (ISO 8601)."
+      },
+      "region": {
+        "type": "string"
+      },
+      "hazard": {
+        "type": "string",
+        "enum": [
+          "cold",
+          "fire",
+          "flood",
+          "heat",
+          "quake",
+          "rain",
+          "wind"
+        ]
+      },
+      "from": {
+        "$ref": "#/components/schemas/WatchLevel"
+      },
+      "to": {
+        "$ref": "#/components/schemas/WatchLevel"
+      },
+      "date": {
+        "type": "string",
+        "description": "Le jour attendu et la province, quand le niveau n'est pas vert."
+      },
+      "province": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "region",
+      "hazard",
+      "from",
+      "to"
+    ]
+  },
+  "WatchLevel": {
+    "description": "Vigilance : 1 vert, 2 jaune, 3 orange, 4 rouge.",
+    "type": "number",
+    "enum": [
+      2,
+      1,
+      3,
+      4
+    ]
+  },
+  "WatchNotice": {
+    "description": "La vigie voit monter un ou plusieurs aléas en orange ou en rouge dans une région (ADR 0083).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "watch"
+        ]
+      },
+      "region": {
+        "type": "string"
+      },
+      "level": {
+        "type": "number",
+        "description": "Le plus haut niveau atteint : 3 orange, 4 rouge."
+      },
+      "hazards": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "hazard": {
+              "type": "string"
+            },
+            "level": {
+              "type": "number"
+            },
+            "date": {
+              "type": "string"
+            },
+            "province": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "hazard",
+            "level",
+            "date",
+            "province"
+          ]
+        }
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "region",
+      "level",
+      "hazards",
+      "id",
+      "at"
+    ]
+  },
+  "WatchThresholds": {
+    "description": "Les seuils de la station, par mesure. Ceux d'un oued sont portés par son point.",
+    "type": "object",
+    "properties": {
+      "rain": {
+        "$ref": "#/components/schemas/Steps"
+      },
+      "gust": {
+        "$ref": "#/components/schemas/Steps"
+      },
+      "tmax": {
+        "$ref": "#/components/schemas/Steps"
+      },
+      "tmin": {
+        "$ref": "#/components/schemas/Steps"
+      },
+      "snow": {
+        "$ref": "#/components/schemas/Steps"
+      },
+      "intensity": {
+        "$ref": "#/components/schemas/Steps"
+      },
+      "fire": {
+        "$ref": "#/components/schemas/Steps"
+      }
+    },
+    "required": [
+      "rain",
+      "gust",
+      "tmax",
+      "tmin",
+      "snow",
+      "intensity",
+      "fire"
+    ]
+  },
+  "WatchView": {
+    "description": "Le tableau de vigilance (`GET /anticipation/watch`).",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "days": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les jours couverts (AAAA-MM-JJ), aujourd'hui en tête."
+      },
+      "feeds": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FeedState"
+        }
+      },
+      "thresholds": {
+        "$ref": "#/components/schemas/WatchThresholds"
+      },
+      "regions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RegionWatch"
+        },
+        "description": "De la plus exposée à la moins exposée."
+      },
+      "provinces": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ProvinceOutlook"
+        }
+      },
+      "gaps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Gap"
+        },
+        "description": "Ce qui manque aux régions menacées, du plus urgent au moins urgent."
+      },
+      "changes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/WatchChange"
+        },
+        "description": "Les derniers changements de niveau, du plus récent au plus ancien."
+      }
+    },
+    "required": [
+      "at",
+      "days",
+      "feeds",
+      "thresholds",
+      "regions",
+      "provinces",
+      "gaps",
+      "changes"
     ]
   },
   "WeatherCity": {

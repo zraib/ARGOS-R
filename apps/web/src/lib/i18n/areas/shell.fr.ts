@@ -19,12 +19,12 @@ export const SHELL_FR = {
   // --- chiffres de l'accueil ---
   m_active_incidents: "Incidents actifs",
   m_critical: "Critiques",
-  m_quakes: "Séismes sur 24 h",
+  m_regions_high: "Régions en orange ou rouge",
   m_units_ready: "Unités prêtes",
-  m_mag_max: "Magnitude max.",
+  m_gaps: "Manques à traiter",
   m_beds_free_short: "Lits libres",
   m_none: "—",
-  m_feed_down: "Flux sismique indisponible",
+  m_watch_down: "Vigilance indisponible",
   m_none_sr: "aucune donnée",
   m_simulable: "Incidents simulables",
   // --- barre du haut ---

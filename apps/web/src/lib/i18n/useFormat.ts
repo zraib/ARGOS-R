@@ -11,6 +11,8 @@ import {
   formatNumber,
   formatPercent,
   formatTime,
+  formatWeekday,
+  formatWeekdayLong,
   formatWhen,
 } from "@/lib/i18n/format";
 
@@ -28,6 +30,10 @@ export interface Formats {
   dayTime: (v: Instant) => string;
   /** « 13 déc. » */
   dayShort: (v: Instant) => string;
+  /** « sam. 2 » */
+  weekday: (v: Instant) => string;
+  /** « samedi 2 janvier » */
+  weekdayLong: (v: Instant) => string;
   /** L'heure aujourd'hui, le jour et l'heure sinon. */
   when: (v: Instant) => string;
 }
@@ -49,6 +55,8 @@ export function useFormat(): Formats {
       dateTime: (v) => formatDateTime(v, lang),
       dayTime: (v) => formatDayTime(v, lang),
       dayShort: (v) => formatDayShort(v, lang),
+      weekday: (v) => formatWeekday(v, lang),
+      weekdayLong: (v) => formatWeekdayLong(v, lang),
       when: (v) => formatWhen(v, lang),
     }),
     [lang],

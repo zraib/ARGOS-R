@@ -60,6 +60,14 @@ interface EmscFeature {
 export class SeismicService {
   private readonly logger = new Logger(SeismicService.name);
   private readonly cache = new Map<string, { at: number; data: SeismicEvent[] }>();
+  /** Dernière lecture réussie, et si la suivante a échoué. */
+  private readAt: number | null = null;
+  private failing = false;
+
+  /** État de la source : une liste vide ne dit pas si rien n'a tremblé ou si rien n'a répondu. */
+  status(): { ok: boolean; at: string | null } {
+    return { ok: this.readAt !== null && !this.failing, at: this.readAt === null ? null : new Date(this.readAt).toISOString() };
+  }
 
   /**
    * Séismes récents (magnitude ≥ minmag). `region="morocco"` restreint à la
@@ -81,9 +89,12 @@ export class SeismicService {
       const data = (json.features ?? [])
         .map((f) => this.normalize(f))
         .filter((e): e is SeismicEvent => e !== null);
-      this.cache.set(key, { at: Date.now(), data });
+      this.readAt = Date.now();
+      this.failing = false;
+      this.cache.set(key, { at: this.readAt, data });
       return data;
     } catch (e) {
+      this.failing = true;
       this.logger.warn(`Source EMSC injoignable : ${(e as Error).message}`);
       return hit?.data ?? []; // dégradation : dernier cache connu, sinon vide
     }

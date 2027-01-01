@@ -5387,6 +5387,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/anticipation/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau de vigilance : sept aléas, douze régions, sept jours — le niveau, la mesure qui le donne, les moyens et les plans de la région (selon les droits du compte), ce qui manque et ce qui a changé */
+        get: operations["AnticipationController_watch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prévision d'une région, province par province et oued par oued, avec les seuils */
+        get: operations["AnticipationController_forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/projections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Où vont les lits, la réanimation, les abris et les morgues au rythme des douze dernières heures — chaque série selon les droits du compte */
+        get: operations["AnticipationController_projections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/quakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Séismes du Maroc et de ses abords sur trente jours, avec le chef-lieu le plus proche et l'intensité qui y est estimée */
+        get: operations["AnticipationController_quakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anticipation/quakes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ce qu'un séisme a pu toucher (provinces, moyens lisibles par le compte, opérations proches) et la probabilité de répliques */
+        get: operations["AnticipationController_impact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7838,6 +7923,15 @@ export interface components {
              */
             role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
         };
+        /** @description La probabilité d'au moins une réplique de cette magnitude, à partir de maintenant. */
+        AftershockOdds: {
+            /** @description Magnitude atteinte ou dépassée. */
+            mag: number;
+            /** @description Probabilités de 0 à 1, sur un jour, sept jours et trente jours. */
+            day: number;
+            week: number;
+            month: number;
+        };
         AiAnswerStats: {
             open?: number;
             prog?: number;
@@ -8539,6 +8633,18 @@ export interface components {
             /** @description Du plus ancien au plus récent ; le dernier est l'état du moment. Une série fermée au compte est absente. */
             readings: components["schemas"]["ReadableReading"][];
         };
+        /** @description La projection d'une capacité ; `projection` est `null` quand les relevés ne suffisent pas. */
+        CapacityProjection: {
+            /** @enum {string} */
+            key: "beds" | "icu" | "morgues" | "shelters";
+            /** @description Les relevés des dernières heures, dont vient le rythme. */
+            past: {
+                at: string;
+                total: number;
+                used: number;
+            }[];
+            projection: components["schemas"]["Projection"] | null;
+        };
         /** @description L'engagement en cours d'une fiche sur un incident. */
         CardEngagement: {
             /** @description `AF-n` : l'engagement tenu par le registre des engagements. */
@@ -9105,6 +9211,27 @@ export interface components {
                 avgReadiness: number;
             };
         };
+        /** @description Un niveau par jour couvert ; `null` : pas de donnée. */
+        DayLevels: (2 | 1 | 3 | 4 | null)[];
+        /** @description La prévision d'un jour en un lieu. Une valeur que la source ne donne pas est `null`. */
+        DayWeather: {
+            /** @description Date locale (AAAA-MM-JJ). */
+            date: string;
+            tmax: number | null;
+            tmin: number | null;
+            /** @description Pluie en 24 heures (mm). */
+            rain: number | null;
+            /** @description Probabilité de pluie (%). */
+            rainProb: number | null;
+            /** @description Vent moyen le plus fort (km/h). */
+            wind: number | null;
+            /** @description Rafale maximale (km/h). */
+            gust: number | null;
+            /** @description Neige fraîche (cm). */
+            snow: number | null;
+            /** @description Humidité relative la plus basse du jour (%). */
+            humidity: number | null;
+        };
         /** @enum {string} */
         DbDriver: "memory" | "postgres";
         /** @description Une suppression : l'identifiant de ce qui a été supprimé. */
@@ -9324,6 +9451,16 @@ export interface components {
             /** @description Ce compte ouvre, ferme et efface. */
             canRun: boolean;
         };
+        /** @description Un moyen à portée d'un séisme. */
+        ExposedSite: {
+            kind: components["schemas"]["SiteKind"];
+            id: string;
+            name: string;
+            town: string;
+            km: number;
+            /** @description Intensité estimée au point du moyen. */
+            intensity: number;
+        };
         /** @description Le PC FAR activé pour un incident ou une mission. */
         FarPost: {
             activated: components["schemas"]["CommandAct"];
@@ -9363,6 +9500,16 @@ export interface components {
                 kind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
                 id: string;
             };
+        };
+        /** @enum {string} */
+        FeedName: "quakes" | "rivers" | "weather";
+        /** @description L'état d'une source d'aléas. */
+        FeedState: {
+            source: components["schemas"]["FeedName"];
+            /** @description Faux : la source ne répond plus ; ce qui est servi est le dernier état connu, ou rien. */
+            ok: boolean;
+            /** @description Heure de la donnée servie (ISO 8601) ; `null` : jamais lue. */
+            at: string | null;
         };
         /** @description Les hôpitaux de campagne d'un établissement — ou les autonomes (`hospitalId` vide). */
         FieldBoardView: {
@@ -9657,6 +9804,21 @@ export interface components {
             /** @description Le modèle va recalculer (faux si l'assistant est désactivé sur la station). */
             pending: boolean;
         };
+        /** @description Un manque à traiter, dans une région menacée. */
+        Gap: {
+            /** @enum {string} */
+            kind: "beds_tight" | "no_plan" | "no_ready_unit" | "no_shelter" | "plan_ready";
+            region: string;
+            /** @enum {string} */
+            hazard: "cold" | "fire" | "flood" | "heat" | "quake" | "rain" | "wind";
+            level: components["schemas"]["WatchLevel"];
+            /** @description Le premier jour où l'aléa atteint ce niveau (AAAA-MM-JJ). */
+            date: string;
+            plan?: components["schemas"]["PlanRef"];
+            /** @description Lits ou places libres, selon le manque. */
+            free?: number;
+            total?: number;
+        };
         /** @enum {string} */
         GlobalAlertLevel: "alerte_rouge" | "calme" | "surveillance" | "vigilance";
         /**
@@ -9688,6 +9850,19 @@ export interface components {
              *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
              */
             about?: string[];
+        };
+        /** @description Un aléa dans une région, sur sept jours. */
+        HazardOutlook: {
+            /** @enum {string} */
+            hazard: "cold" | "fire" | "flood" | "heat" | "quake" | "rain" | "wind";
+            /**
+             * @description Le plus haut niveau de la période ; `null` : aucune donnée.
+             * @enum {number|null}
+             */
+            level: 2 | 1 | 3 | 4 | null;
+            days: components["schemas"]["DayLevels"];
+            /** @description Ce qui fait ce niveau ; absent quand tout est vert ou inconnu. */
+            peak: components["schemas"]["Peak"] | null;
         };
         /** @description Sonde de vivacité de l'API. */
         HealthStatus: {
@@ -11108,7 +11283,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -11297,6 +11472,26 @@ export interface components {
              */
             about?: string[];
         };
+        /** @description Le constat qui fait le niveau d'un aléa : où, quand, combien. */
+        Peak: {
+            /** @description Le jour de la valeur la plus forte (AAAA-MM-JJ). */
+            date: string;
+            /** @description Le premier jour où ce niveau est atteint : d'ici là, il faut être prêt. */
+            from: string;
+            /** @description La province concernée. */
+            province: string;
+            /** @description Le point de rivière ou l'épicentre, quand il y en a un. */
+            site?: string;
+            /** @enum {string} */
+            measure: "discharge" | "fire" | "gust" | "intensity" | "rain" | "snow" | "tmax" | "tmin";
+            /** @description `null` : la source donne un niveau sans le chiffre. */
+            value: number | null;
+            /**
+             * @description L'unité d'un oued : débit ou hauteur. Les autres mesures ont la leur.
+             * @enum {string}
+             */
+            unit?: "m" | "m3/s";
+        };
         /** @description Les personnes des listes nominatives, selon leur disponibilité. */
         PeopleCount: {
             available: number;
@@ -11408,6 +11603,12 @@ export interface components {
          * @enum {string}
          */
         PlanField: "name" | "note" | "type" | "version" | "zone";
+        /** @description Un plan en vigueur qui couvre l'aléa d'une région. */
+        PlanRef: {
+            id: string;
+            name: string;
+            triggered: boolean;
+        };
         /**
          * @description Où en est le plan : brouillon, en révision, en vigueur, expiré.
          * @enum {string}
@@ -11483,6 +11684,8 @@ export interface components {
                     };
                 }[];
             };
+            /** @description Vent du pas retenu — absent si la prévision est indisponible. */
+            wind: components["schemas"]["PlumeWind"] | null;
             incidentId: string;
             substance: ({
                 id: string;
@@ -11515,8 +11718,6 @@ export interface components {
             spill: "large" | "small";
             /** @description Échéance : H+0 … H+6 (heures de prévision). */
             hour: number;
-            /** @description Vent du pas retenu — absent si la prévision est indisponible. */
-            wind: components["schemas"]["PlumeWind"] | null;
             models: ("atp45" | "erg")[];
             generatedAt: string;
         };
@@ -11621,6 +11822,31 @@ export interface components {
             sessions: number;
             since: string;
         };
+        /** @description Un point projeté et sa fourchette. */
+        ProjectedPoint: {
+            at: string;
+            value: number;
+            low: number;
+            high: number;
+        };
+        Projection: {
+            /** @description Capacité et occupation au dernier relevé. */
+            total: number;
+            used: number;
+            /** @description Rythme mesuré : unités prises (ou rendues) par heure, au dixième. */
+            perHour: number;
+            /** @description Heures de relevés dont vient ce rythme. */
+            basisHours: number;
+            points: components["schemas"]["ProjectedPoint"][];
+            /** @description Heure à laquelle la capacité serait pleine, si c'est avant 24 heures ; déjà pleine : l'heure du dernier relevé. */
+            fullAt: string | null;
+        };
+        /** @description Les projections (`GET /anticipation/projections`) ; une série fermée au compte est absente. */
+        ProjectionsView: {
+            at: string;
+            aheadHours: number;
+            series: components["schemas"]["CapacityProjection"][];
+        };
         /** @description Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
         Province: {
             x: number;
@@ -11631,6 +11857,90 @@ export interface components {
                 number,
                 number
             ];
+        };
+        /** @description La prévision d'une province, jour par jour. */
+        ProvinceForecast: {
+            province: string;
+            ll: [
+                number,
+                number
+            ];
+            days: components["schemas"]["DayWeather"][];
+            levels: components["schemas"]["DayLevels"];
+        };
+        /** @description L'intensité estimée au chef-lieu d'une province. */
+        ProvinceIntensity: {
+            province: string;
+            region: string;
+            km: number;
+            intensity: number;
+        };
+        /** @description Une province sur sept jours : ce que la carte dessine. */
+        ProvinceOutlook: {
+            province: string;
+            region: string;
+            ll: [
+                number,
+                number
+            ];
+            days: components["schemas"]["DayLevels"];
+            /** @description Les seuls aléas au-dessus du vert. */
+            alerts: {
+                /** @enum {string} */
+                hazard: "cold" | "fire" | "flood" | "heat" | "quake" | "rain" | "wind";
+                days: components["schemas"]["DayLevels"];
+            }[];
+        };
+        /** @description Ce qu'un séisme a pu toucher, et ce qui peut suivre (`GET /anticipation/quakes/:id`). */
+        QuakeImpactView: {
+            quake: components["schemas"]["QuakeRow"];
+            /** @description Jusqu'où l'intensité estimée atteint 4 (ressenti par tous) et 6 (premiers dégâts), en kilomètres. */
+            reach: {
+                felt: number;
+                damage: number;
+            };
+            provinces: components["schemas"]["ProvinceIntensity"][];
+            /** @description Les moyens où l'intensité estimée atteint 4, du plus exposé au moins exposé. Une catégorie fermée au compte est absente de `kinds`. */
+            sites: components["schemas"]["ExposedSite"][];
+            kinds: components["schemas"]["SiteKind"][];
+            aftershocks: components["schemas"]["AftershockOdds"][];
+            /** @description Les opérations ouvertes à moins de 150 km. */
+            operations: {
+                id: string;
+                title: string;
+                km: number;
+            }[];
+            /** @description Les plans séisme en vigueur dans la région ; absents quand le compte ne lit pas les plans. */
+            plans?: components["schemas"]["PlanRef"][];
+        };
+        /** @description Un séisme suivi, rapporté au territoire. */
+        QuakeRow: {
+            /** @description Le chef-lieu le plus proche, sa distance et l'intensité qui y est estimée. */
+            province: string;
+            region: string;
+            km: number;
+            intensity: number;
+            id: string;
+            /** @description Heure d'origine (ISO 8601). */
+            time: string;
+            mag: number;
+            /** @description Profondeur en kilomètres. */
+            depth: number;
+            /** @description Lieu nommé par la source. */
+            place: string;
+            /** @description [lng, lat] */
+            ll: [
+                number,
+                number
+            ];
+        };
+        /** @description Les séismes du Maroc et de ses abords (`GET /anticipation/quakes`). */
+        QuakesView: {
+            at: string;
+            feed: components["schemas"]["FeedState"];
+            windowDays: number;
+            /** @description Du plus récent au plus ancien. */
+            quakes: components["schemas"]["QuakeRow"][];
         };
         /** @description Un relevé tel qu'un compte le lit : les séries qui lui sont ouvertes. */
         ReadableReading: {
@@ -11663,6 +11973,66 @@ export interface components {
         Reference: {
             provinces: components["schemas"]["Province"][];
             cities: components["schemas"]["CityDef"][];
+        };
+        /** @description La prévision détaillée d'une région (`GET /anticipation/forecast`). */
+        RegionForecastView: {
+            at: string;
+            region: string;
+            days: string[];
+            feeds: components["schemas"]["FeedState"][];
+            thresholds: components["schemas"]["WatchThresholds"];
+            outlook: components["schemas"]["RegionOutlook"];
+            provinces: components["schemas"]["ProvinceForecast"][];
+            rivers: components["schemas"]["RiverForecast"][];
+        };
+        /** @description Les moyens d'une région. Une part fermée au compte est absente. */
+        RegionMeans: {
+            hospitals?: {
+                /** @description Établissements de la région. */
+                sites: number;
+                /** @description Ceux qui ont déclaré leur occupation : eux seuls sont comptés dans les lits. */
+                declared: number;
+                beds: number;
+                free: number;
+            };
+            shelters?: {
+                sites: number;
+                places: number;
+                free: number;
+            };
+            units?: {
+                total: number;
+                /** @description Unités prêtes, et leur effectif. */
+                ready: number;
+                readyMen: number;
+            };
+        };
+        /** @description Une région sur sept jours. */
+        RegionOutlook: {
+            region: string;
+            /** @description Population légale de 2024. */
+            population: number;
+            /** @enum {number|null} */
+            level: 2 | 1 | 3 | 4 | null;
+            days: components["schemas"]["DayLevels"];
+            hazards: components["schemas"]["HazardOutlook"][];
+        };
+        /** @description Une région : sa vigilance, ses moyens, les plans qui couvrent ses aléas. */
+        RegionWatch: {
+            means: components["schemas"]["RegionMeans"];
+            /** @description Par aléa au-dessus du vert ; absent quand le compte ne lit pas les plans. */
+            cover?: {
+                /** @enum {string} */
+                hazard: "cold" | "fire" | "flood" | "heat" | "quake" | "rain" | "wind";
+                plans: components["schemas"]["PlanRef"][];
+            }[];
+            region: string;
+            /** @description Population légale de 2024. */
+            population: number;
+            /** @enum {number|null} */
+            level: 2 | 1 | 3 | 4 | null;
+            days: components["schemas"]["DayLevels"];
+            hazards: components["schemas"]["HazardOutlook"][];
         };
         /** @description La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051). */
         RelativeNotice: {
@@ -11945,6 +12315,27 @@ export interface components {
          * @enum {string}
          */
         RiskTrend: "aggravation" | "amelioration" | "stable";
+        /** @description Un oued de la région et ses seuils. */
+        RiverForecast: {
+            id: string;
+            site: string;
+            province: string;
+            /** @enum {string} */
+            unit: "m" | "m3/s" | "unknown";
+            steps: components["schemas"]["RiverSteps"] | null;
+            days: {
+                date: string;
+                value: number;
+                /** @enum {number|null} */
+                level: 2 | 1 | 3 | 4 | null;
+            }[];
+        };
+        /** @description Seuils propres à un point de rivière, dans l'unité de sa série. */
+        RiverSteps: {
+            yellow: number;
+            orange: number;
+            red: number | null;
+        };
         /** @description Un barrage fermé ou une zone interdite sur la route d'un convoi. */
         RoadBar: {
             id: string;
@@ -12294,6 +12685,8 @@ export interface components {
             by: string;
             byName: string;
         };
+        /** @enum {string} */
+        SiteKind: "hospital" | "shelter" | "unit";
         SiteRef: {
             /** @enum {string} */
             kind: "field_hospital" | "hospital";
@@ -12482,6 +12875,14 @@ export interface components {
             count?: number;
             /** @description Le PC FAR doit la régler avant de se retirer : personne ne pourrait plus le faire après lui. */
             beforeFarEnds?: boolean;
+        };
+        /** @description À partir de quelle valeur le niveau devient jaune, orange, rouge. */
+        Steps: {
+            yellow: number;
+            orange: number;
+            red: number;
+            /** @description Le danger croît quand la valeur baisse (le froid). */
+            falling?: boolean;
         };
         /** @description Un article de parc avec ce qui en est engagé. */
         StockEntry: {
@@ -13427,6 +13828,71 @@ export interface components {
         VoiceRoomView: {
             channelId: string;
             participants: components["schemas"]["VoiceParticipant"][];
+        };
+        /** @description Un niveau a changé dans une région. */
+        WatchChange: {
+            /** @description Heure du constat (ISO 8601). */
+            at: string;
+            region: string;
+            /** @enum {string} */
+            hazard: "cold" | "fire" | "flood" | "heat" | "quake" | "rain" | "wind";
+            from: components["schemas"]["WatchLevel"];
+            to: components["schemas"]["WatchLevel"];
+            /** @description Le jour attendu et la province, quand le niveau n'est pas vert. */
+            date?: string;
+            province?: string;
+        };
+        /**
+         * @description Vigilance : 1 vert, 2 jaune, 3 orange, 4 rouge.
+         * @enum {number}
+         */
+        WatchLevel: 2 | 1 | 3 | 4;
+        /** @description La vigie voit monter un ou plusieurs aléas en orange ou en rouge dans une région (ADR 0083). */
+        WatchNotice: {
+            /** @enum {string} */
+            kind: "watch";
+            region: string;
+            /** @description Le plus haut niveau atteint : 3 orange, 4 rouge. */
+            level: number;
+            hazards: {
+                hazard: string;
+                level: number;
+                date: string;
+                province: string;
+            }[];
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
+        /** @description Les seuils de la station, par mesure. Ceux d'un oued sont portés par son point. */
+        WatchThresholds: {
+            rain: components["schemas"]["Steps"];
+            gust: components["schemas"]["Steps"];
+            tmax: components["schemas"]["Steps"];
+            tmin: components["schemas"]["Steps"];
+            snow: components["schemas"]["Steps"];
+            intensity: components["schemas"]["Steps"];
+            fire: components["schemas"]["Steps"];
+        };
+        /** @description Le tableau de vigilance (`GET /anticipation/watch`). */
+        WatchView: {
+            at: string;
+            /** @description Les jours couverts (AAAA-MM-JJ), aujourd'hui en tête. */
+            days: string[];
+            feeds: components["schemas"]["FeedState"][];
+            thresholds: components["schemas"]["WatchThresholds"];
+            /** @description De la plus exposée à la moins exposée. */
+            regions: components["schemas"]["RegionWatch"][];
+            provinces: components["schemas"]["ProvinceOutlook"][];
+            /** @description Ce qui manque aux régions menacées, du plus urgent au moins urgent. */
+            gaps: components["schemas"]["Gap"][];
+            /** @description Les derniers changements de niveau, du plus récent au plus ancien. */
+            changes: components["schemas"]["WatchChange"][];
         };
         /** @description Ville de référence proposée pour la météo (préfectures, grandes villes). */
         WeatherCity: {
@@ -23426,6 +23892,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapacityHistoryView"];
+                };
+            };
+        };
+    };
+    AnticipationController_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WatchView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchView"];
+                };
+            };
+        };
+    };
+    AnticipationController_forecast: {
+        parameters: {
+            query: {
+                /** @description Nom exact de la région (« Souss-Massa ») */
+                region: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RegionForecastView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionForecastView"];
+                };
+            };
+        };
+    };
+    AnticipationController_projections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ProjectionsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectionsView"];
+                };
+            };
+        };
+    };
+    AnticipationController_quakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description QuakesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuakesView"];
+                };
+            };
+        };
+    };
+    AnticipationController_impact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description QuakeImpactView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuakeImpactView"];
                 };
             };
         };

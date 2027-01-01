@@ -91,6 +91,16 @@ export function formatDayShort(v: Instant, lang?: Lang): string {
   return instant(v)?.toLocaleDateString(localeOf(lang), { day: "numeric", month: "short" }) ?? "—";
 }
 
+/** « sam. 2 » : un jour de la semaine qui vient. */
+export function formatWeekday(v: Instant, lang?: Lang): string {
+  return instant(v)?.toLocaleDateString(localeOf(lang), { weekday: "short", day: "numeric" }) ?? "—";
+}
+
+/** « samedi 2 janvier » : le même jour, dans une phrase. */
+export function formatWeekdayLong(v: Instant, lang?: Lang): string {
+  return instant(v)?.toLocaleDateString(localeOf(lang), { weekday: "long", day: "numeric", month: "long" }) ?? "—";
+}
+
 /** Le même jour que `now`, à l'heure du poste. */
 export function isToday(v: Instant, now: Instant = new Date()): boolean {
   const d = instant(v);
