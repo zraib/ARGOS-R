@@ -26,11 +26,13 @@ type Props = {
   /** Le communiqué diffusé à rectifier. */
   corrects?: ReleaseView;
   incidentId?: string;
+  /** L'opération proposée d'abord ; on peut en choisir une autre. */
+  proposed?: string;
   onClose: () => void;
   onSaved?: (r: ReleaseView) => void;
 };
 
-export function ReleaseComposer({ release, corrects, incidentId: initial, onClose, onSaved }: Props) {
+export function ReleaseComposer({ release, corrects, incidentId: initial, proposed, onClose, onSaved }: Props) {
   const m = useModules();
   const c = m.communiques;
   const k = c.compose;
@@ -43,7 +45,7 @@ export function ReleaseComposer({ release, corrects, incidentId: initial, onClos
   const { busy, error, play, gone } = useReleaseGesture();
   const from = release ?? corrects;
   const fixed = from?.incidentId ?? initial;
-  const [incidentId, setIncidentId] = useState(fixed ?? choices.find((id) => incidents.some((i) => i.id === id && i.st !== "closed")) ?? choices[0] ?? "");
+  const [incidentId, setIncidentId] = useState(fixed ?? choices.find((id) => id === proposed) ?? choices.find((id) => incidents.some((i) => i.id === id && i.st !== "closed")) ?? choices[0] ?? "");
   const [title, setTitle] = useState(release?.title ?? (corrects ? tpl(k.correct_title, { title: corrects.title }).slice(0, RELEASE_LIMITS.title) : ""));
   const [text, setText] = useState(from?.text ?? "");
   const [reading, setReading] = useState<"auto" | "ask">(from?.askCheck ? "ask" : "auto");

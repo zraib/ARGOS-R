@@ -30,11 +30,8 @@ export const OPERATIONS_FR = {
   mosaic: {
     label: "Mosaïque des incidents actifs",
     kpi_critical: "Critiques",
-    kpi_waiting: "+ {n} en attente",
-    kpi_recent: "Déclarés depuis 24 h",
     filter_sev: "Filtrer par gravité",
     sev_all: "Toutes",
-    filter_type: "Filtrer par type d'incident",
     all_types: "Tous les types",
     search_hint: "↑ ↓ pour choisir · Entrée pour ouvrir la fiche",
     search_empty: "Aucun incident actif ne correspond.",
@@ -126,7 +123,6 @@ export const OPERATIONS_FR = {
   situation: {
     beds_field: "dont {n} de campagne",
     of_total: "sur {n}",
-    as_of: "Situation au {date}",
     hospitals_order: "Réseau militaire en tête, puis les hôpitaux civils les plus chargés.",
     top_impact: "Bilans les plus lourds",
     no_toll: "Aucun bilan déclaré.",
@@ -142,18 +138,11 @@ export const OPERATIONS_FR = {
   // --- blocs « incidents » de la situation nationale ---
   blocks: {
     none: "Aucun incident déclaré.",
-    more_categories: "Autres catégories : {n}",
-    top_category: "En tête : {name} ({pct})",
     all: "Toutes · {n}",
     list_title: "{name} · {n}",
-    reset_filter: "Voir toutes les catégories",
     address: "Adresse",
-    address_none: "Non renseignée",
-    lnglat: "long. {lng} · lat. {lat}",
-    schema_pos: "Repère sur le schéma",
     xy: "x {x} · y {y}",
     responders: "Intervenants rattachés",
-    sub_hint: "Aléas secondaires rattachés",
   },
   // --- assistant de déclaration ---
   wizard: {

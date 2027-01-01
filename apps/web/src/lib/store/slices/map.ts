@@ -74,6 +74,9 @@ export interface MapSlice {
   /** Charge la grille météo (conditions actuelles) depuis l'API. */
   loadWxGrid: () => Promise<void>;
   toggleLayer: (k: keyof LayerState) => void;
+  /** La carte d'accueil d'Opérations ne montre que les opérations ; en la quittant, chacun retrouve ses couches. */
+  overviewOnly: (on: boolean) => void;
+  layersKept: LayerState | null;
   /** Allume ou éteint plusieurs couches d'un geste (les pastilles de la carte). */
   setLayers: (keys: readonly (keyof LayerState)[], on: boolean) => void;
   setMap3d: (v: boolean) => void;
@@ -151,6 +154,13 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
       if (w && Array.isArray(w.points) && w.points.length > 0) set({ wxWorld: w });
     }
   },
+  layersKept: null,
+  overviewOnly: (on) =>
+    set((s) => {
+      if (!on) return s.layersKept ? { layers: s.layersKept, layersKept: null } : {};
+      const none = Object.fromEntries(Object.keys(s.layers).map((k) => [k, false])) as unknown as LayerState;
+      return { layers: { ...none, incidents: true }, layersKept: s.layersKept ?? s.layers };
+    }),
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
   setLayers: (keys, on) => set((s) => ({ layers: { ...s.layers, ...Object.fromEntries(keys.map((k) => [k, on])) } })),
   setMap3d: (v) => set({ map3d: v }),

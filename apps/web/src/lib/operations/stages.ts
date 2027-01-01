@@ -1,0 +1,99 @@
+// ============================================================================
+// IRIS — où en est une opération, et ce qu'elle attend (ADR 0089)
+//
+// Cinq étapes, de l'alerte à la clôture, lues sur des faits que la plateforme
+// tient déjà : le dispositif, les ordres, les points, la clôture proposée. Rien
+// ne se coche à la main. De là se tire UNE chose à faire, et qui la fait : une
+// opération dont personne ne sait ce qu'elle attend n'aboutit pas.
+//
+// Module pur : ni magasin ni API.
+// ============================================================================
+
+import { awaitingFar, commandGestures, farActive, tacticalPosts, type CommandAccount, type CommandGesture } from "@/lib/command";
+import { unitsOn } from "@/lib/engagements";
+import type { Engagement } from "@/lib/store/shared";
+import type { Incident } from "@/lib/types";
+
+export const STAGES = ["alert", "command", "engage", "conduct", "close"] as const;
+export type Stage = (typeof STAGES)[number];
+export type StageMark = "done" | "now" | "todo";
+
+/** Ce qu'il faut savoir d'une opération, en plus de sa fiche. */
+export interface OperationFacts {
+  engagements: readonly Engagement[];
+  /** Les points écrits par le PC qui la conduit. */
+  points: readonly { incidentId: string; at: string; nextAt?: string }[];
+  now: number;
+}
+
+type Op = Pick<Incident, "id" | "st" | "sev" | "archived" | "command" | "closure" | "responders" | "subIncidents">;
+
+/** Les unités d'une opération : toutes, arrivées, et celles dont l'ordre attend une réponse. */
+export function unitsAt(i: Op, engagements: readonly Engagement[]): { total: number; onSite: number; unanswered: number } {
+  const orders = engagements.filter((e) => e.incidentId === i.id);
+  return {
+    total: unitsOn(i, engagements).length,
+    onSite: orders.filter((e) => e.mission?.milestones.some((m) => m.key === "on_site")).length,
+    unanswered: orders.filter((e) => e.state === "issued").length,
+  };
+}
+
+/** L'état de chaque étape. Une étape sautée reste « à faire » : le schéma montre le manque, il ne le cache pas. */
+export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements">): Record<Stage, StageMark> {
+  const closed = i.st === "closed";
+  const proposed = !!i.closure?.proposed;
+  const far = i.command?.far;
+  const units = unitsAt(i, facts.engagements);
+  const mark = (done: boolean, now: boolean): StageMark => (done ? "done" : now && !closed ? "now" : "todo");
+  return {
+    alert: "done",
+    command: mark(!!far && (!!far.ended || tacticalPosts(i).length > 0), farActive(i) || awaitingFar(i)),
+    // Une unité que la fiche nomme sans ordre est déjà au travail : rien ne dit qu'elle est en route.
+    engage: mark(units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0), units.total > 0),
+    conduct: mark(closed || proposed, units.total > 0),
+    close: mark(closed, proposed),
+  };
+}
+
+/** L'étape où en est l'opération : la plus avancée qui est en cours, sinon la première qui manque. */
+export function stageOf(i: Op, facts: Pick<OperationFacts, "engagements">): Stage {
+  const marks = stagesOf(i, facts);
+  if (i.st === "closed") return "close";
+  return [...STAGES].reverse().find((s) => marks[s] === "now") ?? STAGES.find((s) => marks[s] === "todo") ?? "conduct";
+}
+
+export type NextKey = "closure" | "end" | "activate" | "tactical" | "units" | "answer" | "point" | "conduct";
+
+export interface NextStep {
+  key: NextKey;
+  /** Le geste de dispositif que CE compte peut faire pour avancer ; absent quand c'est à un autre, ou quand il se fait ailleurs. */
+  gesture?: CommandGesture;
+  /** Quelqu'un attend, ou rien n'avance sans cela. Faux : à envisager, l'opération suit son cours. */
+  pressing: boolean;
+}
+
+/** Au-delà, un PC FAR qui n'a pas écrit laisse le COIA sans nouvelles. */
+const SILENCE_MS = 4 * 3_600_000;
+
+/** Ce que l'opération attend maintenant : une seule chose, la première qui bloque la suite. */
+export function nextStep(i: Op, facts: OperationFacts, me: CommandAccount): NextStep | null {
+  if (i.st === "closed" || i.archived) return null;
+  const mine = commandGestures(i, me);
+  const step = (key: NextKey, gesture?: CommandGesture, pressing = true): NextStep => ({ key, pressing, ...(gesture && mine.includes(gesture) ? { gesture } : {}) });
+  if (i.closure?.proposed) return step("closure", "closure");
+  if (farActive(i) && i.command?.far?.endProposed) return step("end", "end");
+  const units = unitsAt(i, facts.engagements);
+  const led = farActive(i);
+  if (awaitingFar(i)) return step("activate", "activate");
+  // Critique et sans PC FAR : au COIA d'en juger ; cela ne presse plus si des unités y sont déjà.
+  if (!led && !i.command?.far && i.sev === "high") return step("activate", "activate", units.total === 0);
+  if (led && tacticalPosts(i).length === 0) return step("tactical", "tactical");
+  if (units.total === 0) return step("units");
+  if (units.unanswered > 0) return step("answer");
+  if (led) {
+    const last = facts.points.filter((p) => p.incidentId === i.id).sort((a, b) => b.at.localeCompare(a.at))[0];
+    const due = last ? Date.parse(last.nextAt ?? "") || Date.parse(last.at) + SILENCE_MS : 0;
+    if (due < facts.now) return step("point");
+  }
+  return step("conduct", undefined, false);
+}

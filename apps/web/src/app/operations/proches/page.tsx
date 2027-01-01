@@ -14,6 +14,8 @@ import { ConsoleBand } from "@/components/console";
 import { RelativeDetail } from "@/components/families/RelativeDetail";
 import { RelativeModal } from "@/components/families/RelativeModal";
 import { STAGE_SIGNAL, STAGE_TONE } from "@/components/families/stages";
+import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
+import { useScope } from "@/components/operations/useFollowed";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
@@ -43,6 +45,7 @@ function Relatives() {
   const { data: board, status, retry, put } = useReading<RelativesBoard>("board", () => api.getRelatives(), useArgos((x) => x.familiesTurn + x.careTurn));
   const [stage, setStage] = useState<RequestStage | null>(null);
   const [asking, setAsking] = useState(false);
+  const scope = useScope(board?.requests.find((r) => r.id === asked)?.incidentId);
 
   const open = useCallback(
     (id: string | null) => {
@@ -68,10 +71,10 @@ function Relatives() {
     );
   }
 
-  const { requests } = board;
+  const requests = scope ? board.requests.filter((r) => r.incidentId === scope) : board.requests;
   const count = (k: RequestStage) => requests.filter((r) => r.stage === k).length;
   const rows = stage ? requests.filter((r) => r.stage === stage) : requests;
-  const current = requests.find((r) => r.id === asked);
+  const current = board.requests.find((r) => r.id === asked);
   const mayAsk = board.canKeep && board.opensFor.length > 0;
 
   return (
@@ -100,7 +103,9 @@ function Relatives() {
         }
       />
 
-      {requests.length === 0 ? (
+      {requests.length === 0 && board.requests.length > 0 ? (
+        <ScopeEmpty />
+      ) : requests.length === 0 ? (
         <EmptyState carte label={mayAsk ? s.none : s.none_read} />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
@@ -136,9 +141,10 @@ function Relatives() {
       {asking && (
         <RelativeModal
           opensFor={board.opensFor}
+          proposed={scope ?? undefined}
           onClose={() => setAsking(false)}
           onSaved={(next) => {
-            const before = new Set(requests.map((r) => r.id));
+            const before = new Set(board.requests.map((r) => r.id));
             put(next);
             setAsking(false);
             setStage(null);

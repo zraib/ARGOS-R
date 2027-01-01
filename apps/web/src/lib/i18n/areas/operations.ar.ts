@@ -25,11 +25,8 @@ export const OPERATIONS_AR: OperationsDict = {
   mosaic: {
     label: "فسيفساء الحوادث النشطة",
     kpi_critical: "حرجة",
-    kpi_waiting: "+ {n} في الانتظار",
-    kpi_recent: "مصرّح بها خلال 24 س",
     filter_sev: "التصفية حسب الخطورة",
     sev_all: "الكل",
-    filter_type: "التصفية حسب نوع الحادث",
     all_types: "كل الأنواع",
     search_hint: "↑ ↓ للاختيار · Enter لفتح بطاقة الحادث",
     search_empty: "لا يوجد حادث نشط مطابق.",
@@ -116,7 +113,6 @@ export const OPERATIONS_AR: OperationsDict = {
   situation: {
     beds_field: "منها {n} ميدانية",
     of_total: "من أصل {n}",
-    as_of: "الوضعية بتاريخ {date}",
     hospitals_order: "الشبكة العسكرية أولاً، ثم المستشفيات المدنية الأكثر إشغالاً.",
     top_impact: "أثقل الحصائل",
     no_toll: "لم يُصرَّح بأي حصيلة.",
@@ -131,18 +127,11 @@ export const OPERATIONS_AR: OperationsDict = {
   },
   blocks: {
     none: "لم يُصرَّح بأي حادث.",
-    more_categories: "فئات أخرى: {n}",
-    top_category: "في المقدمة: {name} ({pct})",
     all: "الكل · {n}",
     list_title: "{name} · {n}",
-    reset_filter: "عرض كل الفئات",
     address: "العنوان",
-    address_none: "غير مُدخَل",
-    lnglat: "خط الطول {lng} · خط العرض {lat}",
-    schema_pos: "الموضع على المخطط",
     xy: "x {x} · y {y}",
     responders: "المتدخلون الملحقون",
-    sub_hint: "مخاطر ثانوية ملحقة",
   },
   wizard: {
     submit: "التصريح بالحادث",

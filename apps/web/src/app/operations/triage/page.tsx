@@ -3,13 +3,14 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { FilterChips } from "@/components/console";
+import { useScope } from "@/components/operations/useFollowed";
 import { TriageDesk } from "@/components/triage/TriageDesk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useModules } from "@/lib/store";
-import { placeKey, placesServed } from "@/lib/triage";
+import { placesServed } from "@/lib/triage";
 
 export default function TriagePage() {
   return (
@@ -36,7 +37,9 @@ function Triage() {
   const status = useArgos((s) => s.triageStatus);
   const loadTriage = useArgos((s) => s.loadTriage);
   const permissions = useArgos((s) => s.permissions);
-  const [key, setKey] = useState(() => (asked.get("incident") ? `incident:${asked.get("incident")}` : "all"));
+  // L'opération se choisit dans le bandeau ; ici, un hôpital de campagne, dont l'entrée trie pour plusieurs.
+  const scope = useScope(board?.victims.find((v) => v.id === asked.get("fiche"))?.incidentId);
+  const [hospital, setHospital] = useState("all");
 
   // Relu à l'ouverture et quand les droits du rôle arrivent ou changent ; les
   // autres postes le font relire par le flux temps réel.
@@ -55,8 +58,8 @@ function Triage() {
     [path],
   );
 
-  const places = useMemo(() => (board ? placesServed(board) : []), [board]);
-  const place = places.find((p) => placeKey(p) === key) ?? null;
+  const hospitals = useMemo(() => (board ? placesServed(board).filter((p) => p.kind === "field_hospital") : []), [board]);
+  const place = scope ? { kind: "incident" as const, id: scope } : (hospitals.find((p) => p.id === hospital) ?? null);
 
   if (!board) {
     if (status === "denied") return <EmptyState carte label={c.err_denied} />;
@@ -75,16 +78,13 @@ function Triage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {places.length > 1 && (
+      {!scope && hospitals.length > 0 && (
         <FilterChips
           label={e.scope}
-          value={place ? placeKey(place) : "all"}
-          onChange={setKey}
+          value={place?.id ?? "all"}
+          onChange={setHospital}
           format={f.n}
-          options={[
-            { value: "all", label: e.scope_all, count: board.victims.length },
-            ...places.map((p) => ({ value: placeKey(p), code: p.id, label: p.nom, count: p.count })),
-          ]}
+          options={[{ value: "all", label: e.scope_all, count: board.victims.length }, ...hospitals.map((p) => ({ value: p.id, code: p.id, label: p.nom, count: p.count }))]}
         />
       )}
       <TriageDesk board={board} place={place} opened={asked.get("fiche")} onOpen={open} />

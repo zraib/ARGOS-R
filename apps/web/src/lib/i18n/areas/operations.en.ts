@@ -25,11 +25,8 @@ export const OPERATIONS_EN: OperationsDict = {
   mosaic: {
     label: "Mosaic of active incidents",
     kpi_critical: "Critical",
-    kpi_waiting: "+ {n} waiting",
-    kpi_recent: "Declared in the last 24 h",
     filter_sev: "Filter by severity",
     sev_all: "All",
-    filter_type: "Filter by incident type",
     all_types: "All types",
     search_hint: "↑ ↓ to choose · Enter to open the incident",
     search_empty: "No active incident matches.",
@@ -116,7 +113,6 @@ export const OPERATIONS_EN: OperationsDict = {
   situation: {
     beds_field: "incl. {n} field beds",
     of_total: "of {n}",
-    as_of: "Situation as of {date}",
     hospitals_order: "Military network first, then the busiest civilian hospitals.",
     top_impact: "Heaviest tolls",
     no_toll: "No toll declared.",
@@ -131,18 +127,11 @@ export const OPERATIONS_EN: OperationsDict = {
   },
   blocks: {
     none: "No incident declared.",
-    more_categories: "Other categories: {n}",
-    top_category: "Leading: {name} ({pct})",
     all: "All · {n}",
     list_title: "{name} · {n}",
-    reset_filter: "Show all categories",
     address: "Address",
-    address_none: "Not provided",
-    lnglat: "long. {lng} · lat. {lat}",
-    schema_pos: "Position on the schematic",
     xy: "x {x} · y {y}",
     responders: "Attached responders",
-    sub_hint: "Attached secondary hazards",
   },
   wizard: {
     submit: "Declare the incident",

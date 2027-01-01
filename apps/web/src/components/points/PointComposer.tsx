@@ -26,7 +26,7 @@ import { useArgos, useModules } from "@/lib/store";
 
 const DELAYS = NEXT_DELAYS.map(String) as `${(typeof NEXT_DELAYS)[number]}`[];
 
-export function PointComposer({ incidentId: initial, onClose }: { incidentId?: string; onClose: () => void }) {
+export function PointComposer({ incidentId: initial, proposed, onClose }: { incidentId?: string; /** L'opération proposée d'abord ; on peut en choisir une autre. */ proposed?: string; onClose: () => void }) {
   const m = useModules();
   const p = m.points;
   const uid = useId();
@@ -36,7 +36,7 @@ export function PointComposer({ incidentId: initial, onClose }: { incidentId?: s
   const publish = useArgos((s) => s.publishPoint);
   const showToast = useArgos((s) => s.showToast);
   const choices = writesFor ?? [];
-  const [incidentId, setIncidentId] = useState(initial ?? choices[0] ?? "");
+  const [incidentId, setIncidentId] = useState(initial ?? choices.find((id) => id === proposed) ?? choices[0] ?? "");
   const [audience, setAudience] = useState<PointAudience | "">("");
   const [state, setState] = useState<PointView["state"] | "">("");
   const [situation, setSituation] = useState("");

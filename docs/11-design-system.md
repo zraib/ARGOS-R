@@ -177,8 +177,8 @@ Composants de `components/ui/` :
 
 Composants de structure : `components/sections/SectionLanding` (page d'accueil
 d'une section ; `screens={false}` quand la section présente elle-même ses
-écrans, `header={false}` quand l'accueil est un écran de travail, comme la
-mosaïque des Opérations), `components/emblems/SectionEmblem` (emblème d'une
+écrans, `header={false}` quand l'accueil est un écran de travail, comme celui
+d'Opérations), `components/emblems/SectionEmblem` (emblème d'une
 section).
 
 ### La fenêtre d'ajout et de modification

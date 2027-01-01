@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 const NUES: Record<string, string> = {
   "app/capacite/hospinet/page.tsx": "le registre des hôpitaux de campagne autonomes et l'affecteur : des panneaux de travail",
   "app/capacite/opsnet/page.tsx": "l'affecteur : un panneau de travail",
-  "app/operations/situation/page.tsx": "une tuile agrandie",
   "components/abris/composeur/SiteComposer.tsx": "la table de travail d'un abri, plein cadre",
   "components/annuaire/PersonProfileModal.tsx": "le profil d'une personne, à onglets",
   "components/command/AlertModal.tsx": "l'état d'alerte pour qui ne peut pas le changer",
@@ -16,7 +15,7 @@ const NUES: Record<string, string> = {
   "components/console/ComposerModal.tsx": "le modèle",
   "components/console/RecordModal.tsx": "le modèle",
   "components/console/PointPicker.tsx": "la carte où l'on pose un point",
-  "components/dashboard/IncidentDetailModal.tsx": "le tableau de bord d'un incident",
+  "components/operations/NationalBoard.tsx": "une tuile agrandie",
   "components/field-hospitals/DeployFieldHospitalModal.tsx": "`Composer` posé à la main, avec sa carte",
   "components/flux/WeatherPopup.tsx": "la météo d'un lieu",
   "components/health/HospinetIAPanel.tsx": "l'analyse d'un établissement",

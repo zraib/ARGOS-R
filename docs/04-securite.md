@@ -49,7 +49,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   Verrouillé par `modules/domain/catalog-reader.spec.ts`.
 - **Archiver un incident** (`PATCH /incidents/:id` avec `archived`) exige
   `incidents:archive` en plus de `incidents:update` : modifier une fiche ne
-  donne pas le droit de la retirer de la mosaïque.
+  donne pas le droit de la retirer de l'accueil d'Opérations.
 - Tout le reste est **refusé par défaut** — et **chaque route doit le dire** :
   `modules/iam/authz-coverage.spec.ts` parcourt tous les contrôleurs et échoue
   si une route ne porte ni `@RequirePermission`, ni `@SelfService`, ni

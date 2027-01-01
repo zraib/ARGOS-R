@@ -410,8 +410,6 @@ export const CONDUITE_FR = {
     filter: "Filtrer par état",
     filter_kind: "Formulaire",
     all_kinds: "Tous les formulaires",
-    filter_incident: "Incident",
-    all_incidents: "Tous les incidents",
     search_label: "Rechercher un formulaire",
     search_ph: "Référence, rédacteur, texte…",
     count: "{n} sur {total}",

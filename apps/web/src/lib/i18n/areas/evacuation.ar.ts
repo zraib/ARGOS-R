@@ -1,7 +1,7 @@
 import type { EvacuationDict } from "@/lib/i18n/areas/evacuation.fr";
 
 export const EVACUATION_AR: EvacuationDict = {
-  scope: "اختيار عملية أو مستشفى ميداني",
+  scope: "اختيار مستشفى ميداني",
   scope_all: "الكل",
   serves: { incident: "عملية", field_hospital: "مدخل مستشفى ميداني" },
   serves_none: "نقطة بلا عملية",

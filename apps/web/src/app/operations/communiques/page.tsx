@@ -12,6 +12,8 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ConsoleBand } from "@/components/console";
+import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
+import { useScope } from "@/components/operations/useFollowed";
 import { ReleaseComposer } from "@/components/releases/ReleaseComposer";
 import { ReleaseRecord } from "@/components/releases/ReleaseRecord";
 import { ReleaseRow } from "@/components/releases/ReleaseRow";
@@ -45,6 +47,7 @@ function Releases() {
   const permissions = useArgos((s) => s.permissions);
   const [stage, setStage] = useState<ReleaseStage | null>(null);
   const [writing, setWriting] = useState(false);
+  const scope = useScope(board?.releases.find((r) => r.id === asked)?.incidentId);
   const known = permissions !== null;
   useEffect(() => {
     if (known) void load();
@@ -74,13 +77,14 @@ function Releases() {
     );
   }
 
-  const { releases, writesFor } = board;
+  const { writesFor } = board;
+  const releases = scope ? board.releases.filter((r) => r.incidentId === scope) : board.releases;
   const count = (k: ReleaseStage) => releases.filter((r) => r.stage === k).length;
-  const mine = awaitingMe(board);
+  const mine = awaitingMe({ ...board, releases });
   // Ce qui attend ce compte d'abord, le plus ancien en tête ; le reste du plus récent au plus ancien.
   const ordered = [...mine, ...releases.filter((r) => !r.awaitsMe)];
   const rows = stage ? ordered.filter((r) => r.stage === stage) : ordered;
-  const asking = releases.find((r) => r.id === asked);
+  const asking = board.releases.find((r) => r.id === asked);
   // Sur grand écran, le volet de droite n'est jamais vide : à défaut d'un choix, le premier de la liste.
   const current = asking ?? rows[0];
   const mayWrite = writesFor.length > 0;
@@ -115,7 +119,9 @@ function Releases() {
         />
       </div>
 
-      {releases.length === 0 ? (
+      {releases.length === 0 && board.releases.length > 0 ? (
+        <ScopeEmpty />
+      ) : releases.length === 0 ? (
         <EmptyState carte label={mayWrite ? c.none_write : c.none} />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(260px,330px)_minmax(0,1fr)]">
@@ -148,6 +154,7 @@ function Releases() {
 
       {writing && (
         <ReleaseComposer
+          proposed={scope ?? undefined}
           onClose={() => setWriting(false)}
           onSaved={(r) => {
             setStage(null);

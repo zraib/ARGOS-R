@@ -90,7 +90,8 @@ describe("structure", () => {
     // Ces noms sont ceux de la matrice rôle → fonctionnalités et des
     // interrupteurs servis par l'API : les renommer couperait le lien.
     // Un module a son écran, ou garde celui qui le remplace (les unités → OPSnet).
-    const garde = (k: NavKey) => (k in HREF ? HREF[k as keyof typeof HREF] : NAV_ITEMS.find((it) => it.gate === k)?.href);
+    // La situation nationale est un onglet de l'accueil d'Opérations (ADR 0089).
+    const garde = (k: NavKey) => (k === "dashboard" ? HREF.mosaic : k in HREF ? HREF[k as keyof typeof HREF] : NAV_ITEMS.find((it) => it.gate === k)?.href);
     for (const k of MODULE_FEATURES) expect(garde(k), k).toBeDefined();
     for (const k of FLAGGABLE_KEYS) expect(garde(k), k).toBeDefined();
     expect(garde("units")).toBe("/capacite/opsnet");

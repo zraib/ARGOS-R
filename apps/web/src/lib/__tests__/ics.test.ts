@@ -78,7 +78,6 @@ describe("formulaires ICS — lectures de l'écran", () => {
     expect(ids(NO_FILTER)).toEqual(["FI-1", "FI-2", "FI-3"]);
     expect(ids({ ...NO_FILTER, status: "review" })).toEqual(["FI-2"]);
     expect(ids({ ...NO_FILTER, kind: "201" })).toEqual(["FI-3"]);
-    expect(ids({ ...NO_FILTER, incident: "INC-2617" })).toEqual(["FI-2"]);
     expect(ids({ ...NO_FILTER, query: "evacuer" })).toEqual(["FI-1"]);
     expect(ids({ ...NO_FILTER, query: "journal" })).toEqual(["FI-2"]);
     expect(ids({ ...NO_FILTER, query: "ics 201" })).toEqual(["FI-3"]);

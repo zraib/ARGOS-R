@@ -12,7 +12,9 @@
 
 /** Ancien chemin → nouveau chemin (les sous-chemins suivent). */
 export const LEGACY_ROUTES = {
-  "/dashboard": "/operations/situation",
+  "/dashboard": "/operations",
+  // La situation nationale est un onglet de l'accueil d'Opérations (ADR 0089).
+  "/operations/situation": "/operations",
   "/incidents": "/operations/incidents",
   "/map": "/operations/carte",
   "/repartition": "/operations/repartition",

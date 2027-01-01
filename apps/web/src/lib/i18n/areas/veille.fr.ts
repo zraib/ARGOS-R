@@ -93,8 +93,6 @@ export const VEILLE_FR = {
     others: "Autres opérations, moins exposées : {n}",
     /** Le chiffre clé de la Situation. */
     tile: "Opérations menacées",
-    tile_calm: "Rien d'orange sur sept jours",
-    tile_worst: "{op} : {hazard}, {day}",
     /** La colonne du registre des incidents. */
     column: "Ce qui s'annonce",
     nothing: "Rien d'annoncé",
