@@ -18,6 +18,18 @@ export interface DamageDirectory {
 }
 export const DAMAGE_DIRECTORY = Symbol("DAMAGE_DIRECTORY");
 
+/** Les opérations : une fiche s'ouvre sur une opération en cours. */
+export interface DamageIncidents {
+  isOpen(incidentId: string): boolean;
+}
+export const DAMAGE_INCIDENTS = Symbol("DAMAGE_INCIDENTS");
+
+/** Les abris : combien de personnes d'un bâtiment y sont attendues ou inscrites, depuis ce constat. */
+export interface DamageHousing {
+  housedFrom(damageId: string, since: string): number;
+}
+export const DAMAGE_HOUSING = Symbol("DAMAGE_HOUSING");
+
 /** Prévient les postes ouverts que le relevé a changé. */
 export interface DamageEvents {
   changed(): void;

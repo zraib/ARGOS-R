@@ -14,6 +14,7 @@ import { aheadOf } from "@/lib/anticipation/ahead";
 import { useVigilance } from "@/components/anticipation/parts";
 import { useWatch } from "@/components/anticipation/useWatch";
 import { useCareChain } from "@/components/care-chain/useCareChain";
+import { useDamage } from "@/components/damage/useDamage";
 import { tollFigures } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
 import { useLogbook } from "@/components/journal/useLogbook";
@@ -25,6 +26,7 @@ import { api } from "@/lib/api";
 import { buildBriefing, forCivil, textsOf, type BriefingFacts, type PartTexts } from "@/lib/briefing";
 import { tollOf } from "@/lib/casualties";
 import { farActive, tacticalPosts } from "@/lib/command";
+import { summarise } from "@/lib/damage";
 import { corpsLabel, corpsOf } from "@/lib/corps";
 import { formatIncidentTime } from "@/lib/derive";
 import { sevBadge, subTypeLabel, typeLabel } from "@/lib/helpers";
@@ -44,6 +46,8 @@ import { useReading } from "@/lib/useReading";
 const TIGHT = 0.1;
 /** Une lecture qui ne répond pas ne retient pas le briefing : il se fait sans elle. */
 const PATIENCE_MS = 6_000;
+
+const placed = (d: { building: string; zone: string }) => `${d.building}, ${d.zone}`;
 
 export interface BriefingText {
   /** Toutes les lectures ont répondu : le texte ne bougera plus qu'avec les faits. */
@@ -77,6 +81,8 @@ export function useBriefingText(incident: Incident): BriefingText {
   const readsTraces = useCan("tracings:view");
   const traces = useArgos((s) => s.tracingsBoard);
   const loadTracings = useArgos((s) => s.loadTracings);
+  const survey = useDamage(incident.id);
+  const damageStatus = useArgos((s) => s.damageStatus);
   const needs = useArgos((s) => s.dispatchBoard);
   const needsStatus = useArgos((s) => s.dispatchStatus);
   const loadDispatch = useArgos((s) => s.loadDispatch);
@@ -135,6 +141,13 @@ export function useBriefingText(incident: Incident): BriefingText {
       missing: toll.missing,
       losses: lost ? (["dead", "injured", "missing"] as const).map((k) => ({ label: m.wizard[k], value: lost[k] })) : [],
       subs: (i.subIncidents ?? []).map((s) => ({ name: subTypeLabel(s.type, subCatalog.types, lang), note: s.note, critical: s.sev === "high" })),
+      damage: survey.list.length === 0 ? undefined : {
+        total: survey.list.length,
+        out: summarise(survey.list).out,
+        roads: survey.list.filter((d) => d.kind === "road" && d.habitability === "no").map(placed),
+        homeless: survey.list.reduce((a, d) => a + survey.left(d), 0),
+        todo: survey.todo.flatMap((x) => (x.kind === "attach" || x.kind === "recheck" ? [] : [{ kind: x.kind, name: placed(x.damage), people: x.people ?? 0 }])),
+      },
       care: chain?.totals,
       gaps: (chain?.gaps ?? []).map((g) => ({ text: `${tpl(m.chaine.gaps[g.kind], { n: f.n(g.count), m: f.n(g.minutes ?? 0) })}${g.nom ? ` (${g.nom})` : ""}`, civil: !g.nom || !hidden.includes(g.nom) })),
       log: (log.data?.entries ?? []).filter((e) => !e.struck).map((e) => ({ at: e.at, event: e.event, action: e.action, civil: e.side === "civil" || e.audience === "all" })).reverse(),
@@ -160,7 +173,7 @@ export function useBriefingText(incident: Incident): BriefingText {
       step: state.next && state.next.key !== "conduct" ? { who: m.pilotage.next.who[state.next.key], what: m.pilotage.next.what[state.next.key], civil: state.next.key === "closure" } : undefined,
       requests: (needs?.needs ?? []).filter((x) => x.incidentId === i.id && x.status === "open").map((x) => ({ label: x.label, civil: x.from === "civil" || x.to === "civil" })),
     };
-  }, [incident, t, m, f, lang, vigil, planWords, tracingWords, now, chain, log.data, watch, plans, state.unseen, state.next, points, reports.data, traces, needs, units, incidentTypes, subCatalog, shared, hidden]);
+  }, [incident, t, m, f, lang, vigil, planWords, tracingWords, now, chain, log.data, watch, survey, plans, state.unseen, state.next, points, reports.data, traces, needs, units, incidentTypes, subCatalog, shared, hidden]);
 
   const texts = useMemo(() => {
     const words = { d: m.briefing, n: f.n, when: f.when };
@@ -177,6 +190,7 @@ export function useBriefingText(incident: Incident): BriefingText {
       points !== null &&
       (!readsReports || reports.status !== "loading" || reports.data !== null) &&
       (!readsTraces || traces !== null) &&
+      damageStatus !== "idle" && damageStatus !== "loading" &&
       needsStatus !== "idle" && needsStatus !== "loading");
 
   return { ready, ...texts, hidden };

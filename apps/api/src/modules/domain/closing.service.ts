@@ -29,6 +29,7 @@ export const STANDING_KINDS = [
   "wounded",
   "body",
   "evacuating",
+  "homeless",
   "unit",
   "people",
   "vehicles",
@@ -43,6 +44,7 @@ export const STANDING_KINDS = [
   "tracing",
   "tracker",
   "shelter",
+  "arriving",
   "field_hospital",
   "morgue",
 ] as const;

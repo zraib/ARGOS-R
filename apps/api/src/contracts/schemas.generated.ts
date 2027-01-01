@@ -1308,6 +1308,171 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "by"
     ]
   },
+  "ArrivalNotice": {
+    "description": "Le terrain envoie des familles à un abri : ceux qui le tiennent les attendent (ADR 0092).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "arrival"
+        ]
+      },
+      "arrivalId": {
+        "type": "string"
+      },
+      "shelterId": {
+        "type": "string"
+      },
+      "shelter": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string",
+        "description": "D'où elles viennent."
+      },
+      "people": {
+        "type": "number"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "arrivalId",
+      "shelterId",
+      "shelter",
+      "incidentId",
+      "from",
+      "people",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "ArrivalView": {
+    "description": "Une annonce telle que l'écran la reçoit.",
+    "type": "object",
+    "properties": {
+      "shelterName": {
+        "type": "string"
+      },
+      "awaited": {
+        "type": "number",
+        "description": "Ceux qu'on attend encore."
+      },
+      "mayClose": {
+        "type": "boolean",
+        "description": "Ce compte peut dire qu'ils ne viennent plus."
+      },
+      "people": {
+        "type": "number"
+      },
+      "id": {
+        "type": "string",
+        "description": "« AR-<n> », attribué par le serveur."
+      },
+      "closed": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FamilyAuthor"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at"
+            ]
+          }
+        ],
+        "description": "Ceux qui manquent ne viendront plus : l'annonce est close, par l'abri ou par qui l'avait faite."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string",
+        "description": "D'où ils viennent, en clair : ce que l'abri lit."
+      },
+      "received": {
+        "type": "number",
+        "description": "Ceux que l'abri a inscrits."
+      },
+      "shelterId": {
+        "type": "string"
+      },
+      "damageId": {
+        "type": "string",
+        "description": "La fiche de dommages du bâtiment qu'ils quittent."
+      }
+    },
+    "required": [
+      "shelterName",
+      "awaited",
+      "mayClose",
+      "people",
+      "id",
+      "incidentId",
+      "at",
+      "by",
+      "byName",
+      "from",
+      "received",
+      "shelterId"
+    ]
+  },
+  "ArrivalsView": {
+    "type": "object",
+    "properties": {
+      "arrivals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ArrivalView"
+        },
+        "description": "Les annonces des opérations que ce compte voit, la plus récente d'abord."
+      },
+      "mayAnnounce": {
+        "type": "boolean",
+        "description": "Ce compte peut orienter des familles vers un abri."
+      }
+    },
+    "required": [
+      "arrivals",
+      "mayAnnounce"
+    ]
+  },
   "Assignments": {
     "description": "Entités affectées à un compte, une par nature, et `second` s'il en tient deux de la même.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le commandant de place d'armes, le wali et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC FAR et le PC tactique répondent d'UNE\n                OPÉRATION : le COIA active un PC FAR pour un incident ou une\n                mission. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
     "allOf": [
@@ -4184,6 +4349,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "« EV-<n> », attribué par le serveur."
       },
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération ; une fiche ouverte avant l'ADR 0092 peut n'en avoir aucune."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "health",
+          "housing",
+          "network",
+          "other",
+          "public",
+          "road"
+        ]
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Le point [longitude, latitude] ; absent des fiches d'avant l'ADR 0092 tant qu'on ne l'a pas posé."
+      },
       "building": {
         "type": "string",
         "description": "Type de bâtiment ou d'ouvrage (« École primaire », « Pont routier »)."
@@ -4205,6 +4394,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "habitability": {
         "$ref": "#/components/schemas/Habitability"
       },
+      "displaced": {
+        "type": "number",
+        "description": "Personnes qui y vivaient et qu'il faut loger ailleurs, à l'heure du constat."
+      },
       "note": {
         "type": "string",
         "description": "Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide."
@@ -4224,11 +4417,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "id",
+      "kind",
       "building",
       "zone",
       "history",
       "grade",
       "habitability",
+      "displaced",
       "note",
       "at",
       "assessor",
@@ -4244,7 +4439,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/components/schemas/DamageAssessmentView"
         },
-        "description": "Les fiches, la dernière évaluée d'abord."
+        "description": "Les fiches des opérations que ce compte voit, la dernière évaluée d'abord."
       },
       "canRecord": {
         "type": "boolean",
@@ -4252,7 +4447,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canReassess": {
         "type": "boolean",
-        "description": "Le compte peut réévaluer une fiche (`damage:update`)."
+        "description": "Le compte peut réévaluer une fiche, et la corriger (`damage:update`)."
       },
       "canDelete": {
         "type": "boolean",
@@ -4276,6 +4471,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "habitability": {
         "$ref": "#/components/schemas/Habitability"
       },
+      "displaced": {
+        "type": "number",
+        "description": "Personnes qui y vivaient et qu'il faut loger ailleurs, à l'heure du constat."
+      },
       "note": {
         "type": "string",
         "description": "Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide."
@@ -4296,6 +4495,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "grade",
       "habitability",
+      "displaced",
       "note",
       "at",
       "assessor",
@@ -4685,6 +4885,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string",
             "description": "`AF-n`."
           },
+          "incidentId": {
+            "type": "string"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -4692,9 +4895,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
               "stock",
               "vehicle"
             ]
-          },
-          "incidentId": {
-            "type": "string"
           },
           "status": {
             "type": "string",
@@ -4778,8 +4978,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "required": [
           "id",
-          "kind",
           "incidentId",
+          "kind",
           "status",
           "label",
           "resourceId",
@@ -5236,6 +5436,40 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canRun"
     ]
   },
+  "ExpectedView": {
+    "description": "Des personnes que le terrain envoie, à inscrire famille par famille.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "« AR-… », à rendre à l'inscription (`arrivalId`)."
+      },
+      "from": {
+        "type": "string",
+        "description": "Le bâtiment et le lieu qu'elles quittent."
+      },
+      "people": {
+        "type": "number"
+      },
+      "awaited": {
+        "type": "number"
+      },
+      "at": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "from",
+      "people",
+      "awaited",
+      "at",
+      "byName"
+    ]
+  },
   "ExposedSite": {
     "description": "Un moyen à portée d'un séisme.",
     "type": "object",
@@ -5267,6 +5501,21 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "town",
       "km",
       "intensity"
+    ]
+  },
+  "FamilyAuthor": {
+    "type": "object",
+    "properties": {
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "byName"
     ]
   },
   "FarPost": {
@@ -5643,14 +5892,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "`FH-n`."
       },
-      "history": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/FieldEvent"
-        }
-      },
-      "note": {
-        "type": "string"
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération servie (ADR 0049) ; absente d'un hôpital de campagne prépositionné."
       },
       "kind": {
         "type": "string",
@@ -5659,9 +5903,23 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "mil_field"
         ]
       },
-      "incidentId": {
-        "type": "string",
-        "description": "L'opération servie (ADR 0049) ; absente d'un hôpital de campagne prépositionné."
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Position [longitude, latitude]."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FieldEvent"
+        }
+      },
+      "note": {
+        "type": "string"
       },
       "updatedAt": {
         "type": "string"
@@ -5688,15 +5946,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "op",
           "partial"
         ]
-      },
-      "ll": {
-        "type": "array",
-        "items": {
-          "type": "number"
-        },
-        "minItems": 2,
-        "maxItems": 2,
-        "description": "Position [longitude, latitude]."
       },
       "specialties": {
         "type": "array",
@@ -5751,16 +6000,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "short",
       "canKeep",
       "id",
+      "kind",
+      "ll",
       "history",
       "note",
-      "kind",
       "updatedAt",
       "nom",
       "hid",
       "cap",
       "occ",
       "statut",
-      "ll",
       "specialties",
       "deployedAt",
       "closedAt",
@@ -7145,6 +7394,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Parties d'un autre abri pour celui-ci, à recevoir."
       },
+      "expected": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExpectedView"
+        },
+        "description": "Envoyées par le terrain, pas encore toutes inscrites."
+      },
       "canKeep": {
         "type": "boolean"
       }
@@ -7156,6 +7412,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "registered",
       "families",
       "announced",
+      "expected",
       "canKeep"
     ]
   },
@@ -7297,19 +7554,19 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "« FI-<n> », attribué par le serveur."
       },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident que le formulaire documente."
+      },
+      "kind": {
+        "$ref": "#/components/schemas/IcsKind"
+      },
       "history": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/IcsEvent"
         },
         "description": "Gestes, du plus ancien au plus récent."
-      },
-      "kind": {
-        "$ref": "#/components/schemas/IcsKind"
-      },
-      "incidentId": {
-        "type": "string",
-        "description": "L'incident que le formulaire documente."
       },
       "period": {
         "type": "string",
@@ -7352,9 +7609,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "id",
-      "history",
-      "kind",
       "incidentId",
+      "kind",
+      "history",
       "period",
       "sections",
       "status",
@@ -8390,12 +8647,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "id": {
         "type": "string"
       },
+      "incidentId": {
+        "type": "string"
+      },
       "at": {
         "type": "string",
         "description": "L'heure de l'événement ou de l'action (ISO 8601), pas celle de la saisie."
-      },
-      "incidentId": {
-        "type": "string"
       },
       "by": {
         "type": "string"
@@ -8450,8 +8707,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "mayAmend",
       "id",
-      "at",
       "incidentId",
+      "at",
       "by",
       "byName",
       "side",
@@ -10298,16 +10555,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "`MV-n`, dans l'ordre d'inscription."
       },
+      "incidentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Sortie : l'incident pour lequel le matériel part, s'il y en a un."
+      },
       "note": {
         "type": "string"
       },
       "at": {
         "type": "string"
-      },
-      "incidentId": {
-        "type": "string",
-        "nullable": true,
-        "description": "Sortie : l'incident pour lequel le matériel part, s'il y en a un."
       },
       "by": {
         "type": "string"
@@ -10389,9 +10646,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "id",
+      "incidentId",
       "note",
       "at",
-      "incidentId",
       "by",
       "byName",
       "from",
@@ -10732,18 +10989,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string",
             "description": "« REQ-<n> », attribué par le serveur."
           },
+          "incidentId": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NeedKind"
+          },
           "history": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NeedEvent"
             },
             "description": "Gestes, du plus ancien au plus récent."
-          },
-          "kind": {
-            "$ref": "#/components/schemas/NeedKind"
-          },
-          "incidentId": {
-            "type": "string"
           },
           "status": {
             "$ref": "#/components/schemas/NeedStatus"
@@ -10841,9 +11098,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "required": [
           "id",
-          "history",
-          "kind",
           "incidentId",
+          "kind",
+          "history",
           "status",
           "createdAt",
           "by",
@@ -10964,6 +11221,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/BriefingNotice"
+      },
+      {
+        "$ref": "#/components/schemas/ArrivalNotice"
       },
       {
         "$ref": "#/components/schemas/AlertLevelNotice"
@@ -13081,12 +13341,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "id": {
         "type": "string"
       },
+      "incidentId": {
+        "type": "string"
+      },
       "at": {
         "type": "string",
         "description": "ISO 8601."
-      },
-      "incidentId": {
-        "type": "string"
       },
       "by": {
         "type": "string"
@@ -13147,8 +13407,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "number",
       "id",
-      "at",
       "incidentId",
+      "at",
       "by",
       "byName",
       "state",
@@ -14156,12 +14416,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           }
         ]
       },
+      "incidentId": {
+        "type": "string"
+      },
       "at": {
         "type": "string",
         "description": "ISO 8601."
-      },
-      "incidentId": {
-        "type": "string"
       },
       "by": {
         "type": "string"
@@ -14217,8 +14477,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "hits",
       "id",
-      "at",
       "incidentId",
+      "at",
       "by",
       "byName",
       "updatedAt",
@@ -14406,10 +14666,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "id": {
         "type": "string"
       },
-      "at": {
+      "incidentId": {
         "type": "string"
       },
-      "incidentId": {
+      "at": {
         "type": "string"
       },
       "by": {
@@ -14486,8 +14746,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "desk",
       "number",
       "id",
-      "at",
       "incidentId",
+      "at",
       "by",
       "byName",
       "version",
@@ -16094,12 +16354,21 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "id": {
         "type": "string"
       },
-      "at": {
-        "type": "string"
-      },
       "incidentId": {
         "type": "string",
         "description": "L'incident ouvert, ou celui auquel le signalement est rattaché."
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat]"
+      },
+      "at": {
+        "type": "string"
       },
       "by": {
         "type": "string"
@@ -16110,15 +16379,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "type": {
         "type": "string",
         "description": "Identifiant d'un type du catalogue des incidents."
-      },
-      "ll": {
-        "type": "array",
-        "items": {
-          "type": "number"
-        },
-        "minItems": 2,
-        "maxItems": 2,
-        "description": "[lng, lat]"
       },
       "place": {
         "type": "string"
@@ -16167,11 +16427,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "id",
+      "ll",
       "at",
       "by",
       "byName",
       "type",
-      "ll",
       "place",
       "source",
       "state",
@@ -16530,11 +16790,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "`CRQ-n`."
       },
-      "note": {
-        "type": "string"
-      },
-      "at": {
-        "type": "string"
+      "incidentId": {
+        "type": "string",
+        "description": "L'opération qu'il concerne."
       },
       "kind": {
         "type": "string",
@@ -16547,9 +16805,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "zone"
         ]
       },
-      "incidentId": {
-        "type": "string",
-        "description": "L'opération qu'il concerne."
+      "note": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
       },
       "by": {
         "type": "string"
@@ -16621,8 +16881,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "mine",
       "may",
       "id",
-      "at",
       "kind",
+      "at",
       "by",
       "byName",
       "label",
@@ -16715,11 +16975,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind": {
         "type": "string",
         "enum": [
+          "arriving",
           "body",
           "convoy",
           "equipment",
           "evacuating",
           "field_hospital",
+          "homeless",
           "morgue",
           "people",
           "plan",
@@ -16964,14 +17226,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "`BS-n`."
       },
+      "kind": {
+        "$ref": "#/components/schemas/StockSlipKind"
+      },
       "note": {
         "type": "string"
       },
       "at": {
         "type": "string"
-      },
-      "kind": {
-        "$ref": "#/components/schemas/StockSlipKind"
       },
       "byName": {
         "type": "string"
@@ -16994,9 +17256,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "id",
+      "kind",
       "note",
       "at",
-      "kind",
       "byName",
       "place",
       "needId",
@@ -17990,7 +18252,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "`TRC-n`."
       },
-      "note": {
+      "incidentId": {
         "type": "string"
       },
       "kind": {
@@ -18001,7 +18263,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "route"
         ]
       },
-      "incidentId": {
+      "note": {
         "type": "string"
       },
       "name": {
@@ -18073,8 +18335,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "may",
       "id",
-      "kind",
       "incidentId",
+      "kind",
       "name",
       "state",
       "desk",
@@ -18507,13 +18769,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string",
             "description": "`TR-n`."
           },
-          "history": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TransportEvent"
-            }
-          },
-          "note": {
+          "incidentId": {
             "type": "string"
           },
           "kind": {
@@ -18526,7 +18782,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
               "supply"
             ]
           },
-          "incidentId": {
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportEvent"
+            }
+          },
+          "note": {
             "type": "string"
           },
           "status": {
@@ -18620,10 +18882,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "required": [
           "id",
+          "incidentId",
+          "kind",
           "history",
           "note",
-          "kind",
-          "incidentId",
           "status",
           "createdAt",
           "updatedAt",
@@ -18905,13 +19167,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "« TP-<n> », attribué par le serveur."
       },
-      "open": {
-        "type": "boolean",
-        "description": "On y enregistre des victimes tant qu'il est ouvert."
-      },
       "incidentId": {
         "type": "string",
         "description": "L'incident que le point sert. Absent sur les points d'avant l'ADR 0048."
+      },
+      "open": {
+        "type": "boolean",
+        "description": "On y enregistre des victimes tant qu'il est ouvert."
       },
       "createdAt": {
         "type": "string",
@@ -19451,15 +19713,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "`VH-n`."
       },
-      "history": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/RosterEvent"
-        }
-      },
-      "note": {
-        "type": "string"
-      },
       "kind": {
         "type": "string",
         "enum": [
@@ -19474,6 +19727,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "tanker",
           "truck"
         ]
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RosterEvent"
+        }
+      },
+      "note": {
+        "type": "string"
       },
       "status": {
         "type": "string",
@@ -19521,9 +19783,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "id",
+      "kind",
       "history",
       "note",
-      "kind",
       "status",
       "createdAt",
       "updatedAt",

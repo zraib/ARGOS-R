@@ -21,6 +21,7 @@ const COIA = ["coia", "a.berrami"] as const;
 const MI = ["interieur", "s.guerraoui"] as const;
 const FAR = ["far_chef", "t.mansouri"] as const;
 const PCT = ["pct_chef", "s.bennani"] as const;
+const TERRAIN = ["pct_operations", "h.mernissi"] as const;
 const OPS = ["pct_operations", "h.mernissi"] as const;
 const U3 = ["resp_unit", "n.fassi"] as const;
 const ABRI = ["resp_shelter", "r.tahiri"] as const;
@@ -61,6 +62,7 @@ describe("La clôture d'une opération via HTTP", () => {
   let point = "";
   let blesse = "";
   let roulant = "";
+  let annonce = "";
 
   beforeAll(async () => {
     process.env.AUTH_MODE = "dev";
@@ -126,6 +128,18 @@ describe("La clôture d'une opération via HTTP", () => {
     await send(OPS, `/triage/victims/${mort}/morgue`, { mid: "M1" }, 200);
   });
 
+  it("ni tant que des gens sont sans abri : on les oriente, et l'abri les attend encore après la clôture", async () => {
+    const maison = { incidentId: FUITE, kind: "housing", building: "Immeuble du quai", zone: "Roches Noires", ll: [-7.58, 33.6], grade: 4, habitability: "no", displaced: 9 };
+    const fiche = (await send(TERRAIN, "/damage", maison, 201)).assessments[0].id as string;
+    expect((await standing(COIA)).filter((e) => e.fate === "blocks")).toEqual([expect.objectContaining({ kind: "homeless", id: fiche, count: 9 })]);
+    const refused = await base().post(`/api/incidents/${FUITE}/closure`).set(await as(COIA)).send({}).expect(409);
+    expect(refused.body.message).toContain("9 personnes sans abri (Immeuble du quai, Roches Noires)");
+    annonce = (await send(TERRAIN, "/arrivals", { incidentId: FUITE, shelterId: "AB-01", damageId: fiche, from: "Immeuble du quai", people: 9 }, 201)).arrivals[0].id;
+    const left = await standing(COIA);
+    expect(left.filter((e) => e.fate === "blocks")).toEqual([]);
+    expect(left).toContainEqual(expect.objectContaining({ kind: "arriving", fate: "stays", id: "AB-01", count: 9 }));
+  });
+
   it("close, elle relève ses unités, retire ce qui n'avait pas commencé, et laisse le reste", async () => {
     await send(COIA, `/incidents/${FUITE}/closure`, { note: "Bravo à tous" }, 200);
     expect(lines(await standing(COIA), "ends")).toEqual([]);
@@ -163,7 +177,9 @@ describe("La clôture d'une opération via HTTP", () => {
     expect(refused.body.message).toContain("« Porte 4 du port »");
     await send(PCT, `/tracings/${porte}/lift`, {}, 200);
     await send(COIA, `/incidents/${FUITE}/command/end`, {}, 200);
-    expect((await standing(COIA)).map((e) => e.kind)).toEqual(["request", "shelter"]);
+    expect((await standing(COIA)).map((e) => e.kind)).toEqual(["request", "shelter", "arriving"]);
+    // Arrivés et inscrits, ils ne sont plus attendus.
+    await send(ABRI, "/shelters/AB-01/families", { head: "Brahim Oubella", people: 9, arrivalId: annonce }, 201);
     await send(["pco_logistique", "essai.pco"], `/dispatch/needs/${besoinAbri}/settle`, { note: "Livrées ce matin" }, 200);
     expect(bells("r.tahiri")[0]).toMatchObject({ kind: "means_answered", outcome: "settled" });
   });

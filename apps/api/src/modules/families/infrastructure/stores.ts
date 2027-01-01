@@ -1,15 +1,16 @@
 // ============================================================================
-// IRIS — les familles des abris et les recherches de proches, enregistrées avec
-// l'état des modules (`state_snapshots` en base, ou les fichiers
-// `households.json` et `relatives.json`).
+// IRIS — les familles des abris, les arrivées annoncées et les recherches de
+// proches, enregistrées avec l'état des modules (`state_snapshots` en base, ou
+// les fichiers `households.json`, `arrivals.json` et `relatives.json`).
 // ============================================================================
 
 import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { emptyArrivals, restoreArrivals, type ArrivalsState } from "@/modules/families/domain/arrivals";
 import { emptyHouseholds, restoreHouseholds, type HouseholdsState } from "@/modules/families/domain/households";
 import { emptyRequests, restoreRequests, type RequestsState } from "@/modules/families/domain/relatives";
-import { demoHouseholds, demoRequests } from "@/modules/families/infrastructure/demo-families";
-import type { HouseholdsStore, RequestsStore } from "@/modules/families/ports/families.ports";
+import { demoArrivals, demoHouseholds, demoRequests } from "@/modules/families/infrastructure/demo-families";
+import type { ArrivalsStore, HouseholdsStore, RequestsStore } from "@/modules/families/ports/families.ports";
 
 interface Rows {
   items: { seeded?: boolean }[];
@@ -52,5 +53,17 @@ export class SnapshotRequestsStore implements RequestsStore {
 
   save(state: RequestsState): void {
     saveDevState("relatives", state);
+  }
+}
+
+export class SnapshotArrivalsStore implements ArrivalsStore {
+  constructor(private readonly now: () => Date = () => new Date()) {}
+
+  load(): ArrivalsState {
+    return reload("arrivals", (n) => `${n} arrivée${n > 1 ? "s" : ""} annoncée${n > 1 ? "s" : ""}`, () => (demoDataEnabled() ? demoArrivals(this.now()) : emptyArrivals()), restoreArrivals);
+  }
+
+  save(state: ArrivalsState): void {
+    saveDevState("arrivals", state);
   }
 }

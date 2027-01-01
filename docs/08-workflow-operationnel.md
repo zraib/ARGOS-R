@@ -1905,3 +1905,20 @@ L'opération close, ses briefings se lisent et s'impriment ; on n'en signe plus.
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas
 atomique tant que PostgreSQL n'est pas branché.
+
+## 31. Relever un dommage et reloger
+
+Menu « Évaluation des dommages », la partie « Terrain » de la fiche, ou un point choisi sur la
+carte ([ADR 0092](adr/0092-un-dommage-est-un-lieu-et-appelle-une-suite.md)).
+
+| Geste | Qui | Ce qui se passe |
+| --- | --- | --- |
+| Relever un dommage | responsable d'une unité, PC tactique (opérations), PC FAR (opérations), PC opérationnel (technique) | une fiche à son point : nature, grade, état, personnes sans abri ; elle paraît sur la carte |
+| Réévaluer | les mêmes | le nouveau constat prend la place, l'ancien reste lisible dessous ; les sans-abri sont recomptés |
+| Corriger la fiche | les mêmes | l'opération, le nom ou le point changent, pas le constat |
+| Orienter vers un abri | les mêmes | l'abri est prévenu, ses places sont retenues |
+| Inscrire les familles | le responsable de l'abri, et ceux qui tiennent les abris de ce côté | l'annonce baisse d'autant ; l'expéditeur voit combien sont arrivées |
+| « Ne viennent plus » | l'abri, ou ceux qui orientent | les places se libèrent, ces personnes redeviennent sans abri |
+| Tracer un périmètre, poser un barrage | ceux qui tracent pour cette opération | la carte s'ouvre, le tracé déjà posé au bon endroit |
+
+Une opération ne se clôt pas tant que des personnes sont sans abri.

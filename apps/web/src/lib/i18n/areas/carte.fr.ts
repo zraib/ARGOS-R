@@ -146,6 +146,8 @@ export const CARTE_FR = {
   chip_health: "Santé",
   chip_shelters: "Abris",
   chip_zoning: "Zonage",
+  chip_damage: "Dégâts",
+  layer_damage: "Dommages",
   chip_convoys: "Convois",
   controls: "Commandes de la carte",
   layers_see: "Couches et fond de carte",

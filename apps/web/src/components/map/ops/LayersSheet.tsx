@@ -82,6 +82,7 @@ export function LayersSheet({ onLegend }: { onLegend: () => void }) {
         {row("closedOps", c.closed_ops)}
         {reads("tracings:view") && row("tracings", m.traces.layer, line(UI_ICONS.outline))}
         {reads("sketches:view") && row("sketches", m.croquis.layer, line(UI_ICONS.pencil))}
+        {reads("damage:view") && row("damage", c.layer_damage)}
         {row("posts", t.lg_posts)}
         {row("missions", t.ms_layer, line(UI_ICONS.send))}
       </PanelSection>

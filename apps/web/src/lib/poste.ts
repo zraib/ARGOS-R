@@ -26,7 +26,7 @@ export type TodoKey =
   | "sitrep_never" | "sitrep_late" | "request_refused" | "request_received"
   | "figures_never" | "figures_old" | "beds_full" | "icu_full" | "wards_full" | "transfers_waiting" | "bodies_entrust"
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
-  | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive"
+  | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive" | "families_expected"
   | "bodies_receive" | "bodies_identify" | "bodies_sample" | "bodies_transfer" | "bodies_release" | "morgue_full" | "morgue_tight"
   | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "stock_out" | "stock_receive" | "stock_return" | "relief_due" | "orders_open" | "orders_late"
   | "shelter_op_closed" | "field_op_closed" | "morgue_op_closed";
@@ -167,8 +167,9 @@ export function fieldTodos(f: { statut: string; cap: number; occ: number; reserv
 export function shelterTodos(s: {
   capacity: number; occupants: number; supplies: string; needItems?: readonly string[]; needs?: string;
   adults: number; children: number; elderly: number;
-}, announced = 0): Todo[] {
+}, announced = 0, expected = 0): Todo[] {
   const out: Todo[] = [];
+  if (expected > 0) out.push({ key: "families_expected", signal: "warn", vars: { n: expected }, tab: "fam" });
   if (announced > 0) out.push({ key: "families_receive", signal: "warn", vars: { n: announced }, tab: "fam" });
   if (s.supplies === "critical") out.push({ key: "supplies_critical", signal: "crit", act: "request" });
   else if (s.supplies === "low") out.push({ key: "supplies_low", signal: "warn", act: "request" });

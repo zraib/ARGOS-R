@@ -107,10 +107,11 @@ const namedOn = (inc: Incident): Entity[] => [
 
 const blesses = (n: number) => `${n} blessé${n > 1 ? "s" : ""}`;
 
-/** Les blessés et les corps qui empêchent de clore, dits comme on les dirait au téléphone ; vide si plus personne n'attend. */
+/** Les blessés, les corps et les sans-abri qui empêchent de clore, dits comme on les dirait au téléphone ; vide si plus personne n'attend. */
 function stillWaiting(standing: readonly StandingEntry[]): string {
   const said = ({ kind, count = 0, label }: StandingEntry): string => {
     if (kind === "evacuating") return `${blesses(count)} en route vers un établissement`;
+    if (kind === "homeless") return `${count} personne${count > 1 ? "s" : ""} sans abri (${label})`;
     return kind === "body" ? `${count} corps sans morgue au point « ${label} »` : `${blesses(count)} en attente au point « ${label} »`;
   };
   return standing.filter((e) => e.fate === "blocks").map(said).join(", ");

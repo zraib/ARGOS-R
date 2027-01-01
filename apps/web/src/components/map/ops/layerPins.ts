@@ -1,4 +1,4 @@
-import { aircraftPin, convoyPin, healthPin, incidentPin, morguePin, postPin, shelterPin, trackPin, unitPin } from "@/lib/map/markers";
+import { aircraftPin, convoyPin, damagePin, healthPin, incidentPin, morguePin, postPin, shelterPin, trackPin, unitPin } from "@/lib/map/markers";
 import type { PinSpec } from "@/lib/map/pins";
 import { POST_FILL } from "@/lib/posts";
 import type { LayerState } from "@/lib/store";
@@ -16,6 +16,7 @@ export const LAYER_PIN: Partial<Record<keyof LayerState, PinSpec>> = {
   hospitals: healthPin("mil"),
   hospitalsCiv: healthPin("civ"),
   field: healthPin("mil_field"),
+  damage: damagePin({ kind: "housing", habitability: "no", building: "" }),
   shelters: shelterPin({ nom: "", capacity: 10, occupants: 0, side: "civil" }),
   morgues: morguePin({ nom: "", statut: "op" }, "civil"),
 };

@@ -88,6 +88,8 @@ export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["re
 export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
 export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
+export type RelocateDamageBody = Json<NonNullable<paths["/api/damage/{id}/site"]["put"]["requestBody"]>>;
+export type NewArrivalBody = Json<NonNullable<paths["/api/arrivals"]["post"]["requestBody"]>>;
 export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["patch"]["requestBody"]>>;
 /** Registre des plans : inscription, contenu, état (contrat OpenAPI). */
 export type NewPlanBody = Json<NonNullable<paths["/api/plans"]["post"]["requestBody"]>>;
@@ -612,6 +614,14 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Réévalue une fiche ; la précédente évaluation passe dans l'historique (`damage:update`). */
     reassessDamage: (id: string, body: ReassessDamageBody) =>
       client.PATCH("/api/damage/{id}", { params: { path: { id } }, body }),
+    /** Corrige l'opération, la nature, le nom, le lieu ou le point d'une fiche ; le constat ne bouge pas (`damage:update`). */
+    relocateDamage: (id: string, body: RelocateDamageBody) => client.PUT("/api/damage/{id}/site", { params: { path: { id } }, body }),
+    /** Les personnes que le terrain envoie aux abris (`shelters:view`). */
+    getArrivals: () => client.GET("/api/arrivals"),
+    /** Oriente des familles vers un abri, qui en est prévenu (`damage:update`). */
+    announceArrival: (body: NewArrivalBody) => client.POST("/api/arrivals", { body }),
+    /** Ceux qui manquent ne viendront plus. */
+    closeArrival: (id: string) => client.POST("/api/arrivals/{id}/close", { params: { path: { id } } }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`damage:delete`). */
     deleteDamage: (id: string) => client.DELETE("/api/damage/{id}", { params: { path: { id } } }),
 

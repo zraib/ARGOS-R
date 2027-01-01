@@ -16,8 +16,8 @@
 // les fiches dessinent les mêmes repères. L'allure est dans `pins.css`.
 // ============================================================================
 
-/** `name` : pas de pastille, le nom seul d'une zone ou d'un itinéraire, avec sa couleur. */
-export type PinShape = "drop" | "square" | "round" | "tag" | "puck" | "name";
+/** `spot` : un constat, pas un moyen ; un disque blanc, cerclé de la couleur de son état. `name` : pas de pastille, le nom seul d'une zone ou d'un itinéraire, avec sa couleur. */
+export type PinShape = "drop" | "square" | "round" | "tag" | "puck" | "spot" | "name";
 
 export interface PinSpec {
   shape: PinShape;

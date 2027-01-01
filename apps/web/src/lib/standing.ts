@@ -11,7 +11,7 @@ import type { components } from "@/lib/api-client/openapi";
 import { triageHref } from "@/lib/care-chain";
 import { SHELTER_PARAM, UNIT_PARAM } from "@/lib/entites";
 import { hospitalHref } from "@/lib/hospitals";
-import { HREF, morgueHref, needHref, orderHref, planHref, trackerHref, type NavKey } from "@/lib/nav";
+import { damageHref, HREF, morgueHref, needHref, orderHref, planHref, trackerHref, type NavKey } from "@/lib/nav";
 
 export type StandingItem = components["schemas"]["StandingItem"];
 export type StandingFate = StandingItem["fate"];
@@ -36,7 +36,7 @@ export interface StandingLine {
 }
 
 /** Leur `count` est la chose même : des blessés, des personnes, des véhicules, des articles. */
-const COUNTED: ReadonlySet<Kind> = new Set(["wounded", "body", "evacuating", "people", "vehicles", "equipment"]);
+const COUNTED: ReadonlySet<Kind> = new Set(["wounded", "body", "evacuating", "homeless", "arriving", "people", "vehicles", "equipment"]);
 /** Des sites ouverts, qui tiennent du monde. */
 const SITES: ReadonlySet<Kind> = new Set(["shelter", "field_hospital", "morgue"]);
 
@@ -61,7 +61,7 @@ export function standingLines(items: readonly StandingItem[], fate: StandingFate
   });
 }
 
-/** Un blessé ou un corps attend encore, ou un tracé militaire est en place : la clôture, ou la fin du PC FAR, serait refusée. */
+/** Un blessé, un corps ou des sans-abri attendent encore, ou un tracé militaire est en place : la clôture, ou la fin du PC FAR, serait refusée. */
 export const blocked = (items: readonly StandingItem[]): boolean => items.some((e) => e.fate === "blocks");
 
 /** L'écran où la chose se règle ; aucun pour un tracé, que la fiche de l'incident montre déjà. */
@@ -73,6 +73,8 @@ export function standingHref(e: StandingItem, incidentId: string): { href: strin
     case "evacuating":
     case "triage_point":
       return { href: triageHref(incidentId), nav: "triage" };
+    case "homeless":
+      return { href: damageHref(e.id), nav: "damage" };
     case "unit":
       return { href: `${HREF.opsnet}?${UNIT_PARAM}=${id}`, nav: "opsnet" };
     case "people":
@@ -91,6 +93,8 @@ export function standingHref(e: StandingItem, incidentId: string): { href: strin
       return { href: planHref(e.id), nav: "plans" };
     case "convoy":
       return { href: HREF.dispatch, nav: "dispatch" };
+    case "arriving":
+      return { href: `${HREF.shelters}?${SHELTER_PARAM}=${id}&volet=fam`, nav: "shelters" };
     case "shelter":
       return { href: `${HREF.shelters}?${SHELTER_PARAM}=${id}`, nav: "shelters" };
     case "field_hospital":

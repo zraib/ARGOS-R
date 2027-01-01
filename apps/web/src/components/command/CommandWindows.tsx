@@ -19,6 +19,7 @@ import { RelieveModal } from "@/components/command/RelieveModal";
 import { SeatModal } from "@/components/command/SeatModal";
 import { SignalModal } from "@/components/command/SignalModal";
 import { TacticalModal } from "@/components/command/TacticalModal";
+import { DamageComposer } from "@/components/damage/DamageComposer";
 import { LogComposer } from "@/components/journal/LogComposer";
 import { StrikeModal } from "@/components/journal/StrikeModal";
 import { incidentHref } from "@/lib/nav";
@@ -30,7 +31,7 @@ export function CommandWindows() {
   const close = useArgos((s) => s.closeCommand);
   const incident = useArgos((s) => (w && "incidentId" in w ? s.incidents.find((i) => i.id === w.incidentId) : undefined));
   const signal = useArgos((s) => (w?.kind === "decide" ? s.signalsBoard?.signals.find((x) => x.id === w.signalId) : undefined));
-  const orphan = !!w && (("incidentId" in w && !incident) || (w.kind === "decide" && !signal));
+  const orphan = !!w && (("incidentId" in w && w.incidentId && !incident) || (w.kind === "decide" && !signal));
   useEffect(() => {
     if (orphan) close();
   }, [orphan, close]);
@@ -38,6 +39,7 @@ export function CommandWindows() {
   if (!w || orphan) return null;
   if (w.kind === "signal") return <SignalModal onClose={close} />;
   if (w.kind === "alert") return <AlertModal onClose={close} />;
+  if (w.kind === "damage") return <DamageComposer key={w.ll?.join() ?? w.incidentId} incidentId={w.incidentId} ll={w.ll} onClose={close} />;
   if (w.kind === "decide") return signal ? <DecideSignalModal key={signal.id} signal={signal} onClose={close} onDone={(id) => router.push(incidentHref(id))} /> : null;
   if (!incident) return null;
   switch (w.kind) {

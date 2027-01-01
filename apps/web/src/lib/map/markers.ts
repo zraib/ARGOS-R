@@ -10,6 +10,7 @@
 import type { Shelter } from "@/lib/data/modules";
 import type { AircraftRole, FieldHospital, Hospital, HospitalKind, Incident, MorgueSite, TrackingStatus, Unit } from "@/lib/types";
 import { corpsOf } from "@/lib/corps";
+import type { DamageAssessment } from "@/lib/damage";
 import { occupancyLevel } from "@/lib/entites";
 import { dispoLabel, sevBadge, stBadge } from "@/lib/helpers";
 import { hospitalTypeLabel, kindLong, type KindWording } from "@/lib/hospitals";
@@ -18,7 +19,8 @@ import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 import { tpl } from "@/lib/i18n/format";
 import type { Dict } from "@/lib/i18n/translations";
 import { AIRCRAFT_ROLE_COLOR, MAP_STATE, SKETCH_COLOR, TRACING_COLOR } from "@/lib/map/palette";
-import { GLYPH, PIN_COLOR, SKETCH_GLYPH, pinHTML, typeGlyph, type PinShape, type PinSpec } from "@/lib/map/pins";
+import { DAMAGE_ICONS } from "@/lib/icons";
+import { GLYPH, PIN_COLOR, SKETCH_GLYPH, pinHTML, strokeGlyph, typeGlyph, type PinShape, type PinSpec } from "@/lib/map/pins";
 import type { SketchView } from "@/lib/sketches";
 import type { TracingView } from "@/lib/tracings";
 import { sideOfShelter, sideOfUnit, type Side } from "@/lib/sides";
@@ -31,7 +33,7 @@ export const shapeOf = (side: Side): PinShape => (side === "military" ? "square"
  * Qui garde sa place quand la carte est pleine : les opérations d'abord, puis
  * ce qui s'y trouve ou y va, puis ce qui attend. Le reste devient un point.
  */
-export const PIN_RANK = { incident: 900, post: 700, convoy: 650, track: 640, roadblock: 630, onSite: 620, unit: 600, field: 560, hospMil: 550, shelter: 500, morgue: 450, hospUniv: 420, hospReg: 400, hosp: 300, sketch: 250, closed: 200, zone: 150 } as const;
+export const PIN_RANK = { incident: 900, post: 700, convoy: 650, track: 640, roadblock: 630, onSite: 620, unit: 600, field: 560, hospMil: 550, shelter: 500, morgue: 450, hospUniv: 420, hospReg: 400, damage: 380, hosp: 300, sketch: 250, closed: 200, zone: 150 } as const;
 
 // ---------------------------------------------------------------------------
 // Opérations
@@ -95,6 +97,18 @@ export function shelterPin(s: Pick<Shelter, "nom" | "capacity" | "occupants" | "
 
 export function morguePin(m: Pick<MorgueSite, "nom" | "statut">, side: Side, selected = false): PinSpec {
   return { shape: shapeOf(side), color: PIN_COLOR.morgue, glyph: GLYPH.morgue, size: 24, label: m.nom, ...(m.statut === "full" ? { badge: { text: "!", color: PIN_COLOR.full } } : {}), selected };
+}
+
+const DAMAGE_STATE = { ok: PIN_COLOR.ok, restricted: PIN_COLOR.tight, no: PIN_COLOR.full } as const;
+
+/**
+ * Un bâtiment ou un ouvrage touché : ce n'est pas un moyen, il n'en a ni la
+ * forme ni l'aplat. Sa pastille dit l'état sans la couleur : une croix quand il
+ * est hors d'usage, un point d'exclamation quand on n'y va qu'avec précaution.
+ */
+export function damagePin(d: Pick<DamageAssessment, "kind" | "habitability" | "building">, selected = false): PinSpec {
+  const color = DAMAGE_STATE[d.habitability];
+  return { shape: "spot", color, glyph: strokeGlyph(DAMAGE_ICONS[d.kind]), size: 24, label: d.building, ...(d.habitability === "ok" ? {} : { badge: { text: d.habitability === "no" ? "×" : "!", color } }), selected };
 }
 
 /** Poste d'opération : une plaque de la couleur de sa nature, qui porte son code. */

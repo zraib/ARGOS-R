@@ -88,6 +88,8 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
 
   const r = shelterReading(shelter, liste);
   const sat = NIVEAU_SIGNAL[r.occupancy];
+  /** Ceux que le terrain envoie ici ont déjà leur place (ADR 0092). */
+  const coming = familles.data?.expected.reduce((a, x) => a + x.awaited, 0) ?? 0;
   const famille = shelterFamily(shelter);
   const fam = a.family[famille];
   const supplyLabel = { ok: mo.shelters.sup_ok, low: mo.shelters.sup_low, critical: mo.shelters.sup_critical }[shelter.supplies];
@@ -152,6 +154,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
               facts={[
                 { label: a.fact_capacity, value: n(shelter.capacity) },
                 { label: a.fact_free, value: n(r.placesLeft), signal: r.occupancy === "ok" ? undefined : sat },
+                ...(coming > 0 ? [{ label: mo.familles.register.held, value: n(coming), signal: "warn" as const }] : []),
                 { label: a.fact_supplies, value: supplyLabel, signal: SUPPLY_SIGNAL[shelter.supplies] },
                 { label: a.fact_staffing, value: `${ratio} · ${e.level[r.staffing.level]}`, signal: NIVEAU_SIGNAL[r.staffing.level] },
                 { label: a.fact_type, value: <span dir="auto">{type}</span>, signal: famille === "unknown" ? "idle" : undefined },
@@ -168,7 +171,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
           first="sit"
           onEdit={() => setEdition(true)}
           served={shelter.incidentId ? [shelter.incidentId] : []}
-          todos={shelterTodos(shelter, familles.data?.announced.length)}
+          todos={shelterTodos(shelter, familles.data?.announced.length, coming)}
           tabs={[
             { value: "sit", label: a.tab_situation, content: () => <ShelterReading shelter={shelter} named={liste} /> },
             { value: "fam", label: mo.familles.tab, count: familles.data?.families.filter((h) => !h.left).length, content: () => <FamiliesPanel shelter={shelter} reading={familles} /> },

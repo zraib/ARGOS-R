@@ -13,7 +13,8 @@ describe("Dommages — droits et gestes via HTTP", () => {
   let app: INestApplication;
   const base = () => request(app.getHttpServer());
   const tokens = new Map<string, string>();
-  const auth = async (role: string, username = `t-${role}`) => {
+  const WHO: Record<string, string> = { resp_unit: "s.bennani" };
+  const auth = async (role: string, username = WHO[role] ?? `t-${role}`) => {
     const key = `${role}/${username}`;
     if (!tokens.has(key)) {
       const res = await base().post("/api/auth/dev-token").send({ username, role }).expect(201);
@@ -21,7 +22,7 @@ describe("Dommages — droits et gestes via HTTP", () => {
     }
     return { Authorization: `Bearer ${tokens.get(key)}` };
   };
-  const fiche = { building: "École primaire", zone: "Amizmiz", grade: 3, habitability: "restricted", note: "Deux classes condamnées." };
+  const fiche = { incidentId: "INC-2616", kind: "public", ll: [-8.24, 31.22], building: "École primaire", zone: "Amizmiz", grade: 3, habitability: "restricted", note: "Deux classes condamnées." };
 
   beforeAll(async () => {
     process.env.AUTH_MODE = "dev";
@@ -67,8 +68,8 @@ describe("Dommages — droits et gestes via HTTP", () => {
     for (const role of ["admin", "pct_chef", "pco_operations"]) {
       await base().post("/api/damage").set(await auth(role)).send(fiche).expect(403);
     }
-    const res = await base().post("/api/damage").set(await auth("resp_unit", "m.terrain-essai")).send(fiche).expect(201);
-    expect(res.body.assessments[0]).toMatchObject({ ...fiche, assessor: "m.terrain-essai", history: [] });
+    const res = await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201);
+    expect(res.body.assessments[0]).toMatchObject({ ...fiche, assessor: "s.bennani", history: [] });
     expect(res.body.assessments[0].id).toMatch(/^EV-\d+$/);
     // Un champ de plus (évaluateur revendiqué) est refusé par la validation.
     await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, assessor: "Gén. X" }).expect(400);
@@ -81,9 +82,9 @@ describe("Dommages — droits et gestes via HTTP", () => {
   it("réévaluer : damage:update ; l'évaluation précédente passe dans l'historique", async () => {
     const id = (await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201)).body.assessments[0].id as string;
     await base().patch(`/api/damage/${id}`).set(await auth("pct_chef")).send({ grade: 4, habitability: "no" }).expect(403);
-    const res = await base().patch(`/api/damage/${id}`).set(await auth("resp_unit", "m.chef-essai")).send({ grade: 4, habitability: "no", note: "Après la réplique." }).expect(200);
+    const res = await base().patch(`/api/damage/${id}`).set(await auth("pct_operations", "z.lahlou")).send({ grade: 4, habitability: "no", note: "Après la réplique." }).expect(200);
     const d = res.body.assessments.find((x: { id: string }) => x.id === id);
-    expect(d).toMatchObject({ grade: 4, habitability: "no", assessor: "m.chef-essai", building: fiche.building });
+    expect(d).toMatchObject({ grade: 4, habitability: "no", assessor: "z.lahlou", building: fiche.building });
     expect(d.history).toEqual([expect.objectContaining({ grade: 3, habitability: "restricted", note: fiche.note })]);
     // Le bâtiment et le lieu ne se changent pas par une réévaluation.
     await base().patch(`/api/damage/${id}`).set(await auth("resp_unit")).send({ grade: 4, habitability: "no", building: "Autre" }).expect(400);
@@ -98,6 +99,18 @@ describe("Dommages — droits et gestes via HTTP", () => {
     const res = await base().delete(`/api/damage/${id}`).set(await auth("superadmin")).expect(200);
     expect(res.body.assessments.some((x: { id: string }) => x.id === id)).toBe(false);
     await base().delete(`/api/damage/${id}`).set(await auth("superadmin")).expect(404);
+  });
+
+  it("une fiche ne se lit pas hors de son opération, et se corrige sans toucher au constat", async () => {
+    const open = await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201);
+    const id = open.body.assessments[0].id as string;
+    // Un officier qu'aucun PC n'emploie ne voit aucune opération.
+    expect((await base().get("/api/damage").set(await auth("pct_operations"))).body.assessments).toEqual([]);
+    await base().put(`/api/damage/${id}/site`).set(await auth("pct_operations")).send({ zone: "Asni" }).expect(404);
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, incidentId: "INC-0000" }).expect(404);
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, ll: [-8.24] }).expect(400);
+    const res = await base().put(`/api/damage/${id}/site`).set(await auth("resp_unit")).send({ building: "Collège", ll: [-8.235, 31.215] }).expect(200);
+    expect(res.body.assessments.find((x: { id: string }) => x.id === id)).toMatchObject({ building: "Collège", ll: [-8.235, 31.215], zone: fiche.zone, grade: 3, history: [] });
   });
 
   it("le catalogue ne porte plus de relevé des dommages", async () => {

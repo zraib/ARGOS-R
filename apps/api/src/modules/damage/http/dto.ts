@@ -5,9 +5,9 @@
 // du domaine ; ici, la forme et les bornes.
 // ============================================================================
 
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
-import { DAMAGE_LIMITS, HABITABILITIES, type Habitability } from "@/modules/damage/domain/damage";
+import { ApiProperty, ApiPropertyOptional, IntersectionType, PartialType } from "@nestjs/swagger";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { DAMAGE_KINDS, DAMAGE_LIMITS, HABITABILITIES, type DamageKind, type Habitability } from "@/modules/damage/domain/damage";
 
 export class ReassessmentDto {
   @ApiProperty({ minimum: 1, maximum: 5, description: "Grade de dommage EMS-98 : 1 négligeable … 5 destruction." })
@@ -20,6 +20,13 @@ export class ReassessmentDto {
   @IsIn(HABITABILITIES)
   habitability!: Habitability;
 
+  @ApiPropertyOptional({ minimum: 0, maximum: DAMAGE_LIMITS.displaced, description: "Personnes à reloger à l'heure du constat ; ignoré pour un lieu où l'on peut rester." })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(DAMAGE_LIMITS.displaced)
+  displaced?: number;
+
   @ApiPropertyOptional({ maxLength: DAMAGE_LIMITS.noteChars, description: "Observation libre." })
   @IsOptional()
   @IsString()
@@ -27,7 +34,17 @@ export class ReassessmentDto {
   note?: string;
 }
 
-export class NewAssessmentDto extends ReassessmentDto {
+/** Ce qu'est la fiche, et où. */
+class SiteDto {
+  @ApiProperty({ maxLength: 40, description: "L'opération (INC-…), en cours et visible du compte." })
+  @IsString()
+  @MaxLength(40)
+  incidentId!: string;
+
+  @ApiProperty({ enum: DAMAGE_KINDS, description: "housing : habitation ; public : établissement qui reçoit du public ; health : lieu de soins ; road : route ou pont ; network : eau, électricité, téléphone ; other : autre." })
+  @IsIn(DAMAGE_KINDS)
+  kind!: DamageKind;
+
   @ApiProperty({ maxLength: DAMAGE_LIMITS.buildingChars, description: "Type de bâtiment ou d'ouvrage." })
   @IsString()
   @MaxLength(DAMAGE_LIMITS.buildingChars * 2)
@@ -37,4 +54,16 @@ export class NewAssessmentDto extends ReassessmentDto {
   @IsString()
   @MaxLength(DAMAGE_LIMITS.zoneChars * 2)
   zone!: string;
+
+  @ApiProperty({ type: "array", items: { type: "number" }, minItems: 2, maxItems: 2, description: "Le point [longitude, latitude]." })
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(2)
+  @IsNumber({ allowNaN: false, allowInfinity: false }, { each: true })
+  ll!: [number, number];
 }
+
+export class NewAssessmentDto extends IntersectionType(ReassessmentDto, SiteDto) {}
+
+/** Ce qui n'est pas donné reste. */
+export class RelocateDto extends PartialType(SiteDto) {}

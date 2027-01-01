@@ -8,6 +8,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayUnique, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
+import { ARRIVAL_LIMITS } from "@/modules/families/domain/arrivals";
 import { DEPARTURES, FAMILY_LIMITS, FAMILY_NEEDS, type Departure, type FamilyNeed } from "@/modules/families/domain/households";
 import { CALL_RESULTS, CLOSINGS, RELATIVE_LIMITS, type CallResult, type Closing } from "@/modules/families/domain/relatives";
 
@@ -53,6 +54,32 @@ export class NewHouseholdDto {
   @ApiPropertyOptional({ example: "FA-0014", description: "Une famille annoncée par un autre abri (`announced`) : sa fiche de départ." })
   @IsOptional() @IsString() @MaxLength(20)
   fromId?: string;
+
+  @ApiPropertyOptional({ example: "AR-001", description: "Une famille envoyée par le terrain (`expected`) : l'annonce." })
+  @IsOptional() @IsString() @MaxLength(20)
+  arrivalId?: string;
+}
+
+export class NewArrivalDto {
+  @ApiProperty({ example: "AB-03", description: "L'abri qui les reçoit" })
+  @IsString() @MinLength(1) @MaxLength(20)
+  shelterId!: string;
+
+  @ApiProperty({ example: "INC-2616" })
+  @IsString() @MinLength(1) @MaxLength(40)
+  incidentId!: string;
+
+  @ApiPropertyOptional({ example: "EV-8801", description: "La fiche de dommages du bâtiment qu'elles quittent" })
+  @IsOptional() @IsString() @MaxLength(20)
+  damageId?: string;
+
+  @ApiProperty({ maxLength: ARRIVAL_LIMITS.placeChars, description: "D'où elles viennent, en clair" })
+  @IsString() @MinLength(1) @MaxLength(ARRIVAL_LIMITS.placeChars * 2)
+  from!: string;
+
+  @ApiProperty({ minimum: 1, maximum: ARRIVAL_LIMITS.people })
+  @IsInt() @Min(1) @Max(ARRIVAL_LIMITS.people)
+  people!: number;
 }
 
 export class DepartureDto {

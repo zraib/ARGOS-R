@@ -31,6 +31,38 @@ export const ABRIS: Catalogue = {
     "Write the name of the head of the family.",
     "اكتب اسم رب الأسرة.",
   ],
+  "Annonce introuvable : {0}": [
+    "Announced arrival not found: {0}",
+    "لم يُعثر على الإشعار بالوصول: {0}",
+  ],
+  "Dites d'où viennent ces personnes.": [
+    "Say where these people come from.",
+    "حدد من أين يأتي هؤلاء الأشخاص.",
+  ],
+  "Annoncez de 1 à {0} personnes.": [
+    "Announce between 1 and {0} people.",
+    "أعلن عن شخص واحد إلى {0} أشخاص.",
+  ],
+  "Le registre des arrivées est plein.": [
+    "The register of arrivals is full.",
+    "سجل الوافدين ممتلئ.",
+  ],
+  "Cette annonce est close : inscrivez la famille sans elle.": [
+    "This announcement is closed: register the family without it.",
+    "هذا الإشعار مغلق: سجل الأسرة من دونه.",
+  ],
+  "Cette annonce est déjà close.": [
+    "This announcement is already closed.",
+    "هذا الإشعار مغلق بالفعل.",
+  ],
+  "Cet abri n'a plus de place. Choisissez-en un autre.": [
+    "This shelter has no places left. Choose another one.",
+    "لم يعد في هذا المأوى أي مكان. اختر مأوى آخر.",
+  ],
+  "Il ne reste que {0} places dans cet abri. Répartissez les familles.": [
+    "Only {0} places are left in this shelter. Split the families between shelters.",
+    "لم يبق سوى {0} أماكن في هذا المأوى. وزع الأسر على أكثر من مأوى.",
+  ],
   "Famille introuvable : {0}": [
     "Family not found: {0}",
     "الأسرة غير موجودة: {0}",

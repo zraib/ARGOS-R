@@ -24,6 +24,7 @@ import type { MarkerKind } from "@/lib/types";
 export function MapFragment({
   label,
   frame,
+  closest,
   layers,
   shows,
   onOpen,
@@ -33,6 +34,8 @@ export function MapFragment({
   label: string;
   /** Les points que la carte cadre d'elle-même ; absent tant qu'ils ne sont pas tous connus. */
   frame?: readonly LngLat[];
+  /** Jusqu'où ce cadre s'approche ; une région, sans autre demande. */
+  closest?: number;
   /** Les couches montrées, et elles seules. Une constante : elle sert de dépendance. */
   layers: readonly (keyof LayerState)[];
   /** Ce qui peut rester choisi en arrivant ; le reste n'est pas sur ce morceau. */
@@ -56,7 +59,7 @@ export function MapFragment({
   }, [clearSelection, shows]);
   return (
     <section aria-label={label} className={`carte carte-page relative isolate overflow-hidden ${className}`}>
-      <MapCanvas bare frame={frame} />
+      <MapCanvas bare frame={frame} closest={closest} />
       <div className="pointer-events-none absolute inset-0 z-10">
         {children}
         <ScreenLink href={HREF.map} onClick={onOpen} className={`pointer-events-auto absolute bottom-3 start-3 inline-flex h-10 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold text-fg transition-colors hover:bg-surface-3 max-lg:h-11 ${MAP_SURFACE}`}>

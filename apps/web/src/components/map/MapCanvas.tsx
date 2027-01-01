@@ -86,7 +86,7 @@ function openSide(map: maplibregl.Map, bare: boolean): [number, number] {
   return box.clientWidth < 1024 ? [0, -Math.round(box.clientHeight * 0.2)] : [screenIsRtl() ? -190 : 190, 0];
 }
 
-const FRAME_FIT = { padding: { top: 104, bottom: 72, left: 56, right: 56 }, maxZoom: 9 };
+const FRAME_FIT = { padding: { top: 104, bottom: 72, left: 56, right: 56 } };
 /** Le rectangle qui contient ces points ; nul s'il n'y en a pas. */
 function frameBounds(pts: readonly (readonly [number, number])[]): [[number, number], [number, number]] | null {
   if (pts.length === 0) return null;
@@ -116,6 +116,7 @@ export function MapCanvas({
   home = false,
   bare = false,
   frame,
+  closest = 9,
   dock,
 }: {
   home?: boolean;
@@ -123,6 +124,8 @@ export function MapCanvas({
   bare?: boolean;
   /** Ce que la carte tient tout entier à l'ouverture, et quand on la recentre ; sans lui, le pays. */
   frame?: readonly (readonly [number, number])[];
+  /** Jusqu'où ce cadre s'approche : un seul point remplirait la vue de sa rue. */
+  closest?: number;
   /** La barre d'outils, au milieu du bas, sous la ligne de temps météo. */
   dock?: ReactNode;
 }) {
@@ -132,6 +135,8 @@ export function MapCanvas({
   const frameRef = useRef(frame);
   const framed = useRef(false);
   frameRef.current = frame;
+  const closestRef = useRef(closest);
+  closestRef.current = closest;
   const rafRef = useRef<number>(0);
   /** Relance la boucle d'animation (elle s'arrête d'elle-même quand plus rien ne bouge). */
   const relancerRef = useRef<() => void>(() => {});
@@ -262,6 +267,7 @@ export function MapCanvas({
   const tracingArmed = useArgos((s) => s.tracingArmed);
   // --- croquis (ADR 0088) : les siens et ceux qu'on lui montre ---
   const sketchesBoard = useArgos((s) => s.sketchesBoard);
+  const damageBoard = useArgos((s) => s.damageBoard);
   const sketchDraft = useArgos((s) => s.sketchDraft);
   const wxGrid = useArgos((s) => s.wxGrid);
   const wxWorld = useArgos((s) => s.wxWorld);
@@ -337,7 +343,7 @@ export function MapCanvas({
     // « 3D » garde son inclinaison.
     const recentrer = () => {
       const box = frameRef.current && frameBounds(frameRef.current);
-      if (box) return void map.fitBounds(box, FRAME_FIT);
+      if (box) return void map.fitBounds(box, { ...FRAME_FIT, maxZoom: closestRef.current });
       const pitch = useArgos.getState().map3d ? map.getPitch() : NATIONAL_VIEW.pitch;
       map.flyTo({ ...NATIONAL_VIEW, pitch, padding: NO_INSET, duration: 1400, essential: false });
     };
@@ -733,7 +739,7 @@ export function MapCanvas({
   // lecteurs d'écran, écrit dans la langue de l'écran.
   useEffect(() => {
     if (readyRef.current) syncMarkers(markersRt.current, mapRef.current);
-  }, [layers, selMarker, incidents, incidentTypes, units, hospitals, engagements, fieldHosps, shelters, morgues, posts, mapEdit, movements, t, c]);
+  }, [layers, selMarker, incidents, incidentTypes, units, hospitals, engagements, fieldHosps, shelters, morgues, posts, mapEdit, movements, damageBoard, t, c]);
 
   // Chip armé, point de départ d'une inondation attendu, dessin d'un tracé : le curseur le dit avant le clic.
   useEffect(() => {
@@ -850,7 +856,7 @@ export function MapCanvas({
     const box = frame && frameBounds(frame);
     if (!mapRef.current || !box || framed.current) return;
     framed.current = true;
-    if (!useArgos.getState().selMarker) mapRef.current.fitBounds(box, { ...FRAME_FIT, animate: false });
+    if (!useArgos.getState().selMarker) mapRef.current.fitBounds(box, { ...FRAME_FIT, maxZoom: closestRef.current, animate: false });
   }, [frame]);
 
   // --- recentrage/zoom sur l'élément sélectionné (ex. « voir sur la carte ») ---

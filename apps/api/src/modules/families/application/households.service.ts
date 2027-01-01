@@ -24,6 +24,8 @@ import {
   type HouseholdInput,
   type HouseholdsState,
 } from "@/modules/families/domain/households";
+import { ArrivalsService } from "@/modules/families/application/arrivals.service";
+import { awaited } from "@/modules/families/domain/arrivals";
 import type { Trace } from "@/modules/families/domain/relatives";
 import {
   FAMILIES_CLOCK,
@@ -52,6 +54,18 @@ export interface AnnouncedView extends HouseholdView {
   from: string;
 }
 
+/** Des personnes que le terrain envoie, à inscrire famille par famille. */
+export interface ExpectedView {
+  /** « AR-… », à rendre à l'inscription (`arrivalId`). */
+  id: string;
+  /** Le bâtiment et le lieu qu'elles quittent. */
+  from: string;
+  people: number;
+  awaited: number;
+  at: string;
+  byName: string;
+}
+
 export interface HouseholdsView {
   shelterId: string;
   capacity: number;
@@ -63,6 +77,8 @@ export interface HouseholdsView {
   families: HouseholdView[];
   /** Parties d'un autre abri pour celui-ci, à recevoir. */
   announced: AnnouncedView[];
+  /** Envoyées par le terrain, pas encore toutes inscrites. */
+  expected: ExpectedView[];
   canKeep: boolean;
 }
 
@@ -77,6 +93,8 @@ export interface NewHousehold extends HouseholdInput {
   alreadyCounted?: boolean;
   /** Annoncée par un autre abri : sa fiche de départ. */
   fromId?: string;
+  /** Envoyée par le terrain : l'annonce qu'elle fait baisser. */
+  arrivalId?: string;
 }
 
 /** Les familles parties restent lisibles, sans noyer celles qui sont là. */
@@ -92,6 +110,7 @@ export class HouseholdsService {
     @Inject(FAMILIES_DIRECTORY) private readonly directory: FamiliesDirectory,
     @Inject(FAMILIES_EVENTS) private readonly events: FamiliesEvents,
     @Inject(FAMILIES_CLOCK) private readonly clock: FamiliesClock,
+    private readonly arrivals: ArrivalsService,
   ) {
     this.state = store.load();
   }
@@ -107,6 +126,7 @@ export class HouseholdsService {
       registered: this.registered(shelterId),
       families: [...all.filter((h) => !h.left), ...left.slice(0, LEFT_SHOWN)].map((h) => this.shown(h, reader)),
       announced: announcedTo(this.state, shelterId).map((h) => ({ ...this.shown(h, reader), from: this.shelters.find(h.shelterId)?.nom ?? h.shelterId })),
+      expected: this.arrivals.pending(shelterId).map((a) => ({ id: a.id, from: a.from, people: a.people, awaited: awaited(a), at: a.at, byName: a.byName })),
       canKeep: reader.canKeep,
     };
   }
@@ -119,8 +139,9 @@ export class HouseholdsService {
     const site = this.site(shelterId);
     const { state, family } = register(this.state, shelterId, input, input.fromId, this.author(reader), this.now());
     // Une famille annoncée arrive : elle n'est pas encore comptée ici.
-    const counted = input.alreadyCounted === true && !input.fromId;
+    const counted = input.alreadyCounted === true && !input.fromId && !input.arrivalId;
     const occupants = this.fit(site, counted ? Math.max(site.occupants, registeredIn(state, shelterId)) : site.occupants + family.people);
+    if (input.arrivalId) this.arrivals.receive(shelterId, input.arrivalId, family.people);
     return this.apply(state, site, occupants, reader);
   }
 
