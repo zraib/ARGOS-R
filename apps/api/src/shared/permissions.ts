@@ -62,6 +62,7 @@ export const LEGACY_FEATURES = [
   "relatives",  // Recherche d'un proche
   "releases",   // Communiqués de presse
   "exercises",  // Mode exercice : un monde à part, où rien ne touche au réel
+  "scenarios",  // Registre des scénarios : ce que la station a joué, et ce qu'elle en retient (ADR 0100)
   "tracings",   // Périmètres, barrages et itinéraires tracés sur la carte
   "sketches",   // Croquis dessinés sur la carte
   "triage",     // Triage de masse
@@ -125,6 +126,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   relatives: "Recherche d'un proche",
   releases: "Communiqués de presse",
   exercises: "Exercices",
+  scenarios: "Scénarios",
   tracings: "Périmètres, barrages et itinéraires",
   sketches: "Croquis sur la carte",
   triage: "Triage de masse",
@@ -418,6 +420,16 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // S'exercer (réponse 83, ADR 0060). Tous y entrent, avec leur rôle ; le COIA,
   // l'état-major général et l'Administrateur ouvrent et ferment.
   exercises: { ...a(V, MILITAIRES, CIVILS, RESPONSABLES), ...a(AMV, ["admin", "coia", "strategic"]) },
+  // Jouer un scénario, c'est préparer une décision (ADR 0100) : lisent ceux qui
+  // commandent et leurs collaborateurs civils — un responsable d'entité tient la
+  // sienne, il ne joue pas d'hypothèse ; écrivent ceux qui rédigent les plans
+  // (Cellule planification et Cellule opérations du PC FAR, Secrétariat Général,
+  // Cellule technique du PC opérationnel), avec le commandement. Archiver est
+  // `M` ; retirer reste au seul Super Administrateur.
+  scenarios: {
+    admin: AMV, ...a(V, MILITAIRES, CIVILS),
+    ...a(AMV, ["coia", "strategic", "far_chef", "far_planification", "far_operations", "pct_chef", "pco_secretariat", "pco_technique"]),
+  },
   // Tracer un périmètre, un barrage ou un itinéraire (réponse 51, ADR 0057). Un
   // PC tient les siens ; tous ceux qui suivent l'opération les lisent.
   tracings: {
@@ -768,6 +780,26 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-resp_mobile_morgue-exercises", role: "resp_mobile_morgue", feature: "exercises" },
   { id: "2026-12-31-resp_unit-exercises", role: "resp_unit", feature: "exercises" },
   { id: "2026-12-31-resp_equipment-exercises", role: "resp_equipment", feature: "exercises" },
+  // Registre des scénarios (ADR 0100) : ceux qui commandent et leurs collaborateurs civils.
+  { id: "2027-01-01-admin-scenarios", role: "admin", feature: "scenarios" },
+  { id: "2027-01-01-coia-scenarios", role: "coia", feature: "scenarios" },
+  { id: "2027-01-01-strategic-scenarios", role: "strategic", feature: "scenarios" },
+  { id: "2027-01-01-place_arme-scenarios", role: "place_arme", feature: "scenarios" },
+  { id: "2027-01-01-far_chef-scenarios", role: "far_chef", feature: "scenarios" },
+  { id: "2027-01-01-far_planification-scenarios", role: "far_planification", feature: "scenarios" },
+  { id: "2027-01-01-far_operations-scenarios", role: "far_operations", feature: "scenarios" },
+  { id: "2027-01-01-far_logistique-scenarios", role: "far_logistique", feature: "scenarios" },
+  { id: "2027-01-01-pct_chef-scenarios", role: "pct_chef", feature: "scenarios" },
+  { id: "2027-01-01-pct_securite-scenarios", role: "pct_securite", feature: "scenarios" },
+  { id: "2027-01-01-pct_operations-scenarios", role: "pct_operations", feature: "scenarios" },
+  { id: "2027-01-01-pct_logistique-scenarios", role: "pct_logistique", feature: "scenarios" },
+  { id: "2027-01-01-interieur-scenarios", role: "interieur", feature: "scenarios" },
+  { id: "2027-01-01-wali-scenarios", role: "wali", feature: "scenarios" },
+  { id: "2027-01-01-pco_secretariat-scenarios", role: "pco_secretariat", feature: "scenarios" },
+  { id: "2027-01-01-pco_operations-scenarios", role: "pco_operations", feature: "scenarios" },
+  { id: "2027-01-01-pco_logistique-scenarios", role: "pco_logistique", feature: "scenarios" },
+  { id: "2027-01-01-pco_technique-scenarios", role: "pco_technique", feature: "scenarios" },
+  { id: "2027-01-01-pco_communication-scenarios", role: "pco_communication", feature: "scenarios" },
   // Bons de travail : l'unité lit ceux qu'elle exécute, la logistique civile
   // tient les siens, les chefs de PC les suivent (ADR 0066).
   { id: "2026-12-31-resp_unit-workorders", role: "resp_unit", feature: "workorders" },

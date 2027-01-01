@@ -94,6 +94,7 @@ import type { TracingView, TracingsBoardView } from "@/modules/tracings/applicat
 import type { SignalView, SignalsBoardView } from "@/modules/signals/application/signals.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
+import type { ScenariosRegisterView } from "@/modules/simulations/application/scenarios.service";
 import type { HouseholdsView } from "@/modules/families/application/households.service";
 import type { RelativesBoardView } from "@/modules/families/application/relatives.service";
 import type { Hit as TraceHit } from "@/modules/families/domain/relatives";
@@ -203,6 +204,7 @@ export interface ContractTypes {
   PeopleDirectoryView: PeopleDirectoryView;
   PersonProfileView: PersonProfileView;
   PlansRegisterView: PlansRegisterView;
+  ScenariosRegisterView: ScenariosRegisterView;
   PlumeView: PlumeView;
   Presence: Presence;
   Reference: Reference;

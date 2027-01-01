@@ -37,6 +37,9 @@ export const FENETRES_FR = {
     code: "Compte · code provisoire",
     incident_type: "Réglages · type d'incident",
     reference: "Simulation · incident de référence",
+    scenario: "Simulation · scénario du registre",
+    lesson: "Scénario · ce qu'il apprend",
+    scenario_link: "Scénario · ce qu'il a fait écrire",
   },
   step: {
     job: "Fonction et compétences",

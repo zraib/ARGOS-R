@@ -1,0 +1,216 @@
+"use client";
+
+// ============================================================================
+// IRIS — les étapes d'un scénario : ce qu'on suppose, où, ce que le modèle
+// demande, et le bilan qu'on pose
+//
+// Communes à l'inscription et à la modification (ADR 0059). L'aléa commande
+// les paramètres : changer d'aléa change la liste des champs, et les bornes
+// sont celles du serveur, pour que l'écran ne propose que ce qu'il acceptera.
+// Le bilan, lui, n'est jamais calculé : il est posé par l'auteur.
+// ============================================================================
+
+import type { ReactNode } from "react";
+import { useArgos, useModules } from "@/lib/store";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { AreaField, ChoiceTiles, ComposerStep, ComposerSummary, Delta, PointPicker, SelectField, TextField, type PreflightItem } from "@/components/console";
+import { useScenarioWords } from "@/components/scenarios/words";
+import {
+  CHOICES_OF,
+  COUNTRY_CENTRE,
+  HAZARD_ICON,
+  contentOf,
+  FLOOD_SOURCES,
+  FUEL_KINDS,
+  MODELS_OF,
+  PARAMS_OF,
+  RELEASE_KINDS,
+  SCENARIO_HAZARDS,
+  SCENARIO_LIMITS,
+  draftFor,
+  type Scenario,
+  type ScenarioDraft,
+  type ScenarioHazard,
+  type ScenarioParams,
+  type ScenarioToll,
+} from "@/lib/scenarios";
+
+const TOLL_FIELDS = ["injured", "urgent", "dead", "sheltered", "units"] as const;
+
+export function ScenarioFields({ value, onChange, lockHazard = false }: { value: ScenarioDraft; onChange: (v: ScenarioDraft) => void; /** L'aléa d'un scénario déjà calculé ne se change pas à la légère : la fenêtre le dit, elle ne l'interdit pas. */ lockHazard?: boolean }) {
+  const m = useModules();
+  const d = m.simu.scen;
+  const w = useScenarioWords();
+  const f = useFormat();
+  const provinces = useArgos((s) => s.provinces);
+  const ok = draftChecks(value);
+  const set = (patch: Partial<ScenarioDraft>) => onChange({ ...value, ...patch });
+  const setParam = (key: string, v: number | string | boolean) => set({ params: { ...value.params, [key]: v } as ScenarioParams });
+  const setToll = (key: (typeof TOLL_FIELDS)[number], v: number) => set({ toll: { ...value.toll, [key]: v } as ScenarioToll });
+  const fields = PARAMS_OF[value.hazard];
+  const choices = CHOICES_OF[value.hazard];
+  const ll = value.place.ll;
+
+  return (
+    <>
+      <ComposerStep index={1} title={d.step_what} done={ok.name}>
+        <div className="flex flex-col gap-4">
+          <TextField label={d.name_label} value={value.name} maxLength={SCENARIO_LIMITS.name} placeholder={d.name_ph} onChange={(name) => set({ name })} />
+          <ChoiceTiles<ScenarioHazard>
+            label={d.col_hazard}
+            columns="grid-cols-2 sm:grid-cols-4"
+            tiles={SCENARIO_HAZARDS.map((h) => ({ value: h, title: w.hazard(h), icon: HAZARD_ICON[h], sub: w.model(MODELS_OF[h][0]) }))}
+            value={value.hazard}
+            onChange={(hazard) => hazard !== value.hazard && onChange({ ...draftFor(hazard), name: value.name, place: value.place, toll: value.toll, ...(value.note ? { note: value.note } : {}) })}
+          />
+          {lockHazard && value.hazard && <p className="text-xs leading-snug text-amber-800 dark:text-amber-400">{d.edit_warn}</p>}
+        </div>
+      </ComposerStep>
+
+      <ComposerStep index={2} title={d.step_where} hint={d.place_hint} done={ok.place}>
+        <div className="flex flex-col gap-4">
+          <PointPicker
+            value={ll}
+            fallback={COUNTRY_CENTRE}
+            title={value.name.trim() || d.new}
+            onPick={(pos, place) => set({ place: { ...value.place, ll: pos, ...(place.province ? { province: place.province } : {}), ...(place.region ? { region: place.region } : {}) } })}
+            onClear={() => set({ place: { ...value.place, ll: null } })}
+          />
+          <TextField label={d.place_label} value={value.place.label ?? ""} maxLength={SCENARIO_LIMITS.place} placeholder={d.place_ph} onChange={(label) => set({ place: { ...value.place, label } })} />
+          {(value.place.province || value.place.region) && (
+            <p className="text-xs text-fg-3">
+              <bdi>{[value.place.province, value.place.region].filter(Boolean).join(" · ")}</bdi>
+              {provinces.length === 0 && ""}
+            </p>
+          )}
+        </div>
+      </ComposerStep>
+
+      <ComposerStep index={3} title={d.step_params} hint={tpl("{model}", { model: w.model(MODELS_OF[value.hazard][0]) })} done={ok.params}>
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {fields.map((p) => {
+              const v = Number((value.params as Record<string, number | undefined>)[String(p.key)] ?? p.preset);
+              return (
+                <TextField
+                  key={String(p.key)}
+                  code
+                  type="number"
+                  inputMode="decimal"
+                  min={p.min}
+                  max={p.max}
+                  step={p.step}
+                  label={w.param(p.key)}
+                  value={String(v)}
+                  hint={`${w.paramValue(p.key, { [String(p.key)]: v } as ScenarioParams, p)} · ${w.paramValue(p.key, { [String(p.key)]: p.min } as ScenarioParams, p)} – ${w.paramValue(p.key, { [String(p.key)]: p.max } as ScenarioParams, p)}`}
+                  error={v < p.min || v > p.max ? d.check_params : undefined}
+                  onChange={(x) => setParam(String(p.key), x === "" ? p.min : Number(x))}
+                />
+              );
+            })}
+          </div>
+          {choices.includes("release") && (
+            <SelectField label={d.param.release} value={String(value.params.release ?? "continuous")} options={RELEASE_KINDS.map((k) => ({ value: k, label: d.release_kind[k] }))} onChange={(v) => setParam("release", v)} />
+          )}
+          {choices.includes("source") && (
+            <SelectField label={d.param.source} value={String(value.params.source ?? "river")} options={FLOOD_SOURCES.map((k) => ({ value: k, label: d.flood_source[k] }))} onChange={(v) => setParam("source", v)} />
+          )}
+          {choices.includes("fuel") && (
+            <SelectField label={d.param.fuel} value={String(value.params.fuel ?? "maquis")} options={FUEL_KINDS.map((k) => ({ value: k, label: d.fuel_kind[k] }))} onChange={(v) => setParam("fuel", v)} />
+          )}
+          {choices.includes("night") && (
+            <ChoiceTiles<"day" | "night">
+              compact
+              label={d.param.night}
+              columns="grid-cols-2"
+              tiles={[{ value: "day", title: d.moment.day }, { value: "night", title: d.moment.night }]}
+              value={value.params.night ? "night" : "day"}
+              onChange={(v) => setParam("night", v === "night")}
+            />
+          )}
+          {value.hazard === "plume" && (
+            <TextField label={d.param.substanceName} value={String(value.params.substanceName ?? "")} maxLength={SCENARIO_LIMITS.place} placeholder={d.substance_ph} onChange={(v) => setParam("substanceName", v)} />
+          )}
+        </div>
+      </ComposerStep>
+
+      <ComposerStep index={4} title={d.step_toll} hint={d.toll_hint} done={ok.toll}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {TOLL_FIELDS.map((k) => (
+            <TextField
+              key={k}
+              code
+              label={d.toll_field[k]}
+              value={String((value.toll as Record<string, number>)[k] ?? 0)}
+              inputMode="numeric"
+              onChange={(v) => setToll(k, Math.max(0, Math.min(k === "units" ? SCENARIO_LIMITS.units : SCENARIO_LIMITS.toll, Math.round(Number(v.replace(/[^\d]/g, "")) || 0))))}
+            />
+          ))}
+        </div>
+      </ComposerStep>
+
+      <ComposerStep index={5} last title={d.step_note} optional={m.console.compose.optional} done={!!value.note?.trim()}>
+        <AreaField
+          label={d.note_label}
+          value={value.note ?? ""}
+          maxLength={SCENARIO_LIMITS.note}
+          placeholder={d.note_ph}
+          onChange={(note) => set({ note })}
+          hint={(value.note ?? "").length > SCENARIO_LIMITS.note * 0.8 ? tpl(d.chars, { n: f.n((value.note ?? "").length), max: f.n(SCENARIO_LIMITS.note) }) : undefined}
+        />
+      </ComposerStep>
+    </>
+  );
+}
+
+/** Ce qu'un scénario demande avant d'être inscrit ou modifié. */
+export function draftChecks(v: ScenarioDraft): { name: boolean; place: boolean; params: boolean; toll: boolean } {
+  const params = PARAMS_OF[v.hazard].every((p) => {
+    const x = (v.params as Record<string, number | undefined>)[String(p.key)];
+    return typeof x === "number" && x >= p.min && x <= p.max;
+  });
+  const toll = TOLL_FIELDS.some((k) => ((v.toll as Record<string, number>)[k] ?? 0) > 0);
+  return { name: v.name.trim().length > 0, place: v.place.ll !== null, params, toll };
+}
+
+/** La liste de contrôle de la fenêtre. Le bilan n'y figure pas : un scénario peut s'inscrire avant d'être chiffré. */
+export function useScenarioChecks(value: ScenarioDraft): PreflightItem[] {
+  const d = useModules().simu.scen;
+  const ok = draftChecks(value);
+  return [
+    { key: "name", label: d.check_name, ok: ok.name },
+    { key: "place", label: d.check_place, ok: ok.place },
+    { key: "params", label: d.check_params, ok: ok.params },
+  ];
+}
+
+/** Le scénario tel qu'on le relira. `from` : la fiche avant ce qu'on change. */
+export function ScenarioSheet({ code, value, from, marks }: { code?: string; value: ScenarioDraft; from?: Scenario; marks?: ReactNode }) {
+  const d = useModules().simu.scen;
+  const w = useScenarioWords();
+  const of = (s: ScenarioDraft) => ({
+    hazard: w.hazard(s.hazard),
+    place: [s.place.label, s.place.province].filter(Boolean).join(" · ") || d.place_missing,
+    params: w.params({ hazard: s.hazard, params: s.params }),
+    toll: w.toll(s.toll as ScenarioToll),
+    model: w.model(MODELS_OF[s.hazard][0]),
+  });
+  const to = of(value);
+  const before = from && of(contentOf(from));
+  const fact = (key: keyof typeof to) => (before ? <Delta from={before[key]} to={to[key]} /> : to[key]);
+  return (
+    <ComposerSummary
+      code={code}
+      title={value.name.trim() || d.new}
+      marks={marks}
+      facts={[
+        { label: d.col_hazard, value: fact("hazard") },
+        { label: d.place, value: <span dir="auto">{fact("place")}</span> },
+        { label: d.model_label, value: fact("model") },
+        { label: d.step_params, value: <span dir="auto">{fact("params")}</span> },
+        { label: d.toll, value: <span dir="auto">{fact("toll")}</span> },
+      ]}
+    />
+  );
+}

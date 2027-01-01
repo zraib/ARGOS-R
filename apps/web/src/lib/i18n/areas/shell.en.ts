@@ -55,6 +55,7 @@ export const SHELL_EN: ShellDict = {
     analytics: "Indicators, trends, response times",
     orsec: "Toll, committed resources, command structure",
     plans: "Plans, activation checklists",
+    scenarios: "Scenarios, hypotheses, trial of means, lessons",
     capacity: "Forces, health, support",
     units: "Units, posture, readiness",
     personnel: "Headcount, availability, deployment",

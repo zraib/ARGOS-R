@@ -34,6 +34,9 @@ export const FENETRES_EN: FenetresDict = {
     code: "Account · temporary code",
     incident_type: "Settings · incident type",
     reference: "Simulation · reference incident",
+    scenario: "Simulation · scenario of the register",
+    lesson: "Scenario · what it teaches",
+    scenario_link: "Scenario · what it brought about",
   },
   step: {
     job: "Position and skills",

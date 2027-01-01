@@ -1,0 +1,239 @@
+// ============================================================================
+// IRIS — cas d'usage du registre des scénarios (ADR 0100)
+//
+// Inscrire un scénario, modifier son hypothèse, enregistrer le résultat d'un
+// calcul, écrire la leçon, relier ce qu'elle a fait écrire, archiver, retirer.
+// L'auteur de chaque geste est le compte de la session (nom relu dans le
+// registre des comptes) et l'heure celle du serveur : rien de cela ne vient du
+// corps de la requête.
+//
+// L'ÉPREUVE DES MOYENS n'est jamais enregistrée : elle est recalculée à chaque
+// lecture, sur les moyens du moment. Des places libres gardées dans une fiche
+// seraient fausses le lendemain.
+// ============================================================================
+
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  ScenarioNotFoundError,
+  ScenarioValidationError,
+  createScenario,
+  editScenario,
+  linkScenario,
+  naturalStatus,
+  recordResult,
+  removeScenario,
+  setScenarioStatus,
+  sortScenarios,
+  writeLesson,
+  type ResultInput,
+  type Scenario,
+  type ScenarioActor,
+  type ScenarioInput,
+  type ScenarioLink,
+  type ScenarioStatus,
+  type ScenariosState,
+} from "@/modules/simulations/domain/scenarios";
+import { trialOf, type MeansReach, type Trial } from "@/modules/simulations/domain/trial";
+import {
+  SCENARIOS_CLOCK,
+  SCENARIOS_DIRECTORY,
+  SCENARIOS_EVENTS,
+  SCENARIOS_REGISTERS,
+  SCENARIOS_STORE,
+  type ScenariosClock,
+  type ScenariosDirectory,
+  type ScenariosEvents,
+  type ScenariosRegisters,
+  type ScenariosStore,
+} from "@/modules/simulations/ports/scenarios.ports";
+
+/** Le geste est refusé à ce compte (région, ou droit qui ne va pas avec le geste). */
+export class ScenarioForbiddenError extends Error {}
+
+/** Ce que le compte de la session a le droit de faire, et ce qu'il lit des moyens. */
+export interface ScenariosReader {
+  canWrite: boolean;
+  canDelete: boolean;
+  username: string;
+  /** Région du compte, quand il n'en tient qu'une : il ne joue que chez lui. */
+  region?: string;
+  means: MeansReach;
+}
+
+/** Un scénario tel que l'écran le reçoit : sa fiche, son épreuve, ce qu'on peut en faire. */
+export interface ScenarioView extends Omit<Scenario, "seeded" | "before"> {
+  /** Le bilan posé face aux moyens du moment ; recalculé à chaque lecture. */
+  trial: Trial;
+  /** Ce compte peut modifier cette fiche (droit d'écriture et bonne région). */
+  mayWrite: boolean;
+  /** L'état que le scénario reprendrait en sortant de l'archive. */
+  reopensAs: ScenarioStatus;
+}
+
+/** Le registre tel que l'écran le reçoit. */
+export interface ScenariosRegisterView {
+  scenarios: ScenarioView[];
+  canCreate: boolean;
+  canDelete: boolean;
+  /** La région du compte, quand elle borne ce qu'il peut jouer. */
+  region: string | null;
+}
+
+@Injectable()
+export class ScenariosService {
+  private state: ScenariosState;
+
+  constructor(
+    @Inject(SCENARIOS_STORE) private readonly store: ScenariosStore,
+    @Inject(SCENARIOS_DIRECTORY) private readonly directory: ScenariosDirectory,
+    @Inject(SCENARIOS_EVENTS) private readonly events: ScenariosEvents,
+    @Inject(SCENARIOS_REGISTERS) private readonly registers: ScenariosRegisters,
+    @Inject(SCENARIOS_CLOCK) private readonly clock: ScenariosClock,
+  ) {
+    this.state = this.store.load();
+  }
+
+  // --- lectures -------------------------------------------------------------
+
+  view(reader: ScenariosReader): ScenariosRegisterView {
+    const means = this.registers.means();
+    return {
+      scenarios: sortScenarios(this.state.scenarios).map((s) => this.viewOf(s, reader, means)),
+      canCreate: reader.canWrite,
+      canDelete: reader.canDelete,
+      region: reader.region ?? null,
+    };
+  }
+
+  /** Les scénarios tels qu'un autre module les lit (accueil de section, Copilot). */
+  facts(): readonly Pick<Scenario, "id" | "name" | "hazard" | "place" | "status" | "updatedAt">[] {
+    return this.state.scenarios.map(({ id, name, hazard, place, status, updatedAt }) => ({ id, name, hazard, place, status, updatedAt }));
+  }
+
+  /** Un scénario nommé, pour un autre module (un exercice qui part de lui). */
+  find(id: string): Scenario | undefined {
+    return this.state.scenarios.find((s) => s.id === id);
+  }
+
+  // --- écritures ------------------------------------------------------------
+
+  create(input: ScenarioInput, reader: ScenariosReader): ScenariosRegisterView {
+    this.mayWrite(reader);
+    const place = this.settle(input);
+    this.inRegion(place.region, reader);
+    return this.commit(createScenario(this.state, { ...input, place }, this.actor(reader), this.at()), reader);
+  }
+
+  edit(id: string, input: ScenarioInput, reader: ScenariosReader): ScenariosRegisterView {
+    this.mayWrite(reader);
+    this.ownScenario(id, reader);
+    const place = this.settle(input);
+    this.inRegion(place.region, reader);
+    return this.commit(editScenario(this.state, id, { ...input, place }, this.actor(reader), this.at()), reader);
+  }
+
+  /**
+   * Enregistrer ce qu'un calcul a rendu. Le front d'un feu et la lame d'une
+   * crue se calculent au poste, sur le relief : c'est lui qui apporte les
+   * chiffres. Le panache et le séisme viennent du serveur (`compute`).
+   */
+  record(id: string, result: ResultInput, reader: ScenariosReader): ScenariosRegisterView {
+    this.mayWrite(reader);
+    this.ownScenario(id, reader);
+    return this.commit(recordResult(this.state, id, result, this.actor(reader), this.at()), reader);
+  }
+
+  lesson(id: string, text: string, reader: ScenariosReader): ScenariosRegisterView {
+    this.mayWrite(reader);
+    this.ownScenario(id, reader);
+    return this.commit(writeLesson(this.state, id, text, this.actor(reader), this.at()), reader);
+  }
+
+  link(id: string, link: ScenarioLink, reader: ScenariosReader): ScenariosRegisterView {
+    this.mayWrite(reader);
+    this.ownScenario(id, reader);
+    return this.commit(linkScenario(this.state, id, link, this.actor(reader), this.at()), reader);
+  }
+
+  setStatus(id: string, status: unknown, reader: ScenariosReader): ScenariosRegisterView {
+    this.mayWrite(reader);
+    this.ownScenario(id, reader);
+    return this.commit(setScenarioStatus(this.state, id, status, this.actor(reader), this.at()), reader);
+  }
+
+  remove(id: string, reader: ScenariosReader): ScenariosRegisterView {
+    if (!reader.canDelete) throw new ScenarioForbiddenError("Retirer un scénario revient au Super Administrateur.");
+    this.ownScenario(id, reader);
+    return this.commit(removeScenario(this.state, id), reader);
+  }
+
+  /** Relier un exercice à son scénario, depuis le module des exercices. */
+  noteExercise(id: string, exerciseId: string, label: string, username: string): void {
+    const actor = { username, name: this.directory.nameOf(username) };
+    try {
+      this.state = linkScenario(this.state, id, { kind: "exercise", id: exerciseId, label }, actor, this.at());
+      this.store.save(this.state);
+      this.events.changed();
+    } catch {
+      // Un scénario retiré entre-temps ne doit pas faire échouer l'ouverture d'un exercice.
+    }
+  }
+
+  // --- règles de service -----------------------------------------------------
+
+  private viewOf(s: Scenario, reader: ScenariosReader, means: ReturnType<ScenariosRegisters["means"]>): ScenarioView {
+    const { seeded: _seeded, before: _before, ...rest } = s;
+    return {
+      ...rest,
+      trial: trialOf(s.toll, means, s.place.region, reader.means),
+      mayWrite: reader.canWrite && this.sameRegion(s.place.region, reader),
+      reopensAs: naturalStatus(s),
+    };
+  }
+
+  /** La province et la région du point, quand la saisie ne les donne pas : c'est le territoire qui tranche. */
+  private settle(input: ScenarioInput): { label: string; province: string; region: string; ll: [number, number] } {
+    const place = input.place ?? ({} as ScenarioInput["place"]);
+    const ll = place.ll;
+    if (!Array.isArray(ll) || ll.length !== 2) throw new ScenarioValidationError("Le scénario a besoin d'un point sur la carte.");
+    const found = this.registers.placeAt(ll as [number, number]);
+    const province = place.province || found?.province || "";
+    const region = this.registers.regionOf(province) ?? found?.region ?? place.region ?? "";
+    return { label: place.label ?? "", province, region, ll: ll as [number, number] };
+  }
+
+  private mayWrite(reader: ScenariosReader): void {
+    if (!reader.canWrite) throw new ScenarioForbiddenError("Jouer un scénario revient à ceux qui préparent la décision.");
+  }
+
+  private sameRegion(region: string, reader: ScenariosReader): boolean {
+    return !reader.region || reader.region === region;
+  }
+
+  private inRegion(region: string, reader: ScenariosReader): void {
+    if (!this.sameRegion(region, reader)) throw new ScenarioForbiddenError(`Ce compte ne joue que la région ${reader.region}.`);
+  }
+
+  /** Le scénario existe, et il est de la région du compte. */
+  private ownScenario(id: string, reader: ScenariosReader): Scenario {
+    const s = this.state.scenarios.find((x) => x.id === id);
+    if (!s) throw new ScenarioNotFoundError(`Scénario ${id} introuvable.`);
+    this.inRegion(s.place.region, reader);
+    return s;
+  }
+
+  private actor(reader: ScenariosReader): ScenarioActor {
+    return { username: reader.username, name: this.directory.nameOf(reader.username) };
+  }
+
+  private at(): string {
+    return this.clock.now().toISOString();
+  }
+
+  private commit(state: ScenariosState, reader: ScenariosReader): ScenariosRegisterView {
+    this.state = state;
+    this.store.save(state);
+    this.events.changed();
+    return this.view(reader);
+  }
+}

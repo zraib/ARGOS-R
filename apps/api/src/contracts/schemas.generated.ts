@@ -8489,6 +8489,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holders"
     ]
   },
+  "MeansKind": {
+    "type": "string",
+    "enum": [
+      "hospital",
+      "morgue",
+      "shelter",
+      "unit"
+    ]
+  },
   "MeansNotice": {
     "type": "object",
     "properties": {
@@ -11531,6 +11540,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "reports:delete",
       "reports:update",
       "reports:view",
+      "scenarios:archive",
+      "scenarios:create",
+      "scenarios:delete",
+      "scenarios:update",
+      "scenarios:view",
       "seismic:archive",
       "seismic:create",
       "seismic:delete",
@@ -13164,6 +13178,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "quakes"
     ]
   },
+  "ReachKind": {
+    "type": "string",
+    "enum": [
+      "city",
+      "hospital",
+      "province",
+      "shelter",
+      "unit"
+    ]
+  },
   "ReadableReading": {
     "description": "Un relevé tel qu'un compte le lit : les séries qui lui sont ouvertes.",
     "allOf": [
@@ -14483,6 +14507,574 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at",
       "by",
       "byName"
+    ]
+  },
+  "ScenarioEvent": {
+    "description": "Un geste sur le scénario.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/ScenarioEventKind"
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "archived",
+          "computed",
+          "draft",
+          "used"
+        ]
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioField"
+        }
+      },
+      "model": {
+        "type": "string",
+        "enum": [
+          "atp45",
+          "bakun-wentworth",
+          "erg",
+          "front",
+          "runoff"
+        ]
+      },
+      "link": {
+        "$ref": "#/components/schemas/ScenarioLink"
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "ScenarioEventKind": {
+    "type": "string",
+    "enum": [
+      "computed",
+      "created",
+      "edited",
+      "lesson",
+      "linked",
+      "status"
+    ]
+  },
+  "ScenarioField": {
+    "description": "Champs du contenu d'un scénario.",
+    "type": "string",
+    "enum": [
+      "hazard",
+      "name",
+      "note",
+      "params",
+      "place",
+      "toll"
+    ]
+  },
+  "ScenarioFigure": {
+    "description": "Un chiffre du résultat : sa clé (l'écran l'écrit dans sa langue), sa valeur, son unité.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "En minuscules et tirets bas : `radius_vii`, `flooded_km2`."
+      },
+      "value": {
+        "type": "number"
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "",
+          "deg",
+          "ems",
+          "h",
+          "km",
+          "km2",
+          "kmh",
+          "m",
+          "min",
+          "people",
+          "provinces"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "value",
+      "unit"
+    ]
+  },
+  "ScenarioLesson": {
+    "description": "La leçon écrite à la fin.",
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "ScenarioLink": {
+    "description": "Ce que le scénario a fait écrire.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "exercise",
+          "plan"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "label"
+    ]
+  },
+  "ScenarioParams": {
+    "description": "Les paramètres du modèle, à plat. Chaque aléa exige les siens (voir\n`requiredParams`) ; les autres sont absents, jamais à zéro.",
+    "type": "object",
+    "properties": {
+      "magnitude": {
+        "type": "number"
+      },
+      "depthKm": {
+        "type": "number"
+      },
+      "night": {
+        "type": "boolean",
+        "description": "De nuit : les gens sont chez eux. Change l'exposition, pas le calcul."
+      },
+      "substanceId": {
+        "type": "string",
+        "description": "Fiche de la bibliothèque des substances, quand elle en vient."
+      },
+      "substanceName": {
+        "type": "string"
+      },
+      "quantityKg": {
+        "type": "number"
+      },
+      "release": {
+        "type": "string",
+        "enum": [
+          "continuous",
+          "instant"
+        ]
+      },
+      "windKmh": {
+        "type": "number"
+      },
+      "windFromDeg": {
+        "type": "number",
+        "description": "Direction D'OÙ vient le vent, en degrés (0 = nord)."
+      },
+      "fuel": {
+        "type": "string"
+      },
+      "tempC": {
+        "type": "number"
+      },
+      "humidityPct": {
+        "type": "number"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "dam",
+          "lake",
+          "river"
+        ]
+      },
+      "flow": {
+        "type": "number",
+        "description": "Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac)."
+      },
+      "horizonH": {
+        "type": "number"
+      }
+    }
+  },
+  "ScenarioPlace": {
+    "description": "Le lieu du scénario : le point, et la province qui le porte.",
+    "type": "object",
+    "properties": {
+      "label": {
+        "type": "string",
+        "description": "Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »)."
+      },
+      "province": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat]"
+      }
+    },
+    "required": [
+      "label",
+      "province",
+      "region",
+      "ll"
+    ]
+  },
+  "ScenarioReach": {
+    "description": "Ce que le phénomène atteint : quoi, et au bout de combien de temps.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/ReachKind"
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "minutes": {
+        "type": "number",
+        "nullable": true,
+        "description": "Minutes après le départ ; `null` quand le modèle ne date pas son effet (intensité d'un séisme)."
+      },
+      "value": {
+        "type": "number",
+        "description": "La valeur atteinte alors, avec son unité (lame d'eau, intensité, distance)."
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "",
+          "deg",
+          "ems",
+          "h",
+          "km",
+          "km2",
+          "kmh",
+          "m",
+          "min",
+          "people",
+          "provinces"
+        ]
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "name",
+      "minutes"
+    ]
+  },
+  "ScenarioResult": {
+    "description": "Le résultat enregistré d'un calcul.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "model": {
+        "type": "string",
+        "enum": [
+          "atp45",
+          "bakun-wentworth",
+          "erg",
+          "front",
+          "runoff"
+        ]
+      },
+      "figures": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioFigure"
+        }
+      },
+      "reached": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioReach"
+        }
+      },
+      "zones": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioZone"
+        }
+      },
+      "exposed": {
+        "type": "number",
+        "nullable": true,
+        "description": "Population exposée, quand le modèle sait la dire ; `null` sinon."
+      }
+    },
+    "required": [
+      "at",
+      "by",
+      "byName",
+      "model",
+      "figures",
+      "reached",
+      "zones",
+      "exposed"
+    ]
+  },
+  "ScenarioToll": {
+    "description": "Le bilan POSÉ par l'auteur : ce que le scénario demande à la station.\n`urgent` est compris dans `injured` (urgences absolues, triage rouge).",
+    "type": "object",
+    "properties": {
+      "injured": {
+        "type": "number"
+      },
+      "urgent": {
+        "type": "number"
+      },
+      "dead": {
+        "type": "number"
+      },
+      "sheltered": {
+        "type": "number",
+        "description": "Personnes à héberger."
+      },
+      "units": {
+        "type": "number",
+        "description": "Unités à engager, telles que l'auteur les estime."
+      }
+    },
+    "required": [
+      "injured",
+      "urgent",
+      "dead",
+      "sheltered",
+      "units"
+    ]
+  },
+  "ScenarioView": {
+    "description": "Un scénario tel que l'écran le reçoit : sa fiche, son épreuve, ce qu'on peut en faire.",
+    "type": "object",
+    "properties": {
+      "trial": {
+        "$ref": "#/components/schemas/Trial"
+      },
+      "mayWrite": {
+        "type": "boolean",
+        "description": "Ce compte peut modifier cette fiche (droit d'écriture et bonne région)."
+      },
+      "reopensAs": {
+        "type": "string",
+        "enum": [
+          "archived",
+          "computed",
+          "draft",
+          "used"
+        ],
+        "description": "L'état que le scénario reprendrait en sortant de l'archive."
+      },
+      "id": {
+        "type": "string",
+        "description": "« SIM-<n> », attribué par le serveur."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioEvent"
+        }
+      },
+      "note": {
+        "type": "string",
+        "description": "Note libre : l'intention du scénario, sa source, l'exercice visé."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "archived",
+          "computed",
+          "draft",
+          "used"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "place": {
+        "$ref": "#/components/schemas/ScenarioPlace"
+      },
+      "createdBy": {
+        "type": "string"
+      },
+      "hazard": {
+        "type": "string",
+        "enum": [
+          "fire",
+          "flood",
+          "plume",
+          "quake"
+        ]
+      },
+      "params": {
+        "$ref": "#/components/schemas/ScenarioParams"
+      },
+      "toll": {
+        "$ref": "#/components/schemas/ScenarioToll"
+      },
+      "result": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScenarioResult"
+          }
+        ],
+        "nullable": true,
+        "description": "Le dernier résultat enregistré ; `null` tant qu'il n'a pas été calculé."
+      },
+      "lesson": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ScenarioLesson"
+          }
+        ],
+        "nullable": true
+      },
+      "links": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioLink"
+        }
+      },
+      "createdByName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "trial",
+      "mayWrite",
+      "reopensAs",
+      "id",
+      "history",
+      "note",
+      "status",
+      "createdAt",
+      "updatedAt",
+      "name",
+      "place",
+      "createdBy",
+      "hazard",
+      "params",
+      "toll",
+      "result",
+      "lesson",
+      "links",
+      "createdByName"
+    ]
+  },
+  "ScenarioZone": {
+    "description": "Un contour du phénomène, simplifié pour la fiche.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "« danger », « protection », « vigilance », « flooded », « burnt »."
+      },
+      "ring": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "description": "Anneau fermé [lng, lat]."
+      },
+      "km2": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "ring"
+    ]
+  },
+  "ScenariosRegisterView": {
+    "description": "Le registre tel que l'écran le reçoit.",
+    "type": "object",
+    "properties": {
+      "scenarios": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ScenarioView"
+        }
+      },
+      "canCreate": {
+        "type": "boolean"
+      },
+      "canDelete": {
+        "type": "boolean"
+      },
+      "region": {
+        "type": "string",
+        "nullable": true,
+        "description": "La région du compte, quand elle borne ce qu'il peut jouer."
+      }
+    },
+    "required": [
+      "scenarios",
+      "canCreate",
+      "canDelete",
+      "region"
     ]
   },
   "SeismicAlertConfig": {
@@ -18010,6 +18602,81 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "tag",
       "pointId",
       "triagedAt"
+    ]
+  },
+  "Trial": {
+    "description": "Ce que l'épreuve rend : une ligne par besoin, et ce qui n'a pas pu être lu.",
+    "type": "object",
+    "properties": {
+      "lines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrialLine"
+        }
+      },
+      "unread": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MeansKind"
+        },
+        "description": "Registres que le compte ne lit pas : leurs lignes sont absentes, pas à zéro."
+      }
+    },
+    "required": [
+      "lines",
+      "unread"
+    ]
+  },
+  "TrialLine": {
+    "description": "Une ligne de l'épreuve : ce qu'il faut, ce qu'il y a, ce qui manque.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "enum": [
+          "beds",
+          "intensive",
+          "morgue",
+          "shelter",
+          "units"
+        ]
+      },
+      "need": {
+        "type": "number",
+        "description": "Ce que le bilan posé demande."
+      },
+      "region": {
+        "type": "number",
+        "description": "Disponible dans la région du scénario."
+      },
+      "country": {
+        "type": "number",
+        "description": "Disponible dans tout le pays (région comprise)."
+      },
+      "gapRegion": {
+        "type": "number",
+        "description": "Ce qui manque dans la région, puis dans le pays ; 0 quand rien ne manque."
+      },
+      "gapCountry": {
+        "type": "number"
+      },
+      "counted": {
+        "type": "number",
+        "description": "Entités comptées, et entités qui n'ont rien déclaré."
+      },
+      "silent": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "key",
+      "need",
+      "region",
+      "country",
+      "gapRegion",
+      "gapCountry",
+      "counted",
+      "silent"
     ]
   },
   "Unit": {

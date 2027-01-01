@@ -29,7 +29,7 @@ const API_FEATURES = [
   "map", "incidents", "subincidents", "victims", "hospinet", "shelters", "morgue", "units",
   "equipment", "teams", "comms", "reports", "analytics", "assistant", "users", "settings",
   "dispatch", "unit_assignments", "assignments", "field_deployment", "morgue_deployment", "identities", "relatives", "releases", "tracings", "sketches", "triage", "ics", "damage", "orsec", "orsec_roster", "plans", "personnel", "workorders",
-  "seismic", "audit", "aviation", "nrbc", "signals", "command", "closure", "alert_level", "flash", "exercises", "missions", "tracking", "map_edit",
+  "seismic", "audit", "aviation", "nrbc", "signals", "command", "closure", "alert_level", "flash", "exercises", "missions", "tracking", "map_edit", "scenarios",
 ] as const satisfies readonly ModuleFeature[];
 
 // La vérification des types refuse cette ligne dès que le contrat connaît une
@@ -42,7 +42,7 @@ const SANS_MODULE: ModuleFeature[] = [
   "subincidents", "victims", "morgue", "teams", "users", "settings", "unit_assignments", "assignments",
   "field_deployment", "morgue_deployment", "identities", "relatives", "releases", "tracings", "sketches",
   "seismic", "audit", "aviation", "nrbc", "missions", "tracking", "map_edit",
-  "signals", "command", "closure", "alert_level", "flash", "exercises", "orsec_roster",
+  "signals", "command", "closure", "alert_level", "flash", "exercises", "orsec_roster", "scenarios",
 ];
 
 /**

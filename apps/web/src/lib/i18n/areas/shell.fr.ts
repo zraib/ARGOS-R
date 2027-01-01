@@ -66,6 +66,7 @@ export const SHELL_FR = {
     analytics: "Indicateurs, tendances, temps de réponse",
     orsec: "Bilan, moyens engagés, structure de commandement",
     plans: "Plans, listes d'activation",
+    scenarios: "Scénarios, hypothèses, épreuve des moyens, enseignements",
     capacity: "Forces, santé, soutien",
     units: "Unités, posture, disponibilité",
     personnel: "Effectifs, disponibilité, déploiement",

@@ -5466,6 +5466,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens */
+        get: operations["ScenariosController_register"];
+        put?: never;
+        /** Inscrire un scénario (brouillon) — la province et la région se déduisent du point */
+        post: operations["ScenariosController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un scénario (inscription en double) — Super Administrateur seulement */
+        delete: operations["ScenariosController_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat
+         * @description Des chiffres tenus sous une autre hypothèse seraient un mensonge de fiche : le scénario redevient à calculer.
+         */
+        patch: operations["ScenariosController_edit"];
+        trace?: never;
+    };
+    "/api/scenarios/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enregistrer le résultat d'un calcul — le scénario devient « calculé »
+         * @description Le front d'un feu et la lame d'une crue se calculent au poste, sur le relief : il apporte ses chiffres, avec le modèle qui les produit.
+         */
+        post: operations["ScenariosController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}/lesson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat */
+        post: operations["ScenariosController_lesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Relier ce que la leçon a fait écrire : un plan, un exercice */
+        post: operations["ScenariosController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste */
+        post: operations["ScenariosController_setStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5632,7 +5742,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "exercises" | "tracings" | "sketches" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "exercises" | "scenarios" | "tracings" | "sketches" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -8018,6 +8128,142 @@ export interface components {
             items: components["schemas"]["ReleaseItemDto"][];
             /** @description Observation (« Relève assurée par… », « Matériel endommagé »). */
             note?: string;
+        };
+        ScenarioPlaceDto: {
+            /** @description Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »). */
+            label?: string;
+            /** @description Province ; déduite du point si elle est absente. */
+            province?: string;
+            /** @description Région ; déduite de la province si elle est absente. */
+            region?: string;
+            /** @description Le point du scénario, [longitude, latitude]. */
+            ll: number[];
+        };
+        ScenarioParamsDto: {
+            /** @description Séisme : magnitude. */
+            magnitude?: number;
+            /** @description Séisme : profondeur du foyer (km). */
+            depthKm?: number;
+            /** @description Séisme : de nuit (les gens sont chez eux). */
+            night?: boolean;
+            /** @description Panache : fiche de la bibliothèque des substances. */
+            substanceId?: string;
+            /** @description Panache : nom de la substance, tel qu'il s'affiche. */
+            substanceName?: string;
+            /** @description Panache : quantité rejetée (kg). */
+            quantityKg?: number;
+            /**
+             * @description Panache : rejet instantané ou continu.
+             * @enum {string}
+             */
+            release?: "instant" | "continuous";
+            /** @description Panache, feu : vitesse du vent (km/h). */
+            windKmh?: number;
+            /** @description Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord). */
+            windFromDeg?: number;
+            /** @description Feu : combustible dominant. */
+            fuel?: string;
+            /** @description Feu : température de l'air (°C). */
+            tempC?: number;
+            /** @description Feu : humidité relative (%). */
+            humidityPct?: number;
+            /**
+             * @description Crue : d'où vient l'eau.
+             * @enum {string}
+             */
+            source?: "river" | "lake" | "dam";
+            /** @description Crue : débit (m³/s) ou volume relâché (milliers de m³). */
+            flow?: number;
+            /** @description Feu, crue : durée jouée (heures). */
+            horizonH?: number;
+        };
+        ScenarioTollDto: {
+            /** @description Blessés, urgences absolues comprises. */
+            injured: number;
+            /** @description Urgences absolues (triage rouge), comprises dans les blessés. */
+            urgent: number;
+            /** @description Morts. */
+            dead: number;
+            /** @description Personnes à héberger. */
+            sheltered: number;
+            /** @description Unités à engager, telles que l'auteur les estime. */
+            units: number;
+        };
+        ScenarioContentDto: {
+            /** @description Nom du scénario (« Séisme d'Al Haouz rejoué »). */
+            name: string;
+            /**
+             * @description L'aléa joué.
+             * @enum {string}
+             */
+            hazard: "quake" | "plume" | "fire" | "flood";
+            place: components["schemas"]["ScenarioPlaceDto"];
+            params: components["schemas"]["ScenarioParamsDto"];
+            toll: components["schemas"]["ScenarioTollDto"];
+            /** @description L'intention du scénario, sa source, l'exercice visé. */
+            note?: string;
+        };
+        ScenarioFigureDto: {
+            /** @description Clé du chiffre ; l'écran l'écrit dans sa langue. */
+            key: string;
+            value: number;
+            /**
+             * @description Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; vide : sans unité.
+             * @enum {string}
+             */
+            unit: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems";
+        };
+        ScenarioReachDto: {
+            /** @enum {string} */
+            kind: "hospital" | "unit" | "shelter" | "city" | "province";
+            id: string;
+            name: string;
+            /** @description Minutes après le départ ; absent quand le modèle ne date pas son effet. */
+            minutes?: Record<string, never>;
+            /** @description La valeur atteinte alors (lame d'eau, intensité, distance). */
+            value?: number;
+            /** @enum {string} */
+            unit?: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems";
+        };
+        ScenarioZoneDto: {
+            /** @description « danger », « protection », « vigilance », « flooded », « burnt ». */
+            key: string;
+            /** @description Anneau fermé de points [longitude, latitude]. */
+            ring: unknown[][];
+            /** @description Surface du contour (km²). */
+            km2?: number;
+        };
+        ScenarioResultDto: {
+            /**
+             * @description Le modèle qui produit ces chiffres.
+             * @enum {string}
+             */
+            model: "atp45" | "erg" | "bakun-wentworth" | "front" | "runoff";
+            figures: components["schemas"]["ScenarioFigureDto"][];
+            reached: components["schemas"]["ScenarioReachDto"][];
+            zones: components["schemas"]["ScenarioZoneDto"][];
+            /** @description Population exposée, quand le modèle sait la dire. */
+            exposed?: Record<string, never>;
+        };
+        ScenarioLessonDto: {
+            /** @description Ce que le scénario apprend, et ce qu'il faut en faire. */
+            text: string;
+        };
+        ScenarioLinkDto: {
+            /**
+             * @description Ce que la leçon a fait écrire.
+             * @enum {string}
+             */
+            kind: "plan" | "exercise";
+            id: string;
+            label: string;
+        };
+        ScenarioStatusDto: {
+            /**
+             * @description « archived » pour archiver ; l'état d'avant pour rouvrir. Les autres se prennent par le geste qui les produit.
+             * @enum {string}
+             */
+            status: "draft" | "computed" | "used" | "archived";
         };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
@@ -10654,6 +10900,8 @@ export interface components {
             /** @description Les entités de la station (nommer, filtrer). */
             holders: components["schemas"]["HolderFacts"][];
         };
+        /** @enum {string} */
+        MeansKind: "hospital" | "morgue" | "shelter" | "unit";
         MeansNotice: {
             /** @enum {string} */
             kind: "means";
@@ -11603,7 +11851,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "exercises:archive" | "exercises:create" | "exercises:delete" | "exercises:update" | "exercises:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "sketches:archive" | "sketches:create" | "sketches:delete" | "sketches:update" | "sketches:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "exercises:archive" | "exercises:create" | "exercises:delete" | "exercises:update" | "exercises:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "scenarios:archive" | "scenarios:create" | "scenarios:delete" | "scenarios:update" | "scenarios:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "sketches:archive" | "sketches:create" | "sketches:delete" | "sketches:update" | "sketches:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -12086,6 +12334,8 @@ export interface components {
             /** @description Du plus récent au plus ancien. */
             quakes: components["schemas"]["QuakeRow"][];
         };
+        /** @enum {string} */
+        ReachKind: "city" | "hospital" | "province" | "shelter" | "unit";
         /** @description Un relevé tel qu'un compte le lit : les séries qui lui sont ouvertes. */
         ReadableReading: {
             at: string;
@@ -12447,6 +12697,177 @@ export interface components {
             /** @description `engaged`, `released` : l'incident. */
             incidentId?: string;
             incidentLabel?: string;
+        };
+        /** @description Un geste sur le scénario. */
+        ScenarioEvent: {
+            kind: components["schemas"]["ScenarioEventKind"];
+            at: string;
+            by: string;
+            byName: string;
+            /** @enum {string} */
+            status?: "archived" | "computed" | "draft" | "used";
+            fields?: components["schemas"]["ScenarioField"][];
+            /** @enum {string} */
+            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "runoff";
+            link?: components["schemas"]["ScenarioLink"];
+        };
+        /** @enum {string} */
+        ScenarioEventKind: "computed" | "created" | "edited" | "lesson" | "linked" | "status";
+        /**
+         * @description Champs du contenu d'un scénario.
+         * @enum {string}
+         */
+        ScenarioField: "hazard" | "name" | "note" | "params" | "place" | "toll";
+        /** @description Un chiffre du résultat : sa clé (l'écran l'écrit dans sa langue), sa valeur, son unité. */
+        ScenarioFigure: {
+            /** @description En minuscules et tirets bas : `radius_vii`, `flooded_km2`. */
+            key: string;
+            value: number;
+            /** @enum {string} */
+            unit: "" | "deg" | "ems" | "h" | "km" | "km2" | "kmh" | "m" | "min" | "people" | "provinces";
+        };
+        /** @description La leçon écrite à la fin. */
+        ScenarioLesson: {
+            text: string;
+            at: string;
+            by: string;
+            byName: string;
+        };
+        /** @description Ce que le scénario a fait écrire. */
+        ScenarioLink: {
+            /** @enum {string} */
+            kind: "exercise" | "plan";
+            id: string;
+            label: string;
+        };
+        /**
+         * @description Les paramètres du modèle, à plat. Chaque aléa exige les siens (voir
+         *     `requiredParams`) ; les autres sont absents, jamais à zéro.
+         */
+        ScenarioParams: {
+            magnitude?: number;
+            depthKm?: number;
+            /** @description De nuit : les gens sont chez eux. Change l'exposition, pas le calcul. */
+            night?: boolean;
+            /** @description Fiche de la bibliothèque des substances, quand elle en vient. */
+            substanceId?: string;
+            substanceName?: string;
+            quantityKg?: number;
+            /** @enum {string} */
+            release?: "continuous" | "instant";
+            windKmh?: number;
+            /** @description Direction D'OÙ vient le vent, en degrés (0 = nord). */
+            windFromDeg?: number;
+            fuel?: string;
+            tempC?: number;
+            humidityPct?: number;
+            /** @enum {string} */
+            source?: "dam" | "lake" | "river";
+            /** @description Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
+            flow?: number;
+            horizonH?: number;
+        };
+        /** @description Le lieu du scénario : le point, et la province qui le porte. */
+        ScenarioPlace: {
+            /** @description Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »). */
+            label: string;
+            province: string;
+            region: string;
+            /** @description [lng, lat] */
+            ll: [
+                number,
+                number
+            ];
+        };
+        /** @description Ce que le phénomène atteint : quoi, et au bout de combien de temps. */
+        ScenarioReach: {
+            kind: components["schemas"]["ReachKind"];
+            id: string;
+            name: string;
+            /** @description Minutes après le départ ; `null` quand le modèle ne date pas son effet (intensité d'un séisme). */
+            minutes: number | null;
+            /** @description La valeur atteinte alors, avec son unité (lame d'eau, intensité, distance). */
+            value?: number;
+            /** @enum {string} */
+            unit?: "" | "deg" | "ems" | "h" | "km" | "km2" | "kmh" | "m" | "min" | "people" | "provinces";
+        };
+        /** @description Le résultat enregistré d'un calcul. */
+        ScenarioResult: {
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
+            /** @enum {string} */
+            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "runoff";
+            figures: components["schemas"]["ScenarioFigure"][];
+            reached: components["schemas"]["ScenarioReach"][];
+            zones: components["schemas"]["ScenarioZone"][];
+            /** @description Population exposée, quand le modèle sait la dire ; `null` sinon. */
+            exposed: number | null;
+        };
+        /**
+         * @description Le bilan POSÉ par l'auteur : ce que le scénario demande à la station.
+         *     `urgent` est compris dans `injured` (urgences absolues, triage rouge).
+         */
+        ScenarioToll: {
+            injured: number;
+            urgent: number;
+            dead: number;
+            /** @description Personnes à héberger. */
+            sheltered: number;
+            /** @description Unités à engager, telles que l'auteur les estime. */
+            units: number;
+        };
+        /** @description Un scénario tel que l'écran le reçoit : sa fiche, son épreuve, ce qu'on peut en faire. */
+        ScenarioView: {
+            trial: components["schemas"]["Trial"];
+            /** @description Ce compte peut modifier cette fiche (droit d'écriture et bonne région). */
+            mayWrite: boolean;
+            /**
+             * @description L'état que le scénario reprendrait en sortant de l'archive.
+             * @enum {string}
+             */
+            reopensAs: "archived" | "computed" | "draft" | "used";
+            /** @description « SIM-<n> », attribué par le serveur. */
+            id: string;
+            history: components["schemas"]["ScenarioEvent"][];
+            /** @description Note libre : l'intention du scénario, sa source, l'exercice visé. */
+            note: string;
+            /** @enum {string} */
+            status: "archived" | "computed" | "draft" | "used";
+            createdAt: string;
+            updatedAt: string;
+            name: string;
+            place: components["schemas"]["ScenarioPlace"];
+            createdBy: string;
+            /** @enum {string} */
+            hazard: "fire" | "flood" | "plume" | "quake";
+            params: components["schemas"]["ScenarioParams"];
+            toll: components["schemas"]["ScenarioToll"];
+            /** @description Le dernier résultat enregistré ; `null` tant qu'il n'a pas été calculé. */
+            result: components["schemas"]["ScenarioResult"] | null;
+            lesson: components["schemas"]["ScenarioLesson"] | null;
+            links: components["schemas"]["ScenarioLink"][];
+            createdByName: string;
+        };
+        /** @description Un contour du phénomène, simplifié pour la fiche. */
+        ScenarioZone: {
+            /** @description « danger », « protection », « vigilance », « flooded », « burnt ». */
+            key: string;
+            /** @description Anneau fermé [lng, lat]. */
+            ring: [
+                number,
+                number
+            ][];
+            km2?: number;
+        };
+        /** @description Le registre tel que l'écran le reçoit. */
+        ScenariosRegisterView: {
+            scenarios: components["schemas"]["ScenarioView"][];
+            canCreate: boolean;
+            canDelete: boolean;
+            /** @description La région du compte, quand elle borne ce qu'il peut jouer. */
+            region: string | null;
         };
         /** @description Configuration des alertes sismiques : seuils national et mondial, autorités notifiées. */
         SeismicAlertConfig: {
@@ -13670,6 +14091,29 @@ export interface components {
             admitted?: components["schemas"]["SiteRef"];
             /** @description Premier tri (ISO 8601, heure du serveur). */
             triagedAt: string;
+        };
+        /** @description Ce que l'épreuve rend : une ligne par besoin, et ce qui n'a pas pu être lu. */
+        Trial: {
+            lines: components["schemas"]["TrialLine"][];
+            /** @description Registres que le compte ne lit pas : leurs lignes sont absentes, pas à zéro. */
+            unread: components["schemas"]["MeansKind"][];
+        };
+        /** @description Une ligne de l'épreuve : ce qu'il faut, ce qu'il y a, ce qui manque. */
+        TrialLine: {
+            /** @enum {string} */
+            key: "beds" | "intensive" | "morgue" | "shelter" | "units";
+            /** @description Ce que le bilan posé demande. */
+            need: number;
+            /** @description Disponible dans la région du scénario. */
+            region: number;
+            /** @description Disponible dans tout le pays (région comprise). */
+            country: number;
+            /** @description Ce qui manque dans la région, puis dans le pays ; 0 quand rien ne manque. */
+            gapRegion: number;
+            gapCountry: number;
+            /** @description Entités comptées, et entités qui n'ont rien déclaré. */
+            counted: number;
+            silent: number;
         };
         Unit: {
             id: string;
@@ -24046,6 +24490,209 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngagementsBoardView"];
+                };
+            };
+        };
+    };
+    ScenariosController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioContentDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+            /** @description Paramètre manquant pour cet aléa, ou bilan hors bornes. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScenariosController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioContentDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioResultDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_lesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioLessonDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioLinkDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioStatusDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
                 };
             };
         };

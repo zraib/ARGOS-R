@@ -244,6 +244,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().watch) get().refreshWatch();
           return;
         }
+        if (e.kind === "scenarios") {
+          // Un scénario a été écrit, calculé, conclu ou retiré : même règle.
+          if (get().scenariosRegister) void get().loadScenarios();
+          return;
+        }
         if (e.kind === "triage") {
           // Un point de tri ou une fiche a changé : même règle. Les délais
           // d'évacuation du retour d'expérience se relisent aussi.
