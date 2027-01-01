@@ -17,7 +17,7 @@ export const FR_DICT: Dict = {
     acft_no_signal: "sans signal", acft_feed_down: "Flux de positions indisponible.", acft_add_refused: "Inscription refusée. Vérifiez le code de l'aéronef.", acft_last_contact: "Altitude · âge du dernier contact réel", lg_aircraft: "Aéronefs suivis",
     acft_role_waterbomber: "Bombardier d'eau", acft_role_helicopter: "Hélicoptère",
     acft_role_observation: "Observation", acft_role_transport: "Transport", acft_role_medevac: "Évacuation sanitaire",
-    nav_open: "Ouvrir la navigation", nav_simulation: "Scénario « Et si »", send: "Envoyer",
+    nav_open: "Ouvrir la navigation", nav_simulation: "Épreuve des moyens", send: "Envoyer",
     dash_tab_ops: "Vue opérationnelle", hosp_not_reported: "non renseigné", kpi_beds_unreported: "Établissements non renseignés : {n}", dash_undated: "Incidents sans date de déclaration, hors de la série : {n}", dash_moyens_empty: "Aucune unité enregistrée pour l'instant.",
     cp_title: "Copilot IRIS",
     cp_open: "Ouvrir le Copilot IRIS (⌘K)", cp_ready: "Copilot prêt", cp_det_only: "Modèle hors ligne : réponses tirées des données",

@@ -27,7 +27,6 @@ export const OPERATIONS_EN: OperationsDict = {
     kpi_critical: "Critical",
     filter_sev: "Filter by severity",
     sev_all: "All",
-    all_types: "All types",
     search_hint: "↑ ↓ to choose · Enter to open the incident",
     search_empty: "No active incident matches.",
     shown: "Incidents shown: {n} of {total}",

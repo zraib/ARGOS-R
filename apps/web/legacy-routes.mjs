@@ -43,6 +43,8 @@ export const LEGACY_ROUTES = {
   "/capacite/ma-responsabilite/gestion": "/capacite/ma-responsabilite",
   "/responsabilites": "/capacite/supervision",
   "/substances": "/simulation/substances",
+  // L'écran « Et si » a laissé la place à l'épreuve des moyens (ADR 0107).
+  "/simulation/what-if": "/simulation/epreuve",
   "/utilisateurs": "/administration/utilisateurs",
   "/parametres": "/administration/parametres",
 };

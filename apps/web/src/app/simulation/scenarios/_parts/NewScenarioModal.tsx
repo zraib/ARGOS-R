@@ -8,7 +8,8 @@
 // serveur. Ouverte depuis une case de la matrice, la fenêtre connaît déjà
 // l'aléa et la région ; ouverte depuis un modèle qui vient de tourner, elle
 // connaît aussi ses paramètres et le lieu qu'il propose, et rend la main au
-// modèle une fois la fiche inscrite pour qu'il y enregistre son résultat.
+// modèle une fois la fiche inscrite pour qu'il y enregistre son résultat ;
+// ouverte depuis l'épreuve des moyens, elle connaît la région et le bilan.
 // ============================================================================
 
 import { useState } from "react";
@@ -17,7 +18,7 @@ import { Pill } from "@/components/ui/Pill";
 import { ComposerModal } from "@/components/console";
 import { failureText } from "@/components/scenarios/failure";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
-import { bodyOf, draftFor, type ScenarioHazard, type ScenarioParams, type ScenarioPlaceDraft } from "@/lib/scenarios";
+import { bodyOf, draftFor, type ScenarioHazard, type ScenarioParams, type ScenarioPlaceDraft, type ScenarioToll } from "@/lib/scenarios";
 import { ScenarioFields, ScenarioSheet, useScenarioChecks } from "./ScenarioFields";
 
 export function NewScenarioModal({
@@ -25,8 +26,8 @@ export function NewScenarioModal({
   onClose,
   onCreated,
 }: {
-  /** D'où l'on part : l'aléa d'une case de la matrice et la région qu'elle vise, ou l'hypothèse qu'un modèle vient de jouer. */
-  start: { hazard?: ScenarioHazard; region?: string; params?: ScenarioParams; name?: string; place?: ScenarioPlaceDraft };
+  /** D'où l'on part : l'aléa d'une case de la matrice et la région qu'elle vise, l'hypothèse qu'un modèle vient de jouer, ou le bilan qu'une épreuve vient de poser. */
+  start: { hazard?: ScenarioHazard; region?: string; params?: ScenarioParams; name?: string; place?: ScenarioPlaceDraft; toll?: ScenarioToll };
   onClose: () => void;
   /** La fiche est inscrite : ce qu'il reste à y porter (le résultat d'un calcul). Dit alors lui-même ce qui s'est passé. */
   onCreated?: (id: string) => void | Promise<void>;
@@ -44,6 +45,7 @@ export function NewScenarioModal({
       ...(start.params ? { params: start.params } : {}),
       ...(start.region ? { place: { ...base.place, region: start.region } } : {}),
       ...(start.place ? { place: start.place } : {}),
+      ...(start.toll ? { toll: start.toll } : {}),
     };
   });
   const [busy, setBusy] = useState(false);

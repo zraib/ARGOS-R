@@ -88,6 +88,54 @@ export class ScenarioTollDto {
   units!: number;
 }
 
+/** Une épreuve des moyens posée hors de toute fiche : une région, et ce qui s'y ajouterait. */
+export class TrialQuery {
+  @ApiProperty({ description: "Nom exact de la région (« Marrakech-Safi »).", maxLength: 60 })
+  @IsString()
+  @MaxLength(60)
+  region!: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: SCENARIO_LIMITS.toll, description: "Blessés à hospitaliser, urgences absolues comprises. Défaut : 0." })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(SCENARIO_LIMITS.toll)
+  injured?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: SCENARIO_LIMITS.toll, description: "Urgences absolues, comprises dans les blessés. Défaut : 0." })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(SCENARIO_LIMITS.toll)
+  urgent?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: SCENARIO_LIMITS.toll, description: "Morts. Défaut : 0." })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(SCENARIO_LIMITS.toll)
+  dead?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: SCENARIO_LIMITS.toll, description: "Personnes à héberger. Défaut : 0." })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(SCENARIO_LIMITS.toll)
+  sheltered?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 500, description: "Unités à engager. Défaut : 0." })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(500)
+  units?: number;
+}
+
 /** Les paramètres du modèle, à plat : chaque aléa exige les siens. */
 export class ScenarioParamsDto {
   @ApiPropertyOptional({ minimum: 3, maximum: 9, description: "Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9." })

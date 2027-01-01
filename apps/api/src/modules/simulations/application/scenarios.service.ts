@@ -27,6 +27,7 @@ import {
   removeScenario,
   setScenarioStatus,
   sortScenarios,
+  trialQuestion,
   writeLesson,
   type ResultInput,
   type Scenario,
@@ -37,7 +38,7 @@ import {
   type ScenarioStatus,
   type ScenariosState,
 } from "@/modules/simulations/domain/scenarios";
-import { trialOf, type MeansKind, type MeansReach, type Trial } from "@/modules/simulations/domain/trial";
+import { reportOf, trialOf, type MeansKind, type MeansReach, type Trial, type TrialReport } from "@/modules/simulations/domain/trial";
 import {
   SCENARIOS_CLOCK,
   SCENARIOS_DIRECTORY,
@@ -60,6 +61,8 @@ export class ScenarioForbiddenError extends Error {}
  * tait, dans l'épreuve comme dans ce qu'un calcul a enregistré.
  */
 export interface MeansSight {
+  /** Compte civil : il ne voit pas tous les moyens, et ce qu'il compte n'est pas tout le pays. */
+  readonly civil: boolean;
   /** Le compte voit-il ce moyen ? */
   sees(kind: MeansKind, id: string): boolean;
   /** Ce texte nomme-t-il un moyen que le compte ne voit pas ? */
@@ -199,6 +202,18 @@ export class ScenariosService {
     } catch {
       // Un scénario retiré entre-temps ne doit pas faire échouer l'ouverture d'un exercice.
     }
+  }
+
+  /**
+   * L'épreuve des moyens d'un bilan posé, hors de toute fiche (ADR 0107) : ce
+   * qu'une région aurait à fournir si ce bilan s'ajoutait. Rien n'est gardé.
+   * Comme l'épreuve d'une fiche, elle ne compte et ne nomme que les moyens que
+   * le compte voit (ADR 0041).
+   */
+  trial(question: { region?: unknown; toll?: unknown }, reader: ScenariosReader): TrialReport {
+    const { region, toll } = trialQuestion(question);
+    const seen = this.registers.means().filter((m) => reader.sight.sees(m.kind, m.id));
+    return reportOf(toll, seen, region, reader.means, reader.sight.civil);
   }
 
   // --- règles de service -----------------------------------------------------

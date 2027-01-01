@@ -15,6 +15,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { HREF } from "@/lib/nav";
@@ -22,6 +23,7 @@ import { useOpens } from "@/lib/useNavContext";
 import { AreaField, ComposerModal, ComposerStep, RecordAction, RecordModal, RecordNote, RecordSection, SelectField, TextField } from "@/components/console";
 import { failureText } from "@/components/scenarios/failure";
 import { TrialTable } from "@/components/scenarios/TrialTable";
+import { trialHref } from "@/lib/trial";
 import { STATUS_TONE, useScenarioWords } from "@/components/scenarios/words";
 import type { ScenariosResult } from "@/lib/store/slices/scenarios";
 import { SCENARIO_LIMITS, bodyOf, contentOf, hasToll, type Scenario, type ScenarioDraft, type ScenarioEvent, type ScenarioHazard, type ScenarioLink } from "@/lib/scenarios";
@@ -296,6 +298,12 @@ export function ScenarioModal({ id, onClose }: { id: string; onClose: () => void
       <RecordSection title={d.trial} side={toll ? w.toll(s.toll) : undefined}>
         <p className="mb-2 text-xs leading-snug text-fg-3">{d.trial_hint}</p>
         <TrialTable trial={s.trial} region={s.place.region ?? null} hasToll={toll} />
+        {toll && s.place.region && (
+          <ScreenLink href={trialHref(s.place.region, s.toll)} className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-[13px] font-medium text-sec underline-offset-2 hover:underline sm:min-h-0">
+            {d.trial_where}
+            <Icon path={UI_ICONS.chevronRight} size={13} strokeWidth={2.2} className="rtl:rotate-180" aria-hidden />
+          </ScreenLink>
+        )}
       </RecordSection>
 
       <RecordSection title={d.lesson}>

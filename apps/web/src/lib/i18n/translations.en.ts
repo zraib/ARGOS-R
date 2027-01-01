@@ -17,7 +17,7 @@ export const EN_DICT: Dict = {
     acft_no_signal: "no signal", acft_feed_down: "Position feed unavailable.", acft_add_refused: "Registration refused. Check the aircraft code.", acft_last_contact: "Altitude · age of last real contact", lg_aircraft: "Tracked aircraft",
     acft_role_waterbomber: "Water bomber", acft_role_helicopter: "Helicopter",
     acft_role_observation: "Observation", acft_role_transport: "Transport", acft_role_medevac: "Medevac",
-    nav_open: "Open navigation", nav_simulation: "What-if scenario", send: "Send",
+    nav_open: "Open navigation", nav_simulation: "Trial of means", send: "Send",
     dash_tab_ops: "Operational view", hosp_not_reported: "not reported", kpi_beds_unreported: "Facilities not reported: {n}", dash_undated: "Incidents without a declaration date, left out of the series: {n}", dash_moyens_empty: "No unit registered yet.",
     cp_title: "IRIS Copilot",
     cp_open: "Open the IRIS Copilot (⌘K)", cp_ready: "Copilot ready", cp_det_only: "Model offline: answers from data only",

@@ -11,8 +11,9 @@ export const FLAGS_REPOSITORY = "FLAGS_REPOSITORY";
 /**
  * Flags par défaut (un par module pilotable, §6.15). Cette liste est aussi
  * celle des clés ADMISES : une clé absente d'ici est refusée à l'écriture.
- * `seismic` (sismologie et météo) et `simulation` (simulateur « What-if »)
- * ont chacun leur interrupteur dans Paramètres › Modules.
+ * `seismic` (sismologie et météo) et `simulation` (l'épreuve des moyens posée
+ * hors de toute fiche, ADR 0107 ; la clé date de l'écran « Et si » qu'elle
+ * remplace) ont chacun leur interrupteur dans Paramètres › Modules.
  */
 export const DEFAULT_FLAGS: Record<string, boolean> = {
   incidents: true, map: true, dispatch: true, triage: true,

@@ -1,14 +1,15 @@
 // ============================================================================
 // IRIS — adaptateur HTTP du registre des scénarios (ADR 0100)
 //
-// Lire : `scenarios:view`. Inscrire, modifier, calculer, conclure :
+// Lire, et poser une épreuve des moyens hors de toute fiche (ADR 0107) :
+// `scenarios:view`. Inscrire, modifier, calculer, conclure :
 // `scenarios:create`. Archiver et rouvrir : `scenarios:update`. Retirer :
 // `scenarios:delete` (le seul Super Administrateur). Un compte de région ne
 // joue que sa région. L'auteur est le compte de la session, l'heure celle du
 // serveur ; les écritures sont journalisées par l'intercepteur d'audit global.
 // ============================================================================
 
-import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -17,7 +18,8 @@ import type { AuthUser } from "@/common/types/auth-user";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { ScenarioForbiddenError, ScenariosService, type ScenariosReader, type ScenariosRegisterView } from "@/modules/simulations/application/scenarios.service";
 import { ScenarioNotFoundError, ScenarioStateError, ScenarioValidationError } from "@/modules/simulations/domain/scenarios";
-import { ScenarioContentDto, ScenarioLessonDto, ScenarioLinkDto, ScenarioResultDto, ScenarioStatusDto } from "@/modules/simulations/http/dto";
+import type { TrialReport } from "@/modules/simulations/domain/trial";
+import { ScenarioContentDto, ScenarioLessonDto, ScenarioLinkDto, ScenarioResultDto, ScenarioStatusDto, TrialQuery } from "@/modules/simulations/http/dto";
 import type { Permission } from "@/shared/permissions";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -52,6 +54,21 @@ export class ScenariosController {
   @ApiOperation({ summary: "Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens" })
   register(@CurrentUser() user: AuthUser): ScenariosRegisterView {
     return this.scenarios.view(this.reader(user));
+  }
+
+  @Get("trial")
+  @ApiReturns("TrialReport")
+  @ApiResponse({ status: 400, description: "Région inconnue, ou bilan hors bornes" })
+  @RequirePermission("scenarios:view")
+  @ApiOperation({
+    summary: "Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer",
+    description:
+      "Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; " +
+      "le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).",
+  })
+  trial(@Query() query: TrialQuery, @CurrentUser() user: AuthUser): TrialReport {
+    const { region, ...toll } = query;
+    return run(() => this.scenarios.trial({ region, toll }, this.reader(user)));
   }
 
   @Post()

@@ -72,7 +72,7 @@ describe("Interrupteurs de module — lecture par tous, écriture réservée", (
     expect((await base().get("/api/flags").set(auth(await token("y.tazi", "pct_operations"))).expect(200)).body.triage).toBe(true);
   });
 
-  it("« Sismologie » et « What-if » sont des modules pilotables, ouverts par défaut", async () => {
+  it("« Sismologie » et « Épreuve des moyens » sont des modules pilotables, ouverts par défaut", async () => {
     const su = await token("m.zraib", "superadmin");
     const avant = (await base().get("/api/flags").set(auth(su)).expect(200)).body as Record<string, boolean>;
     expect(avant.seismic).toBe(true);
