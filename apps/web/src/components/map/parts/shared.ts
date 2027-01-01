@@ -21,6 +21,8 @@ export interface SelInfo {
   responsible?: { kind: ResponsibleKind; entityId: string; role?: Role; matricule?: string; incidentId?: string };
   /** Un tracé de la conduite : ses alertes, son histoire et ses gestes suivent ses lignes (ADR 0057). */
   trace?: string;
+  /** Un croquis : ses gestes suivent ses lignes (ADR 0088). */
+  sketch?: string;
   /** Retirer l'élément de la carte — un poste, en mode édition. */
   remove?: () => void;
 }

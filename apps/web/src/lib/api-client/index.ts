@@ -76,6 +76,8 @@ export type NewReleaseBody = Json<NonNullable<paths["/api/releases"]["post"]["re
 export type EditReleaseBody = Json<NonNullable<paths["/api/releases/{id}"]["patch"]["requestBody"]>>;
 export type IssueReleaseBody = Json<NonNullable<paths["/api/releases/{id}/issue"]["post"]["requestBody"]>>;
 export type NewExerciseBody = Json<NonNullable<paths["/api/exercises"]["post"]["requestBody"]>>;
+export type NewSketchBody = Json<NonNullable<paths["/api/sketches"]["post"]["requestBody"]>>;
+export type EditSketchBody = Json<NonNullable<paths["/api/sketches/{id}"]["patch"]["requestBody"]>>;
 export type NewTracingBody = Json<NonNullable<paths["/api/tracings"]["post"]["requestBody"]>>;
 export type EditTracingBody = Json<NonNullable<paths["/api/tracings/{id}"]["patch"]["requestBody"]>>;
 export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["requestBody"]>>;
@@ -385,6 +387,10 @@ export function createArgosClient(opts: ArgosClientOptions) {
     issueRelease: (id: string, body: IssueReleaseBody) => client.POST("/api/releases/{id}/issue", { params: { path: { id } }, body }),
     dropRelease: (id: string, note?: string) => client.POST("/api/releases/{id}/drop", { params: { path: { id } }, body: { note } }),
     /** Périmètres, barrages et itinéraires de la carte (ADR 0057). */
+    getSketches: () => client.GET("/api/sketches", {}),
+    drawSketch: (body: NewSketchBody) => client.POST("/api/sketches", { body }),
+    editSketch: (id: string, body: EditSketchBody) => client.PATCH("/api/sketches/{id}", { params: { path: { id } }, body }),
+    eraseSketch: (id: string) => client.DELETE("/api/sketches/{id}", { params: { path: { id } } }),
     getTracings: () => client.GET("/api/tracings", {}),
     drawTracing: (body: NewTracingBody) => client.POST("/api/tracings", { body }),
     editTracing: (id: string, body: EditTracingBody) => client.PATCH("/api/tracings/{id}", { params: { path: { id } }, body }),

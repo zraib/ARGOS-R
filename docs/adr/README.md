@@ -93,6 +93,7 @@ dépendance runtime.
 | [0085](0085-treize-mois-pour-preparer-la-suite.md) | « Analytique » devient « Retour d'expérience » : treize mois d'opérations, délais en médiane, ce qui revient sans plan, quand, où l'on arrive tard, ce qui dure, ce qu'on en a retenu |
 | [0086](0086-une-seule-vigilance-partout.md) | Les moteurs qui notaient des risques et rédigeaient la situation sont retirés ; le Copilot, la Situation nationale, le registre et la fiche d'une opération lisent la vigilance mesurée de l'ADR 0083 |
 | [0087](0087-la-carte-se-lit-comme-un-plan.md) | Un seul dessin de repère pour toute la carte, la place donnée par importance, menu fermé à l'ouverture, recherche, outils nommés, une fiche pour tout ce qu'on choisit |
+| [0088](0088-dessiner-librement-sur-la-carte.md) | Le croquis libre (repère, texte, flèche, trait, main levée, zone, cercle) à côté du zonage de la conduite ; son auteur choisit qui le voit, il ne prévient personne, et peut devenir un périmètre, un itinéraire ou un barrage |
 
 ## Écrire un ADR
 

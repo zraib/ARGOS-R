@@ -135,6 +135,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Communiqués de presse | L | L M | L | L |
 | Exercices | L A M | L A M | L A M | L |
 | Périmètres, barrages et itinéraires | L | L | L | L |
+| Croquis sur la carte | L | L A M | L A M | L A M |
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
@@ -187,6 +188,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Communiqués de presse | L M | L M | L M | · |
 | Exercices | L | L | L | L |
 | Périmètres, barrages et itinéraires | L A M | L A M | L A M | L |
+| Croquis sur la carte | L A M | L A M | L A M | L A M |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
@@ -237,6 +239,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Communiqués de presse | L | · | · | · |
 | Exercices | L | L | L | L |
 | Périmètres, barrages et itinéraires | L A M | L A M | L A M | L |
+| Croquis sur la carte | L A M | L A M | L A M | L A M |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |
@@ -288,6 +291,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Communiqués de presse | L | L M | L | L | · | · | L A |
 | Exercices | L | L | L | L | L | L | L |
 | Périmètres, barrages et itinéraires | L | L | L | L A M | L | L | L |
+| Croquis sur la carte | L A M | L A M | L A M | L A M | L A M | L A M | L A M |
 | Triage de masse | · | · | · | L A M | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |
@@ -332,6 +336,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'une morgue mobile | L A | · | · | · | · | · | · |
 | Exercices | L | L | L | L | L | L | L |
 | Périmètres, barrages et itinéraires | L | L | L | L | L | L | · |
+| Croquis sur la carte | L A M | L A M | L A M | L A M | L A M | L A M | · |
 | Triage de masse | L | L A M | · | L | L | · | · |
 | Évaluation des dommages | · | · | · | · | · | L A M | · |
 | Personnel | · | · | · | · | · | L A M | · |

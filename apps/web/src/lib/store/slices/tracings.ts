@@ -72,7 +72,12 @@ export const createTracingsSlice: StateCreator<ArgosState, [], [], TracingsSlice
     }
     return res;
   },
-  setTracingDraft: (next) => set((s) => ({ tracingDraft: typeof next === "function" ? next(s.tracingDraft) : next })),
+  // Un seul dessin à la fois sur la carte : un tracé commencé met fin au croquis, et l'inverse.
+  setTracingDraft: (next) =>
+    set((s) => {
+      const draft = typeof next === "function" ? next(s.tracingDraft) : next;
+      return { tracingDraft: draft, ...(draft ? { sketchDraft: null } : {}) };
+    }),
   setTracingArmed: (on) => set({ tracingArmed: on }),
   openTracingTool: (incidentId) => set({ tracingFor: incidentId }),
 });

@@ -243,6 +243,18 @@ gravité, un abri plein, un retard sont écrits sur la pastille de coin.
 - Un nouveau signe s'ajoute dans `GLYPH`, en boîte 24 × 24, plein de préférence : il se
   lit à 16 px.
 
+### Ce qu'on dessine sur la carte
+
+Une consigne et un croquis ne se ressemblent pas ([ADR 0088](adr/0088-dessiner-librement-sur-la-carte.md)) :
+
+| | Zone | Trait | Point |
+| --- | --- | --- | --- |
+| Consigne en place | trait plein, cerne blanc, couleur de la consigne (`TRACING_COLOR`) | trait épais cerné de blanc | panneau de barrage |
+| Consigne prévue | la même, en tirets | en tirets | panneau en contour |
+| Croquis | pointillé fin, fond léger, couleur choisie (`SKETCH_COLOR`) | trait plein, pointe pour une flèche | pastille à drapeau |
+
+Le nom se lit toujours à côté, puce de couleur devant. Un texte posé s'écrit dans sa couleur.
+
 ### Tableaux de bord et graphiques
 
 Les écrans de Capacité s'ouvrent sur un tableau de bord

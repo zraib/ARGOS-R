@@ -65,6 +65,8 @@ export type RealtimeEvent =
   /** Un communiqué de presse a changé (rédigé, vérifié, approuvé, diffusé) : même règle. */
   | { kind: "releases" }
   | { kind: "tracings" }
+  /** Un croquis a été dessiné, repris ou effacé : chaque carte relit ceux qu'elle voit. */
+  | { kind: "sketches" }
   /** Un exercice s'ouvre, se ferme, ou quelqu'un y entre. */
   | { kind: "exercises" }
   /** Un ordre, une tâche ou un transfert a bougé : chacun relit ses missions, avec ses droits. */

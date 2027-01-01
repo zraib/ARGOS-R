@@ -17,8 +17,9 @@ import { FAMILY_PICTOGRAM, hazardSvgString } from "@/lib/hazard/pictograms";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 import { tpl } from "@/lib/i18n/format";
 import type { Dict } from "@/lib/i18n/translations";
-import { AIRCRAFT_ROLE_COLOR, MAP_STATE, TRACING_COLOR } from "@/lib/map/palette";
-import { GLYPH, PIN_COLOR, pinHTML, typeGlyph, type PinShape, type PinSpec } from "@/lib/map/pins";
+import { AIRCRAFT_ROLE_COLOR, MAP_STATE, SKETCH_COLOR, TRACING_COLOR } from "@/lib/map/palette";
+import { GLYPH, PIN_COLOR, SKETCH_GLYPH, pinHTML, typeGlyph, type PinShape, type PinSpec } from "@/lib/map/pins";
+import type { SketchView } from "@/lib/sketches";
 import type { TracingView } from "@/lib/tracings";
 import { sideOfShelter, sideOfUnit, type Side } from "@/lib/sides";
 import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
@@ -30,7 +31,7 @@ export const shapeOf = (side: Side): PinShape => (side === "military" ? "square"
  * Qui garde sa place quand la carte est pleine : les opérations d'abord, puis
  * ce qui s'y trouve ou y va, puis ce qui attend. Le reste devient un point.
  */
-export const PIN_RANK = { incident: 900, post: 700, convoy: 650, track: 640, roadblock: 630, onSite: 620, unit: 600, field: 560, hospMil: 550, shelter: 500, morgue: 450, hospUniv: 420, hospReg: 400, hosp: 300, closed: 200, zone: 150 } as const;
+export const PIN_RANK = { incident: 900, post: 700, convoy: 650, track: 640, roadblock: 630, onSite: 620, unit: 600, field: 560, hospMil: 550, shelter: 500, morgue: 450, hospUniv: 420, hospReg: 400, hosp: 300, sketch: 250, closed: 200, zone: 150 } as const;
 
 // ---------------------------------------------------------------------------
 // Opérations
@@ -221,3 +222,18 @@ export function tracingIcon(t: Omit<TracingLook, "name">): PinSpec {
   const glyph = t.kind === "perimeter" ? GLYPH.zone : t.kind === "route" ? GLYPH.route : t.rule === "rescue" ? GLYPH.rescueRoad : GLYPH.closedRoad;
   return { shape: "round", color: tracingColor(t), glyph, size: 28, hollow: t.state === "planned" };
 }
+
+// ---------------------------------------------------------------------------
+// Croquis
+// ---------------------------------------------------------------------------
+
+type SketchLook = Pick<SketchView, "kind" | "color" | "label">;
+
+/** Sur la carte : un point est une épingle à drapeau, un texte s'écrit, le reste porte son nom. */
+export function sketchPin(s: SketchLook, selected = false): PinSpec {
+  if (s.kind === "point") return { ...sketchIcon(s), size: 26, selected, ...(s.label ? { label: s.label } : {}) };
+  return { shape: "name", color: SKETCH_COLOR[s.color], glyph: "", size: 16, label: s.label, selected, written: s.kind === "text" };
+}
+
+/** Dans une liste ou en tête d'une fiche. */
+export const sketchIcon = (s: Pick<SketchView, "kind" | "color">): PinSpec => ({ shape: "round", color: SKETCH_COLOR[s.color], glyph: SKETCH_GLYPH[s.kind], size: 24 });

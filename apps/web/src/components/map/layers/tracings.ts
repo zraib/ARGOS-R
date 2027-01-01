@@ -1,6 +1,6 @@
 // ============================================================================
 // components/map/layers/tracings.ts — les périmètres, barrages et itinéraires
-// de la conduite, et le dessin en cours (ADR 0057)
+// de la conduite (ADR 0057) ; le dessin en cours est dans `draft.ts`
 //
 // Un périmètre est une zone teintée, un itinéraire un trait épais cerné de
 // blanc, un barrage le panneau de la route. La couleur dit la consigne
@@ -11,14 +11,13 @@
 // ============================================================================
 
 import maplibregl from "maplibre-gl";
-import { useArgos } from "@/lib/store";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 import { PIN_RANK, tracingColor, tracingPin } from "@/lib/map/markers";
-import { MAP_INK, MAP_PAPER } from "@/lib/map/palette";
-import { haversineKm } from "@/lib/map/routing";
-import { framePadding, screenIsRtl, type LngLat } from "@/lib/map/vue";
+import { MAP_PAPER } from "@/lib/map/palette";
+import { framePadding, screenIsRtl } from "@/lib/map/vue";
+import { drafting, type DraftHand } from "@/components/map/layers/draft";
 import type { PinBoard } from "@/components/map/layers/pinBoard";
-import { TRACING_LIMITS, anchorOf, boundsOf, draftShape, lineOf, movePoint, offset, ringOf, type TracingDraft, type TracingView } from "@/lib/tracings";
+import { TRACING_LIMITS, anchorOf, boundsOf, draftShape, lineOf, movePoint, ringOf, type TracingDraft, type TracingView } from "@/lib/tracings";
 
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 /** En deçà, les noms se marcheraient dessus : seuls la forme et les barrages restent. */
@@ -27,14 +26,7 @@ export const NAMES_MIN_ZOOM = 9;
 /** Couleur du dessin en cours : hors de toute consigne, il n'en a pas encore. */
 const DRAFT_COLOR = "#E879F9";
 
-/** Les points du dessin en cours, à retirer avant d'en poser d'autres. */
-export class TracingsRuntime {
-  draft: maplibregl.Marker[] = [];
-  /** Un point du dessin est en train d'être glissé : on ne rebâtit pas les repères sous le doigt. */
-  dragging = false;
-}
-
-/** Pose les couches (appelée par setupStyle ; idempotente). Les zones sous les repères, le dessin en dernier. */
+/** Pose les couches (appelée par setupStyle ; idempotente). */
 export function setupTracingLayers(map: maplibregl.Map): void {
   if (map.getSource("tracings")) return;
   map.addSource("tracings", { type: "geojson", data: VIDE });
@@ -75,31 +67,14 @@ export function setupTracingLayers(map: maplibregl.Map): void {
     paint: { "line-color": ["get", "color"], "line-width": ["+", ["get", "width"], ["case", sel, 1.5, 0]], "line-dasharray": [2, 1.4] },
   });
 
-  map.addSource("tracing-draft", { type: "geojson", data: VIDE });
-  map.addLayer({ id: "tracing-draft-fill", type: "fill", source: "tracing-draft", filter: ["==", "$type", "Polygon"], paint: { "fill-color": DRAFT_COLOR, "fill-opacity": 0.18 } });
-  map.addLayer({ id: "tracing-draft-casing", type: "line", source: "tracing-draft", paint: { "line-color": MAP_INK, "line-width": 5.5, "line-opacity": 0.6 } });
-  map.addLayer({ id: "tracing-draft-line", type: "line", source: "tracing-draft", paint: { "line-color": DRAFT_COLOR, "line-width": 3 } });
-
   for (const id of ["tracings-fill", "tracings-line", "tracings-line-planned"]) {
     map.on("mouseenter", id, () => {
-      if (!useArgos.getState().tracingArmed) map.getCanvas().style.cursor = "pointer";
+      if (!drafting()) map.getCanvas().style.cursor = "pointer";
     });
     map.on("mouseleave", id, () => {
-      if (!useArgos.getState().tracingArmed) map.getCanvas().style.cursor = "";
+      if (!drafting()) map.getCanvas().style.cursor = "";
     });
   }
-}
-
-/** Le tracé sous le clic : un trait d'abord, puis la plus petite zone qui contient le point. */
-export function tracingAt(map: maplibregl.Map, point: maplibregl.PointLike): string | null {
-  const layers = ["tracings-line", "tracings-line-planned"].filter((id) => map.getLayer(id));
-  if (layers.length === 0) return null;
-  const { x, y } = maplibregl.Point.convert(point);
-  const line = map.queryRenderedFeatures([[x - 5, y - 5], [x + 5, y + 5]], { layers })[0];
-  const zones = map.queryRenderedFeatures([x, y], { layers: ["tracings-fill"] });
-  const zone = zones.sort((a, b) => Number(a.properties.area) - Number(b.properties.area))[0];
-  const id = (line ?? zone)?.properties.id;
-  return typeof id === "string" ? id : null;
 }
 
 /** Les tracés prévus ou en place, et leurs noms. `name` : ce qu'un repère dit au lecteur d'écran et au survol. */
@@ -133,67 +108,26 @@ export function applyTracings(board: PinBoard, map: maplibregl.Map | null, traci
   );
 }
 
-/** Le dessin en cours : sa forme, et ses points qu'on glisse. */
-export function applyDraft(
-  rt: TracingsRuntime,
-  map: maplibregl.Map | null,
-  draft: TracingDraft | null,
-  names: { vertex: (n: number) => string; radius: string },
-  change: (next: (d: TracingDraft) => TracingDraft) => void,
-): void {
-  const src = map?.getSource("tracing-draft") as maplibregl.GeoJSONSource | undefined;
-  if (!map || !src) return;
-  paintDraft(src, draft);
-  if (rt.dragging) return;
-  rt.draft.forEach((m) => m.remove());
-  rt.draft = [];
-  if (!draft) return;
-
-  const handle = (at: LngLat, text: string, name: string, onDrag: (ll: LngLat) => TracingDraft, commit: (ll: LngLat) => void) => {
-    const el = document.createElement("div");
-    el.className = "carte-sommet";
-    el.innerHTML = `<div style="width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;font:700 10px/1 Inter,system-ui,sans-serif;color:${MAP_INK};background:${DRAFT_COLOR};box-shadow:0 0 0 2px ${MAP_PAPER},0 0 0 3.5px ${MAP_INK};cursor:grab">${text}</div>`;
-    el.addEventListener("click", (e) => e.stopPropagation());
-    const mk = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(at).addTo(map);
-    el.setAttribute("aria-label", name);
-    el.title = name;
-    const here = (): LngLat => {
-      const { lng, lat } = mk.getLngLat();
-      return [lng, lat];
-    };
-    mk.on("dragstart", () => {
-      rt.dragging = true;
-    });
-    mk.on("drag", () => paintDraft(src, onDrag(here())));
-    mk.on("dragend", () => {
-      rt.dragging = false;
-      commit(here());
-    });
-    rt.draft.push(mk);
+/** Le dessin d'un tracé, tel que `draft.ts` le montre et le reprend. */
+export function tracingHand(draft: TracingDraft, commit: DraftHand<TracingDraft>["commit"], names: DraftHand<TracingDraft>["names"]): DraftHand<TracingDraft> {
+  return {
+    draft,
+    commit,
+    names,
+    look: (d) => {
+      const shape = draftShape(d);
+      const ring = ringOf(shape);
+      const line = d.kind === "route" ? lineOf(shape) : d.kind === "perimeter" ? d.pts : [];
+      return {
+        pts: d.pts,
+        color: DRAFT_COLOR,
+        geometry: ring.length ? { type: "Polygon", coordinates: [ring] } : line.length > 1 ? { type: "LineString", coordinates: line } : null,
+        ...(d.kind === "perimeter" && d.shape === "circle" ? { radiusM: d.radiusM } : d.kind === "roadblock" ? {} : { path: d.kind === "route" ? "open" : "closed" }),
+      };
+    },
+    move: movePoint,
+    resize: (d, m) => ({ ...d, radiusM: Math.min(TRACING_LIMITS.radiusMax, Math.max(TRACING_LIMITS.radiusMin, m)) }),
   };
-
-  const circle = draft.kind === "perimeter" && draft.shape === "circle";
-  draft.pts.forEach((p, i) => {
-    handle(p, circle || draft.kind === "roadblock" ? "" : String(i + 1), names.vertex(i + 1), (ll) => movePoint(draft, i, ll), (ll) => change((d) => movePoint(d, i, ll)));
-  });
-  if (circle && draft.pts.length === 1) {
-    // Une poignée sur le bord : on règle le rayon sur la carte, à l'œil.
-    const center = draft.pts[0];
-    const radius = (ll: LngLat) => Math.min(TRACING_LIMITS.radiusMax, Math.max(TRACING_LIMITS.radiusMin, Math.round((haversineKm(center, ll) * 1000) / 10) * 10));
-    handle(offset(center, draft.radiusM / 1000, 90), "↔", names.radius, (ll) => ({ ...draft, radiusM: radius(ll) }), (ll) => change((d) => ({ ...d, radiusM: radius(ll) })));
-  }
-}
-
-function paintDraft(src: maplibregl.GeoJSONSource, d: TracingDraft | null): void {
-  if (!d || d.pts.length === 0) return void src.setData(VIDE);
-  const shape = draftShape(d);
-  const ring = ringOf(shape);
-  const geometry: GeoJSON.Geometry | null = ring.length
-    ? { type: "Polygon", coordinates: [ring] }
-    : d.kind !== "roadblock" && d.pts.length > 1
-      ? { type: "LineString", coordinates: d.kind === "route" ? lineOf(shape) : d.pts }
-      : null;
-  src.setData(geometry ? { type: "Feature", properties: {}, geometry } : VIDE);
 }
 
 /** Amène la carte sur un tracé : un barrage de près, le reste en entier. */

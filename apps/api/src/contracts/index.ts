@@ -89,6 +89,7 @@ import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { PointView, PointsBoardView } from "@/modules/points/application/points.service";
 import type { ReleaseView, ReleasesBoardView } from "@/modules/releases/application/releases.service";
 import type { ExercisePass, ExercisesBoardView, ExerciseView } from "@/modules/exercises/application/exercises.service";
+import type { SketchView, SketchesBoardView } from "@/modules/sketches/application/sketches.service";
 import type { TracingView, TracingsBoardView } from "@/modules/tracings/application/tracings.service";
 import type { SignalView, SignalsBoardView } from "@/modules/signals/application/signals.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
@@ -226,6 +227,8 @@ export interface ContractTypes {
   ExerciseView: ExerciseView;
   ExercisesBoardView: ExercisesBoardView;
   ExercisePass: ExercisePass;
+  SketchView: SketchView;
+  SketchesBoardView: SketchesBoardView;
   TracingView: TracingView;
   TracingsBoardView: TracingsBoardView;
   SignalsBoardView: SignalsBoardView;

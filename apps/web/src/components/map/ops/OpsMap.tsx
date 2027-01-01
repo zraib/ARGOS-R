@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DrawPanel } from "@/components/drawing/DrawPanel";
+import { DrawStatus } from "@/components/drawing/DrawStatus";
 import { Dock, MeasureCard, type DockTool } from "@/components/map/ops/Dock";
 import { LayerChips } from "@/components/map/ops/LayerChips";
 import { LayersSheet } from "@/components/map/ops/LayersSheet";
@@ -18,8 +20,6 @@ import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel } from "@/components/map/parts/Panel";
 import { useSelection } from "@/components/map/parts/useSelection";
 import { WindRose } from "@/components/map/WindRose";
-import { TracingStatus } from "@/components/tracings/TracingStatus";
-import { TracingsPanel } from "@/components/tracings/TracingsPanel";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { MAP_SURFACE } from "@/lib/map/overlay";
@@ -55,7 +55,7 @@ const RIGHT = `${BOTTOM_SHEET} lg:end-[62px] lg:top-3 lg:w-[330px] lg:max-h-[cal
  */
 export function OpsMap({ home = false }: { home?: boolean }) {
   const t = useDict();
-  const { carte: c, traces } = useModules();
+  const { carte: c, croquis } = useModules();
   const role = useArgos((s) => s.role);
   const permissions = useArgos((s) => s.permissions);
   const selMarker = useArgos((s) => s.selMarker);
@@ -68,9 +68,9 @@ export function OpsMap({ home = false }: { home?: boolean }) {
   const measuring = useArgos((s) => s.measure.on);
   const setMeasure = useArgos((s) => s.setMeasure);
   const loadTracings = useArgos((s) => s.loadTracings);
-  const draws = useArgos((s) => (s.tracingsBoard?.drawsFor.length ?? 0) > 0);
-  const drawsFor = useArgos((s) => s.tracingsBoard?.drawsFor);
-  const drawing = useArgos((s) => s.tracingDraft !== null);
+  const loadSketches = useArgos((s) => s.loadSketches);
+  const draws = useArgos((s) => s.sketchesBoard?.draws || (s.tracingsBoard?.drawsFor.length ?? 0) > 0);
+  const drawing = useArgos((s) => s.tracingDraft !== null || s.sketchDraft !== null);
   const tracingFor = useArgos((s) => s.tracingFor);
   const openTracingTool = useArgos((s) => s.openTracingTool);
   const setMapCenter = useArgos((s) => s.setMapCenter);
@@ -98,7 +98,8 @@ export function OpsMap({ home = false }: { home?: boolean }) {
 
   useEffect(() => {
     void loadTracings();
-  }, [loadTracings, permissions]);
+    void loadSketches();
+  }, [loadTracings, loadSketches, permissions]);
 
   // Un seul outil à la fois prend les clics de la carte.
   const openTool = (next: Tool | null) => {
@@ -180,7 +181,7 @@ export function OpsMap({ home = false }: { home?: boolean }) {
   };
 
   const tools: DockTool[] = [
-    ...(mayRead(permissions, "tracings:view") ? [{ key: "draw", icon: UI_ICONS.pencil, label: c.dock_draw, on: tool === "draw", onPick: () => openTool(tool === "draw" ? null : "draw") }] : []),
+    ...(mayRead(permissions, "sketches:view") || mayRead(permissions, "tracings:view") ? [{ key: "draw", icon: UI_ICONS.pencil, label: c.dock_draw, on: tool === "draw", onPick: () => openTool(tool === "draw" ? null : "draw") }] : []),
     {
       key: "measure",
       icon: UI_ICONS.ruler,
@@ -221,7 +222,7 @@ export function OpsMap({ home = false }: { home?: boolean }) {
             {/* Les avis : ce qui est calculé, un dessin ou une pose en cours au doigt, l'absence de fond de carte. */}
             <div className="flex flex-col items-start gap-1.5 lg:max-w-[calc(100%-480px)] lg:self-center">
               <SimNotes />
-              {drawing && tool === "draw" && folded && <TracingStatus onOpen={() => setFolded(false)} />}
+              {drawing && tool === "draw" && folded && <DrawStatus onOpen={() => setFolded(false)} />}
               {armedPost && folded && (
                 <div role="status" className={`pointer-events-auto flex max-w-full items-center gap-1 rounded-xl py-1 pe-1 ps-3 lg:hidden ${MAP_SURFACE}`}>
                   <Icon path={UI_ICONS.target} size={15} className="shrink-0 text-accent" />
@@ -242,8 +243,8 @@ export function OpsMap({ home = false }: { home?: boolean }) {
             </MapPanel>
           ) : (
             tool && (
-              <MapPanel key={tool} panelRef={panelRef} title={tool === "draw" ? traces.tool : t.map_edit_mode} icon={tool === "draw" ? UI_ICONS.pencil : UI_ICONS.flag} onClose={closeTool} onFold={() => setFolded(true)} className={`${LEFT} ${hide}`}>
-                {tool === "draw" ? <TracingsPanel incidentId={drawOn && drawsFor?.includes(drawOn) ? drawOn : undefined} onDone={() => setDrawOn(null)} /> : <PostToolbox />}
+              <MapPanel key={tool} panelRef={panelRef} title={tool === "draw" ? croquis.tool : t.map_edit_mode} icon={tool === "draw" ? UI_ICONS.pencil : UI_ICONS.flag} onClose={closeTool} onFold={() => setFolded(true)} className={`${LEFT} ${hide}`}>
+                {tool === "draw" ? <DrawPanel incidentId={drawOn ?? undefined} onDone={() => setDrawOn(null)} /> : <PostToolbox />}
               </MapPanel>
             )
           )}

@@ -14,9 +14,10 @@ import { mayRead } from "@/lib/permissions";
 import { isPlumeCandidate } from "@/lib/derive";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
 import { PlacePostModal } from "@/components/map/PlacePostModal";
+import { DrawPanel } from "@/components/drawing/DrawPanel";
+import { DrawStatus } from "@/components/drawing/DrawStatus";
+import { SketchGestures, hasSketchActs } from "@/components/sketches/SketchCard";
 import { TracingCard, TracingGestures } from "@/components/tracings/TracingCard";
-import { TracingStatus } from "@/components/tracings/TracingStatus";
-import { TracingsPanel } from "@/components/tracings/TracingsPanel";
 import { WindRose } from "@/components/map/WindRose";
 import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel, PanelBody, PanelFooter, SimBadge } from "@/components/map/parts/Panel";
@@ -69,7 +70,7 @@ export function MapWorkspace({
   home?: boolean;
 }) {
   const t = useDict();
-  const { carte: c, traces } = useModules();
+  const { carte: c, croquis } = useModules();
   const etroit = useEtroit();
   const permissions = useArgos((s) => s.permissions);
   const incidents = useArgos((s) => s.incidents);
@@ -89,7 +90,8 @@ export function MapWorkspace({
   const setFireArming = useArgos((s) => s.setFireArming);
   const armPost = useArgos((s) => s.armPost);
   const loadTracings = useArgos((s) => s.loadTracings);
-  const dessine = useArgos((s) => s.tracingDraft !== null);
+  const loadSketches = useArgos((s) => s.loadSketches);
+  const dessine = useArgos((s) => s.tracingDraft !== null || s.sketchDraft !== null);
   const tracingFor = useArgos((s) => s.tracingFor);
   const openTracingTool = useArgos((s) => s.openTracingTool);
   const setMapCenter = useArgos((s) => s.setMapCenter);
@@ -105,6 +107,7 @@ export function MapWorkspace({
   const sel = useSelection();
   /** Le tracé sélectionné a-t-il un geste pour ce compte ? Sinon, pas de pied de fiche vide. */
   const traceActs = useArgos((s) => Boolean(sel?.trace && s.tracingsBoard?.tracings.some((t) => t.id === sel.trace && t.may.length > 0)));
+  const sketchActs = useArgos((s) => hasSketchActs(s, sel?.sketch));
 
   const [full, setFull] = useState(false);
   /** Panneau d'outil ouvert — un seul à la fois, fermé par défaut. */
@@ -150,7 +153,8 @@ export function MapWorkspace({
   // changement fait ailleurs arrive ensuite par le direct.
   useEffect(() => {
     void loadTracings();
-  }, [loadTracings, permissions]);
+    void loadSketches();
+  }, [loadTracings, loadSketches, permissions]);
 
   // « Tracer sur la carte », demandé depuis la fiche d'un incident : l'outil
   // s'ouvre sur son lieu, et cette opération est proposée.
@@ -279,13 +283,13 @@ export function MapWorkspace({
     fire: { icon: TYPE_ICONS.wildfire, label: t.fire_panel },
     nrbc: { icon: UI_ICONS.nrbc, label: t.nrbc_panel },
     // Périmètres, barrages et itinéraires de la conduite (ADR 0057).
-    trace: { icon: UI_ICONS.outline, label: traces.tool },
+    trace: { icon: UI_ICONS.pencil, label: croquis.tool },
   };
   // Un outil dont le serveur refuserait la lecture n'est pas proposé : le
   // suivi aérien (`aviation:view`), le panache (`nrbc:view`). Les simulateurs
   // de crue et de feu, calculés sur le poste, restent à qui voit la carte.
   const cles: MapPanelKey[] = ["layers"];
-  if (mayRead(permissions, "tracings:view")) cles.push("trace");
+  if (mayRead(permissions, "sketches:view") || mayRead(permissions, "tracings:view")) cles.push("trace");
   if (mayRead(permissions, "aviation:view")) cles.push("air");
   cles.push("legend", "flood", "fire");
   // Le bouton NRBC existe dès qu'un incident chimique est en cours (ou qu'un
@@ -392,7 +396,7 @@ export function MapWorkspace({
               ) : openPanel === "fire" ? (
                 <FirePanel />
               ) : openPanel === "trace" ? (
-                <TracingsPanel incidentId={traceIncident ?? undefined} onDone={() => setTraceIncident(null)} />
+                <DrawPanel incidentId={traceIncident ?? undefined} onDone={() => setTraceIncident(null)} />
               ) : (
                 <NrbcPanel />
               )}
@@ -485,7 +489,7 @@ export function MapWorkspace({
 
               {/* Un dessin en cours, son panneau replié : combien de points, et le retour au panneau. */}
               {dessine && openPanel === "trace" && !outilVisible("trace") && (
-                <TracingStatus
+                <DrawStatus
                   onOpen={() => {
                     setVueFeuille("outil");
                     setPliee(false);
@@ -536,9 +540,10 @@ export function MapWorkspace({
                   {sel.trace && <TracingCard id={sel.trace} />}
                   {sel.responsible && <ResponsibleCard {...sel.responsible} hideIfNone={sel.responsible.kind === "hospital"} />}
                 </PanelBody>
-                {(sel.action || sel.remove || traceActs) && (
+                {(sel.action || sel.remove || traceActs || sketchActs) && (
                   <PanelFooter>
                     {sel.trace && <TracingGestures key={sel.trace} id={sel.trace} />}
+                    {sel.sketch && <SketchGestures key={sel.sketch} id={sel.sketch} />}
                     {sel.action && (
                       <button type="button" className="btn-secondaire min-h-11 flex-1 text-[13px] lg:min-h-9" onClick={sel.action}>
                         {t.view}
