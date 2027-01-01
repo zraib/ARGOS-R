@@ -3719,13 +3719,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "minItems": 2,
         "maxItems": 2
+      },
+      "pop": {
+        "type": "number",
+        "description": "Habitants de la commune au recensement de 2024 (RGPH, Haut-Commissariat au Plan)."
       }
     },
     "required": [
       "v",
       "province",
       "region",
-      "ll"
+      "ll",
+      "pop"
     ]
   },
   "CommandAct": {

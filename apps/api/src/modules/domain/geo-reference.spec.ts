@@ -35,6 +35,17 @@ describe("référentiel géographique — cohérence des trois niveaux", () => {
     expect(new Set(noms).size).toBe(noms.length);
   });
 
+  it("porte la population du RGPH 2024 : chaque commune a ses habitants, et le total est celui du recensement", () => {
+    const sans = CITIES_MA.filter((c) => !Number.isInteger(c.pop) || c.pop <= 0).map((c) => c.v);
+    expect(sans).toEqual([]);
+    expect(CITIES_MA.reduce((n, c) => n + c.pop, 0)).toBe(36_828_330);
+    const ville = (v: string) => CITIES_MA.find((c) => c.v === v)?.pop;
+    expect(ville("Casablanca")).toBe(3_215_935);
+    expect(ville("Marrakech")).toBe(1_002_697);
+    // Cinq villes choisies à la main s'écrivent autrement au recensement : Mohammadia, Kelâat Sraghna, Taroudannt, Arfoud, Er-Rissani.
+    expect([ville("Mohammedia"), ville("El Kelâa des Sraghna"), ville("Taroudant"), ville("Erfoud"), ville("Rissani")]).toEqual([194_358, 106_418, 83_496, 28_912, 4_353]);
+  });
+
   it("réunit les 1 503 communes du RGPH 2024 — chaque province propose les siennes", () => {
     expect(CITIES_MA).toHaveLength(1503);
     const parProvince = new Map<string, number>();

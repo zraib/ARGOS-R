@@ -1,10 +1,12 @@
 // ============================================================================
 // components/map/layers/shake.ts — un séisme simulé sur la carte (ADR 0104)
 //
-// Ce que la carte montre d'un séisme joué : son épicentre, et les zones
-// d'égale intensité, chacune à la teinte de son degré et marquée de son
-// chiffre romain. Aucune couche ne porte de texte : les étiquettes sont des
-// éléments posés sur la carte.
+// Ce que la carte montre d'un séisme joué : son épicentre, les zones d'égale
+// intensité, chacune à la teinte de son degré et marquée de son chiffre
+// romain, et les communes secouées, chacune d'un point à la mesure de ses
+// habitants (ADR 0106) : on voit où sont les gens dans chaque zone. Aucune
+// couche ne porte de texte : les étiquettes sont des éléments posés sur la
+// carte.
 //
 // Le séisme simulé ne se voit que sur son écran : sur la carte d'une opération
 // il se lirait comme un séisme survenu.
@@ -14,8 +16,9 @@ import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { MAP_PAPER } from "@/lib/map/palette";
 import { framePadding, screenIsRtl } from "@/lib/map/vue";
+import { exposureOf, type Settlement } from "@/lib/quake/exposure";
 import { roman } from "@/lib/quake/intensity";
-import { EPICENTRE_COLOR, degreeColor } from "@/lib/quake/palette";
+import { EPICENTRE_COLOR, TOWN_COLOR, degreeColor } from "@/lib/quake/palette";
 import { bandRing, destination, type QuakeRun } from "@/lib/quake/result";
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -24,6 +27,8 @@ const DEGREE_PAINT: maplibregl.ExpressionSpecification = ["match", ["get", "degr
 /** Ce que la carte garde d'un séisme entre deux réglages. */
 class ShakeRuntime {
   shown: QuakeRun | null = null;
+  /** Les communes comptées au dernier tracé : elles arrivent parfois après le séisme. */
+  towns: readonly Settlement[] | null = null;
   labels: maplibregl.Marker[] = [];
 }
 
@@ -53,6 +58,22 @@ export function setupShakeLayers(map: maplibregl.Map): void {
     filter: ["==", ["get", "part"], "epicentre"],
     paint: { "circle-radius": 6.5, "circle-color": EPICENTRE_COLOR, "circle-stroke-color": MAP_PAPER, "circle-stroke-width": 2.5 },
   });
+  // Les communes secouées : un point à la mesure des habitants, sombre sur toutes les teintes de zone.
+  map.addSource("shake-towns", { type: "geojson", data: EMPTY });
+  map.addLayer({
+    id: "shake-towns",
+    type: "circle",
+    source: "shake-towns",
+    paint: {
+      // La surface du point suit la population : 1 000 habitants à peine visibles, un million bien là.
+      "circle-radius": ["interpolate", ["linear"], ["sqrt", ["get", "pop"]], 30, 2, 320, 5, 1000, 12, 1800, 18],
+      "circle-color": TOWN_COLOR,
+      "circle-opacity": 0.62,
+      "circle-stroke-color": MAP_PAPER,
+      "circle-stroke-width": 1,
+      "circle-stroke-opacity": 0.9,
+    },
+  });
   // Ce qui était montré avant le changement de fond ne l'est plus : tout se repose.
   runtimeOf(map).shown = null;
 }
@@ -72,17 +93,23 @@ function chip(text: string, degree: number): HTMLElement {
  * Dessine le séisme joué, ou l'efface. Les zones sont des couronnes : chacune
  * garde sa teinte, sans que celles du dessus l'assombrissent.
  */
-export function applyShake(map: maplibregl.Map, run: QuakeRun | null): void {
+export function applyShake(map: maplibregl.Map, run: QuakeRun | null, settlements: readonly Settlement[] = []): void {
   const rt = runtimeOf(map);
   const src = map.getSource("shake-bands") as maplibregl.GeoJSONSource | undefined;
-  if (!src || rt.shown === run) return;
+  const towns = map.getSource("shake-towns") as maplibregl.GeoJSONSource | undefined;
+  if (!src || (rt.shown === run && rt.towns === settlements)) return;
   rt.shown = run;
+  rt.towns = settlements;
   for (const m of rt.labels) m.remove();
   rt.labels = [];
   if (!run) {
     src.setData(EMPTY);
+    towns?.setData(EMPTY);
     return;
   }
+  // Les plus peuplées dessous : une petite commune ne disparaît pas sous sa voisine.
+  const shaken = [...exposureOf(run, settlements).communes].sort((a, b) => b.pop - a.pop);
+  towns?.setData({ type: "FeatureCollection", features: shaken.map((c) => ({ type: "Feature", properties: { pop: c.pop, degree: c.degree }, geometry: { type: "Point", coordinates: c.ll } })) });
   const features: GeoJSON.Feature[] = [];
   // Du plus fort au plus faible : la couronne d'un degré va de sa limite à celle du degré au-dessus.
   let inner: [number, number][] | null = null;
@@ -117,7 +144,7 @@ export function frameShake(map: maplibregl.Map, run: QuakeRun, duration = 900): 
 /** Ce que le magasin porte du séisme simulé, posé sur la carte ; rien hors de son écran. */
 export function syncShake(map: maplibregl.Map, on: boolean): void {
   const st = useArgos.getState();
-  applyShake(map, on ? st.shakeRun : null);
+  applyShake(map, on ? st.shakeRun : null, st.cities);
   if (on && st.shakeLook && st.shakeRun) {
     st.lookAtShake(false);
     frameShake(map, st.shakeRun, 700);
