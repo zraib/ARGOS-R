@@ -17,6 +17,7 @@ import { SimWorkspace } from "@/components/simulation/SimWorkspace";
 import { resolvePoint } from "@/lib/geo";
 import { formatNumber, tpl } from "@/lib/i18n/format";
 import { TYPE_ICONS } from "@/lib/icons";
+import { exposureOf } from "@/lib/quake/exposure";
 import { observedQuake, paramsOf, playedFor, resultOf, type QuakeRun } from "@/lib/quake/result";
 import { quakeSites } from "@/lib/quake/sites";
 import type { ScenarioParams, ScenarioPlaceDraft } from "@/lib/scenarios";
@@ -106,7 +107,7 @@ export function QuakeWorkspace() {
               st.showToast(m.simu.scen.created);
               return;
             }
-            const r = await st.recordScenarioResult(id, resultOf(registering, quakeSites(st)));
+            const r = await st.recordScenarioResult(id, resultOf(registering, quakeSites(st), st.cities.length > 0 ? exposureOf(registering, st.cities) : null));
             st.attachShakeScenario(id);
             if (r.ok) st.markShakeSaved(registering);
             st.showToast(r.ok ? tpl(m.simu.model.saved_new, { id }) : m.simu.scen.created);

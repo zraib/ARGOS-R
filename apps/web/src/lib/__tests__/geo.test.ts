@@ -16,9 +16,9 @@ const provinces: Province[] = [
   { v: "Rabat", region: "Rabat-Salé-Kénitra", x: 0, y: 0, ll: [-6.84, 34.02] },
 ];
 const cities: City[] = [
-  { v: "Marrakech", province: "Marrakech", region: "Marrakech-Safi", ll: [-8.0, 31.63] },
-  { v: "Safi", province: "Safi", region: "Marrakech-Safi", ll: [-9.23, 32.3] },
-  { v: "Rabat", province: "Rabat", region: "Rabat-Salé-Kénitra", ll: [-6.84, 34.02] },
+  { v: "Marrakech", province: "Marrakech", region: "Marrakech-Safi", ll: [-8.0, 31.63], pop: 1002697 },
+  { v: "Safi", province: "Safi", region: "Marrakech-Safi", ll: [-9.23, 32.3], pop: 323888 },
+  { v: "Rabat", province: "Rabat", region: "Rabat-Salé-Kénitra", ll: [-6.84, 34.02], pop: 509916 },
 ];
 
 describe("cascade région → province → ville", () => {

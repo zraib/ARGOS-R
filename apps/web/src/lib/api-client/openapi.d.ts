@@ -9919,6 +9919,8 @@ export interface components {
                 number,
                 number
             ];
+            /** @description Habitants de la commune au recensement de 2024 (RGPH, Haut-Commissariat au Plan). */
+            pop: number;
         };
         /** @description Un geste de commandement : qui, quand, et pourquoi. */
         CommandAct: {

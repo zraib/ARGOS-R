@@ -71,6 +71,23 @@ export function spreadAt(depthKm: number, km: number): number {
 }
 
 /**
+ * L'intensité d'une secousse forte : un écart type au-dessus de la médiane, ce
+ * qu'un lieu sur six dépasse. C'est l'hypothèse défavorable d'une estimation,
+ * pas un autre séisme (ADR 0106).
+ */
+export function strongIntensity(mag: number, depthKm: number, km: number): number {
+  return rawIntensity(mag, depthKm, km) + spreadAt(depthKm, km);
+}
+
+/**
+ * La plus forte réplique qu'on attend d'un séisme : en moyenne 1,2 de moins
+ * que le choc principal, quelle que soit sa magnitude (loi de Båth, 1965). Une
+ * moyenne : des répliques plus fortes ont été observées.
+ */
+export const BATH_GAP = 1.2;
+export const largestAftershock = (mag: number): number => Math.round((mag - BATH_GAP) * 10) / 10;
+
+/**
  * Le degré qu'une intensité désigne. Une intensité se lit en degrés entiers :
  * le degré VI va de 5,5 à 6,5.
  */
