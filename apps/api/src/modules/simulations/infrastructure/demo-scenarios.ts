@@ -118,7 +118,7 @@ export function demoScenariosState(now: Date): ScenariosState {
       name: "Feu de forêt — Chefchaouen, vent de Chergui",
       hazard: "fire",
       place: { label: "Massif de Talassemtane", province: "Chefchaouen", region: "Tanger-Tétouan-Al Hoceïma", ll: [-5.15, 35.14] },
-      params: { fuel: "maquis", windKmh: 45, windFromDeg: 90, tempC: 38, humidityPct: 18, horizonH: 8 },
+      params: { fuel: "maquis", windKmh: 45, windFromDeg: 90, tempC: 38, humidityPct: 18, livePct: 70, horizonH: 8 },
       toll: { injured: 30, urgent: 4, dead: 0, sheltered: 900, units: 9 },
       note: "À calculer avant la saison des feux : sert à décider du prépositionnement des moyens aériens.",
       status: "draft",

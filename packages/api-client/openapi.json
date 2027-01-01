@@ -23249,7 +23249,19 @@
           },
           "fuel": {
             "type": "string",
-            "description": "Feu : combustible dominant."
+            "enum": [
+              "grass",
+              "savanna",
+              "crops",
+              "scrub",
+              "matorral",
+              "maquis",
+              "understory",
+              "litter",
+              "litter_loose",
+              "forest"
+            ],
+            "description": "Feu : combustible dominant, un des lits normalisés."
           },
           "tempC": {
             "type": "number",
@@ -23262,6 +23274,12 @@
             "minimum": 0,
             "maximum": 100,
             "description": "Feu : humidité relative (%)."
+          },
+          "livePct": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 300,
+            "description": "Feu : eau dans la végétation vivante (% de la masse sèche)."
           },
           "source": {
             "type": "string",
@@ -23543,6 +23561,7 @@
               "atp45",
               "erg",
               "bakun-wentworth",
+              "rothermel",
               "front",
               "runoff",
               "okada-swe"
@@ -38975,6 +38994,7 @@
               "erg",
               "front",
               "okada-swe",
+              "rothermel",
               "runoff"
             ]
           },
@@ -39133,13 +39153,29 @@
             "description": "Direction D'OÙ vient le vent, en degrés (0 = nord)."
           },
           "fuel": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "crops",
+              "forest",
+              "grass",
+              "litter",
+              "litter_loose",
+              "maquis",
+              "matorral",
+              "savanna",
+              "scrub",
+              "understory"
+            ]
           },
           "tempC": {
             "type": "number"
           },
           "humidityPct": {
             "type": "number"
+          },
+          "livePct": {
+            "type": "number",
+            "description": "Eau dans la végétation vivante (% de la masse sèche)."
           },
           "source": {
             "type": "string",
@@ -39296,6 +39332,7 @@
               "erg",
               "front",
               "okada-swe",
+              "rothermel",
               "runoff"
             ]
           },

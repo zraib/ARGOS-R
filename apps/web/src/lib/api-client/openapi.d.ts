@@ -8479,12 +8479,17 @@ export interface components {
             windKmh?: number;
             /** @description Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord). */
             windFromDeg?: number;
-            /** @description Feu : combustible dominant. */
-            fuel?: string;
+            /**
+             * @description Feu : combustible dominant, un des lits normalisés.
+             * @enum {string}
+             */
+            fuel?: "grass" | "savanna" | "crops" | "scrub" | "matorral" | "maquis" | "understory" | "litter" | "litter_loose" | "forest";
             /** @description Feu : température de l'air (°C). */
             tempC?: number;
             /** @description Feu : humidité relative (%). */
             humidityPct?: number;
+            /** @description Feu : eau dans la végétation vivante (% de la masse sèche). */
+            livePct?: number;
             /**
              * @description Crue : d'où vient l'eau.
              * @enum {string}
@@ -8576,7 +8581,7 @@ export interface components {
              * @description Le modèle qui produit ces chiffres.
              * @enum {string}
              */
-            model: "atp45" | "erg" | "bakun-wentworth" | "front" | "runoff" | "okada-swe";
+            model: "atp45" | "erg" | "bakun-wentworth" | "rothermel" | "front" | "runoff" | "okada-swe";
             figures: components["schemas"]["ScenarioFigureDto"][];
             reached: components["schemas"]["ScenarioReachDto"][];
             zones: components["schemas"]["ScenarioZoneDto"][];
@@ -13295,7 +13300,7 @@ export interface components {
             status?: "archived" | "computed" | "draft" | "used";
             fields?: components["schemas"]["ScenarioField"][];
             /** @enum {string} */
-            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "runoff";
+            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "rothermel" | "runoff";
             link?: components["schemas"]["ScenarioLink"];
         };
         /** @enum {string} */
@@ -13345,9 +13350,12 @@ export interface components {
             windKmh?: number;
             /** @description Direction D'OÙ vient le vent, en degrés (0 = nord). */
             windFromDeg?: number;
-            fuel?: string;
+            /** @enum {string} */
+            fuel?: "crops" | "forest" | "grass" | "litter" | "litter_loose" | "maquis" | "matorral" | "savanna" | "scrub" | "understory";
             tempC?: number;
             humidityPct?: number;
+            /** @description Eau dans la végétation vivante (% de la masse sèche). */
+            livePct?: number;
             /** @enum {string} */
             source?: "dam" | "lake" | "river";
             /** @description Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
@@ -13401,7 +13409,7 @@ export interface components {
             by: string;
             byName: string;
             /** @enum {string} */
-            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "runoff";
+            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "rothermel" | "runoff";
             figures: components["schemas"]["ScenarioFigure"][];
             reached: components["schemas"]["ScenarioReach"][];
             zones: components["schemas"]["ScenarioZone"][];

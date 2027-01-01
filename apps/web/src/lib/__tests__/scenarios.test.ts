@@ -179,7 +179,7 @@ describe("registre des scénarios — le formulaire", () => {
   it("propose les valeurs du modèle de l'aléa, et aucun point", () => {
     const f = draftFor("fire");
     expect(f.place.ll).toBeNull();
-    expect(f.params).toMatchObject({ windKmh: 25, fuel: "maquis", horizonH: 6 });
+    expect(f.params).toMatchObject({ windKmh: 25, fuel: "matorral", livePct: 80, horizonH: 6 });
     expect(draftFor("plume").params).toMatchObject({ release: "continuous" });
     expect(draftFor("flood").params).toMatchObject({ source: "river" });
     expect(draftChecks(f).params).toBe(true);

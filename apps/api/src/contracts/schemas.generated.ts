@@ -15339,6 +15339,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "erg",
           "front",
           "okada-swe",
+          "rothermel",
           "runoff"
         ]
       },
@@ -15497,13 +15498,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "description": "Direction D'OÙ vient le vent, en degrés (0 = nord)."
       },
       "fuel": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+          "crops",
+          "forest",
+          "grass",
+          "litter",
+          "litter_loose",
+          "maquis",
+          "matorral",
+          "savanna",
+          "scrub",
+          "understory"
+        ]
       },
       "tempC": {
         "type": "number"
       },
       "humidityPct": {
         "type": "number"
+      },
+      "livePct": {
+        "type": "number",
+        "description": "Eau dans la végétation vivante (% de la masse sèche)."
       },
       "source": {
         "type": "string",
@@ -15660,6 +15677,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "erg",
           "front",
           "okada-swe",
+          "rothermel",
           "runoff"
         ]
       },

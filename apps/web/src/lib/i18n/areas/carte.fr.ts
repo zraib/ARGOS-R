@@ -91,7 +91,6 @@ export const CARTE_FR = {
   // --- simulateurs -----------------------------------------------------------
   /** Pastille permanente d'un écran de simulation. */
   sim_chip: "Simulation",
-  sim_note_fire: "Le front de feu tracé est calculé : une hypothèse de travail, pas une observation.",
   sim_note_flood: "L'inondation tracée est calculée : une hypothèse de travail, pas une observation.",
   sim_note_nrbc: "Le panache tracé est un gabarit de planification : une estimation, pas une mesure.",
   sim_note_air: "Entre deux contacts, la position d'un aéronef est extrapolée : une estimation, pas un relevé.",
@@ -107,15 +106,11 @@ export const CARTE_FR = {
   sim_clock_hm: "{h}\u00a0h\u00a0{m}",
   sec_results: "Résultats",
   sec_scenario: "Scénario",
-  sec_weather: "Conditions au point",
   sec_compute: "Calcul",
   sec_zones: "Zones calculées",
   sec_display: "Affichage",
   method: "Méthode et limites",
   impacts_count: "{n} sur {total}",
-  fire_lg_new: "Front qui s'allume",
-  fire_lg_old: "Flammes installées",
-  fire_lg_ember: "Braises",
   flood_views: "Vue du panneau des crues",
   flood_view_feed: "Prévisions",
   flood_view_sim: "Simulateur",

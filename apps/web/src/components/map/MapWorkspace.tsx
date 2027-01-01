@@ -22,7 +22,6 @@ import { WindRose } from "@/components/map/WindRose";
 import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel, PanelBody, PanelFooter, SimBadge } from "@/components/map/parts/Panel";
 import { ChromeButton, ChromeNote, Segments, ToolRail, type RailTool } from "@/components/map/parts/chrome";
-import { FirePanel } from "@/components/map/parts/FirePanel";
 import { FloodPanel } from "@/components/map/parts/FloodPanel";
 import { LayersPanel } from "@/components/map/parts/LayersPanel";
 import { LegendPanel } from "@/components/map/parts/LegendPanel";
@@ -33,7 +32,7 @@ import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SideMark } from "@/components/console/SideMark";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
-export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "flood" | "fire" | "trace";
+export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "flood" | "trace";
 
 /** Une entrée du rail : un outil, ou — sous `lg` — la fiche de l'élément sélectionné. */
 type RailKey = MapPanelKey | "selection";
@@ -84,10 +83,8 @@ export function MapWorkspace({
   const wxGrid = useArgos((s) => s.wxGrid);
   const chatWindows = useArgos((s) => s.chatOpen.length);
   const floodArming = useArgos((s) => s.floodArming);
-  const fireArming = useArgos((s) => s.fireArming);
   const armedPost = useArgos((s) => s.armedPost);
   const setFloodArming = useArgos((s) => s.setFloodArming);
-  const setFireArming = useArgos((s) => s.setFireArming);
   const armPost = useArgos((s) => s.armPost);
   const loadTracings = useArgos((s) => s.loadTracings);
   const loadSketches = useArgos((s) => s.loadSketches);
@@ -137,7 +134,7 @@ export function MapWorkspace({
   // La carte attend un clic (point de départ d'un simulateur, pose d'un
   // poste) : sous lg, la feuille se replie pour la laisser voir — c'est depuis
   // elle qu'on vient d'armer le geste — et revient une fois le point posé.
-  const armement = floodArming || fireArming || armedPost !== null;
+  const armement = floodArming || armedPost !== null;
   const plieeParArmement = useRef(false);
   useEffect(() => {
     if (armement) {
@@ -280,7 +277,6 @@ export function MapWorkspace({
     // Crues : prévisions Flood Hub et simulateur d'inondation (ADR 0010).
     flood: { icon: TYPE_ICONS.flood, label: t.flood_panel },
     // Feux de forêt : simulateur de propagation du front (ADR 0011).
-    fire: { icon: TYPE_ICONS.wildfire, label: t.fire_panel },
     nrbc: { icon: UI_ICONS.nrbc, label: t.nrbc_panel },
     // Périmètres, barrages et itinéraires de la conduite (ADR 0057).
     trace: { icon: UI_ICONS.pencil, label: croquis.tool },
@@ -291,7 +287,7 @@ export function MapWorkspace({
   const cles: MapPanelKey[] = ["layers"];
   if (mayRead(permissions, "sketches:view") || mayRead(permissions, "tracings:view")) cles.push("trace");
   if (mayRead(permissions, "aviation:view")) cles.push("air");
-  cles.push("legend", "flood", "fire");
+  cles.push("legend", "flood");
   // Le bouton NRBC existe dès qu'un incident chimique est en cours (ou qu'un
   // panache est déjà affiché) : la capacité se découvre depuis la carte, sans
   // passer par la fiche incident.
@@ -302,7 +298,7 @@ export function MapWorkspace({
 
   // Un écran de simulation dit ce qui, sur cette carte, est calculé.
   const noteSim =
-    initialPanel === "fire" ? c.sim_note_fire : initialPanel === "flood" ? c.sim_note_flood : initialPanel === "nrbc" ? c.sim_note_nrbc : initialPanel === "air" ? c.sim_note_air : null;
+    initialPanel === "flood" ? c.sim_note_flood : initialPanel === "nrbc" ? c.sim_note_nrbc : initialPanel === "air" ? c.sim_note_air : null;
 
   // La ligne de temps météo occupe le bas de la carte, côté départ : le
   // panneau d'outil s'arrête au-dessus d'elle plutôt que de la recouvrir.
@@ -310,7 +306,6 @@ export function MapWorkspace({
 
   const desarmer = () => {
     if (floodArming) setFloodArming(false);
-    if (fireArming) setFireArming(false);
     if (armedPost) armPost(null);
   };
 
@@ -377,7 +372,7 @@ export function MapWorkspace({
               key={openPanel}
               title={OUTILS[openPanel].label}
               icon={OUTILS[openPanel].icon}
-              badge={openPanel === "fire" || openPanel === "nrbc" ? <SimBadge label={c.sim_chip} /> : undefined}
+              badge={openPanel === "nrbc" ? <SimBadge label={c.sim_chip} /> : undefined}
               onClose={fermerOutil}
               onFold={() => setPliee(true)}
               panelRef={panneauRef}
@@ -393,8 +388,6 @@ export function MapWorkspace({
                 <LegendPanel />
               ) : openPanel === "flood" ? (
                 <FloodPanel defaultView={initialPanel === "flood" ? "sim" : "feed"} />
-              ) : openPanel === "fire" ? (
-                <FirePanel />
               ) : openPanel === "trace" ? (
                 <DrawPanel incidentId={traceIncident ?? undefined} onDone={() => setTraceIncident(null)} />
               ) : (

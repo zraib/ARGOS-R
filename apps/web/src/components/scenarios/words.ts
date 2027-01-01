@@ -95,11 +95,12 @@ export function useScenarioWords(): ScenarioWords {
       params: (s) =>
         PARAM_ORDER[s.hazard]
           .filter((k) => (s.params as Record<string, unknown>)[k] !== undefined && (s.params as Record<string, unknown>)[k] !== "")
-          .map((k) => {
+          .map((k, i) => {
             const value = paramValue(k as keyof ScenarioParams, s.params);
-            return CHOICES.includes(k) ? value : `${str(d.param, k)} ${value}`;
+            // Après le premier, on écrit en minuscules : un choix en entier, un nombre par son seul libellé (« 38 °C » garde sa majuscule).
+            if (CHOICES.includes(k)) return i === 0 ? value : low(value);
+            return `${i === 0 ? str(d.param, k) : low(str(d.param, k))} ${value}`;
           })
-          .map((part, i) => (i === 0 ? part : low(part)))
           .join(" · "),
       need: (k) => d.trial_need[k],
       figure: (fi) => str(d.figure, fi.key),
@@ -132,7 +133,7 @@ export function useScenarioWords(): ScenarioWords {
 const PARAM_ORDER: Record<ScenarioHazard, readonly string[]> = {
   quake: ["magnitude", "depthKm", "night"],
   plume: ["substanceName", "quantityKg", "release", "windKmh", "windFromDeg"],
-  fire: ["fuel", "windKmh", "windFromDeg", "tempC", "humidityPct", "horizonH"],
+  fire: ["fuel", "windKmh", "windFromDeg", "tempC", "humidityPct", "livePct", "horizonH"],
   flood: ["source", "flow", "horizonH"],
   tsunami: ["fault", "magnitude", "mechanism", "srcLat", "srcLng", "strikeDeg", "dipDeg", "topKm", "horizonH"],
 };

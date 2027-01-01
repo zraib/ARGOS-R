@@ -135,6 +135,42 @@ describe("Un tsunami part d'une faille connue ou d'un séisme libre", () => {
   });
 });
 
+describe("Un feu de forêt se décrit par un combustible normalisé", () => {
+  const massif = { label: "Massif de Talassemtane", province: "Chefchaouen", region: "Tanger-Tétouan-Al Hoceïma", ll: [-5.15, 35.14] as [number, number] };
+  const fire = (params: ScenarioInput["params"]): ScenarioInput => quake({ name: "Feu de forêt de Chefchaouen", hazard: "fire", place: massif, params });
+  const dry = { fuel: "maquis", windKmh: 45, windFromDeg: 90, tempC: 38, humidityPct: 18, livePct: 70, horizonH: 8 } as const;
+
+  it("garde le combustible, l'air, et l'eau de la végétation vivante", () => {
+    const state = createScenario(emptyScenariosState(), fire(dry), actor, at);
+    expect(one(state).params).toEqual(dry);
+  });
+
+  it("refuse un combustible hors de la liste, une végétation plus sèche que du bois mort, une durée de plus d'un jour", () => {
+    const empty = emptyScenariosState();
+    expect(() => createScenario(empty, fire({ ...dry, fuel: "eucalyptus" as never }), actor, at)).toThrow(/Combustible du feu inconnu/);
+    expect(() => createScenario(empty, fire({ ...dry, livePct: 10 }), actor, at)).toThrow(/livePct.*hors bornes/);
+    expect(() => createScenario(empty, fire({ ...dry, horizonH: 36 }), actor, at)).toThrow(/durée de 1 à 24 heures/);
+  });
+
+  it("son résultat nomme le modèle de Rothermel, et une fiche d'avant garde le sien", () => {
+    const body: ResultInput = {
+      model: "rothermel",
+      figures: [
+        { key: "burnt_km2", value: 41.2, unit: "km2" },
+        { key: "flame_length", value: 6.3, unit: "m" },
+      ],
+      reached: [{ kind: "city", id: "c:Chefchaouen", name: "Chefchaouen", minutes: 190, value: 4.1, unit: "m" }],
+      zones: [{ key: "burnt", ring: [[-5.2, 35.1], [-5.1, 35.1], [-5.1, 35.2], [-5.2, 35.1]], km2: 41.2 }],
+    };
+    let state = createScenario(emptyScenariosState(), fire(dry), actor, at);
+    state = recordResult(state, "SIM-001", body, actor, at);
+    expect(one(state).result?.model).toBe("rothermel");
+    expect(one(state).result?.zones[0].key).toBe("burnt");
+    expect(() => recordResult(state, "SIM-001", { ...body, model: "front" }, actor, at)).not.toThrow();
+    expect(() => recordResult(state, "SIM-001", { ...body, model: "runoff" }, actor, at)).toThrow(/modèle/i);
+  });
+});
+
 describe("Le cycle d'un scénario", () => {
   const start = () => createScenario(emptyScenariosState(), quake(), actor, at);
 

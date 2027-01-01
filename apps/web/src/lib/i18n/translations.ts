@@ -505,9 +505,6 @@ export interface Dict {
   sim_impacts: string; sim_none_hit: string; sim_hospitals: string; sim_units: string; sim_shelters: string; sim_cities: string;
   sim_err_seed: string; sim_err_dem: string; sim_err_elevation: string;
   sim_play: string; sim_pause: string; sim_replay: string; flood_legend: string; flood_shallow: string; flood_deep: string;
-  fire_panel: string; fire_sim_hint: string; fire_fuel: string; fire_fuel_grass: string; fire_fuel_shrub: string; fire_fuel_conifer: string; fire_fuel_broadleaf: string; fire_fuel_sparse: string;
-  fire_wind: string; fire_wind_from: string; fire_compass: string; fire_humidity: string; fire_temp: string; fire_weather_btn: string; fire_weather_at: string; fire_weather_fail: string;
-  fire_head_ros: string; fire_lb: string; fire_area: string; fire_burning: string; fire_truncated: string;
   // Profil : notifications sonores
   pr_sounds: string; pr_sounds_hint: string; pr_sound_messages: string; pr_sound_messages_hint: string;
   pr_sound_alerts: string; pr_sound_alerts_hint: string; pr_sound_test: string; pr_sound_on: string; pr_sound_off: string;

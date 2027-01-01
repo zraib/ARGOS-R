@@ -3,9 +3,9 @@
 //
 // Le point d'allumage (un point orange) et le front — un canevas peint depuis
 // les instantanés de la course par le socle commun (`layers/spread.ts`), avec
-// la palette du feu (`lib/fire/palette.ts`) : flammes vives au front, rouge
-// sombre quand elles durent, braises grises derrière. Idempotent :
-// `setupStyle` rejoue tout après un changement de fond.
+// la palette du feu (`lib/fire/palette.ts`) : ce qui a brûlé prend la teinte de
+// la flamme qui l'a parcouru, en transparence ; le front porte la même teinte,
+// pleine. Idempotent : `setupStyle` rejoue tout après un changement de fond.
 // ============================================================================
 
 import type maplibregl from "maplibre-gl";
@@ -42,6 +42,16 @@ export function applyFireSeed(map: maplibregl.Map | null, seed: [number, number]
   const src = map?.getSource("fire-seed") as maplibregl.GeoJSONSource | undefined;
   if (!map || !src) return;
   src.setData(seed ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: seed }, properties: {} }] } : VIDE);
+  if (!seed) return;
+  // Le point d'une fiche qu'on ouvre : la carte y vient, de près.
+  if (useArgos.getState().fireLook) {
+    useArgos.setState({ fireLook: false });
+    map.easeTo({ center: seed, zoom: Math.max(map.getZoom(), 11), duration: 900 });
+    return;
+  }
+  // Un point posé hors du champ (des coordonnées tapées) : la carte s'y recentre — sauf si elle est déjà en
+  // route : ce second appel, au même point, couperait le mouvement qui l'y amène de près.
+  if (!map.isMoving() && !map.getBounds().contains(seed)) map.easeTo({ center: seed, duration: 600 });
 }
 
 export class FireRuntime extends SpreadRuntime {}
