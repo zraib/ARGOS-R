@@ -164,7 +164,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/sitreps` | `missions:create` | Publier un compte rendu — IMMUABLE et numéroté une fois publié. |
 | `GET` | `/api/sitreps/missing` | `missions:view` | Entités EN RETARD de compte rendu. |
 | `POST` | `/api/sitreps/remind` | `missions:create` | Relancer le responsable d'une entité en retard de compte rendu. |
-| `GET` | `/api/sub-incident-types` | `subincidents:view` | Catalogue des sous-types + mapping par type d'incident principal |
+| `GET` | `/api/sub-incident-types` | `incidents:view` | Catalogue des sous-types + mapping par type d'incident principal |
 | `GET` | `/api/units` | `teams:view` | Liste des unités visibles. |
 | `POST` | `/api/units` | `teams:create` | Créer une unité (audité) |
 | `DELETE` | `/api/units/{id}` | `units:archive` | Retirer une unité du réseau (audité) — seulement vide et libre |
@@ -218,7 +218,9 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `PATCH` | `/api/nrbc/incidents/{incidentId}` | `nrbc:update` | Identifier la nature du danger NRBC d'un incident, ou la corriger. |
+| `GET` | `/api/nrbc/incidents/{incidentId}/substance` | `incidents:view` | Fiche de la substance identifiée sur un incident NRBC. |
 | `GET` | `/api/nrbc/library` | `nrbc:view` | Bibliothèque de substances dangereuses — recherche et provenance (lot N-3). |
+| `GET` | `/api/nrbc/plume` | `nrbc:view` | Panache chimique d'une hypothèse : un point, une substance, une ampleur, un vent (GeoJSON). |
 | `GET` | `/api/nrbc/plume/{incidentId}` | `nrbc:view` | Panache chimique estimé d'un incident NRBC (GeoJSON). |
 | `GET` | `/api/nrbc/substances` | `nrbc:view` | Catalogue des substances chimiques (table 1 de l'ERG 2024). |
 | `GET` | `/api/nrbc/substances/{id}` | `nrbc:view` | Fiche opérationnelle d'une substance. |
@@ -582,6 +584,20 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/exercises/{id}/enter` | `exercises:view` | Entrer dans l'exercice ouvert, avec son rôle du moment |
 | `POST` | `/api/exercises/{id}/reopen` | `exercises:update` | Rouvrir un exercice là où il s'était arrêté |
 
+## scenarios
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/scenarios` | `scenarios:view` | Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens |
+| `POST` | `/api/scenarios` | `scenarios:create` | Inscrire un scénario (brouillon) — la province et la région se déduisent du point |
+| `DELETE` | `/api/scenarios/{id}` | `scenarios:delete` | Retirer un scénario (inscription en double) — Super Administrateur seulement |
+| `PATCH` | `/api/scenarios/{id}` | `scenarios:create` | Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat |
+| `POST` | `/api/scenarios/{id}/lesson` | `scenarios:create` | Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat |
+| `POST` | `/api/scenarios/{id}/link` | `scenarios:create` | Relier ce que la leçon a fait écrire : un plan, un exercice |
+| `POST` | `/api/scenarios/{id}/result` | `scenarios:create` | Enregistrer le résultat d'un calcul — le scénario devient « calculé » |
+| `POST` | `/api/scenarios/{id}/status` | `scenarios:update` | Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste |
+| `GET` | `/api/scenarios/trial` | `scenarios:view` | Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer |
+
 ## ics
 
 | Méthode | Route | Accès | Rôle |
@@ -611,19 +627,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/dispatch/requests/{id}/settle` | `missions:create` | Hôpital de rattachement : régler la demande d'un de ses hôpitaux de campagne, et dire comment |
 | `POST` | `/api/dispatch/requests/{id}/withdraw` | `missions:create` | Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse |
 
-## scenarios
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/scenarios` | `scenarios:view` | Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens |
-| `POST` | `/api/scenarios` | `scenarios:create` | Inscrire un scénario (brouillon) — la province et la région se déduisent du point |
-| `DELETE` | `/api/scenarios/{id}` | `scenarios:delete` | Retirer un scénario (inscription en double) — Super Administrateur seulement |
-| `PATCH` | `/api/scenarios/{id}` | `scenarios:create` | Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat |
-| `POST` | `/api/scenarios/{id}/lesson` | `scenarios:create` | Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat |
-| `POST` | `/api/scenarios/{id}/link` | `scenarios:create` | Relier ce que la leçon a fait écrire : un plan, un exercice |
-| `POST` | `/api/scenarios/{id}/result` | `scenarios:create` | Enregistrer le résultat d'un calcul — le scénario devient « calculé » |
-| `POST` | `/api/scenarios/{id}/status` | `scenarios:update` | Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste |
-
 ## Exemple de bout en bout
 
 ```bash
@@ -637,7 +640,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-308 chemins · 401 opérations · 40 groupes.
+311 chemins · 404 opérations · 40 groupes.
 
 ## Modifier le contrat
 

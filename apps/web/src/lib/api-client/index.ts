@@ -957,6 +957,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Dire (ou corriger) ce qu'est le danger d'un incident NRBC : toute l'opération est prévenue. */
     identifyNrbc: (incidentId: string, body: IdentifyNrbcBody) =>
       client.PATCH("/api/nrbc/incidents/{incidentId}", { params: { path: { incidentId } }, body }),
+    /** Fiche de la substance identifiée sur un incident, à qui lit l'incident (ADR 0098). */
+    getIncidentSubstance: (incidentId: string) => client.GET("/api/nrbc/incidents/{incidentId}/substance", { params: { path: { incidentId } } }),
     /** Panache estimé d'un incident NRBC : référentiels choisis, échéance H+n. */
     getNrbcPlume: (incidentId: string, models: string, hour: number) =>
       client.GET("/api/nrbc/plume/{incidentId}", {

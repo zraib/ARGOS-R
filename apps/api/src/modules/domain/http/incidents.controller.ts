@@ -388,8 +388,9 @@ export class IncidentsController {
     return victimFor(res.victim, user);
   }
 
+  // Les sous-incidents arrivent avec l'incident : qui le lit doit pouvoir les nommer (ADR 0098).
   @Get("sub-incident-types")
-  @RequirePermission("subincidents:view")
+  @RequirePermission("incidents:view")
   @ApiReturns("SubIncidentCatalog")
   @ApiOperation({ summary: "Catalogue des sous-types + mapping par type d'incident principal" })
   subIncidentTypesList() {

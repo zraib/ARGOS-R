@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plumeHref, substanceHref } from "@/lib/nav";
-import { ALPHABET, indexLetter, isRead, pictogramFor } from "@/lib/nrbc/substance";
+import { ALPHABET, indexLetter, isRead, isWhole, pictogramFor } from "@/lib/nrbc/substance";
 
 describe("bibliothèque des substances — helpers", () => {
   it("la lettre d'index ignore les accents et range le reste sous #", () => {
@@ -23,6 +23,12 @@ describe("bibliothèque des substances — helpers", () => {
     const ref = { id: "chlorine", un: "1017", ergGuide: "124", labels: { fr: "Chlore", en: "Chlorine", ar: "الكلور" }, ergVerified: true };
     expect(isRead(ref)).toBe(false);
     expect(isRead({ ...ref, state: "gas", hasSheet: true })).toBe(true);
+  });
+  it("la fiche d'un incident est complète : elle n'est pas relue au référentiel (ADR 0098)", () => {
+    const ref = { id: "chlorine", un: "1017", ergGuide: "124", labels: { fr: "Chlore", en: "Chlorine", ar: "الكلور" }, ergVerified: true };
+    expect(isWhole(ref)).toBe(false);
+    expect(isWhole({ ...ref, state: "gas", hasSheet: true })).toBe(false);
+    expect(isWhole({ ...ref, state: "gas", sheetVerified: false })).toBe(true);
   });
 });
 

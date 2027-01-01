@@ -67,6 +67,17 @@ describe("Le danger NRBC via HTTP", () => {
     await base().get(`/api/nrbc/plume/${FUITE}`).set(await as("wali", "w.casa")).expect(200);
   });
 
+  it("qui lit l'opération lit la fiche de sa substance, sans ouvrir le référentiel (ADR 0098)", async () => {
+    const hopital = await as("resp_hospital", "s.moutaouakil");
+    const res = await base().get(`/api/nrbc/incidents/${FUITE}/substance`).set(hopital).expect(200);
+    expect(res.body).toMatchObject({ id: "chlorine", sheet: { ppe: expect.any(String) }, large: { isolationM: expect.any(Number) } });
+    await base().get("/api/nrbc/substances/chlorine").set(hopital).expect(403);
+    await base().get("/api/nrbc/library").set(hopital).expect(403);
+    // Hors de portée, ou sans substance identifiée : il n'y a rien à lire.
+    await base().get(`/api/nrbc/incidents/${FUITE}/substance`).set(await as("wali", "w.marrakech")).expect(404);
+    await base().get(`/api/nrbc/incidents/${SEISME}/substance`).set(await as("coia", "a.berrami")).expect(404);
+  });
+
   it("refuse une substance absente du catalogue (400) et un incident d'une autre nature (409)", async () => {
     expect((await identify("coia", "a.berrami", { family: "C", substanceId: "eau-de-javel-maison" })).status).toBe(400);
     expect((await identify("coia", "a.berrami", { family: "C" }, SEISME)).status).toBe(409);

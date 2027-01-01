@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useArgos } from "@/lib/store";
 import type { Incident, NrbcSubstance } from "@/lib/types";
 
-/** La substance déclarée et ses distances ERG, lues au catalogue quand il y en a une. */
+/** La substance qu'on est en train de déclarer et ses distances ERG, lues au catalogue. Sur une fiche : `useIncidentSubstance`. */
 export function useSubstance(nrbc: Incident["nrbc"]): { substance?: NrbcSubstance; distances?: NrbcSubstance["large"] } {
   const substances = useArgos((s) => s.nrbcSubstances);
   const ensure = useArgos((s) => s.ensureNrbcSubstances);

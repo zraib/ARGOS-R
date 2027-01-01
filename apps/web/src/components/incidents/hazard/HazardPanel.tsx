@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HazardComposer } from "@/components/incidents/hazard/HazardComposer";
 import { HazardFacts } from "@/components/incidents/hazard/HazardFacts";
-import { useSubstance } from "@/components/incidents/hazard/useSubstance";
+import { useIncidentSubstance } from "@/components/incidents/hazard/useIncidentSubstance";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
@@ -43,18 +43,19 @@ export function HazardPanel({ incident }: { incident: Incident }) {
   const reads = useCan("nrbc:view");
   const [saying, setSaying] = useState(false);
   const nrbc = incident.nrbc;
-  const { substance, distances } = useSubstance(nrbc);
+  const reading = useIncidentSubstance(incident);
   useEffect(() => {
     void loadTracings();
   }, [loadTracings]);
-  const isolationM = distances?.isolationM;
+  const isolationM = reading.state === "read" ? reading.distances?.isolationM : undefined;
   // Déjà bouclé à cette distance : le tracé est sous ce panneau, le bouton n'a plus rien à offrir.
   const drawn = board?.tracings.some((x) => x.incidentId === incident.id && x.kind === "perimeter" && x.state !== "lifted" && (x.radiusM ?? 0) >= (isolationM ?? 0));
   const draws = open && mapOpen && !!isolationM && !!board?.drawsFor.includes(incident.id) && !drawn;
 
   /** Le cercle d'isolement, déjà posé sur l'incident : il reste à le vérifier et à l'enregistrer. */
   const trace = () => {
-    setDraft({ ...newDraft("perimeter", incident.id), pts: [[incident.ll[0], incident.ll[1]]], radiusM: isolationM!, name: tpl(h.tracing_name, { name: substance!.labels[lang] }) });
+    if (reading.state !== "read" || !isolationM) return;
+    setDraft({ ...newDraft("perimeter", incident.id), pts: [[incident.ll[0], incident.ll[1]]], radiusM: isolationM, name: tpl(h.tracing_name, { name: reading.substance.labels[lang] }) });
     openTool(incident.id);
     router.push(HREF.map);
   };
@@ -99,7 +100,7 @@ export function HazardPanel({ incident }: { incident: Incident }) {
         </>
       }
     >
-      {nrbc ? nrbc.family === "C" ? <HazardFacts nrbc={nrbc} className="sm:grid-cols-3 xl:grid-cols-5" /> : <p className="text-sm text-fg-2">{h.other_family}</p> : <p className="text-sm text-fg-2">{h.unknown}</p>}
+      {nrbc ? nrbc.family === "C" ? <HazardFacts incidentId={incident.id} nrbc={nrbc} reading={reading} className="sm:grid-cols-3 xl:grid-cols-5" /> : <p className="text-sm text-fg-2">{h.other_family}</p> : <p className="text-sm text-fg-2">{h.unknown}</p>}
       {saying && <HazardComposer incident={incident} onClose={() => setSaying(false)} />}
     </Panel>
   );
