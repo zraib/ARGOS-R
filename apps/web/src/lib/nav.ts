@@ -69,7 +69,7 @@ export type NavKey =
 export type GroupKey =
   | "veille" | "prevision" | "planification"
   | "ressources" | "responsabilites"
-  | "incidents" | "conduite" | "suivi" | "liaison"
+  | "conduite" | "moyens" | "victimes" | "suivi" | "liaison"
   | "entrainement" | "scenarios" | "modeles" | "referentiels"
   | "comptes";
 
@@ -102,6 +102,8 @@ export interface NavItem {
    * arrive depuis un autre écran (les traceurs GPS depuis Moyens et équipement).
    */
   offMenu?: boolean;
+  /** L'écran se réduit à l'opération suivie (ADR 0089) : le bandeau porte alors le choix de l'opération. */
+  follows?: boolean;
 }
 
 export interface NavGroup {
@@ -128,10 +130,11 @@ const PREPARENT: Role[] = [
 
 /**
  * Clés qui ne sont qu'un module de la matrice, sans écran à elles : les unités
- * se gèrent dans OPSnet depuis les registres de Capacité (ADR 0032), et
- * l'ancienne adresse `/capacite/unites` y mène (legacy-routes).
+ * se gèrent dans OPSnet depuis les registres de Capacité (ADR 0032), et la
+ * situation nationale est un onglet de l'accueil d'Opérations (ADR 0089). Leurs
+ * anciennes adresses y mènent (legacy-routes).
  */
-export type ModuleOnlyKey = "units";
+export type ModuleOnlyKey = "units" | "dashboard";
 /** Clé d'un écran : tout sauf un module sans écran. */
 export type ScreenKey = Exclude<NavKey, ModuleOnlyKey>;
 
@@ -157,7 +160,6 @@ export const HREF: Record<ScreenKey, string> = {
   // --- Opérations ---
   mosaic: "/operations",
   incidents: "/operations/incidents",
-  dashboard: "/operations/situation",
   map: "/operations/carte",
   dispatch: "/operations/repartition",
   triage: "/operations/triage",
@@ -393,16 +395,16 @@ export const AREAS: NavArea[] = [
     key: "operations",
     href: HREF.mosaic,
     icon: AREA_ICONS.operations,
-    // La mosaïque montre les incidents : elle suit leur interrupteur.
+    // L'accueil montre les opérations en cours : il suit le module Incidents.
     home: item("mosaic", { gate: "incidents" }),
+    // Dans l'ordre d'une opération : la conduire, lui donner des moyens, prendre
+    // en charge les victimes, rendre compte, se parler.
     groups: [
-      { key: "incidents", items: [item("incidents")] },
-      {
-        key: "conduite",
-        items: [item("dashboard"), item("map", { bleed: true, hidesMenu: true }), item("dispatch"), item("triage")],
-      },
-      { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports"), item("relatives", { needs: "relatives:view" })] },
-      { key: "liaison", items: [item("comms", { bleed: true }), item("releases", { needs: "releases:view" })] },
+      { key: "conduite", items: [item("map", { bleed: true, hidesMenu: true }), item("incidents")] },
+      { key: "moyens", items: [item("dispatch", { follows: true }), item("workorders")] },
+      { key: "victimes", items: [item("triage", { follows: true }), item("relatives", { needs: "relatives:view", follows: true })] },
+      { key: "suivi", items: [item("reports", { follows: true }), item("damage"), item("ics", { follows: true })] },
+      { key: "liaison", items: [item("comms", { bleed: true }), item("releases", { needs: "releases:view", follows: true })] },
     ],
   },
   {
@@ -629,7 +631,7 @@ const AREA_LABEL_KEYS: Record<AreaKey, keyof Dict> = {
 const GROUP_LABEL_KEYS: Record<GroupKey, keyof Dict> = {
   veille: "grp_veille", prevision: "grp_prevision", planification: "grp_planification",
   ressources: "grp_ressources", responsabilites: "grp_responsabilites",
-  incidents: "grp_incidents", conduite: "grp_conduite", suivi: "grp_suivi", liaison: "grp_liaison",
+  conduite: "grp_conduite", moyens: "grp_moyens", victimes: "grp_victimes", suivi: "grp_suivi", liaison: "grp_liaison",
   entrainement: "grp_entrainement", scenarios: "grp_scenarios", modeles: "grp_modeles", referentiels: "grp_referentiels",
   comptes: "grp_comptes",
 };

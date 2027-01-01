@@ -7,6 +7,7 @@ import { useAssigner } from "@/lib/useAssigner";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
 import { closedNeeds, lastReopen, outcomeOf, queueOf, type QueueItem } from "@/lib/data/dispatch";
 import { recommend, needFromIncident, capsForNeed, requiredCapsOf, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
+import { useScope } from "@/components/operations/useFollowed";
 import { SideMark } from "@/components/console";
 import { Icon } from "@/components/ui/Icon";
 import { Badge } from "@/components/ui/Badge";
@@ -43,6 +44,8 @@ type View = "desk" | "engaged" | "moves";
 /** Le besoin choisi. Une demande garde son incident : soldée, elle quitte la file et la sélection retombe sur lui. */
 type Sel = { kind: "incident"; id: string } | { kind: "queue"; id: string; incidentId: string };
 
+/** Les vues que l'adresse sait ouvrir. */
+const VIEW_IN: Record<string, View> = { engagements: "engaged", mouvements: "moves" };
 /** Besoins sortis de la file montrés au plus : les plus récents. */
 const CLOSED_SHOWN = 20;
 
@@ -145,23 +148,26 @@ function RepartitionDesk() {
    * besoins inscrits par la conduite arrivent au MÊME endroit : une seule
    * file, tenue par le serveur.
    */
-  const queue = useMemo(() => queueOf(board?.needs ?? [], incidents), [board, incidents]);
-  const closed = useMemo(() => closedNeeds(board?.needs ?? []), [board]);
+  // `?besoin=REQ-…` : une alerte mène droit à la demande, même d'une autre opération que celle qu'on suit.
+  const params = useSearchParams();
+  const asked = params.get("besoin");
+  const scope = useScope(board?.needs.find((n) => n.id === asked)?.incidentId);
+  const needs = useMemo(() => (board?.needs ?? []).filter((n) => !scope || n.incidentId === scope), [board, scope]);
+  const queue = useMemo(() => queueOf(needs, incidents), [needs, incidents]);
+  const closed = useMemo(() => closedNeeds(needs), [needs]);
   const engageUnit = useArgos((s) => s.engageUnit);
   const showToast = useArgos((s) => s.showToast);
 
-  const [view, setView] = useState<View>(useSearchParams().get("vue") === "mouvements" ? "moves" : "desk");
+  const [view, setView] = useState<View>(VIEW_IN[params.get("vue") ?? ""] ?? "desk");
   const [newOpen, setNewOpen] = useState(false);
-  const activeIncidents = useMemo(() => incidents.filter(isActiveIncident), [incidents]);
+  const activeIncidents = useMemo(() => incidents.filter((i) => isActiveIncident(i) && (!scope || i.id === scope)), [incidents, scope]);
 
   // Le choix de l'opérateur, puis le besoin RÉELLEMENT traité : tant que rien
   // n'est choisi (ou que le besoin choisi a disparu — demande soldée, incident
   // clos), le bureau retombe sur un besoin vivant au lieu de rester vide.
-  // `?besoin=REQ-…` : une alerte mène droit à la demande.
   // `?incident=INC-…` : la fiche d'une opération mène droit à ses renforts.
-  const params = useSearchParams();
-  const asked = params.get("besoin");
   const about = params.get("incident");
+  const vue = params.get("vue");
   // `?vue=mouvements&mouvement=TR-…` : une alerte mène droit au convoi.
   const convoy = params.get("mouvement");
   useEffect(() => {
@@ -171,8 +177,8 @@ function RepartitionDesk() {
   useEffect(() => {
     if (!about || asked) return;
     setPicked({ kind: "incident", id: about });
-    setView("desk");
-  }, [about, asked]);
+    setView(VIEW_IN[vue ?? ""] ?? "desk");
+  }, [about, asked, vue]);
   useEffect(() => {
     if (!asked) return;
     setPicked({ kind: "queue", id: asked, incidentId: "" });
@@ -205,6 +211,7 @@ function RepartitionDesk() {
   const { holds: mayAssign, sides, assigns } = useAssigner();
   const statut = useMemo(() => unitCounts(mayAssign ? units.filter(assigns) : units), [mayAssign, units, assigns]);
   const commitments = useMemo(() => commitmentsOf(incidents, engagements), [incidents, engagements]);
+  const engagedHere = commitments.filter((x) => !scope || x.incidentIds.includes(scope));
   const engagedIds = useMemo(() => new Set(commitments.map((x) => x.unitId)), [commitments]);
 
   const need: Need | null = useMemo(() => {
@@ -309,8 +316,9 @@ function RepartitionDesk() {
   // Nommée ailleurs par une fiche, sans ordre : le serveur demande qui dispose d'elle là-bas.
   const movable = (unitId: string) => elsewhere(unitId).every((id) => mayTakeFrom(role, incidents.find((i) => i.id === id)));
   const requiredCaps = need ? requiredCapsOf(need) : [];
-  const movingCount = movements.filter((x) => x.status === "en_route").length;
-  const openMoves = movements.filter((x) => x.status === "en_route" || x.status === "planned").length;
+  const moving = movements.filter((x) => !scope || x.incidentId === scope);
+  const movingCount = moving.filter((x) => x.status === "en_route").length;
+  const openMoves = moving.filter((x) => x.status === "en_route" || x.status === "planned").length;
   // Une unité que ce compte ne voit pas n'a pas de nom ici : on dit seulement qu'elle est militaire.
   const unitName = (id: string) => units.find((u) => u.id === id)?.nom ?? (id || m.moyens.hidden_unit);
   const incidentTitle = (id: string) => incidents.find((i) => i.id === id)?.titre ?? "";
@@ -353,7 +361,7 @@ function RepartitionDesk() {
         <StatTile label={m.dispatch.strip_ops} value={activeIncidents.length} icon={KPI_ICONS.incidents} tint={activeIncidents.length > 0 ? "danger" : "gray"} />
         <StatTile label={m.dispatch.strip_queue} value={queue.length} icon={NAV_ICONS.dispatch} tint={queue.length > 0 ? "amber" : "gray"} />
         <StatTile label={m.dispatch.strip_available} value={statut.ready} sub={statut.standby > 0 ? `${t.u_standby} ${f.n(statut.standby)}` : undefined} icon={NAV_ICONS.res} tint="green" />
-        <StatTile label={m.dispatch.strip_units} value={statut.deployed} icon={KPI_ICONS.units} tint="blue" />
+        <StatTile label={m.dispatch.strip_units} value={scope ? engagedHere.length : statut.deployed} icon={KPI_ICONS.units} tint="blue" />
         <div className="max-sm:col-span-2">
           <StatTile label={m.dispatch.strip_movements} value={movingCount} icon={UI_ICONS.truck} tint="gray" />
         </div>
@@ -366,7 +374,7 @@ function RepartitionDesk() {
           onChange={setView}
           options={[
             { value: "desk", label: c.view_desk },
-            { value: "engaged", label: c.view_engaged, count: commitments.length },
+            { value: "engaged", label: c.view_engaged, count: engagedHere.length },
             { value: "moves", label: c.view_moves, count: openMoves },
           ]}
         />
@@ -770,13 +778,13 @@ function RepartitionDesk() {
 
       {view === "engaged" && (
         <>
-          {commitments.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: c.view_desk })} />}
+          {engagedHere.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: c.view_desk })} />}
 
           {/* Tableau : à partir de md, la densité des colonnes redevient lisible. */}
-          {commitments.length > 0 && (
+          {engagedHere.length > 0 && (
             <div className="hidden md:block">
               <Table caption={c.view_engaged} headers={[m.common.unit, c.col_incident, c.col_state, m.dispatch.eta, c.col_issued, c.col_reason, m.common.actions]}>
-                {commitments.map(({ unitId, incidentIds, order }) => (
+                {engagedHere.map(({ unitId, incidentIds, order }) => (
                   <tr key={unitId} className={TR}>
                     <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{unitName(unitId)}</td>
                     <td className={TD}>
@@ -809,7 +817,7 @@ function RepartitionDesk() {
 
           {/* Sous md : une carte par unité — mêmes données que le tableau. */}
           <ul className="flex flex-col gap-2 md:hidden">
-            {commitments.map(({ unitId, incidentIds, order }) => (
+            {engagedHere.map(({ unitId, incidentIds, order }) => (
               <li key={unitId} className="carte flex flex-col gap-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -837,7 +845,7 @@ function RepartitionDesk() {
         </>
       )}
 
-      {view === "moves" && <MovesView defaultIncident={selectedIncidentId} asked={convoy} />}
+      {view === "moves" && <MovesView scope={scope} defaultIncident={selectedIncidentId} asked={convoy} />}
 
       {confirm && (
         <EngageModal

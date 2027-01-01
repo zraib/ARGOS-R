@@ -20,6 +20,7 @@ import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel } from "@/components/map/parts/Panel";
 import { useSelection } from "@/components/map/parts/useSelection";
 import { WindRose } from "@/components/map/WindRose";
+import { useFollowed } from "@/components/operations/useFollowed";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { MAP_SURFACE } from "@/lib/map/overlay";
@@ -139,6 +140,17 @@ export function OpsMap({ home = false }: { home?: boolean }) {
     openTracingTool(null);
     drawAroundRef.current(tracingFor);
   }, [tracingFor, openTracingTool]);
+
+  // Une opération est suivie : la carte s'ouvre sur elle, sauf si l'on y vient pour autre chose. Une fois.
+  const followed = useFollowed();
+  const focusIncident = useArgos((s) => s.focusIncident);
+  const came = useRef(home);
+  useEffect(() => {
+    if (came.current || !followed) return;
+    came.current = true;
+    const st = useArgos.getState();
+    if (!st.selMarker && !st.mapPoint && !st.mapCenterRequest && !st.tracingFor && !st.sketchDraft && !st.tracingDraft) focusIncident(followed);
+  }, [followed, focusIncident]);
 
   // Un dessin commence (nouveau, ou la forme d'un tracé reprise depuis sa fiche) : son panneau s'ouvre.
   // Au doigt, il se replie : on dessine sur la carte, et la pastille ramène au panneau.

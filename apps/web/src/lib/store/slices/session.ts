@@ -272,6 +272,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       icsBoard: null,
       icsStatus: "idle",
       signalsBoard: null, pointsBoard: null, releasesBoard: null, releasesFailed: false,
+      followedId: null,
       sketchesBoard: null, sketchDraft: null, sketchHabits: { color: "blue", audience: "side", incidentId: "" }, tracingsBoard: null, tracingsFailed: false, tracingDraft: null, tracingArmed: false, tracingFor: null, trackers: [],
       exercisesBoard: null, exercisesFailed: false,
       commandWindow: null,

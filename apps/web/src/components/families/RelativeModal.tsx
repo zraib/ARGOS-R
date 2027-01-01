@@ -45,7 +45,7 @@ function useLiveSearch(sought: Sought): TraceHit[] | null {
   return hits;
 }
 
-export function RelativeModal({ request, opensFor, onClose, onSaved }: { request?: RelativeRequest; opensFor: readonly string[]; onClose: () => void; onSaved: (board: RelativesBoard) => void }) {
+export function RelativeModal({ request, opensFor, proposed, onClose, onSaved }: { request?: RelativeRequest; opensFor: readonly string[]; /** L'opération proposée d'abord. */ proposed?: string; onClose: () => void; onSaved: (board: RelativesBoard) => void }) {
   const m = useModules();
   const f = m.familles;
   const r = f.request;
@@ -62,7 +62,7 @@ export function RelativeModal({ request, opensFor, onClose, onSaved }: { request
   const [caller, setCaller] = useState(request?.caller.name ?? "");
   const [phone, setPhone] = useState(request?.caller.phone ?? "");
   const [link, setLink] = useState(request?.caller.link ?? "");
-  const [incidentId, setIncidentId] = useState(request?.incidentId ?? opensFor[0] ?? "");
+  const [incidentId, setIncidentId] = useState(request?.incidentId ?? opensFor.find((id) => id === proposed) ?? opensFor[0] ?? "");
 
   const years = /^\d{1,3}$/.test(age.trim()) && Number(age) <= 120 ? Number(age) : undefined;
   const sought: Sought = {

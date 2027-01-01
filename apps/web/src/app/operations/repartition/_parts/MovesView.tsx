@@ -34,7 +34,7 @@ type Tab = "open" | "closed";
 /** Relecture tant que la vue est ouverte : les positions estimées et les temps restants avancent avec l'heure. */
 const REFRESH_MS = 60_000;
 
-export function MovesView({ defaultIncident, asked }: { defaultIncident: string; /** Le mouvement qu'une alerte ou la carte demande d'ouvrir. */ asked?: string | null }) {
+export function MovesView({ scope, defaultIncident, asked }: { /** L'opération suivie : ses mouvements seulement. */ scope: string | null; defaultIncident: string; /** Le mouvement qu'une alerte ou la carte demande d'ouvrir. */ asked?: string | null }) {
   const m0 = useModules();
   const tr = m0.conduite.transport;
   const f = useFormat();
@@ -54,7 +54,7 @@ export function MovesView({ defaultIncident, asked }: { defaultIncident: string;
     void loadTracings();
   }, [loadTracings]);
 
-  const { open, closed } = useMemo(() => splitMovements(board?.movements ?? []), [board]);
+  const { open, closed } = useMemo(() => splitMovements((board?.movements ?? []).filter((x) => !scope || x.incidentId === scope)), [board, scope]);
   const [tab, setTab] = useState<Tab>("open");
   const list = tab === "open" ? open : closed;
 

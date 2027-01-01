@@ -9,7 +9,7 @@
 
 export const EVACUATION_FR = {
   // --- ce que servent les points ---
-  scope: "Choisir une opération ou un hôpital de campagne",
+  scope: "Choisir un hôpital de campagne",
   scope_all: "Tout",
   serves: { incident: "Opération", field_hospital: "Entrée d'un hôpital de campagne" },
   serves_none: "Point sans opération",

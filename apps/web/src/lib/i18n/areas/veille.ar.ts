@@ -84,8 +84,6 @@ export const VEILLE_AR: VeilleDict = {
     quiet: "عمليات لا شيء متوقَّع فيها: {n}",
     others: "عمليات أخرى أقل تعرضا: {n}",
     tile: "عمليات مهدَّدة",
-    tile_calm: "لا برتقالي على سبعة أيام",
-    tile_worst: "\u2068{op}\u2069: {hazard}، {day}",
     column: "ما هو متوقَّع",
     nothing: "لا شيء متوقَّع",
     unknown: "لا بيانات",

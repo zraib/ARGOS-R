@@ -80,8 +80,8 @@ des `ports` ; `infrastructure` implémente les ports ; `http` n'appelle que
 | `/` | connexion, puis accueil à quatre sections |
 | `/anticipation/…` | veille, prévisions, sismologie (`components/anticipation/`, lectures pures dans `lib/anticipation/`), retour d'expérience (`lib/retex.ts`), ORSEC (`lib/orsec.ts`), plans (`components/plans/`, `lib/plans.ts`) |
 | `/capacite` · `/capacite/…` | tableau de bord de la section ; unités, personnel, OPSnet, traceurs GPS (N-2), Hospinet, morgue, moyens, abris, ma-responsabilité(/gestion), supervision |
-| `/operations` · `/operations/incidents` · `/operations/incidents/[id]` | mosaïque des incidents ; registre et déclaration ; tableau de bord d'une opération |
-| `/operations/…` | situation nationale, carte (2D/3D, satellite, couches, météo), répartition, triage, bons de travail, dommages, ICS, rapports, communication temps réel |
+| `/operations` · `/operations/incidents` · `/operations/incidents/[id]` | carte et liste des opérations, dispositif, ce qui vient, bilan national ; registre et déclaration ; tableau de bord d'une opération |
+| `/operations/…` | carte (2D/3D, satellite, couches, météo), répartition, triage, bons de travail, dommages, ICS, rapports, communication temps réel |
 | `/simulation/…` | mode exercice, simulateurs sur la carte (NRBC, feux, crues, trafic aérien), What-If, substances dangereuses (N-3/N-5) |
 | `/administration/…` · `/profil` | utilisateurs, paramètres (Super Admin) ; profil |
 

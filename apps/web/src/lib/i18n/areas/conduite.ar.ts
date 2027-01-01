@@ -397,8 +397,6 @@ export const CONDUITE_AR: ConduiteDict = {
     filter: "تصفية حسب الحالة",
     filter_kind: "الاستمارة",
     all_kinds: "كل الاستمارات",
-    filter_incident: "الحادث",
-    all_incidents: "كل الحوادث",
     search_label: "البحث عن استمارة",
     search_ph: "المرجع، المحرِّر، النص…",
     count: "{n} من {total}",

@@ -1,0 +1,66 @@
+// IRIS — chaînes de l'aire « pilotage » (accueil d'Opérations, étapes,
+// opération suivie, ADR 0089), français (fr). Référence du type : une clé
+// ajoutée ici doit l'être aussi dans pilotage.en.ts et pilotage.ar.ts.
+
+export const PILOTAGE_FR = {
+  tabs: { label: "Vues de la section", operations: "Opérations", command: "Dispositif", ahead: "Ce qui vient", national: "Bilan national" },
+  band: {
+    mine_none: "Aucun geste n'est attendu de votre part.",
+    mine_one: "Un geste est attendu de votre part.",
+    mine_many: "{n} gestes sont attendus de votre part.",
+    open: "En cours",
+    critical: "Critiques",
+    engaged: "Unités engagées",
+    on_site: "Sur zone",
+    rail: "Opérations par étape",
+  },
+  /** Les cinq étapes d'une opération. */
+  stages: { alert: "Alerte", command: "Dispositif", engage: "Engagement", conduct: "Conduite", close: "Clôture" },
+  stage_at: "Étape {n} sur {total} : {stage}",
+  /** Ce qu'une opération attend, et de qui. */
+  next: {
+    calm: "Conduite en cours, rien n'est en attente.",
+    what: {
+      closure: "Valider la clôture proposée",
+      end: "Mettre fin au PC FAR, comme proposé",
+      activate: "Activer un PC FAR",
+      tactical: "Installer un PC tactique",
+      units: "Affecter des unités",
+      answer: "Obtenir la réponse des unités alertées",
+      point: "Écrire le point de situation",
+    },
+    who: {
+      closure: "COIA, état-major général ou Ministère de l'Intérieur",
+      end: "COIA",
+      activate: "COIA",
+      tactical: "PC FAR",
+      units: "COIA, PC FAR ou PC opérationnel",
+      answer: "Responsables d'unité",
+      point: "PC FAR",
+    },
+    do_units: "Affecter",
+    do_answer: "Voir les ordres",
+    do_point: "Écrire",
+    do_named: "{action} : {name}",
+  },
+  list: {
+    label: "Opérations en cours",
+    map: "Carte des opérations",
+    open_map: "Ouvrir la carte",
+    show: "Voir sur la carte",
+    show_named: "Voir sur la carte : {name}",
+    units: "Unités : {n}, dont {site} sur zone",
+  },
+  /** L'opération suivie : les écrans de la section ne montrent qu'elle. */
+  follow: {
+    label: "Opération suivie",
+    all: "Toutes les opérations",
+    closed: "Opérations closes",
+    nothing: "Rien ici pour « {name} ».",
+    clear: "Revenir à toutes les opérations",
+    follow: "Suivre cette opération",
+    followed: "Opération suivie",
+  },
+};
+
+export type PilotageDict = typeof PILOTAGE_FR;

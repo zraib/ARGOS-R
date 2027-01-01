@@ -71,15 +71,14 @@ const plain = (s: string) =>
 export interface IcsFilter {
   status: "all" | IcsStatus;
   kind: "all" | IcsKind;
-  incident: "all" | string;
   query: string;
 }
 
-export const NO_FILTER: IcsFilter = { status: "all", kind: "all", incident: "all", query: "" };
+export const NO_FILTER: IcsFilter = { status: "all", kind: "all", query: "" };
 
 /** Un filtre est-il posé ? */
 export function filtering(f: IcsFilter): boolean {
-  return f.status !== "all" || f.kind !== "all" || f.incident !== "all" || f.query.trim() !== "";
+  return f.status !== "all" || f.kind !== "all" || f.query.trim() !== "";
 }
 
 /**
@@ -93,7 +92,6 @@ export function filterForms(list: readonly IcsForm[], f: IcsFilter, title: (kind
     (x) =>
       (f.status === "all" || x.status === f.status) &&
       (f.kind === "all" || x.kind === f.kind) &&
-      (f.incident === "all" || x.incidentId === f.incident) &&
       (!q ||
         plain(`${x.id} ICS ${x.kind} ${title(x.kind)} ${x.incidentId} ${x.period} ${x.byName} ${Object.values(x.sections).join(" ")}`).includes(q)),
   );

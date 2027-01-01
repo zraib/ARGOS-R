@@ -397,8 +397,6 @@ export const CONDUITE_EN: ConduiteDict = {
     filter: "Filter by status",
     filter_kind: "Form",
     all_kinds: "All forms",
-    filter_incident: "Incident",
-    all_incidents: "All incidents",
     search_label: "Search a form",
     search_ph: "Reference, author, text…",
     count: "{n} of {total}",

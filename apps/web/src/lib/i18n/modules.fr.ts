@@ -33,6 +33,7 @@ import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
 import { STOCK_FR } from "@/lib/i18n/areas/stock.fr";
 import { COMMUNIQUES_FR } from "@/lib/i18n/areas/communiques.fr";
 import { BONS_FR } from "@/lib/i18n/areas/bons.fr";
+import { PILOTAGE_FR } from "@/lib/i18n/areas/pilotage.fr";
 import { CROQUIS_FR } from "@/lib/i18n/areas/croquis.fr";
 import { TRACES_FR } from "@/lib/i18n/areas/traces.fr";
 import { SUIVI_FR } from "@/lib/i18n/areas/suivi.fr";
@@ -408,6 +409,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   bons: BONS_FR,
   traces: TRACES_FR,
   croquis: CROQUIS_FR,
+  pilotage: PILOTAGE_FR,
   suivi: SUIVI_FR,
   exercice: EXERCICE_FR,
   fenetres: FENETRES_FR,

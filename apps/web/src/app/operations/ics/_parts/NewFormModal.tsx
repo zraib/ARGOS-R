@@ -17,7 +17,7 @@ import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, SelectField,
 import { ICS_KINDS, ICS_LIMITS, type IcsKind } from "@/lib/ics";
 import { failureText } from "./failure";
 
-export function NewFormModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
+export function NewFormModal({ open, proposed, onClose, onCreated }: { open: boolean; /** L'opération proposée d'abord. */ proposed?: string; onClose: () => void; onCreated: (id: string) => void }) {
   const m = useModules();
   const c = m.conduite.ics;
   const incidents = useArgos((s) => s.incidents);
@@ -35,7 +35,7 @@ export function NewFormModal({ open, onClose, onCreated }: { open: boolean; onCl
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   // Une seule opération en cours : c'est elle qu'on documente.
-  const incident = incidentId || (enCours.length === 1 ? enCours[0].id : "");
+  const incident = incidentId || choix.find((i) => i.id === proposed)?.id || (enCours.length === 1 ? enCours[0].id : "");
   const ok = incident !== "" && kind !== null && period.trim().length <= ICS_LIMITS.period;
 
   const ouvrir = async () => {

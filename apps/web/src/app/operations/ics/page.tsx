@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
+import { useScope } from "@/components/operations/useFollowed";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
@@ -45,7 +47,6 @@ export default function IcsPage() {
   const status = useArgos((s) => s.icsStatus);
   const loadIcs = useArgos((s) => s.loadIcs);
   const permissions = useArgos((s) => s.permissions);
-  const incidents = useArgos((s) => s.incidents);
   const [filtre, setFiltre] = useState<IcsFilter>(NO_FILTER);
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState<{ id: string; edit: boolean } | null>(null);
@@ -56,14 +57,13 @@ export default function IcsPage() {
     void loadIcs();
   }, [loadIcs, permissions]);
 
-  const all = useMemo(() => board?.forms ?? [], [board]);
+  const scope = useScope();
+  const all = useMemo(() => (board?.forms ?? []).filter((x) => !scope || x.incidentId === scope), [board, scope]);
   const sum = summarise(all);
   const title = (kind: IcsKind) => m.ics[`f${kind}`];
   const rows = useMemo(() => filterForms(all, filtre, (kind) => m.ics[`f${kind}`]), [all, filtre, m.ics]);
-  const refs = useMemo(() => incidentsOf(all), [all]);
   // Plusieurs opérations portent des formulaires : chaque ligne dit alors la sienne.
-  const multi = refs.length > 1;
-  const titreDe = (id: string) => incidents.find((i) => i.id === id)?.titre;
+  const multi = incidentsOf(all).length > 1;
   const set = (patch: Partial<IcsFilter>) => setFiltre((f) => ({ ...f, ...patch }));
   const etats: SegmentedOption<"all" | IcsStatus>[] = [
     { value: "all", label: m.conduite.all, count: sum.total },
@@ -84,7 +84,7 @@ export default function IcsPage() {
       {/* 2. Barre d'outils : l'état à gauche ; la nature, l'opération, la
           recherche et l'ouverture d'un formulaire à droite. `text-base` sous
           `md` : en dessous de 16 px, iOS zoome à la mise au point du champ. */}
-      {board && (all.length > 0 || board.canCreate) && (
+      {board && (board.forms.length > 0 || board.canCreate) && (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {all.length > 0 && <Segmented label={c.filter} options={etats} value={filtre.status} onChange={(s) => set({ status: s })} />}
@@ -108,19 +108,6 @@ export default function IcsPage() {
                   <option key={k} value={k}>{`${tpl(c.code, { kind: k })} · ${title(k)}`}</option>
                 ))}
               </select>
-              {multi && (
-                <select
-                  className="input-champ min-h-[40px] w-full py-2 text-base max-lg:min-h-[44px] sm:w-auto md:text-sm"
-                  aria-label={c.filter_incident}
-                  value={filtre.incident}
-                  onChange={(e) => set({ incident: e.target.value })}
-                >
-                  <option value="all">{c.all_incidents}</option>
-                  {refs.map((id) => (
-                    <option key={id} value={id}>{titreDe(id) ? `${id} · ${titreDe(id)}` : id}</option>
-                  ))}
-                </select>
-              )}
               <div className="ms-auto flex w-full items-center gap-3 sm:w-auto">
                 {/* Pas de chasse fixe : « sur » s'écrit en lettres arabes dans cette langue. */}
                 <span className="shrink-0 text-xs tabular-nums text-fg-3 max-sm:order-2" aria-live="polite">
@@ -157,7 +144,8 @@ export default function IcsPage() {
         </div>
       )}
 
-      {board && all.length === 0 && <EmptyState carte label={board.canCreate ? tpl(c.empty_create, { action: c.new_form }) : c.empty} />}
+      {board && all.length === 0 && board.forms.length > 0 && <ScopeEmpty />}
+      {board?.forms.length === 0 && <EmptyState carte label={board.canCreate ? tpl(c.empty_create, { action: c.new_form }) : c.empty} />}
 
       {board && all.length > 0 && rows.length === 0 && (
         <EmptyState carte label={c.none_match}>
@@ -225,7 +213,7 @@ export default function IcsPage() {
         ))}
       </ul>
 
-      <NewFormModal open={creating} onClose={() => setCreating(false)} onCreated={(id) => setOpen({ id, edit: true })} />
+      <NewFormModal key={scope ?? ""} proposed={scope ?? undefined} open={creating} onClose={() => setCreating(false)} onCreated={(id) => setOpen({ id, edit: true })} />
       {open && <FormModal key={open.id} id={open.id} startEditing={open.edit} onClose={() => setOpen(null)} />}
     </div>
   );

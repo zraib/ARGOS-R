@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
+import { useFollowed, useScope } from "@/components/operations/useFollowed";
 import { PointComposer } from "@/components/points/PointComposer";
 import { PointsRegister } from "@/components/points/PointsRegister";
 import { LateReports } from "@/components/points/LateReports";
@@ -17,6 +19,7 @@ import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_MUTED, TD_STRONG } from "@/components/ui/Table";
 import { FLUX_ICONS, KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { unitsOn } from "@/lib/engagements";
 import { tpl } from "@/lib/i18n/format";
 import { HREF } from "@/lib/nav";
 import { useCan } from "@/lib/usePermissions";
@@ -72,7 +75,10 @@ function Rapports() {
   const loadPoints = useArgos((s) => s.loadPoints);
   const turn = useArgos((s) => s.reportsTurn);
   const readsPoints = useCan("reports:view");
-  const missing = useArgos((s) => s.sitrepMissing);
+  const allMissing = useArgos((s) => s.sitrepMissing);
+  const engagements = useArgos((s) => s.engagements);
+  const fieldHosps = useArgos((s) => s.fieldHosps);
+  const shelters = useArgos((s) => s.shelters);
   const [reports, setReports] = useState<Sitrep[] | null>(null);
   // Le serveur n'a pas répondu : à dire, plutôt qu'un « aucun compte rendu » trompeur.
   const [failed, setFailed] = useState(false);
@@ -82,7 +88,11 @@ function Rapports() {
   const cr = params.get("cr");
   const [chosen, setView] = useState<View | null>(null);
   const view: View = chosen ?? (cr || !readsPoints ? "published" : "points");
-  const [writing, setWriting] = useState(false);
+  // `?rediger=INC-…` : l'accueil mène droit au point que cette opération attend.
+  const toWrite = params.get("rediger");
+  const [writing, setWriting] = useState<string | boolean>(toWrite ?? false);
+  const openedIn = point ? pointsBoard?.points.find((p) => p.id === point)?.incidentId : undefined;
+  const scope = useScope(openedIn ?? toWrite ?? undefined);
   const [etat, setEtat] = useState<"all" | Sitrep["state"]>("all");
   const [kind, setKind] = useState<"all" | EntityKind>("all");
   const [query, setQuery] = useState("");
@@ -118,7 +128,18 @@ function Rapports() {
     };
   }, [attempt, turn]);
 
-  const rows = useMemo(() => reports ?? [], [reports]);
+  const followed = useFollowed();
+  // Qui sert l'opération suivie : ses unités, ses hôpitaux de campagne, ses abris, et qui a déjà rendu compte d'elle.
+  const missing = useMemo(() => {
+    if (!followed) return allMissing;
+    const here = new Set([
+      ...unitsOn(followed, engagements),
+      ...[...fieldHosps, ...shelters].filter((x) => x.incidentId === followed.id).map((x) => x.id),
+      ...(reports ?? []).filter((r) => r.incidentIds?.includes(followed.id)).map((r) => r.entityId),
+    ]);
+    return allMissing.filter((x) => here.has(x.entityId));
+  }, [allMissing, followed, engagements, fieldHosps, shelters, reports]);
+  const rows = useMemo(() => (reports ?? []).filter((r) => !scope || r.incidentIds?.includes(scope)), [reports, scope]);
   const kindLabel = (k: EntityKind) => m.reports[KIND[k]];
   const entity = (r: Sitrep) => `${kindLabel(r.entityKind)} · ${r.nom}`;
 
@@ -133,6 +154,7 @@ function Rapports() {
     }
     return [...seen.values()];
   }, [rows]);
+  const writesFor = pointsBoard?.writesFor ?? [];
   const overwhelmed = latest.filter((r) => r.state === "overwhelmed").length;
   const strained = latest.filter((r) => r.state === "strained").length;
 
@@ -157,7 +179,7 @@ function Rapports() {
     setKind("all");
     setQuery("");
   };
-  const opened = rows.find((r) => r.id === openId) ?? null;
+  const opened = reports?.find((r) => r.id === openId) ?? null;
 
   /**
    * « Libellé : valeur » d'une carte, avec la ponctuation de la langue : le
@@ -194,7 +216,7 @@ function Rapports() {
           value={view}
           onChange={setView}
           options={[
-            ...(readsPoints ? [{ value: "points" as const, label: m.points.view, count: pointsBoard?.points.length }] : []),
+            ...(readsPoints ? [{ value: "points" as const, label: m.points.view, count: pointsBoard?.points.filter((p) => !scope || p.incidentId === scope).length }] : []),
             { value: "published", label: c.view_published, count: reports === null ? undefined : rows.length },
             { value: "late", label: c.view_late, count: missing.length },
           ]}
@@ -205,7 +227,7 @@ function Rapports() {
           {m.reports.classification}
         </span>
         {/* Les listes gardent leur largeur naturelle : à l'étroit elles passent à la ligne plutôt que de rogner leur libellé. */}
-        {view === "points" && !!pointsBoard?.writesFor.length && (
+        {view === "points" && writesFor.length > 0 && (
           <button type="button" className="btn-primaire cible-tactile ms-auto whitespace-nowrap text-sm" onClick={() => setWriting(true)}>
             <Icon path={UI_ICONS.edit} size={14} />
             {m.points.write}
@@ -252,8 +274,8 @@ function Rapports() {
         </div>
       </div>
 
-      {view === "points" && <PointsRegister focus={point} />}
-      {writing && <PointComposer onClose={() => setWriting(false)} />}
+      {view === "points" && <PointsRegister focus={point} scope={scope} />}
+      {writing && writesFor.length > 0 && <PointComposer proposed={typeof writing === "string" ? writing : (scope ?? undefined)} onClose={() => setWriting(false)} />}
 
       {view === "published" && (
         <>
@@ -274,7 +296,7 @@ function Rapports() {
               </button>
             </div>
           )}
-          {reports !== null && !failed && rows.length === 0 && <EmptyState carte label={m.reports.empty} />}
+          {reports !== null && !failed && rows.length === 0 && (reports.length > 0 ? <ScopeEmpty /> : <EmptyState carte label={m.reports.empty} />)}
           {rows.length > 0 && matched.length === 0 && <EmptyState carte label={m.conduite.no_match}>{clearButton}</EmptyState>}
 
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}

@@ -1,12 +1,12 @@
 "use client";
 
 import { fieldFree } from "@/lib/field-hospitals";
+import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Panel } from "@/components/ui/Panel";
-import { Segmented } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
@@ -23,22 +23,18 @@ import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { HospitalKind, Incident, Lang, UnitReadiness } from "@/lib/types";
 import { feedDot } from "@/lib/feed";
-import { useVigilance } from "@/components/anticipation/parts";
-import { OperationsAhead } from "@/components/anticipation/OperationsAhead";
-import { useWatch } from "@/components/anticipation/useWatch";
-import { operationsAhead, threatened, worstOf } from "@/lib/anticipation/ahead";
-import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
-import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
+import { incidentHref } from "@/lib/nav";
 import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
-import { CommandBoard } from "@/components/command/CommandBoard";
 import { tollFigures } from "@/components/incidents/incidentView";
 import { EventTime } from "@/components/ui/EventTime";
 
 // ============================================================================
-// Situation nationale — le tableau de bord du pays.
+// IRIS — le bilan du pays, sur l'accueil d'Opérations (ADR 0089)
 //
-// - les chiffres clés prennent `StatTile`, le panneau `Panel` : les mêmes
-//   pièces que le reste de la plateforme ;
+// Ce que les opérations ont coûté et ce que le pays y met : le bilan humain, les
+// moyens, l'évolution sur trente jours, la charge des hôpitaux, le fil. Les
+// opérations elles-mêmes sont dans l'onglet d'à côté.
+//
 // - chaque tuile prend la hauteur de son contenu : c'est la page qui défile,
 //   jamais une tuile dans la page. Une liste longue montre ses premières
 //   lignes, puis « Voir tout » ouvre la tuile agrandie ;
@@ -46,8 +42,6 @@ import { EventTime } from "@/components/ui/EventTime";
 //   la modale montre le DÉTAIL — graphique plus grand + table des valeurs
 //   exactes (un graphique seul n'est pas lisible par un lecteur d'écran, la
 //   table l'est) ;
-// - le bandeau de la coquille porte déjà le titre de la page : aucun titre
-//   redondant, la donnée d'abord ;
 // - une couleur ne dit qu'un état (critique, tendu, nominal). La teinte d'un
 //   type d'incident n'est qu'une pastille de repère à côté de son nom.
 // ============================================================================
@@ -56,7 +50,7 @@ function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
-type TileId = "evolution" | "casualties" | "moyens" | "hospitals" | "severity" | "feed" | "incidents";
+type TileId = "evolution" | "casualties" | "moyens" | "hospitals" | "severity" | "feed";
 
 /** Lignes montrées dans une tuile avant « Voir tout ». */
 const CAP = { casualties: 4, hospitals: 6, feed: 10 } as const;
@@ -64,7 +58,7 @@ const CAP = { casualties: 4, hospitals: 6, feed: 10 } as const;
 const DISPOS: UnitReadiness[] = ["ready", "standby", "deployed"];
 const DISPO_SERIE: Record<UnitReadiness, string> = { ready: SERIE.nominal, standby: SERIE.tendu, deployed: SERIE.info };
 
-export default function DashboardPage() {
+export function NationalBoard() {
   const t = useDict();
   const m = useModules();
   const f = useFormat();
@@ -79,10 +73,6 @@ export default function DashboardPage() {
   const lang = useArgos((s) => s.lang) as Lang;
 
   const [expanded, setExpanded] = useState<TileId | null>(null);
-  const [selIncident, setSelIncident] = useState<Incident | null>(null);
-  const [filterType, setFilterType] = useState<string | null>(null);
-  /** La situation du moment, ou ce que la semaine lui prépare (ADR 0086). */
-  const [view, setView] = useState<"ops" | "ahead">("ops");
 
   const ongoing = useMemo(() => filterActiveIncidents(incidents), [incidents]);
   // Lits libres : seulement ceux que les établissements ont DÉCLARÉS — un
@@ -97,18 +87,6 @@ export default function DashboardPage() {
   const effTotal = units.reduce((a, u) => a + u.eff, 0);
   const byDispo = DISPOS.map((d) => ({ d, n: units.filter((u) => u.dispo === d).length }));
   const fmtInt = f.n;
-
-  // Cinquième chiffre : les opérations qu'un aléa orange ou rouge va rattraper.
-  const ops = m.veille.ops;
-  const w = useVigilance();
-  const { watch, status: watchStatus } = useWatch();
-  const hot = useMemo(() => (watch ? threatened(operationsAhead(ongoing, watch)) : null), [ongoing, watch]);
-  const hotWorst = hot?.[0] ? worstOf(hot[0].ahead) : null;
-  const hotDetail = hotWorst && watch
-    ? tpl(ops.tile_worst, { op: hot![0].op.id, hazard: w.low(w.hazard(hotWorst.hazard)), day: w.dayLong(watch.days[hotWorst.from], watch.days[0]) })
-    : ops.tile_calm;
-  const red = hotWorst?.level === 4;
-  const readsWatch = watchStatus !== "denied";
 
   // Chaque chiffre vient de l'API (incidents, unités, hôpitaux déclarés) ;
   // sans source, « — ». Pas de variation « +N · 24h » : rien ne la mesure.
@@ -161,7 +139,6 @@ export default function DashboardPage() {
     hospitals: t.dash_hosp,
     severity: m.analytics.severity_dist,
     feed: t.feed,
-    incidents: t.dash_incidents,
   };
 
   /**
@@ -249,27 +226,15 @@ export default function DashboardPage() {
               <section className={cn("flex flex-col gap-1.5", detail && "min-h-0")}>
                 <div className="flex min-h-[24px] items-center justify-between gap-2">
                   <h3 className={SUBHEAD}>{t.dash_by_type}</h3>
-                  {filterType && (
-                    // La marge négative garde la ligne à 24 px : la cible tactile déborde sans la pousser.
-                    <button type="button" onClick={() => setFilterType(null)} className="cible-tactile -my-2.5 inline-flex items-center justify-end text-xs font-medium text-accent underline-offset-2 hover:underline">
-                      {m.operations.mosaic.clear_filters}
-                    </button>
-                  )}
                 </div>
                 <ul className={list}>
                   {casualtiesByType.length === 0 ? (
                     <li className={LIST_EMPTY}>{si.no_toll}</li>
                   ) : byTypeShown.map((r) => {
-                    const active = filterType === r.type;
                     const chips = tollFigures(r.type, r, m.wizard).filter((x) => x.value > 0);
                     return (
                       <li key={r.type}>
-                        <button
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setFilterType(active ? null : r.type)}
-                          className={cn(ROW_BTN, "flex-col items-stretch gap-1", active && "border-accent bg-accent-fill/15")}
-                        >
+                        <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface-2 px-2.5 py-2">
                           {/* Ligne 1 · type + total des victimes */}
                           <span className="flex w-full items-center gap-2">
                             <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: incidentColor(r.type) }} />
@@ -289,7 +254,7 @@ export default function DashboardPage() {
                               ))}
                             </span>
                           )}
-                        </button>
+                        </div>
                       </li>
                     );
                   })}
@@ -309,7 +274,7 @@ export default function DashboardPage() {
                     const sev = sevBadge(inc.sev, t);
                     return (
                       <li key={inc.id}>
-                        <button type="button" onClick={() => setSelIncident(inc)} className={cn(ROW_BTN, "group items-center gap-2")}>
+                        <Link href={incidentHref(inc.id)} prefetch={false} className={cn(ROW_BTN, "group items-center gap-2")}>
                           <span aria-hidden className="w-4 shrink-0 text-center text-xs tabular-nums text-fg-3">{idx + 1}</span>
                           <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", SEV_DOT[inc.sev])} />
                           <span className="min-w-0 flex-1">
@@ -322,7 +287,7 @@ export default function DashboardPage() {
                             <span className="sr-only">{tpl(si.total_victims, { n: fmtInt(impact) })}</span>
                           </span>
                           <Icon path={UI_ICONS.chevronRight} size={12} className="shrink-0 text-fg-3 transition-colors group-hover:text-fg rtl:rotate-180" />
-                        </button>
+                        </Link>
                       </li>
                     );
                   })}
@@ -431,22 +396,9 @@ export default function DashboardPage() {
           </div>
         );
       }
-      case "incidents":
-        return (
-          <IncidentsPanel
-            incidents={incidents}
-            types={incidentTypes}
-            lang={lang}
-            t={t}
-            onOpen={(i) => setSelIncident(i)}
-            filterType={filterType}
-            onFilterChange={setFilterType}
-          />
-        );
     }
   };
 
-  const today = useMemo(() => new Date(), []);
   const expand = (id: TileId) => <ExpandButton label={tpl(si.expand_named, { title: titleOf[id] })} hint={t.dash_expand} onClick={() => setExpanded(id)} />;
   // Une tuile prend la hauteur de son contenu ; dans une rangée, la plus haute donne la sienne aux autres.
   const tile = (id: TileId, className = "") => (
@@ -457,8 +409,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* 1. Chiffres clés : deux de front sur téléphone, trois ensuite, cinq sur grand écran. */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.kpi_inc} value={fmtInt(ongoing.length)} icon={KPI_ICONS.incidents} tint="gray" />
         <StatTile
           label={t.kpi_pers}
@@ -478,62 +429,17 @@ export default function DashboardPage() {
           icon={KPI_ICONS.units}
           tint="gray"
         />
-        {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}
-        {readsWatch && (
-          <div className="col-span-2 grid xl:col-span-1">
-            <StatTile
-              label={ops.tile}
-              value={hot ? withDetail(fmtInt(hot.length), hotDetail, red ? "text-red-700 dark:text-danger-400" : undefined) : withDetail("—", watchStatus === "error" ? m.veille.unknown : m.veille.loading)}
-              icon={UI_ICONS.activity}
-              tint={hot === null ? "gray" : hot.length === 0 ? "green" : red ? "danger" : "amber"}
-            />
-          </div>
-        )}
       </div>
 
-      {/* 2. Barre d'outils : la vue à gauche, la date de la situation à droite */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {readsWatch ? (
-          <Segmented<"ops" | "ahead">
-            label={t.nav_dash}
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "ops", label: t.dash_tab_ops },
-              { value: "ahead", label: ops.tab },
-            ]}
-          />
-        ) : <span />}
-        <time dateTime={today.toISOString().slice(0, 10)} className="text-xs tabular-nums text-fg-3">
-          {tpl(si.as_of, { date: f.dateLong(today) })}
-        </time>
+      {/* Aucune tuile ne défile : une liste longue montre ses premières lignes et mène à la tuile agrandie. */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {tile("casualties", "md:col-span-2")}
+        {tile("moyens", "md:col-span-2 lg:col-span-1")}
+        {tile("evolution", "md:col-span-2")}
+        {tile("severity", "md:col-span-2 lg:col-span-1")}
+        {tile("hospitals")}
+        {tile("feed", "lg:col-span-2")}
       </div>
-
-      {/* 3. Contenu */}
-      {view === "ahead" && readsWatch ? (
-        <OperationsAhead operations={ongoing} />
-      ) : (
-        /* Grille des tuiles, à hauteur naturelle :
-           - téléphone : 1 colonne ;
-           - tablette (md) : 2 colonnes ;
-           - bureau (lg) : 3 colonnes — R1 bilan humain (2) + moyens (1) ;
-             R2 évolution, hôpitaux, gravité ; R3 fil (1) + incidents (2).
-           Aucune tuile ne défile : les listes longues s'arrêtent à leurs
-           premières lignes et mènent à la tuile agrandie. */
-        <>
-        {/* Qui conduit, région par région : ce que le COIA coordonne (ADR 0068). */}
-        <CommandBoard />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {tile("casualties", "md:col-span-2")}
-          {tile("moyens", "md:col-span-2 lg:col-span-1")}
-          {tile("evolution")}
-          {tile("hospitals")}
-          {tile("severity")}
-          {tile("feed")}
-          {tile("incidents", "md:col-span-2")}
-        </div>
-        </>
-      )}
 
       {/* Tuile agrandie : même donnée, PLUS de détail (graphique à l'aise +
           table des valeurs). `dvh` et non `vh` pour la barre d'adresse mobile. */}
@@ -543,12 +449,6 @@ export default function DashboardPage() {
         </div>
       </Modal>
 
-      {/* Modale détail d'incident (clic sur une ligne / une catégorie) */}
-      <IncidentDetailModal
-        open={selIncident !== null}
-        incident={selIncident}
-        onClose={() => setSelIncident(null)}
-      />
     </div>
   );
 }
@@ -558,7 +458,7 @@ export default function DashboardPage() {
  * alors une hauteur fixe. Les autres (graphique + table) prennent la hauteur de
  * leur contenu, sans laisser un grand vide sous trois lignes de valeurs.
  */
-const FULL_HEIGHT: ReadonlySet<TileId> = new Set<TileId>(["casualties", "incidents"]);
+const FULL_HEIGHT: ReadonlySet<TileId> = new Set<TileId>(["casualties"]);
 const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 /** Liste d'une colonne de tuile, à hauteur naturelle. */
 const LIST = "flex flex-col gap-1.5";

@@ -1753,8 +1753,8 @@ sienne est relevée.
 
 ### Le dispositif, vu du COIA et de la Place d'Armes
 
-Le COIA active un PC FAR par région et les coordonne lui-même. **Situation nationale** lui
-montre le dispositif région par région : une ligne par opération ouverte, avec le chef du
+Le COIA active un PC FAR par région et les coordonne lui-même. L'onglet **Dispositif**
+de l'accueil d'Opérations le lui montre région par région : une ligne par opération ouverte, avec le chef du
 PC FAR, les zones tenues, les unités au travail, ce qui attend sa décision et l'heure du
 dernier point. Ce qui l'attend passe devant ; le reste se déplie. Le PC FAR s'active depuis
 la ligne ([ADR 0068](adr/0068-le-coia-coordonne-la-place-d-armes-offre.md)).
@@ -1844,13 +1844,31 @@ La vigilance de la section Anticipation se lit aussi là où l'on conduit
 | --- | --- | --- |
 | Registre des incidents | l'aléa le plus grave annoncé chez chaque opération, et son jour | repérer celle qui va se compliquer |
 | Fiche de l'opération, « Ce qui s'annonce ici » | tous les aléas de sa province sur sept jours ; « complique cette opération » quand la nature s'y prête | abriter, replier, demander un renfort avant ce jour |
-| Situation nationale, « Ce qui vient » | toutes les opérations face à la semaine, et ce qui manque dans leurs régions | rédiger ou déclencher le plan, prépositionner une unité |
+| Accueil d'Opérations, « Ce qui vient » | toutes les opérations face à la semaine, et ce qui manque dans leurs régions | rédiger ou déclencher le plan, prépositionner une unité |
 | Copilot | « Ce qui s'annonce ? », « Quel risque à Chefchaouen ? » | avoir la mesure, le lieu et le jour en une phrase |
 
 Ces niveaux viennent de mesures et de seuils publiés. Aucun écran ne donne de note ni de
 probabilité.
 
-## 28. Limite connue
+## 28. Suivre une opération d'un bout à l'autre
+
+L'accueil d'Opérations montre la carte et la liste des opérations en cours. Chaque ligne dit
+l'étape (alerte, dispositif, engagement, conduite, clôture), la chose attendue et de qui. Le
+bouton n'apparaît qu'à celui qui peut la faire ; ce qui l'attend passe en tête.
+
+| Étape | Elle est faite quand | Ce qu'elle attend sinon |
+| --- | --- | --- |
+| Alerte | l'incident est déclaré, ou le signalement confirmé | trancher le signalement |
+| Dispositif | un PC FAR conduit et un PC tactique est installé | activer le PC FAR, installer le PC tactique |
+| Engagement | des unités sont sur zone et chaque ordre a sa réponse | affecter des unités, obtenir leur réponse |
+| Conduite | la clôture est proposée | le point du PC FAR à l'heure dite |
+| Clôture | elle est validée | la validation par une autre personne |
+
+Choisir une opération dans le bandeau borne à elle la répartition, le triage, les proches, les
+comptes rendus, les formulaires ICS et les communiqués, et ouvre la carte sur elle
+([ADR 0089](adr/0089-une-operation-se-suit-d-un-bout-a-l-autre.md)).
+
+## 29. Limite connue
 
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas

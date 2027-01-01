@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { FilterChips } from "@/components/console";
+import { ScopeEmpty } from "@/components/operations/ScopeEmpty";
 import { PointCard } from "@/components/points/PointCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { POINT_AUDIENCES, latestPoints, type PointAudience } from "@/lib/points";
 import { useArgos, useModules } from "@/lib/store";
 
 /** Tous les points des opérations que ce compte voit, du plus récent au plus ancien. */
-export function PointsRegister({ focus }: { focus?: string | null }) {
+export function PointsRegister({ focus, scope }: { focus?: string | null; /** L'opération suivie : ses points seulement. */ scope?: string | null }) {
   const p = useModules().points;
   const loading = useModules().conduite.loading;
   const board = useArgos((s) => s.pointsBoard);
@@ -26,10 +27,12 @@ export function PointsRegister({ focus }: { focus?: string | null }) {
       </EmptyState>
     );
   }
-  const count = (a: PointAudience) => board.points.filter((x) => x.audience === a).length;
+  const points = scope ? board.points.filter((x) => x.incidentId === scope) : board.points;
+  if (points.length === 0) return <ScopeEmpty />;
+  const count = (a: PointAudience) => points.filter((x) => x.audience === a).length;
   // Une autorité civile ne reçoit que les points qui lui sont destinés : rien à trier.
   const both = POINT_AUDIENCES.every((a) => count(a) > 0);
-  const shown = board.points.filter((x) => audience === "all" || x.audience === audience);
+  const shown = points.filter((x) => audience === "all" || x.audience === audience);
   return (
     <div className="flex flex-col gap-3">
       {both && (
@@ -37,7 +40,7 @@ export function PointsRegister({ focus }: { focus?: string | null }) {
           label={p.filter}
           value={audience}
           onChange={(v) => setAudience(v as typeof audience)}
-          options={[{ value: "all", label: p.filter_all, count: board.points.length }, ...POINT_AUDIENCES.map((a) => ({ value: a, label: p.audience[a], count: count(a) }))]}
+          options={[{ value: "all", label: p.filter_all, count: points.length }, ...POINT_AUDIENCES.map((a) => ({ value: a, label: p.audience[a], count: count(a) }))]}
         />
       )}
       <ul className="grid gap-3 xl:grid-cols-2">

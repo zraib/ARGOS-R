@@ -86,6 +86,14 @@ function openSide(map: maplibregl.Map, bare: boolean): [number, number] {
   return box.clientWidth < 1024 ? [0, -Math.round(box.clientHeight * 0.2)] : [screenIsRtl() ? -190 : 190, 0];
 }
 
+const FRAME_FIT = { padding: { top: 104, bottom: 72, left: 56, right: 56 }, maxZoom: 9 };
+/** Le rectangle qui contient ces points ; nul s'il n'y en a pas. */
+function frameBounds(pts: readonly (readonly [number, number])[]): [[number, number], [number, number]] | null {
+  if (pts.length === 0) return null;
+  const [x, y] = [pts.map((p) => p[0]), pts.map((p) => p[1])];
+  return [[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]];
+}
+
 /** L'épingle d'un lieu quelconque : sombre, elle ne se prend pour aucune opération. */
 const POINT_PIN: PinSpec = { shape: "drop", color: "#1F2933", glyph: '<circle cx="12" cy="12" r="5.5" fill="currentColor"/>', size: 34 };
 
@@ -107,17 +115,23 @@ const POINT_PIN: PinSpec = { shape: "drop", color: "#1F2933", glyph: '<circle cx
 export function MapCanvas({
   home = false,
   bare = false,
+  frame,
   dock,
 }: {
   home?: boolean;
   /** Carte opérationnelle : ses commandes (zoom, nord, mesure) sont des boutons posés autour d'elle, pas les siennes. */
   bare?: boolean;
+  /** Ce que la carte tient tout entier à l'ouverture, et quand on la recentre ; sans lui, le pays. */
+  frame?: readonly (readonly [number, number])[];
   /** La barre d'outils, au milieu du bas, sous la ligne de temps météo. */
   dock?: ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const readyRef = useRef(false);
+  const frameRef = useRef(frame);
+  const framed = useRef(false);
+  frameRef.current = frame;
   const rafRef = useRef<number>(0);
   /** Relance la boucle d'animation (elle s'arrête d'elle-même quand plus rien ne bouge). */
   const relancerRef = useRef<() => void>(() => {});
@@ -301,6 +315,7 @@ export function MapCanvas({
     });
     map.setPadding(depart.padding);
     mapRef.current = map;
+    framed.current = false;
     setCarte(map);
     // Le panache laissé par un autre écran est tenu pour déjà cadré.
     if (restes) plumeRt.current.fitFor = restes.plume;
@@ -321,6 +336,8 @@ export function MapCanvas({
     // qu'un glissé, qui depuis l'autre face traverserait la planète. La vue
     // « 3D » garde son inclinaison.
     const recentrer = () => {
+      const box = frameRef.current && frameBounds(frameRef.current);
+      if (box) return void map.fitBounds(box, FRAME_FIT);
       const pitch = useArgos.getState().map3d ? map.getPitch() : NATIONAL_VIEW.pitch;
       map.flyTo({ ...NATIONAL_VIEW, pitch, padding: NO_INSET, duration: 1400, essential: false });
     };
@@ -828,6 +845,14 @@ export function MapCanvas({
     };
   }, [layers.aircraft]);
 
+  // --- le cadre demandé : posé dès que ses points sont connus, une fois ---
+  useEffect(() => {
+    const box = frame && frameBounds(frame);
+    if (!mapRef.current || !box || framed.current) return;
+    framed.current = true;
+    if (!useArgos.getState().selMarker) mapRef.current.fitBounds(box, { ...FRAME_FIT, animate: false });
+  }, [frame]);
+
   // --- recentrage/zoom sur l'élément sélectionné (ex. « voir sur la carte ») ---
   useEffect(() => {
     const map = mapRef.current;
@@ -1157,7 +1182,7 @@ export function MapCanvas({
             de curseur à suivre (le doigt ne survole pas) : la place va à la carte. */}
         <dl
           aria-label={c.cursor}
-          className={`flex max-w-[calc(100%-9.5rem)] max-lg:hidden flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-1 font-mono text-[11.5px] tabular-nums text-fg ${bare ? "lg:self-start" : "lg:max-w-full"} ${MAP_SURFACE}`}
+          className={`flex max-w-[calc(100%-9.5rem)] max-lg:hidden ${frame ? "hidden" : ""} flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-1 font-mono text-[11.5px] tabular-nums text-fg ${bare ? "lg:self-start" : "lg:max-w-full"} ${MAP_SURFACE}`}
         >
           <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.wz_lat}</dt><dd dir="ltr"><span ref={latRef}>—</span></dd></div>
           <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.wz_lng}</dt><dd dir="ltr"><span ref={lngRef}>—</span></dd></div>

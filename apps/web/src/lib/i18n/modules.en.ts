@@ -33,6 +33,7 @@ import { POINTS_EN } from "@/lib/i18n/areas/points.en";
 import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
 import { BONS_EN } from "@/lib/i18n/areas/bons.en";
+import { PILOTAGE_EN } from "@/lib/i18n/areas/pilotage.en";
 import { CROQUIS_EN } from "@/lib/i18n/areas/croquis.en";
 import { TRACES_EN } from "@/lib/i18n/areas/traces.en";
 import { SUIVI_EN } from "@/lib/i18n/areas/suivi.en";
@@ -408,6 +409,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   bons: BONS_EN,
   traces: TRACES_EN,
   croquis: CROQUIS_EN,
+  pilotage: PILOTAGE_EN,
   suivi: SUIVI_EN,
   exercice: EXERCICE_EN,
   fenetres: FENETRES_EN,

@@ -84,8 +84,6 @@ export const VEILLE_EN: VeilleDict = {
     quiet: "Operations with nothing expected: {n}",
     others: "Other operations, less exposed: {n}",
     tile: "Operations under threat",
-    tile_calm: "Nothing orange over seven days",
-    tile_worst: "{op}: {hazard}, {day}",
     column: "What is coming",
     nothing: "Nothing expected",
     unknown: "No data",

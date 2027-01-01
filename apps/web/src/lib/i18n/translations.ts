@@ -569,8 +569,9 @@ export interface Dict {
   grp_planification: string;
   grp_ressources: string;
   grp_responsabilites: string;
-  grp_incidents: string;
   grp_conduite: string;
+  grp_moyens: string;
+  grp_victimes: string;
   grp_suivi: string;
   grp_liaison: string;
   grp_scenarios: string;
