@@ -243,6 +243,48 @@ export const TERRAIN: Catalogue = {
     "This line is kept by the other side.",
     "هذا السطر يمسكه الجانب الآخر.",
   ],
+
+  // --- briefing d'une opération (ADR 0091) ---
+  "Un briefing dit au moins la situation.": [
+    "A briefing states at least the situation.",
+    "يذكر الإيجاز الموقف على الأقل.",
+  ],
+  "Briefing introuvable : {0}": [
+    "Briefing not found: {0}",
+    "الإيجاز غير موجود: {0}",
+  ],
+  "Le registre des briefings est plein : prévenez l'administration.": [
+    "The briefing register is full: tell the administration.",
+    "سجل الإيجازات ممتلئ: أبلغ الإدارة.",
+  ],
+  "Ce briefing est retiré : signez-en un autre.": [
+    "This briefing has been withdrawn: sign another one.",
+    "سُحب هذا الإيجاز: وقّع إيجازا آخر.",
+  ],
+  "Ce briefing est déjà retiré.": [
+    "This briefing has already been withdrawn.",
+    "سُحب هذا الإيجاز من قبل.",
+  ],
+  "Dites pourquoi ce briefing est retiré.": [
+    "Say why this briefing is withdrawn.",
+    "اذكر سبب سحب هذا الإيجاز.",
+  ],
+  "{0} n'est plus en cours : ses briefings se lisent, aucun ne s'y ajoute.": [
+    "{0} is no longer under way: its briefings can be read, none can be added.",
+    "{0} لم تعد جارية: تُقرأ إيجازاتها ولا يضاف إليها شيء.",
+  ],
+  "Le briefing est signé par le PC qui conduit l'opération.": [
+    "The briefing is signed by the command post running the operation.",
+    "يوقع الإيجازَ مركز القيادة الذي يسير العملية.",
+  ],
+  "Ce briefing est celui de l'autre côté.": [
+    "This briefing belongs to the other side.",
+    "هذا الإيجاز يخص الجانب الآخر.",
+  ],
+  "Les autorités civiles ne voient pas : {0}. Retirez ces noms avant de leur donner le briefing.": [
+    "The civil authorities do not see: {0}. Remove these names before giving them the briefing.",
+    "لا ترى السلطات المدنية: {0}. احذف هذه الأسماء قبل أن تعطيها الإيجاز.",
+  ],
   "Les autorités civiles liront cette ligne, et elle nomme « {0} ». Écrivez-la autrement, ou gardez-la pour votre côté.": [
     "The civil authorities will read this line, and it names \"{0}\". Word it differently, or keep it for your side.",
     "ستقرأ السلطات المدنية هذا السطر، وهو يذكر «{0}». صغه بطريقة أخرى، أو احتفظ به لجانبك.",

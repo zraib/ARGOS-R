@@ -49,7 +49,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "anticipation" | "bons" | "exercice" | "deces" | "roles">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "anticipation" | "bons" | "exercice" | "deces" | "roles" | "briefing">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -94,6 +94,10 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       return { title: n.nom, what: tpl(m.points.notice.due, { name: n.byName }) };
     case "point":
       return { title: n.titre, what: [(n.desk === "pco" ? m.points.notice.point_pco : m.points.notice.point)[n.audience], m.points.state[n.state], n.byName].join(" · "), detail: n.incidentId };
+    case "briefing": {
+      const b = m.briefing.notice;
+      return { title: n.titre, what: tpl(b.by, { title: n.given ? b.given : tpl(b.fixed, { n: n.n }), name: n.byName }), detail: n.incidentId };
+    }
     case "relative":
       return { title: n.sought, what: tpl(m.familles.notice[n.step], { state: m.familles.trace.state[n.state], place: n.place }), detail: n.incidentId };
     case "release":

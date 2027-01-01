@@ -78,6 +78,8 @@ export type IssueReleaseBody = Json<NonNullable<paths["/api/releases/{id}/issue"
 export type NewExerciseBody = Json<NonNullable<paths["/api/exercises"]["post"]["requestBody"]>>;
 /** La main courante d'une opération (ADR 0090). */
 export type LogEntryBody = Json<NonNullable<paths["/api/incidents/{incidentId}/logbook"]["post"]["requestBody"]>>;
+/** Le briefing d'une opération (ADR 0091). */
+export type BriefingPartsBody = Json<NonNullable<paths["/api/incidents/{incidentId}/briefings"]["post"]["requestBody"]>>;
 export type NewSketchBody = Json<NonNullable<paths["/api/sketches"]["post"]["requestBody"]>>;
 export type EditSketchBody = Json<NonNullable<paths["/api/sketches/{id}"]["patch"]["requestBody"]>>;
 export type NewTracingBody = Json<NonNullable<paths["/api/tracings"]["post"]["requestBody"]>>;
@@ -386,6 +388,13 @@ export function createArgosClient(opts: ArgosClientOptions) {
     writeLog: (incidentId: string, body: LogEntryBody) => client.POST("/api/incidents/{incidentId}/logbook", { params: { path: { incidentId } }, body }),
     amendLog: (incidentId: string, id: string, body: LogEntryBody) => client.PATCH("/api/incidents/{incidentId}/logbook/{id}", { params: { path: { incidentId, id } }, body }),
     strikeLog: (incidentId: string, id: string, reason: string) => client.POST("/api/incidents/{incidentId}/logbook/{id}/strike", { params: { path: { incidentId, id } }, body: { reason } }),
+    // --- briefing (ADR 0091) ---
+    getLatestBriefings: () => client.GET("/api/briefings", {}),
+    getBriefings: (incidentId: string) => client.GET("/api/incidents/{incidentId}/briefings", { params: { path: { incidentId } } }),
+    signBriefing: (incidentId: string, body: BriefingPartsBody) => client.POST("/api/incidents/{incidentId}/briefings", { params: { path: { incidentId } }, body }),
+    giveBriefing: (incidentId: string, id: string, body: BriefingPartsBody) => client.POST("/api/incidents/{incidentId}/briefings/{id}/give", { params: { path: { incidentId, id } }, body }),
+    withdrawBriefing: (incidentId: string, id: string, reason: string) => client.POST("/api/incidents/{incidentId}/briefings/{id}/withdraw", { params: { path: { incidentId, id } }, body: { reason } }),
+    draftBriefing: (prompt: string, signal?: AbortSignal) => client.POST("/api/assistant/briefing-draft", { body: { prompt }, signal }),
     // --- communiqués de presse (ADR 0055) ---
     getReleases: () => client.GET("/api/releases", {}),
     draftRelease: (body: NewReleaseBody) => client.POST("/api/releases", { body }),

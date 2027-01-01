@@ -55,6 +55,7 @@ const PARAMS: Record<string, string[]> = {
   "/api/incidents/{id}/care-chain": [SEISME],
   "/api/incidents/{id}/standing": [SEISME],
   "/api/incidents/{incidentId}/logbook": [SEISME, "INC-2617"],
+  "/api/incidents/{incidentId}/briefings": [SEISME, "INC-2617"],
   "/api/nrbc/plume/{incidentId}": [SEISME],
   "/api/nrbc/substances/{id}": ["1"],
   "/api/equipment-parks/{id}/items": ["U1", "U2"],

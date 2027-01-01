@@ -37,6 +37,7 @@ import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { StockDict } from "@/lib/i18n/areas/stock.fr";
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
 import type { BonsDict } from "@/lib/i18n/areas/bons.fr";
+import type { BriefingDict } from "@/lib/i18n/areas/briefing.fr";
 import type { JournalDict } from "@/lib/i18n/areas/journal.fr";
 import type { PilotageDict } from "@/lib/i18n/areas/pilotage.fr";
 import type { CroquisDict } from "@/lib/i18n/areas/croquis.fr";
@@ -711,6 +712,7 @@ export interface ModulesDict {
   /** Opérations : l'accueil, les étapes, l'opération suivie (ADR 0089). */
   pilotage: PilotageDict;
   journal: JournalDict;
+  briefing: BriefingDict;
   suivi: SuiviDict;
   exercice: ExerciceDict;
   fenetres: FenetresDict;

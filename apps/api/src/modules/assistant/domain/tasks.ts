@@ -8,6 +8,7 @@
 // ============================================================================
 
 import {
+  BRIEFING_DRAFT_PROMPT,
   HOSPINET_SUMMARY_PROMPT,
   HOSPITAL_JUSTIFICATION_PROMPT,
   INCIDENT_DRAFT_PROMPT,
@@ -26,6 +27,8 @@ export const ASSISTANT_TASKS = [
   "hospinet_summary",
   /** Justification du classement des hôpitaux (affecteur). */
   "hospital_justification",
+  /** Rédaction d'un briefing calculé ou repris à la main. */
+  "briefing_draft",
 ] as const;
 
 export type AssistantTask = (typeof ASSISTANT_TASKS)[number];
@@ -49,7 +52,7 @@ export interface TaskProfile {
 /**
  * Le profil de chaque tâche. Les droits sont ceux des écrans qui la
  * déclenchent : le Copilot demande `assistant:view`, le brouillon la
- * déclaration d'incident, Hospinet sa lecture.
+ * déclaration d'incident, Hospinet sa lecture, le briefing la main courante.
  */
 export const TASK_PROFILES: Record<AssistantTask, TaskProfile> = {
   copilot: { permission: "assistant:view", systemPrompt: null, maxTokens: 900, guardInput: true },
@@ -57,6 +60,7 @@ export const TASK_PROFILES: Record<AssistantTask, TaskProfile> = {
   incident_paraphrase: { permission: "incidents:create", systemPrompt: INCIDENT_PARAPHRASE_PROMPT, temperature: 0.4, maxTokens: 600, guardInput: false },
   hospinet_summary: { permission: "hospinet:view", systemPrompt: HOSPINET_SUMMARY_PROMPT, maxTokens: 600, guardInput: false },
   hospital_justification: { permission: "hospinet:view", systemPrompt: HOSPITAL_JUSTIFICATION_PROMPT, maxTokens: 700, guardInput: false },
+  briefing_draft: { permission: "logbook:create", systemPrompt: BRIEFING_DRAFT_PROMPT, temperature: 0.2, maxTokens: 1_800, guardInput: false },
 };
 
 /** Un message de la conversation, tel que le poste l'envoie : jamais de rôle `system`. */

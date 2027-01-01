@@ -160,6 +160,8 @@ export const UI_ICONS = {
   download: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4 M7 10l5 5 5-5 M12 15V3",
   file: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z M14 2v6h6",
   /** Porte-voix : ce qui est dit au public (communiqués de presse). */
+  /** Un tableau sur son pied : ce qu'on présente. */
+  easel: "M3 4h18 M5 4v11h14V4 M12 15v3 M8.5 21l3.5-3 3.5 3 M9 11V9 M12 11V7.5 M15 11v-1",
   megaphone: "M3 10.5v3a1 1 0 001 1h3l8.5 5v-15l-8.5 5H4a1 1 0 00-1 1z M7.5 14.5l1.2 5.5h2.6l-1-4 M19 9a4.5 4.5 0 010 6",
   hash: "M4 9h16 M4 15h16 M10 3L8 21 M16 3l-2 18",
   voice: "M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 010 7 M19 5a9 9 0 010 14",

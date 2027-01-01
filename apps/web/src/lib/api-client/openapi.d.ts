@@ -3789,6 +3789,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/briefing-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rédaction d'un briefing : les mêmes faits, en phrases
+         * @description Six parties, chacune ouverte par une ligne « #1 » à « #6 » ; la réponse garde ces repères.
+         */
+        post: operations["AssistantController_briefingDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistant/warm": {
         parameters: {
             query?: never;
@@ -4710,6 +4730,87 @@ export interface paths {
          * @description Elle reste dans la main courante, barrée.
          */
         post: operations["LogbookController_strike"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/briefings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Le dernier briefing de chaque opération, sans son texte */
+        get: operations["BriefingsController_index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incidentId}/briefings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les briefings d'une opération, du plus récent au plus ancien
+         * @description Ceux de son côté, et ceux que l'autre lui a donnés, dans le texte choisi pour lui.
+         */
+        get: operations["BriefingsController_board"];
+        put?: never;
+        /**
+         * Signer un briefing
+         * @description Il prend le numéro suivant de son côté. Il ne se réécrit pas : le suivant le remplace.
+         */
+        post: operations["BriefingsController_fix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incidentId}/briefings/{id}/give": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Donner une version du briefing à l'autre côté
+         * @description La redonner remplace ce qu'il lisait. Donnée aux civils, elle ne nomme aucun moyen militaire qu'ils ne voient pas.
+         */
+        post: operations["BriefingsController_give"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incidentId}/briefings/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer un briefing, avec son motif
+         * @description Il reste au registre et ne fait plus foi.
+         */
+        post: operations["BriefingsController_withdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7833,6 +7934,24 @@ export interface components {
             /** @description Pourquoi cette ligne est rayée */
             reason: string;
         };
+        BriefingPartsDto: {
+            /** @description Où en est l'opération ; une ligne par point */
+            situation: string;
+            /** @description Les actions entreprises */
+            taken?: string;
+            /** @description L'anticipation : ce qui s'annonce */
+            ahead?: string;
+            /** @description Les objectifs */
+            aims?: string;
+            /** @description Le concept d'opération */
+            concept?: string;
+            /** @description Les actions à entreprendre, la plus pressante d'abord */
+            next?: string;
+        };
+        WithdrawBriefingDto: {
+            /** @description Pourquoi ce briefing est retiré */
+            reason: string;
+        };
         NewExerciseDto: {
             /** @example Séisme de nuit à Al Haouz */
             name: string;
@@ -9042,6 +9161,86 @@ export interface components {
             /** @description L'établissement ; absent quand le corps vient du terrain. */
             id?: string;
             label: string;
+        };
+        /** @description Ce que l'autre côté lit d'un briefing ; son texte n'est rendu qu'au côté qui l'a donné. */
+        BriefingGiftView: {
+            at: string;
+            parts?: components["schemas"]["BriefingParts"];
+            by: string;
+            byName: string;
+            byRole: string;
+        };
+        /** @description Le dernier briefing d'une opération, sans son texte. */
+        BriefingHead: {
+            id: string;
+            n: number;
+            incidentId: string;
+            side: components["schemas"]["BriefingSide"];
+            at: string;
+            byName: string;
+        };
+        /** @description Un briefing vient d'être signé de votre côté, ou l'autre côté vous en donne une version (ADR 0091). */
+        BriefingNotice: {
+            /** @enum {string} */
+            kind: "briefing";
+            briefingId: string;
+            n: number;
+            incidentId: string;
+            titre: string;
+            /** @description Donné par l'autre côté. */
+            given: boolean;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
+        BriefingParts: {
+            taken: string;
+            situation: string;
+            ahead: string;
+            aims: string;
+            concept: string;
+            next: string;
+        };
+        /** @enum {string} */
+        BriefingSide: "civil" | "military";
+        BriefingView: {
+            id: string;
+            n: number;
+            incidentId: string;
+            side: components["schemas"]["BriefingSide"];
+            at: string;
+            parts: components["schemas"]["BriefingParts"];
+            given?: components["schemas"]["BriefingGiftView"];
+            withdrawn?: components["schemas"]["BriefingWithdrawalView"];
+            /** @description Ce compte peut en donner une version à l'autre côté, et le retirer. */
+            mayChange: boolean;
+            by: string;
+            byName: string;
+            byRole: string;
+        };
+        /** @description Un briefing retiré ; le motif reste de son côté. */
+        BriefingWithdrawalView: {
+            at: string;
+            by: string;
+            byName: string;
+            reason?: string;
+        };
+        BriefingsBoardView: {
+            incidentId: string;
+            /** @description Du plus récent au plus ancien. */
+            briefings: components["schemas"]["BriefingView"][];
+            /** @description Ce compte signe le prochain. */
+            writes: boolean;
+        };
+        BriefingsIndexView: {
+            /** @description Pour chaque opération que ce compte voit, le dernier de son côté ; à défaut, le dernier que l'autre lui a donné. */
+            latest: components["schemas"]["BriefingHead"][];
         };
         Caller: {
             name: string;
@@ -11730,7 +11929,7 @@ export interface components {
             forwardTo: "coia" | "far" | "hospital" | "pco" | "pct" | null;
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["BriefingNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -21541,6 +21740,37 @@ export interface operations {
             };
         };
     };
+    AssistantController_briefingDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantPromptDto"];
+            };
+        };
+        responses: {
+            /** @description AssistantAnswer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Deux demandes à l'assistant sont déjà en cours pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AssistantController_warm: {
         parameters: {
             query?: never;
@@ -23309,6 +23539,163 @@ export interface operations {
                 };
             };
             /** @description Ce compte ne tient pas la main courante de ce côté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BriefingsController_index: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description BriefingsIndexView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingsIndexView"];
+                };
+            };
+        };
+    };
+    BriefingsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description BriefingsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingsBoardView"];
+                };
+            };
+        };
+    };
+    BriefingsController_fix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefingPartsDto"];
+            };
+        };
+        responses: {
+            /** @description BriefingView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingView"];
+                };
+            };
+            /** @description Opération close, ou briefing qui ne dit pas la situation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce compte ne tient pas la main courante. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BriefingsController_give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefingPartsDto"];
+            };
+        };
+        responses: {
+            /** @description BriefingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingView"];
+                };
+            };
+            /** @description Opération close, briefing retiré, ou texte qui nomme un moyen militaire que les civils ne voient pas. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le briefing est celui de l'autre côté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BriefingsController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incidentId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawBriefingDto"];
+            };
+        };
+        responses: {
+            /** @description BriefingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingView"];
+                };
+            };
+            /** @description Le briefing est celui de l'autre côté. */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -447,7 +447,7 @@ export interface Dict {
   trk_saving: string; trk_load_failed: string;
   trk_no_fix: string; trk_last_seen: string; trk_never_seen: string; trk_sats: string;
   // OPSnet — réseau opérationnel (lot OPSnet)
-  nav_opsnet: string; nav_morgue: string; nav_relatives: string; nav_releases: string; lg_morgues: string;
+  nav_opsnet: string; nav_morgue: string; nav_relatives: string; nav_releases: string; nav_briefing: string; lg_morgues: string;
   ops_composition: string; ops_no_census: string;
   ops_ready: string; ops_deployed: string; ops_unit: string;
   ops_shelter: string; ops_commander: string; ops_strength: string;

@@ -372,6 +372,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
+| `POST` | `/api/assistant/briefing-draft` | `logbook:create` | Rédaction d'un briefing : les mêmes faits, en phrases |
 | `POST` | `/api/assistant/copilot` | `assistant:view` | Question au Copilot, réponse au fil de l'eau |
 | `POST` | `/api/assistant/hospinet-summary` | `hospinet:view` | Synthèse de la situation hospitalière (Hospinet) |
 | `POST` | `/api/assistant/hospital-justification` | `hospinet:view` | Justification des trois établissements proposés pour une évacuation |
@@ -508,6 +509,16 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `PATCH` | `/api/incidents/{incidentId}/logbook/{id}` | `logbook:update` | Corriger une ligne, ou changer qui la lit |
 | `POST` | `/api/incidents/{incidentId}/logbook/{id}/strike` | `logbook:update` | Rayer une ligne, avec son motif |
 
+## briefings
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/briefings` | `logbook:view` | Le dernier briefing de chaque opération, sans son texte |
+| `GET` | `/api/incidents/{incidentId}/briefings` | `logbook:view` | Les briefings d'une opération, du plus récent au plus ancien |
+| `POST` | `/api/incidents/{incidentId}/briefings` | `logbook:create` | Signer un briefing |
+| `POST` | `/api/incidents/{incidentId}/briefings/{id}/give` | `logbook:update` | Donner une version du briefing à l'autre côté |
+| `POST` | `/api/incidents/{incidentId}/briefings/{id}/withdraw` | `logbook:update` | Retirer un briefing, avec son motif |
+
 ## exercises
 
 | Méthode | Route | Accès | Rôle |
@@ -618,7 +629,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-296 chemins · 387 opérations · 39 groupes.
+301 chemins · 393 opérations · 40 groupes.
 
 ## Modifier le contrat
 

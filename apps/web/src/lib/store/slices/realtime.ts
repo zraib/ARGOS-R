@@ -227,6 +227,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           set((x) => ({ logTurn: x.logTurn + 1 }));
           return;
         }
+        if (e.kind === "briefings") {
+          // Un briefing signé, donné ou retiré : l'écran ouvert se relit.
+          set((x) => ({ briefTurn: x.briefTurn + 1 }));
+          return;
+        }
         if (e.kind === "sketches") {
           // Un croquis a été dessiné, repris ou effacé : même règle.
           if (get().sketchesBoard) void get().loadSketches();
