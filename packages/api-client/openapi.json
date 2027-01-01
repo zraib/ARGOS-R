@@ -12872,7 +12872,7 @@
         ]
       },
       "post": {
-        "description": "L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.",
+        "description": "Ceux qui relèvent les dommages, et ceux qui répondent aux demandes. L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.",
         "operationId": "ArrivalsController_announce",
         "parameters": [],
         "requestBody": {

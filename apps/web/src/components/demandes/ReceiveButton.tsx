@@ -7,17 +7,25 @@ import { tpl } from "@/lib/i18n/format";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useModules } from "@/lib/store";
 
-/** Celui qui attend le convoi dit qu'il est là : la demande est satisfaite. */
+/**
+ * Celui qui attend le convoi dit qu'il est là : la demande est satisfaite. Un
+ * responsable le dit sur sa demande ; un PC, qui n'a pas d'entité, sur le
+ * convoi lui-même, s'il roule et que ce compte le reçoit ou le conduit.
+ */
 export function ReceiveButton({ need }: { need: DispatchNeed }) {
   const m = useModules();
   const w = m.demandes.service;
   const receive = useArgos((s) => s.receiveRequest);
+  const arrive = useArgos((s) => s.arriveTransport);
+  const loadDispatch = useArgos((s) => s.loadDispatch);
+  const convoy = useArgos((s) => (need.kind === "evac" ? undefined : s.movements.find((x) => x.id === need.served?.convoy?.id && x.status === "en_route" && x.canReceive)?.id));
   const showToast = useArgos((s) => s.showToast);
   const [busy, setBusy] = useState(false);
-  if (!need.canReceive) return null;
+  if (!need.canReceive && !convoy) return null;
   const say = async () => {
     setBusy(true);
-    const res = await receive(need.id);
+    const res = need.canReceive || !convoy ? await receive(need.id) : await arrive(convoy);
+    if (res.ok && !need.canReceive) await loadDispatch();
     setBusy(false);
     showToast(res.ok ? tpl(w.received, { id: need.id }) : (res.message ?? m.poste.err[res.reason]));
   };

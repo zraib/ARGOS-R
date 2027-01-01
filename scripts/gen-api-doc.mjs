@@ -62,7 +62,8 @@ for (const f of controleurs) {
       if (!verbe) continue;
       let a = "**sans garde explicite**";
       const perm = decos.find((d) => nomDeco(d) === "RequirePermission");
-      if (perm) a = `\`${arg0(perm)}\``;
+      // Plusieurs permissions : une seule suffit.
+      if (perm) a = perm.expression.arguments.map((x) => `\`${x.text}\``).join(" ou ");
       else if (noms.includes("SelfService")) a = "authentifié (soi-même)";
       else if (noms.includes("Public")) a = "**publique**";
       acces.set(`${VERBES[nomDeco(verbe)]} ${normaliser(prefixe, arg0(verbe))}`, { acces: a, fichier: path.relative(racine, f) });

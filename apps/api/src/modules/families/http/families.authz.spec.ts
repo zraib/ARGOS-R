@@ -113,7 +113,7 @@ describe("Familles et proches — droits et gestes via HTTP", () => {
     const { capacity, occupants } = await register("AB-01");
     const free = capacity - occupants;
     const body = { shelterId: "AB-01", incidentId: SEISME, damageId: "EV-8801", from: "Maisons en pisé · Douar Tnirt", people: free };
-    await send("wali", body, 403);
+    await send("pct_securite", body, 403);
     await send("pct_operations", { ...body, people: free + 1 }, 409);
     await send("pct_operations", { ...body, shelterId: "AB-99" }, 404);
     const sent = (await send("pct_operations", body)).arrivals.find((a: { people: number; damageId?: string }) => a.damageId === "EV-8801");

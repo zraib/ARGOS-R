@@ -49,6 +49,9 @@ describe("les hôpitaux", () => {
     expect(list.map((h) => [h.id, h.free])).toEqual([["FH-1", 25], ["proche", 50], ["loin", 60], ["muet", null]]);
     // L'hôpital qui demande à évacuer n'est pas sa propre destination.
     expect(hospitalsNear(AMIZMIZ, fixed, [tente], "FH-1").map((h) => h.id)).not.toContain("FH-1");
+    // Un hôpital de campagne évacue vers un hôpital fixe, même plus lointain qu'un autre hôpital de campagne.
+    const autre = { ...tente, id: "FH-2", nom: "Campagne 2" };
+    expect(hospitalsNear(AMIZMIZ, fixed, [tente, autre], "FH-1").map((h) => h.id)).toEqual(["proche", "loin", "FH-2", "muet"]);
   });
 });
 
@@ -70,6 +73,9 @@ describe("les dépôts", () => {
   it("une demande se lit mot pour mot, ou par la catégorie où le dépôt la range", () => {
     const tente = { desig: "Tente familiale 6 places", cat: "Campement" };
     expect([["Tentes", tente], ["40 repas chauds", { desig: "Ration de 24 h", cat: "Vivres" }], ["Groupes électrogènes", { desig: "Groupe électrogène 8 kVA", cat: "Énergie" }], ["Évacuation pour 6 blessés", tente]].map(([l, x]) => answersLabel(x as never, l as string))).toEqual([true, true, true, false]);
+    // « Groupe » et le lieu après le tiret ne disent pas ce qu'on demande.
+    expect(answersLabel({ desig: "Groupe froid mortuaire", cat: "Sanitaire" }, "Groupes électrogènes — PC Amizmiz")).toBe(false);
+    expect(answersLabel(tente, "Eau potable — abris d'Amizmiz")).toBe(false);
   });
 });
 
@@ -111,4 +117,6 @@ describe("les places d'abri", () => {
 
 it("à chaque nature de besoin, le plus direct d'abord", () => {
   expect((["logistics", "evac", "shelter", "medical", "unit"] as const).map((k) => waysFor(k)[0])).toEqual(["depot", "hospital", "shelter", "unit", "unit"]);
+  // Pour un abri, des tentes se prennent au dépôt ; des places se trouvent dans un autre abri.
+  expect(["Renfort tentes & vivres — abris Talat", "Places pour 40 personnes", "Un abri de plus"].map((l) => waysFor("shelter", l)[0])).toEqual(["depot", "shelter", "shelter"]);
 });

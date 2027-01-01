@@ -56,6 +56,9 @@ export function levelsOf(need: Pick<DispatchNeed, "history" | "level">): NeedLev
  * place, refusée par un autre, retirée par son auteur.
  */
 export type NeedStage = "open" | "waiting" | "moving" | "arrived" | "settled" | "refused" | "withdrawn";
+/** « Engins du génie — Aghbar » : ce qui est demandé, sans le lieu écrit après le tiret. */
+export const whatAsked = (label: string): string => label.split(/\s[—–-]\s/)[0];
+
 export function stageOf(need: Pick<DispatchNeed, "status" | "history" | "by" | "served">): NeedStage {
   if (need.status === "served") return need.served?.step ?? "moving";
   if (need.status !== "cancelled") return need.status;

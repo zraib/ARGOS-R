@@ -52,7 +52,7 @@ export function NeedsList({ groups, operations, picked, onPick, unread, folded }
       {groups.coming.length > 0 && <Group id="en-chemin" title={l.coming} count={groups.coming.length}>{needs(groups.coming)}</Group>}
       {groups.elsewhere.length > 0 && <Group id="ailleurs" title={l.elsewhere} count={groups.elsewhere.length}>{needs(groups.elsewhere)}</Group>}
       {operations.length > 0 && (
-        <Group id="renforcer" title={l.reinforce} hint={l.reinforce_hint}>
+        <Group id="renforcer" title={l.reinforce}>
           <ul>
             {operations.map((i) => {
               const n = unitsOn(i, engagements).length;
@@ -87,13 +87,12 @@ export function NeedsList({ groups, operations, picked, onPick, unread, folded }
   );
 }
 
-function Group({ id, title, hint, count, urgent = false, children }: { id: string; title: string; hint?: string; count?: number; urgent?: boolean; children: ReactNode }) {
+function Group({ id, title, count, urgent = false, children }: { id: string; title: string; count?: number; urgent?: boolean; children: ReactNode }) {
   const { n } = useFormat();
   return (
     <section aria-labelledby={`demandes-${id}`} className="border-t border-line first:border-t-0">
       <div className={HEAD}>
         <h3 id={`demandes-${id}`} className="surtitre">{title}</h3>
-        {hint && <span className="truncate text-[11px] text-fg-3">{hint}</span>}
         {count !== undefined && (urgent ? <Pill tone="amber" size="sm" label={n(count)} /> : <span className="text-[11px] tabular-nums text-fg-3">{n(count)}</span>)}
       </div>
       {children}

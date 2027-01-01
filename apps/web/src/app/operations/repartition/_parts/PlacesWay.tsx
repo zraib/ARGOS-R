@@ -129,9 +129,12 @@ export function DepotWay({ need, incident, onConvoy }: WayProps) {
   }, [permissions, loadMeans]);
   const holds = useCan("assignments:create");
   const to = need?.target ?? incident.ll;
-  const list = useMemo(() => depotsNear(to, means?.stock ?? [], units, { kind: need?.kind ?? null, label: need?.label ?? "" }).map((x) => ({ ...x, id: x.unit.id })), [to, means, units, need]);
-  /** Chaque côté ouvre ses dépôts ; la Place d'Armes, ceux de sa région. */
-  const opens = (x: (typeof list)[number]) => holds && assignableSides(role).includes(x.side) && (role !== "place_arme" || !x.unit.region || x.unit.region === region);
+  const list = useMemo(() => depotsNear(to, means?.stock ?? [], units, { kind: need?.kind ?? null, label: need?.label ?? "" }).map((x) => ({ ...x, id: x.unit.id, mine: assignableSides(role).includes(x.side), opens: false })), [to, means, units, need, role]);
+  /** Chaque côté ouvre ses dépôts ; la Place d'Armes, ceux de sa région. Ceux qu'on ouvre d'abord. */
+  const shown = useMemo(() => {
+    const rows = list.map((x) => ({ ...x, opens: holds && x.mine && (role !== "place_arme" || !x.unit.region || x.unit.region === region) }));
+    return [...rows.filter((x) => x.opens), ...rows.filter((x) => !x.opens)];
+  }, [list, holds, role, region]);
   const other = onConvoy && (
     <button type="button" className="btn-discret cible-tactile text-xs" onClick={() => onConvoy(convoyDraft(need, incident, {}))}>
       <Icon path={UI_ICONS.truck} size={14} />
@@ -146,7 +149,7 @@ export function DepotWay({ need, incident, onConvoy }: WayProps) {
       </div>
     );
   return (
-    <Places items={list} hint={holds ? d.hint : d.not_yours} foot={other}>
+    <Places items={shown} hint={holds ? d.hint : d.not_yours} foot={other}>
       {(x) => (
         <Place
           key={x.id}
@@ -155,13 +158,14 @@ export function DepotWay({ need, incident, onConvoy }: WayProps) {
           mark={x.matches > 0 && <Pill tone="green" size="sm" label={d.has} />}
           km={x.km}
           etaMin={x.etaMin}
-          action={onConvoy && opens(x) ? { label: d.go, named: tpl(d.go_named, { nom: x.unit.nom }), main: x === list[0] && x.matches > 0, onClick: () => onConvoy(convoyDraft(need, incident, { depot: x.unit })) } : undefined}
+          action={onConvoy && x.opens ? { label: d.go, named: tpl(d.go_named, { nom: x.unit.nom }), main: x === shown[0] && x.matches > 0, onClick: () => onConvoy(convoyDraft(need, incident, { depot: x.unit })) } : undefined}
         >
           <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
             {x.lines.slice(0, LINES).map((l, i) => (
               <li key={l.id} className={`tabular-nums ${i < x.matches ? "font-medium" : "text-fg-2"}`}><bdi>{tpl(d.left, { desig: l.desig, n: n(l.stock) })}</bdi></li>
             ))}
           </ul>
+          {holds && !x.opens && <p className="text-xs text-fg-3">{x.side === "civil" ? d.opened_civil : d.opened_military}</p>}
         </Place>
       )}
     </Places>

@@ -58,7 +58,7 @@ export function UnitsWay({ need, incident, onEngage }: { need: DispatchNeed | nu
 
   const commitments = useMemo(() => commitmentsOf(incidents, engagements), [incidents, engagements]);
   const found = useMemo(() => {
-    const ask: Need = need ? { target: need.target, type: need.incidentType || incident.type, label: need.label, caps: capsForNeed(need.kind, need.incidentType || incident.type) } : needFromIncident(incident);
+    const ask: Need = need ? { target: need.target, type: need.incidentType || incident.type, label: need.label, caps: capsForNeed(need.kind, need.incidentType || incident.type, need.label) } : needFromIncident(incident);
     // Un besoin ne se sert qu'avec les unités du côté à qui il s'adresse.
     const pool = unitsInPlace(units.filter((x) => !need || sideOfUnit(x) === need.to), incidents, engagements);
     return unitsFor(recommend(ask, pool, { weights: WEIGHTS[ranking] }), { serving: new Set(unitsOn(incident, engagements)), employed: new Set(commitments.map((x) => x.unitId)), assigns });
@@ -127,7 +127,7 @@ export function UnitsWay({ need, incident, onEngage }: { need: DispatchNeed | nu
                 <Badge type={badge.type} label={badge.label} />
               </p>
               <p className="mt-1 max-w-prose text-[13px] leading-relaxed text-fg-2">
-                <bdi>{from(best)}</bdi>. {tpl(u.why, { eta: duree(best.etaMin), m: f.n(best.capMatched), r: f.n(best.capRequired), p: f.pct(best.unit.readiness) })}
+                <bdi>{from(best)}</bdi>. {tpl(best.capMatched === best.capRequired ? u.why_all : u.why, { eta: duree(best.etaMin), m: f.n(best.capMatched), r: f.n(best.capRequired), p: f.pct(best.unit.readiness) })}
               </p>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {[...best.matchedCaps, ...best.missingCaps].map((cap) => {

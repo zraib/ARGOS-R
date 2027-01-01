@@ -60,6 +60,8 @@ export function EngagedView({ rows }: { rows: readonly Commitment[] }) {
     if (eng.mission?.milestones.some((x) => x.key === "on_site")) return <Pill tone="green" label={c.st_on_site} />;
     return <Pill tone={ENG_STATE[eng.state].tone} label={c[ENG_STATE[eng.state].key]} />;
   };
+  /** Le trajet annoncé avec l'ordre, tant que l'unité n'est pas arrivée. */
+  const tripOf = (eng: Engagement) => (eng.etaMin !== undefined && !eng.mission?.milestones.some((x) => x.key === "on_site") ? tpl(m.repartition.trip_time, { t: duree(eng.etaMin) }) : null);
   return (
     <>
       {rows.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: m.repartition.view.desk })} />}
@@ -67,7 +69,7 @@ export function EngagedView({ rows }: { rows: readonly Commitment[] }) {
       {/* Tableau : à partir de md, la densité des colonnes redevient lisible. */}
       {rows.length > 0 && (
         <div className="hidden md:block">
-          <Table caption={m.repartition.view.engaged} headers={[m.common.unit, c.col_incident, c.col_state, m.dispatch.eta, c.col_issued, c.col_reason, m.common.actions]}>
+          <Table caption={m.repartition.view.engaged} headers={[m.common.unit, c.col_incident, c.col_state, c.col_issued, c.col_reason, m.common.actions]}>
             {rows.map(({ unitId, incidentIds, order }) => (
               <tr key={unitId} className={TR}>
                 <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{unitName(unitId)}</td>
@@ -84,10 +86,10 @@ export function EngagedView({ rows }: { rows: readonly Commitment[] }) {
                 <td className={TD}>
                   <span className="flex max-w-[260px] flex-col items-start gap-1.5">
                     {order ? stateOf(order) : <Pill tone="blue" label={c.st_attached} />}
+                    {order && tripOf(order) && <span className="text-xs text-fg-3">{tripOf(order)}</span>}
                     {order?.mission && <OrderNews mission={order.mission} />}
                   </span>
                 </td>
-                <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{order?.etaMin === undefined ? "—" : duree(order.etaMin)}</td>
                 <td className={TD_MONO}><EventTime stack at={order?.at} /></td>
                 <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{order ? saidOf(order.reason, unitName(unitId)) : c.reason_attached}</td>
                 <td className={TD}>
@@ -116,7 +118,7 @@ export function EngagedView({ rows }: { rows: readonly Commitment[] }) {
             </div>
             {order && (
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                <Champ label={m.dispatch.eta} value={order.etaMin === undefined ? "—" : duree(order.etaMin)} chiffres />
+                {tripOf(order) && <Champ label={m.repartition.trip_label} value={duree(order.etaMin ?? 0)} chiffres />}
                 <Champ label={c.col_issued} value={f.when(order.at)} chiffres />
                 <Champ label={c.col_reason} value={saidOf(order.reason, unitName(unitId))} wide donnee />
               </dl>

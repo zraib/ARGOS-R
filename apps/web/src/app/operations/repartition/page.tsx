@@ -204,7 +204,7 @@ function Answer({ need, incident, mayConvoy }: { need: DispatchNeed | null; inci
   const showToast = useArgos((s) => s.showToast);
   const send = useMemo<NeedSenders>(() => ({ forward, settle, refuse }), [forward, settle, refuse]);
 
-  const ways = need ? waysFor(need.kind) : REINFORCE;
+  const ways = need ? waysFor(need.kind, need.label) : REINFORCE;
   const [way, setWay] = useState<Way>(ways[0]);
   const [draft, setDraft] = useState<MovementDraft | null>(null);
   const open = !need || need.status === "open";

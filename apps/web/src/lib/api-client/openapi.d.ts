@@ -4600,7 +4600,7 @@ export interface paths {
         put?: never;
         /**
          * Orienter des familles vers un abri
-         * @description L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.
+         * @description Ceux qui relèvent les dommages, et ceux qui répondent aux demandes. L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.
          */
         post: operations["ArrivalsController_announce"];
         delete?: never;

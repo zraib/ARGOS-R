@@ -7,7 +7,7 @@
 // proche au plus lointain. Lectures pures : le serveur tranche.
 // ============================================================================
 
-import type { DispatchNeed, QueueKind } from "@/lib/data/dispatch";
+import { whatAsked, type DispatchNeed, type QueueKind } from "@/lib/data/dispatch";
 import { freeBeds, freeIcuBeds } from "@/lib/hospitals";
 import { etaMinutes, haversineKm, type Suggestion } from "@/lib/reco";
 import type { StockEntry } from "@/lib/registres";
@@ -29,8 +29,8 @@ const WAYS: Record<QueueKind, readonly Way[]> = {
   shelter: ["shelter", "depot", "unit"],
 };
 
-/** Ce qui répond à cette nature de besoin, le plus direct d'abord. */
-export const waysFor = (kind: QueueKind): readonly Way[] => WAYS[kind];
+/** Ce qui répond à une demande, le plus direct d'abord : « des tentes et des vivres » pour un abri, c'est du matériel. */
+export const waysFor = (kind: QueueKind, label = ""): readonly Way[] => (kind === "shelter" && asksGoods(label) ? ["depot", "shelter", "unit"] : WAYS[kind]);
 
 /** Sans demande, on renforce une opération : d'une unité, ou de matériel. */
 export const REINFORCE: readonly Way[] = ["unit", "depot"];
@@ -89,9 +89,11 @@ export interface HospitalChoice {
 export function hospitalsNear(from: LngLat, hospitals: readonly Hospital[], fields: readonly FieldHospital[], except?: string): HospitalChoice[] {
   const fixed = hospitals.map((h) => ({ id: h.id, name: h.nom, ll: h.ll, side: sideOfHospital(h), field: false, free: freeBeds(h), icu: freeIcuBeds(h), ...trip(from, h.ll) }));
   const tents = fields.map((h) => ({ id: h.id, name: h.nom, ll: h.ll, side: sideOfHospital(h), field: true, free: Math.max(0, h.cap - h.occ - h.reserved), icu: null, ...trip(from, h.ll) }));
+  // Un hôpital de campagne évacue vers un hôpital fixe : ses semblables viennent après.
+  const fromTent = fields.some((h) => h.id === except);
   return [...fixed, ...tents]
     .filter((h) => h.free !== 0 && h.id !== except)
-    .sort((a, b) => Number(a.free === null) - Number(b.free === null) || a.km - b.km);
+    .sort((a, b) => Number(a.free === null) - Number(b.free === null) || (fromTent ? Number(a.field) - Number(b.field) : 0) || a.km - b.km);
 }
 
 // --- dépôts ---------------------------------------------------------------------
@@ -117,19 +119,25 @@ const stem = (w: string) => (w.length > 3 ? w.replace(/[sx]$/, "") : w);
 const WORDS_OF_CAT = {
   vivres: ["repas", "nourriture", "alimentaire", "ravitaillement"],
   eau: ["boire", "potable"],
-  energie: ["courant", "electricite", "electrogene"],
+  energie: ["courant", "electricite", "electrogene", "eclairage"],
   campement: ["chauffage", "lit", "abri", "tente"],
 };
 const SYNONYMS = new Map(Object.entries(WORDS_OF_CAT).flatMap(([cat, words]) => words.map((w) => [stem(w), stem(cat)] as const)));
-const SMALL_WORDS = new Set(["les", "des", "une", "pour", "sur", "avec", "dans", "vers", "aux", "par", "est", "son", "ses", "kva", "personne", "jour", "the", "and", "for", "with"]);
+const SMALL_WORDS = new Set(["les", "des", "une", "pour", "sur", "avec", "dans", "vers", "aux", "par", "est", "son", "ses", "kva", "groupe", "kit", "pack", "materiel", "renfort", "personne", "jour", "the", "and", "for", "with"]);
 
 const wordsOf = (text: string): string[] =>
   fold(text).split(/[^\p{L}\d]+/u).map(stem).filter((w) => w.length > 2 && !SMALL_WORDS.has(w) && !/^\d/.test(w));
 
+/** La demande nomme-t-elle du matériel, et non des places ? */
+function asksGoods(label: string): boolean {
+  const goods = new Set([...SYNONYMS.keys(), ...SYNONYMS.values(), "couverture", "matela"]);
+  return wordsOf(whatAsked(label)).some((w) => w !== "abri" && w !== "lit" && goods.has(w));
+}
+
 /** Cet article répond-il à ce que la demande dit, mot pour mot ou par sa catégorie ? */
 export function answersLabel(line: Pick<StockEntry, "desig" | "cat">, label: string): boolean {
   const has = new Set([...wordsOf(line.desig), ...wordsOf(line.cat)]);
-  return wordsOf(label).some((w) => has.has(w) || has.has(SYNONYMS.get(w) ?? ""));
+  return wordsOf(whatAsked(label)).some((w) => has.has(w) || has.has(SYNONYMS.get(w) ?? ""));
 }
 
 /** Une ligne qu'on peut charger : en état, et qu'il en reste. */
