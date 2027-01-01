@@ -52,8 +52,8 @@ export interface ScenarioDraft {
 /** Le centre du pays : la carte de la fenêtre s'y ouvre tant qu'aucun point n'est posé. */
 export const COUNTRY_CENTRE: [number, number] = [-7.09, 31.79];
 
-/** Les quatre aléas, dans l'ordre de l'écran. */
-export const SCENARIO_HAZARDS: readonly ScenarioHazard[] = ["quake", "plume", "fire", "flood"];
+/** Les cinq aléas, dans l'ordre de l'écran. */
+export const SCENARIO_HAZARDS: readonly ScenarioHazard[] = ["quake", "tsunami", "plume", "fire", "flood"];
 
 /** L'ordre dans lequel l'écran présente les états (filtre, compteurs, registre). */
 export const STATUS_ORDER: readonly ScenarioStatus[] = ["computed", "draft", "used", "archived"];
@@ -70,14 +70,16 @@ export const HAZARD_ICON: Readonly<Record<ScenarioHazard, string>> = {
   plume: UI_ICONS.nrbc,
   fire: TYPE_ICONS.wildfire,
   flood: TYPE_ICONS.flood,
+  tsunami: TYPE_ICONS.tsunami,
 };
 
-/** L'aléa de la vigilance qui correspond ; `null` pour le panache, que la veille ne mesure pas. */
+/** L'aléa de la vigilance qui correspond ; `null` pour le panache et le tsunami, que la veille ne mesure pas. */
 export const WATCHED_AS: Readonly<Record<ScenarioHazard, HazardKind | null>> = {
   quake: "quake",
   plume: null,
   fire: "fire",
   flood: "flood",
+  tsunami: null,
 };
 
 /** Le modèle qu'un aléa emploie ; le premier est celui par défaut. */
@@ -86,6 +88,7 @@ export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]
   plume: ["atp45", "erg"],
   fire: ["front"],
   flood: ["runoff"],
+  tsunami: ["okada-swe"],
 };
 
 /** Un paramètre du modèle tel que la fenêtre le demande : sa clé, son unité, ses bornes, son pas. */
@@ -121,18 +124,44 @@ export const PARAMS_OF: Readonly<Record<ScenarioHazard, readonly ParamField[]>> 
     { key: "flow", unit: "m3s", min: 1, max: 20_000, step: 10, preset: 500 },
     { key: "horizonH", unit: "h", min: 1, max: SCENARIO_LIMITS.horizonH, step: 1, preset: 12 },
   ],
+  // Un tsunami se joue sur quelques heures : au-delà, l'onde a quitté la grille.
+  tsunami: [{ key: "horizonH", unit: "h", min: 1, max: 8, step: 1, preset: 4 }],
 };
 
+/**
+ * Ce qui décrit un séisme libre, quand le tsunami ne part pas d'une faille
+ * connue. L'épicentre proposé est dans le golfe de Cadix, au large du cap
+ * Saint-Vincent : là où les failles candidates de 1755 se trouvent.
+ */
+export const FREE_QUAKE_FIELDS: readonly ParamField[] = [
+  { key: "magnitude", unit: "", min: 6, max: 9, step: 0.1, preset: 7.5 },
+  { key: "strikeDeg", unit: "deg", min: 0, max: 359, step: 1, preset: 60 },
+  { key: "dipDeg", unit: "deg", min: 5, max: 90, step: 1, preset: 35 },
+  { key: "topKm", unit: "km", min: 0, max: 50, step: 0.5, preset: 5 },
+  { key: "srcLat", unit: "deg", min: -90, max: 90, step: 0.01, preset: 35.8 },
+  { key: "srcLng", unit: "deg", min: -180, max: 180, step: 0.01, preset: -9.9 },
+];
+
+/** Les nombres que la fenêtre demande pour ce scénario : ceux de l'aléa, et ceux d'un séisme libre quand c'en est un. */
+export function fieldsOf(hazard: ScenarioHazard, params: ScenarioParams): readonly ParamField[] {
+  return hazard === "tsunami" && params.fault === "custom" ? [...FREE_QUAKE_FIELDS, ...PARAMS_OF.tsunami] : PARAMS_OF[hazard];
+}
+
 /** Les choix (et non les nombres) que chaque aléa demande. */
-export const CHOICES_OF: Readonly<Record<ScenarioHazard, readonly ("release" | "source" | "fuel" | "night")[]>> = {
+export const CHOICES_OF: Readonly<Record<ScenarioHazard, readonly ("release" | "source" | "fuel" | "night" | "fault")[]>> = {
   quake: ["night"],
   plume: ["release"],
   fire: ["fuel"],
   flood: ["source"],
+  tsunami: ["fault"],
 };
 
 export const RELEASE_KINDS = ["instant", "continuous"] as const;
 export const FLOOD_SOURCES = ["river", "lake", "dam"] as const;
+/** Les failles d'un tsunami, dans l'ordre de l'écran ; `custom` : un séisme libre (`lib/tsunami/source.ts`). */
+export const TSUNAMI_FAULTS = ["hsf", "mpf", "gbf", "pbf", "cwf", "custom"] as const;
+export type TsunamiFault = (typeof TSUNAMI_FAULTS)[number];
+export const FAULT_MECHANISMS = ["reverse", "normal", "strike"] as const;
 /** Les combustibles du simulateur de feu (`lib/fire/spread.ts`). */
 export const FUEL_KINDS = ["grass", "maquis", "forest", "crops"] as const;
 
@@ -270,6 +299,7 @@ export function draftFor(hazard: ScenarioHazard): ScenarioDraft {
   if (hazard === "plume") params.release = "continuous";
   if (hazard === "flood") params.source = "river";
   if (hazard === "fire") params.fuel = "maquis";
+  if (hazard === "tsunami") params.fault = "hsf";
   return {
     name: "",
     hazard,

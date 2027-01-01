@@ -98,6 +98,8 @@ dépendance runtime.
 | [0090](0090-une-fiche-en-six-parties-et-sa-main-courante.md) | La fiche d'une opération en six parties ; la main courante écrite par ceux qui conduisent, jamais effacée, tenue par chaque côté, réunie au fil automatique et imprimable |
 | [0091](0091-le-briefing-etabli-signe-presente-donne.md) | Le briefing en six parties, établi sur les données, signé et figé, présenté en plein écran ou dans une fenêtre sur la carte ; une version écrite pour l'autre côté |
 | [0092](0092-un-dommage-est-un-lieu-et-appelle-une-suite.md) | Un dommage est un lieu de l'opération, avec son point et ses sans-abri ; il appelle une suite (abri, barrage, périmètre, nouveau passage) et la clôture attend que chacun ait un abri |
+| [0100](0100-un-scenario-laisse-une-trace.md) | Un scénario est une fiche tenue par le serveur : l'hypothèse, ce que le modèle en dit, l'épreuve des moyens, la leçon ; le bilan se pose, il ne se calcule pas ; plus de note sur cent |
+| [0101](0101-un-tsunami-se-calcule-sur-le-poste.md) | Le tsunami, cinquième aléa : une faille connue du golfe de Cadix ou un séisme libre, calculé sur le poste, dans un fil à part, sur des fonds marins embarqués ; heures d'arrivée, hauteur au pied de la côte, niveaux du système d'alerte, et ses limites dites à l'écran |
 
 ## Écrire un ADR
 

@@ -74,7 +74,7 @@ describe("structure", () => {
     expect(areaOf("orsec")).toBe("anticipation");
     for (const k of ["opsnet", "hospitals", "shelters", "morgue", "personnel", "equip"] as const) expect(areaOf(k), k).toBe("capacite");
     for (const k of ["mosaic", "incidents", "map", "dispatch", "triage"] as const) expect(areaOf(k), k).toBe("operations");
-    for (const k of ["simNrbc", "simFire", "simFlood", "simAir"] as const) expect(areaOf(k), k).toBe("simulation");
+    for (const k of ["simNrbc", "simFire", "simFlood", "simTsunami", "simAir"] as const) expect(areaOf(k), k).toBe("simulation");
     for (const k of ["users", "settings"] as const) expect(areaOf(k), k).toBe("admin");
   });
 
@@ -138,7 +138,7 @@ describe("chemins", () => {
 
   it("seuls les écrans posés sur la carte et le centre de communication sont en plein cadre", () => {
     const bleed = NAV_ITEMS.filter((it) => it.bleed).map((it) => it.key).sort();
-    expect(bleed).toEqual(["comms", "map", "simAir", "simFire", "simFlood", "simNrbc"]);
+    expect(bleed).toEqual(["comms", "map", "simAir", "simFire", "simFlood", "simNrbc", "simTsunami"]);
   });
 });
 
@@ -210,7 +210,7 @@ describe("visibilité", () => {
     const sansCarte = ctx("superadmin", { map: false });
     expect(itemVisible(navItem("map")!, sansCarte)).toBe(false);
     // Les simulateurs se jouent sur la carte : ils la suivent.
-    for (const key of ["simNrbc", "simFire", "simFlood", "simAir"] as const) expect(itemVisible(navItem(key)!, sansCarte), key).toBe(false);
+    for (const key of ["simNrbc", "simFire", "simFlood", "simTsunami", "simAir"] as const) expect(itemVisible(navItem(key)!, sansCarte), key).toBe(false);
     expect(itemVisible(navItem("simulation")!, sansCarte)).toBe(true);
     // La mosaïque montre les incidents : elle suit leur interrupteur.
     expect(itemVisible(navItem("mosaic")!, ctx("superadmin", { incidents: false }))).toBe(false);

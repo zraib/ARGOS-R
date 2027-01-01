@@ -45,8 +45,7 @@ import {
   type Scenario,
   type ScenariosRegisterView,
   type Trial,
-  type TrialLine,
-} from "@/lib/scenarios";
+  type TrialLine, fieldsOf } from "@/lib/scenarios";
 import { draftChecks } from "@/app/simulation/scenarios/_parts/ScenarioFields";
 import type { RegionWatch } from "@/lib/anticipation/vigilance";
 import type { Permissions } from "@/lib/permissions";
@@ -184,6 +183,21 @@ describe("registre des scénarios — le formulaire", () => {
     expect(draftFor("plume").params).toMatchObject({ release: "continuous" });
     expect(draftFor("flood").params).toMatchObject({ source: "river" });
     expect(draftChecks(f).params).toBe(true);
+  });
+
+  it("un tsunami part d'une faille connue ; un séisme libre demande sa source entière", () => {
+    const t = draftFor("tsunami");
+    expect(t.params).toEqual({ horizonH: 4, fault: "hsf" });
+    expect(fieldsOf("tsunami", t.params).map((f) => f.key)).toEqual(["horizonH"]);
+    expect(draftChecks(t).params).toBe(true);
+    // Le séisme libre : magnitude, géométrie et épicentre, chacun dans ses bornes.
+    const free = { ...t, params: { fault: "custom" as const, horizonH: 4 } };
+    expect(fieldsOf("tsunami", free.params).map((f) => f.key)).toEqual(["magnitude", "strikeDeg", "dipDeg", "topKm", "srcLat", "srcLng", "horizonH"]);
+    expect(draftChecks(free).params).toBe(false);
+    const whole = { magnitude: 7.5, strikeDeg: 60, dipDeg: 35, topKm: 5, srcLat: 35.8, srcLng: -9.9 };
+    expect(draftChecks({ ...free, params: { ...free.params, ...whole } }).params).toBe(true);
+    expect(draftChecks({ ...free, params: { ...free.params, ...whole, magnitude: 9.5 } }).params).toBe(false);
+    expect(draftChecks({ ...free, params: { ...free.params, ...whole, horizonH: 12 } }).params).toBe(false);
   });
 
   it("envoie des bords nettoyés, sans note vide", () => {

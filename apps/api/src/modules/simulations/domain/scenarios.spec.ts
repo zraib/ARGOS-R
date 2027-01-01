@@ -86,6 +86,55 @@ describe("Un scénario s'inscrit", () => {
   });
 });
 
+describe("Un tsunami part d'une faille connue ou d'un séisme libre", () => {
+  const coast = { label: "Corniche de Casablanca", province: "Casablanca", region: "Casablanca-Settat", ll: [-7.63, 33.61] as [number, number] };
+  const free = { fault: "custom", magnitude: 7.8, mechanism: "reverse", strikeDeg: 60, dipDeg: 35, topKm: 5, srcLng: -9.91314, srcLat: 35.79612, horizonH: 4 } as const;
+  const tsunami = (params: ScenarioInput["params"]): ScenarioInput => quake({ name: "Tsunami du golfe de Cadix", hazard: "tsunami", place: coast, params });
+
+  it("une faille connue porte sa géométrie : ce qui décrit un séisme libre ne reste pas sur la fiche", () => {
+    const state = createScenario(emptyScenariosState(), tsunami({ ...free, fault: "hsf" }), actor, at);
+    expect(one(state).params).toEqual({ fault: "hsf", horizonH: 4 });
+  });
+
+  it("un séisme libre se décrit en entier, et son épicentre garde ses décimales", () => {
+    const state = createScenario(emptyScenariosState(), tsunami(free), actor, at);
+    expect(one(state).params).toEqual({ ...free, srcLng: -9.9131, srcLat: 35.7961 });
+    const { mechanism: _mechanism, ...partial } = free;
+    expect(() => createScenario(emptyScenariosState(), tsunami(partial), actor, at)).toThrow(/mechanism.*séisme libre/);
+  });
+
+  it("refuse une faille inconnue, une magnitude trop faible pour lever une vague, une durée hors du domaine", () => {
+    const empty = emptyScenariosState();
+    expect(() => createScenario(empty, tsunami({ fault: "san-andreas" as never, horizonH: 4 }), actor, at)).toThrow(/Faille du tsunami inconnue/);
+    expect(() => createScenario(empty, tsunami({ ...free, magnitude: 5.2 }), actor, at)).toThrow(/magnitude de 6 à 9/);
+    expect(() => createScenario(empty, tsunami({ fault: "hsf", horizonH: 24 }), actor, at)).toThrow(/durée de 1 à 8 heures/);
+    expect(() => createScenario(empty, tsunami({ fault: "hsf" }), actor, at)).toThrow(/horizonH/);
+  });
+
+  it("son résultat nomme son modèle : hauteurs à la côte et heures d'arrivée par ville", () => {
+    let state = createScenario(emptyScenariosState(), tsunami({ fault: "hsf", horizonH: 4 }), actor, at);
+    expect(() => recordResult(state, "SIM-001", result, actor, at)).toThrow(/modèle/);
+    state = recordResult(
+      state,
+      "SIM-001",
+      {
+        model: "okada-swe",
+        figures: [
+          { key: "first_arrival", value: 42, unit: "min" },
+          { key: "max_height", value: 8.9, unit: "m" },
+        ],
+        reached: [{ kind: "city", id: "casablanca", name: "Casablanca", minutes: 51, value: 7.8, unit: "m" }],
+        zones: [],
+      },
+      actor,
+      at,
+    );
+    expect(one(state).status).toBe("computed");
+    expect(one(state).result?.reached[0]).toMatchObject({ minutes: 51, value: 7.8, unit: "m" });
+    expect(one(state).result?.exposed).toBeNull();
+  });
+});
+
 describe("Le cycle d'un scénario", () => {
   const start = () => createScenario(emptyScenariosState(), quake(), actor, at);
 

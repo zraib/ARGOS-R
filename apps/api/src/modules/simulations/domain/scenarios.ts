@@ -20,8 +20,8 @@
 
 import { REGIONS } from "@/shared/regions";
 
-/** Les quatre aléas qu'un scénario sait jouer. */
-export const SCENARIO_HAZARDS = ["quake", "plume", "fire", "flood"] as const;
+/** Les cinq aléas qu'un scénario sait jouer. */
+export const SCENARIO_HAZARDS = ["quake", "plume", "fire", "flood", "tsunami"] as const;
 export type ScenarioHazard = (typeof SCENARIO_HAZARDS)[number];
 
 /** Où en est le scénario. */
@@ -32,7 +32,7 @@ export type ScenarioStatus = (typeof SCENARIO_STATUSES)[number];
  * Le modèle qui produit les chiffres d'un résultat. Écrit dans la fiche : un
  * chiffre sans son modèle ne se vérifie pas.
  */
-export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "front", "runoff"] as const;
+export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "front", "runoff", "okada-swe"] as const;
 export type ScenarioModel = (typeof SCENARIO_MODELS)[number];
 
 /** Les modèles qu'un aléa accepte ; le premier est celui par défaut. */
@@ -41,6 +41,8 @@ export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]
   plume: ["atp45", "erg"],
   fire: ["front"],
   flood: ["runoff"],
+  // Déformation du fond (Okada 1985), puis ondes longues sur la bathymétrie (ADR 0101).
+  tsunami: ["okada-swe"],
 };
 
 /** Nature d'un rejet de substance. */
@@ -50,6 +52,19 @@ export type ReleaseKind = (typeof RELEASE_KINDS)[number];
 /** D'où vient l'eau d'une crue simulée. */
 export const FLOOD_SOURCES = ["river", "lake", "dam"] as const;
 export type FloodSource = (typeof FLOOD_SOURCES)[number];
+
+/**
+ * La source d'un tsunami : une des failles du golfe de Cadix dont la géométrie
+ * est publiée (Omira et al. 2009, NHESS 9, 1327), ou un séisme libre.
+ * `hsf` Fer à cheval, `mpf` Marquês de Pombal, `gbf` banc de Gorringe,
+ * `pbf` banc de Portimão, `cwf` prisme de Cadix.
+ */
+export const TSUNAMI_FAULTS = ["hsf", "mpf", "gbf", "pbf", "cwf", "custom"] as const;
+export type TsunamiFault = (typeof TSUNAMI_FAULTS)[number];
+
+/** Comment la faille d'un séisme libre a joué : inverse, normale, décrochement. */
+export const FAULT_MECHANISMS = ["reverse", "normal", "strike"] as const;
+export type FaultMechanism = (typeof FAULT_MECHANISMS)[number];
 
 /** Le lieu du scénario : le point, et la province qui le porte. */
 export interface ScenarioPlace {
@@ -105,7 +120,20 @@ export interface ScenarioParams {
   source?: FloodSource;
   /** Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
   flow?: number;
-  // --- feu, crue ---
+  // --- tsunami ---
+  /** La faille qui rompt ; `custom` : un séisme libre, décrit par ce qui suit. */
+  fault?: TsunamiFault;
+  mechanism?: FaultMechanism;
+  /** Azimut de la faille (degrés, 0 = nord) ; elle plonge à droite de cet azimut. */
+  strikeDeg?: number;
+  /** Pendage du plan de faille (degrés sous l'horizontale). */
+  dipDeg?: number;
+  /** Profondeur du haut de la faille sous le fond de la mer (km). */
+  topKm?: number;
+  /** L'épicentre d'un séisme libre. */
+  srcLng?: number;
+  srcLat?: number;
+  // --- feu, crue, tsunami ---
   horizonH?: number;
 }
 
@@ -302,8 +330,15 @@ export const requiredParams = (hazard: ScenarioHazard): readonly (keyof Scenario
       return ["fuel", "windKmh", "windFromDeg", "horizonH"];
     case "flood":
       return ["source", "flow", "horizonH"];
+    case "tsunami":
+      return ["fault", "horizonH"];
   }
 };
+
+/** Ce qui décrit un séisme libre ; une faille connue porte déjà tout cela. */
+const FREE_QUAKE: readonly (keyof ScenarioParams)[] = ["magnitude", "mechanism", "strikeDeg", "dipDeg", "topKm", "srcLng", "srcLat"];
+/** Un tsunami se joue sur quelques heures : au-delà, l'onde a quitté la grille. */
+export const TSUNAMI_BOUNDS = { magnitude: [6, 9], horizonH: [1, 8] } as const;
 
 /** Bornes d'un paramètre : hors de là, ce n'est plus un scénario, c'est une erreur de saisie. */
 const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> = {
@@ -316,6 +351,11 @@ const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> =
   humidityPct: [0, 100],
   flow: [1, 20_000],
   horizonH: [1, SCENARIO_LIMITS.horizonH],
+  strikeDeg: [0, 359],
+  dipDeg: [5, 90],
+  topKm: [0, 50],
+  srcLng: [-180, 180],
+  srcLat: [-90, 90],
 };
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -348,17 +388,42 @@ export function cleanParams(hazard: ScenarioHazard, raw: ScenarioParams): Scenar
     if (key === "night") out.night = value === true;
     else if (key === "release") out.release = pick(value, RELEASE_KINDS, "Nature du rejet inconnue.");
     else if (key === "source") out.source = pick(value, FLOOD_SOURCES, "Source de la crue inconnue.");
+    else if (key === "fault") out.fault = pick(value, TSUNAMI_FAULTS, "Faille du tsunami inconnue.");
+    else if (key === "mechanism") out.mechanism = pick(value, FAULT_MECHANISMS, "Mécanisme de la faille inconnu.");
     else if (key === "substanceId" || key === "substanceName" || key === "fuel") out[key] = clean(value, 80);
     else {
       if (!isNum(value)) throw new ScenarioValidationError(`Paramètre « ${key} » : un nombre est attendu.`);
       const bound = BOUNDS[key];
       if (bound && (value < bound[0] || value > bound[1])) throw new ScenarioValidationError(`Paramètre « ${key} » hors bornes (${bound[0]} à ${bound[1]}).`);
-      out[key] = Math.round(value * 100) / 100;
+      // Une position garde ses décimales : un centième de degré, c'est un kilomètre.
+      if (key === "srcLng" || key === "srcLat") out[key] = Math.round(value * 1e4) / 1e4;
+      else out[key] = Math.round(value * 100) / 100;
     }
   }
   for (const key of requiredParams(hazard)) {
     if (out[key] === undefined) throw new ScenarioValidationError(`Paramètre « ${key} » manquant pour cet aléa.`);
   }
+  if (hazard === "tsunami") return tsunamiParams(out);
+  return out;
+}
+
+/**
+ * Un tsunami part d'une faille connue, qui porte sa géométrie, ou d'un séisme
+ * libre, qu'il faut alors décrire en entier. Ce qui décrit un séisme libre ne
+ * reste pas sur la fiche d'une faille connue : on croirait qu'il a servi.
+ */
+function tsunamiParams(out: ScenarioParams): ScenarioParams {
+  const [h0, h1] = TSUNAMI_BOUNDS.horizonH;
+  if ((out.horizonH ?? 0) < h0 || (out.horizonH ?? 0) > h1) throw new ScenarioValidationError(`Tsunami : une durée de ${h0} à ${h1} heures est attendue.`);
+  if (out.fault !== "custom") {
+    for (const key of FREE_QUAKE) delete out[key];
+    return out;
+  }
+  for (const key of FREE_QUAKE) {
+    if (out[key] === undefined) throw new ScenarioValidationError(`Paramètre « ${key} » manquant pour un séisme libre.`);
+  }
+  const [m0, m1] = TSUNAMI_BOUNDS.magnitude;
+  if ((out.magnitude ?? 0) < m0 || (out.magnitude ?? 0) > m1) throw new ScenarioValidationError(`Tsunami : une magnitude de ${m0} à ${m1} est attendue.`);
   return out;
 }
 
@@ -373,6 +438,8 @@ function optionalParams(hazard: ScenarioHazard): readonly (keyof ScenarioParams)
       return ["tempC", "humidityPct"];
     case "flood":
       return [];
+    case "tsunami":
+      return FREE_QUAKE;
   }
 }
 

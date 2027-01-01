@@ -15,18 +15,21 @@ import { useOpens } from "@/lib/useNavContext";
  */
 export function SimNotes() {
   const t = useDict();
-  const c = useModules().carte;
+  const { carte: c, simu } = useModules();
   const opens = useOpens();
   const plume = useArgos((s) => s.plumeIncidentId !== null);
   const fire = useArgos((s) => s.fireSim !== null);
   const flood = useArgos((s) => s.floodSim !== null);
+  const tsunami = useArgos((s) => s.tsunamiSim !== null);
   const hidePlume = useArgos((s) => s.hidePlume);
   const clearFire = useArgos((s) => s.clearFireSim);
   const clearFlood = useArgos((s) => s.clearFloodSim);
+  const clearTsunami = useArgos((s) => s.clearTsunami);
   const notes = [
     ...(plume ? [{ key: "nrbc", icon: UI_ICONS.nrbc, text: t.nrbc_estimate, href: HREF.simNrbc, hide: hidePlume }] : []),
     ...(fire ? [{ key: "fire", icon: TYPE_ICONS.wildfire, text: c.sim_shown_fire, href: HREF.simFire, hide: clearFire }] : []),
     ...(flood ? [{ key: "flood", icon: TYPE_ICONS.flood, text: c.sim_shown_flood, href: HREF.simFlood, hide: clearFlood }] : []),
+    ...(tsunami ? [{ key: "tsunami", icon: TYPE_ICONS.tsunami, text: simu.tsu.shown, href: HREF.simTsunami, hide: clearTsunami }] : []),
   ];
   const btn = "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg lg:h-8 lg:w-8";
   return notes.map((n) => (
