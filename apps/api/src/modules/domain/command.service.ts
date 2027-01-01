@@ -16,6 +16,7 @@ import {
   seatHeld,
   seatIn,
   seatOut,
+  assertPostFor,
   seatRole,
   seatSwap,
   type SeatWanted,
@@ -139,7 +140,7 @@ export class CommandService {
       (move, actor) => this.reseat(move, actor),
       (id, roles, wanted) => {
         const inc = this.domain.findIncident(id);
-        if (inc) rule(() => seatRole(inc, roles, wanted));
+        if (inc) rule(() => assertPostFor(inc, seatRole(inc, roles, wanted)));
       },
     );
   }

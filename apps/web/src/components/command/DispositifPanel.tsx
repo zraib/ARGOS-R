@@ -75,14 +75,17 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   const seated = new Set([...(active ? (far?.seats ?? []) : []), ...grounds.flatMap((g) => g.seats)].map((s) => s.matricule));
   const others = posts.filter((x) => !seated.has(x.matricule));
 
-  const person = (matricule: string, name: string, role?: Role): ReactNode => (
+  /** Un PC FAR venu d'une autre opération se compose là-bas ; les PC tactiques d'ici, ici. */
+  const here = (postId?: string) => !lead || !!postId;
+
+  const person = (matricule: string, name: string, role?: Role, postId?: string): ReactNode => (
     <>
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${online.has(matricule) ? "bg-emerald-500" : "bg-line-strong"}`} />
         <span className="sr-only">{online.has(matricule) ? p.online : p.offline}</span>
         <span dir="auto" className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-fg">{name}</span>
       </span>
-      {mine.has(matricule) && open && !lead && (
+      {mine.has(matricule) && open && here(postId) && (
         <button
           type="button"
           className="cible-tactile shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400"
@@ -98,18 +101,18 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
   const seats = (list: readonly { key: string; role: Role }[], held: readonly CommandSeat[], postId?: string): ReactNode => (
     <ul className="flex flex-col divide-y divide-line">
       {list.map(({ role }) => {
-        const here = held.filter((s) => s.role === role);
+        const holders = held.filter((s) => s.role === role);
         return (
           <li key={role} className="grid grid-cols-1 gap-x-3 py-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center">
             <span className="text-xs leading-snug text-fg-3">{cells[role] ?? m.roles[role]}</span>
             <div className="flex min-w-0 flex-col gap-1">
-              {here.map((s) => (
-                <div key={s.matricule} className="flex min-h-8 min-w-0 items-center gap-2">{person(s.matricule, s.name, role)}</div>
+              {holders.map((s) => (
+                <div key={s.matricule} className="flex min-h-8 min-w-0 items-center gap-2">{person(s.matricule, s.name, role, postId)}</div>
               ))}
-              {here.length === 0 && (
+              {holders.length === 0 && (
                 <div className="flex min-h-8 items-center gap-2">
                   <span className="min-w-0 flex-1 text-sm text-fg-3">{p.vacant}</span>
-                  {!lead && mayFill(role) && (
+                  {here(postId) && mayFill(role) && (
                     <button
                       type="button"
                       className="cible-tactile shrink-0 rounded-md border border-line-strong px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-sec hover:text-sec"

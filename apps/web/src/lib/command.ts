@@ -92,6 +92,30 @@ export function lacksLogistics(i: WithCommand): boolean {
   return ![far, ...tacticalPosts(i)].some((p) => p.seats.some((s) => s.role.endsWith("_logistique")));
 }
 
+/** Une fonction de chef que personne ne tient : au PC FAR, ou dans l'un de ses PC tactiques. */
+export interface VacantChief {
+  role: "far_chef" | "pct_chef";
+  postId?: string;
+}
+
+/**
+ * Le PC qui n'a plus de chef, le PC FAR d'abord : désigné ailleurs, son chef est
+ * parti sans remplaçant. Un PC FAR venu d'une autre opération se complète là-bas.
+ */
+export function vacantChief(i: WithCommand): VacantChief | undefined {
+  const far = i.command?.far;
+  if (!far || far.ended) return undefined;
+  if (!far.leadId && !far.seats.some((s) => s.role === "far_chef")) return { role: "far_chef" };
+  const post = tacticalPosts(i).find((p) => !p.seats.some((s) => s.role === "pct_chef"));
+  return post && { role: "pct_chef", postId: post.id };
+}
+
+/** Qui désigne un chef : le COIA les deux, le chef du PC FAR celui d'un PC tactique (`mayDeploy` du serveur). */
+export function namesChief(me: CommandAccount, role: VacantChief["role"]): boolean {
+  if (!me.can("incidents:update")) return false;
+  return me.role === "coia" || me.role === "admin" || me.role === "superadmin" || (me.role === "far_chef" && role === "pct_chef");
+}
+
 export type FarState = "none" | "requested" | "active" | "end_proposed" | "ended";
 
 export function farState(i: WithCommand): FarState {

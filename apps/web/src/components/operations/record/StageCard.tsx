@@ -2,7 +2,7 @@
 
 import { StageTrack } from "@/components/operations/StageBar";
 import type { OperationState } from "@/components/operations/useOperation";
-import { farState, tacticalPosts } from "@/lib/command";
+import { farState, tacticalPosts, vacantChief } from "@/lib/command";
 import { getIncidentDate } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -26,7 +26,9 @@ function useNotes(state: OperationState): Partial<Record<Stage, string>> {
       far === "none" ? (state.marks.command === "done" ? c.civil_led : c.no_far)
       : far === "requested" ? c.far_asked
       : far === "ended" ? c.far_ended
+      : vacantChief(i)?.role === "far_chef" ? c.far_no_chief
       : grounds === 0 ? c.far
+      : vacantChief(i) ? c.tactical_no_chief
       : grounds === 1 ? c.far_tactical_one
       : tpl(c.far_tactical_many, { n: f.n(grounds) }),
     engage: state.unseen ? c.unseen : units.total === 0 ? c.no_units : i.st === "closed" ? tpl(c.served, { n: f.n(units.total) }) : tpl(units.total === 1 ? c.unit_one : c.units, { n: f.n(units.total), site: f.n(units.onSite) }),

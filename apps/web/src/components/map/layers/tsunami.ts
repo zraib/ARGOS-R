@@ -56,8 +56,11 @@ const runtimeOf = (map: maplibregl.Map): TsunamiRuntime => {
 
 const LEVEL_PAINT: maplibregl.ExpressionSpecification = ["match", ["get", "level"], "watch", TSUNAMI_LEVEL_COLOR.watch, "advisory", TSUNAMI_LEVEL_COLOR.advisory, TSUNAMI_LEVEL_COLOR.information];
 
-/** Pose les sources et les couches, puis ce que le magasin porte déjà. À appeler une fois le style prêt. */
-export function setupTsunamiLayers(map: maplibregl.Map): void {
+/**
+ * Pose les sources et les couches, puis ce que le magasin porte déjà. À appeler une fois le style prêt.
+ * `adjusting` : la carte est celle du simulateur, la faille qu'on y règle se voit avant même le calcul.
+ */
+export function setupTsunamiLayers(map: maplibregl.Map, adjusting: boolean): void {
   if (map.getSource("tsunami-fault")) return;
   for (const id of ["tsunami-fault", "tsunami-iso", "tsunami-shore", "tsunami-coast"]) map.addSource(id, { type: "geojson", data: EMPTY });
   // Les lignes d'égale heure : un liseré clair dessous, pour qu'elles se lisent sur la mer comme sur la vague.
@@ -125,7 +128,7 @@ export function setupTsunamiLayers(map: maplibregl.Map): void {
     },
   });
   const st = useArgos.getState();
-  applySource(map, sourceOf(st.tsunamiSetup, st.tsunamiEpicentre));
+  applySource(map, shownSource(st.tsunamiSim, adjusting ? sourceOf(st.tsunamiSetup, st.tsunamiEpicentre) : null));
   applyWave(map, st.tsunamiSim, st.tsunamiProgress, st.tsunamiPlaying);
   applyCoast(map, st.tsunamiSim, st.tsunamiProgress, st.tsunamiFocus);
   if (st.tsunamiLook) lookAtSource(map);
@@ -133,7 +136,13 @@ export function setupTsunamiLayers(map: maplibregl.Map): void {
 
 const setData = (map: maplibregl.Map, id: string, data: GeoJSON.FeatureCollection) => (map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(data);
 
-/** La faille qu'on règle, avant même le calcul : on voit où elle est, et de quel côté elle affleure. */
+/**
+ * La faille à montrer : celle du calcul affiché, sinon celle qu'on est en train de régler. Hors du
+ * simulateur il n'y a rien à régler : la carte d'une opération ne montre pas une faille par défaut.
+ */
+const shownSource = (run: TsunamiView | null, adjusted: TsunamiSource | null): TsunamiSource | null => run?.source ?? adjusted;
+
+/** Dessine une faille : on voit où elle est, et de quel côté elle affleure. */
 function applySource(map: maplibregl.Map, source: TsunamiSource | null): void {
   if (!source) {
     setData(map, "tsunami-fault", EMPTY);
@@ -259,7 +268,7 @@ const PLAYBACK: SpreadPlayback = {
  * vague, les heures, la côte. Sans effet tant que le style n'est pas posé —
  * `setupTsunamiLayers` rattrape alors tout d'un coup.
  */
-export function useTsunamiOnMap(mapRef: RefObject<maplibregl.Map | null>, readyRef: RefObject<boolean>): void {
+export function useTsunamiOnMap(mapRef: RefObject<maplibregl.Map | null>, readyRef: RefObject<boolean>, adjusting: boolean): void {
   const setup = useArgos((s) => s.tsunamiSetup);
   const epicentre = useArgos((s) => s.tsunamiEpicentre);
   const run = useArgos((s) => s.tsunamiSim);
@@ -277,8 +286,8 @@ export function useTsunamiOnMap(mapRef: RefObject<maplibregl.Map | null>, readyR
   useEffect(() => {
     const map = live();
     // Pendant un calcul, c'est SA faille qu'on voit, pas celle qu'on est en train de régler.
-    if (map) applySource(map, run?.source ?? sourceOf(setup, epicentre));
-  }, [setup, epicentre, run]);
+    if (map) applySource(map, shownSource(run, adjusting ? sourceOf(setup, epicentre) : null));
+  }, [setup, epicentre, run, adjusting]);
 
   useEffect(() => {
     const map = live();

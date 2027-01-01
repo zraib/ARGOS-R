@@ -150,6 +150,18 @@ export function seatRole(inc: WithCommand, roles: readonly string[], wanted: Sea
 }
 
 /**
+ * Une équipe rejoint un PC tactique, et le PC FAR qui conduit n'en a installé
+ * aucun : l'officier quitterait son opération pour une autre où il ne tiendrait
+ * rien. Un chef, lui, installe son PC en arrivant.
+ */
+export function assertPostFor(inc: WithCommand, role: string | undefined): void {
+  if (!role?.startsWith("pct_") || role === "pct_chef" || !isOpen(inc) || !farActive(inc)) return;
+  if ((inc.command?.tactical ?? []).length === 0) {
+    throw new CommandStateError(`Aucun PC tactique n'est installé sur ${inc.id} : désignez d'abord son chef.`);
+  }
+}
+
+/**
  * Un officier rejoint l'opération : la composition des postes suit. Un chef de
  * PC FAR envoyé là où aucun ne conduit l'active ; un chef de PC tactique envoyé
  * là où il n'y en a pas l'installe. `undefined` : rien à inscrire.

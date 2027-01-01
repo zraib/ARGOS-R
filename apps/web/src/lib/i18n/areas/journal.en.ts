@@ -9,6 +9,8 @@ export const JOURNAL_EN: JournalDict = {
     far: "FAR CP in place",
     far_tactical_one: "FAR CP and one tactical CP",
     far_tactical_many: "FAR CP and {n} tactical CPs",
+    far_no_chief: "FAR CP without a chief",
+    tactical_no_chief: "Tactical CP without a chief",
     far_asked: "FAR CP requested",
     far_ended: "FAR CP ended",
     civil_led: "Led by the Operational CP",
