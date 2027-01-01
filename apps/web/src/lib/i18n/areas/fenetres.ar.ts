@@ -118,7 +118,6 @@ export const FENETRES_AR: FenetresDict = {
     unit: "وحدة",
     imei: "أرقام IMEI الخمسة عشر",
     target: "الوسيلة المجهزة، مختارة من سجلها",
-    any_incident: "حادث",
     form: "استمارة",
     zone: "المنطقة المشمولة",
     version: "نسخة",

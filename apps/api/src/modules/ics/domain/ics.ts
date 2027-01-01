@@ -12,6 +12,10 @@
 // (période, rubriques) se modifie en brouillon ou en révision ; un formulaire
 // approuvé est figé. Pour le corriger, on le rouvre en révision : l'approbation
 // s'efface, l'historique la garde.
+//
+// On approuve à deux (ADR 0093) : celui qui a soumis un formulaire ne l'approuve
+// pas. Renvoyer à un autre ce qu'il a soumis se motive : sans la raison, il ne
+// saurait pas quoi corriger.
 // ============================================================================
 
 /** Nature du formulaire, par son numéro ICS. */
@@ -86,6 +90,8 @@ export interface IcsEvent {
   status?: IcsStatus;
   /** Ce qui a changé (modification) : « period » ou le nom d'une rubrique. */
   fields?: string[];
+  /** Pourquoi le formulaire est renvoyé en brouillon. */
+  note?: string;
 }
 
 /** Un formulaire ICS. */
@@ -138,6 +144,7 @@ export interface IcsContentInput {
 export const ICS_LIMITS = {
   periodChars: 80,
   sectionChars: 4000,
+  noteChars: 400,
   /** Gestes gardés par formulaire ; les plus anciens sortent au-delà (sauf la création). */
   history: 30,
   /** Formulaires au plus sur la station. */
@@ -278,8 +285,28 @@ export function editForm(state: IcsState, id: string, input: IcsContentInput, ac
 /** L'état d'un formulaire tel qu'on le dit. */
 const STATUS_WORDS: Record<IcsStatus, string> = { draft: "brouillon", review: "en révision", approved: "approuvé" };
 
+/** Un 204 et un 214 s'ouvrent sur le nom de la zone ou du poste : seul, il ne dit rien. */
+const TITLED: readonly IcsKind[] = ["204", "214"];
+/** Le formulaire porte au moins une rubrique écrite. */
+const written = (form: Pick<IcsForm, "kind" | "sections">): boolean =>
+  ICS_SECTIONS[form.kind].slice(TITLED.includes(form.kind) ? 1 : 0).some((k) => (form.sections[k] ?? "").trim() !== "");
+
+/** Qui a soumis le formulaire en révision ; personne s'il n'y est pas. */
+export function submitterOf(form: Pick<IcsForm, "status" | "history">): IcsActor | undefined {
+  const last = form.status === "review" ? [...form.history].reverse().find((e) => e.status === "review") : undefined;
+  return last && { username: last.by, name: last.byName };
+}
+
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Les états où ce compte peut faire passer le formulaire, à l'instant. */
+export function nextStatuses(form: Pick<IcsForm, "kind" | "status" | "history" | "sections">, username: string): IcsStatus[] {
+  const submitter = submitterOf(form);
+  return ICS_TRANSITIONS[form.status].filter((to) => (to === "approved" ? !submitter || !same(submitter.username, username) : form.status !== "draft" || written(form)));
+}
+
 /** Fait passer un formulaire d'un état à un autre, selon les passages permis. */
-export function setFormStatus(state: IcsState, id: string, to: unknown, actor: IcsActor, at: string): IcsState {
+export function setFormStatus(state: IcsState, id: string, to: unknown, actor: IcsActor, at: string, why?: unknown): IcsState {
   const index = find(state, id);
   const form = state.forms[index];
   const status = statusOf(to);
@@ -287,7 +314,14 @@ export function setFormStatus(state: IcsState, id: string, to: unknown, actor: I
   if (!ICS_TRANSITIONS[form.status].includes(status)) {
     throw new IcsStateError(`Passage impossible : ${STATUS_WORDS[form.status]} → ${STATUS_WORDS[status]}.`);
   }
-  const event: IcsEvent = { kind: "status", at, by: actor.username, byName: actor.name, status };
+  const submitter = submitterOf(form);
+  const own = !!submitter && same(submitter.username, actor.username);
+  if (form.status === "draft" && !written(form)) throw new IcsStateError("Écrivez au moins une rubrique avant de soumettre le formulaire.");
+  if (status === "approved" && own) throw new IcsStateError("Vous avez soumis ce formulaire : un autre officier l'approuve.");
+  const note = status === "draft" ? cleanText(why) : "";
+  if (note.length > ICS_LIMITS.noteChars) throw new IcsValidationError(`Motif : ${ICS_LIMITS.noteChars} caractères au plus.`);
+  if (status === "draft" && !own && !note) throw new IcsValidationError("Dites pourquoi vous renvoyez ce formulaire.");
+  const event: IcsEvent = { kind: "status", at, by: actor.username, byName: actor.name, status, ...(note ? { note } : {}) };
   return replaceAt(state, index, {
     ...form,
     status,
@@ -332,6 +366,7 @@ export function restoreIcsState(raw: unknown): IcsState {
       byName: str(e.byName),
       ...(ICS_STATUSES.includes(e.status as IcsStatus) ? { status: e.status } : {}),
       ...(fields.length > 0 ? { fields } : {}),
+      ...(typeof e.note === "string" && e.note ? { note: e.note } : {}),
     };
   };
   const forms: IcsForm[] = [];

@@ -1900,12 +1900,6 @@ opération ([ADR 0091](adr/0091-le-briefing-etabli-signe-presente-donne.md)).
 
 L'opération close, ses briefings se lisent et s'impriment ; on n'en signe plus.
 
-## 31. Limite connue
-
-Le dépôt en mémoire ne connaît pas les transactions : la
-cascade de suppression d'incident (annulation des boucles puis purge) n'est pas
-atomique tant que PostgreSQL n'est pas branché.
-
 ## 31. Relever un dommage et reloger
 
 Menu « Évaluation des dommages », la partie « Terrain » de la fiche, ou un point choisi sur la
@@ -1922,3 +1916,25 @@ carte ([ADR 0092](adr/0092-un-dommage-est-un-lieu-et-appelle-une-suite.md)).
 | Tracer un périmètre, poser un barrage | ceux qui tracent pour cette opération | la carte s'ouvre, le tracé déjà posé au bon endroit |
 
 Une opération ne se clôt pas tant que des personnes sont sans abri.
+
+## 32. Établir et approuver le plan d'action d'une opération
+
+Opérations → Formulaires ICS, ou la partie « Documents » de la fiche
+([ADR 0093](adr/0093-un-formulaire-part-des-donnees-et-s-approuve-a-deux.md)).
+
+1. La cellule planification du PC FAR, ou le chef et les opérations du PC tactique, préparent un
+   formulaire : la nature, la zone ou le poste quand il en faut un, la période. Les rubriques sont
+   déjà écrites avec ce que la plateforme sait ; on relit, on corrige, on complète.
+2. On enregistre le brouillon, puis on le soumet. Ceux qui peuvent l'approuver sont avertis.
+3. Un autre officier l'approuve, ou le renvoie en disant ce qu'il faut corriger. Celui qui a
+   écrit reçoit la phrase.
+4. « Imprimer le plan » sort d'un bloc ce qui est approuvé, du 202 au 206.
+5. À la relève, « Nouvelle version » reprend le dernier formulaire ou repart des données du moment.
+
+Un formulaire approuvé est figé. Le corriger, c'est le rouvrir, et refaire approuver.
+
+## 33. Limite connue
+
+Le dépôt en mémoire ne connaît pas les transactions : la
+cascade de suppression d'incident (annulation des ordres puis purge) n'est pas
+atomique tant que PostgreSQL n'est pas branché.

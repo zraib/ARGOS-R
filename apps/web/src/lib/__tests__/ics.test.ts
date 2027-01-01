@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  ICS_GROUPS,
   ICS_KINDS,
   ICS_LIMITS,
   ICS_SECTIONS,
-  NEXT_STATUSES,
-  NO_FILTER,
   changesOf,
   contentEditable,
   createdId,
   draftOf,
   draftReady,
-  filled,
-  filterForms,
-  filtering,
+  hasContent,
   historyRows,
-  incidentsOf,
-  summarise,
+  inForce,
+  linesIn,
+  returnedBy,
+  subjectOf,
+  submittedBy,
+  waitingFor,
   type IcsEvent,
   type IcsForm,
 } from "@/lib/ics";
@@ -38,6 +39,7 @@ function formulaire(id: string, over: Partial<IcsForm> = {}): IcsForm {
     period: "J0 07:00 → 19:00",
     sections: Object.fromEntries(ICS_SECTIONS[kind].map((k) => [k, ""])),
     status: "draft",
+    next: [],
     approved: null,
     createdAt: at(0),
     by: "y.tazi",
@@ -48,43 +50,51 @@ function formulaire(id: string, over: Partial<IcsForm> = {}): IcsForm {
   };
 }
 
-const titre = (kind: string) => ({ "201": "Briefing d'incident", "202": "Objectifs", "214": "Journal d'activité" })[kind] ?? kind;
-
 describe("formulaires ICS — lectures de l'écran", () => {
-  it("chaque nature a ses rubriques, et l'état approuvé se rouvre seulement en révision", () => {
+  const review = (id: string, over: Partial<IcsForm> = {}) => formulaire(id, { status: "review", history: [ev("created", 0), ev("status", 1, { status: "review" })], ...over });
+
+  it("chaque nature a ses rubriques et sa place dans le dossier ; un approuvé ne se modifie pas", () => {
     expect(Object.keys(ICS_SECTIONS)).toEqual([...ICS_KINDS]);
-    expect(NEXT_STATUSES.approved).toEqual(["review"]);
+    expect([...ICS_GROUPS.plan, ...ICS_GROUPS.record].sort()).toEqual([...ICS_KINDS]);
     expect(contentEditable({ status: "approved" })).toBe(false);
     expect(contentEditable({ status: "review" })).toBe(true);
   });
 
-  it("compte par état et dit les rubriques remplies", () => {
+  it("ce qui fait foi : le dernier approuvé de chaque nature, et de chaque zone pour les affectations", () => {
+    const nord = { division: "Rive gauche\nChef : Cdt A", resources: "", work: "", instructions: "", communications: "" };
     const list = [
-      formulaire("FI-1", { status: "approved" }),
-      formulaire("FI-2", { status: "review" }),
-      formulaire("FI-3", { kind: "214", sections: { unit: "PC", activities: "  " } }),
+      formulaire("FI-1", { status: "approved", createdAt: at(1) }),
+      formulaire("FI-2", { status: "approved", createdAt: at(5) }),
+      review("FI-3", { createdAt: at(9) }),
+      formulaire("FI-4", { kind: "204", status: "approved", createdAt: at(2), sections: nord }),
+      formulaire("FI-5", { kind: "204", status: "approved", createdAt: at(3), sections: nord }),
+      formulaire("FI-6", { kind: "204", status: "approved", createdAt: at(1), sections: { ...nord, division: "Rive droite" } }),
     ];
-    expect(summarise(list)).toEqual({ total: 3, approved: 1, review: 1, draft: 1 });
-    expect(filled(list[2])).toEqual({ done: 1, total: 2 });
+    expect(inForce(list).map((f) => f.id)).toEqual(["FI-2", "FI-5", "FI-6"]);
+    expect(inForce(list, ["202"]).map((f) => f.id)).toEqual(["FI-2"]);
+    expect(subjectOf(list[3])).toBe("Rive gauche");
+    expect(subjectOf(list[0])).toBe("");
   });
 
-  it("filtre par état, nature, incident et texte (accents et casse ignorés)", () => {
-    const list = [
-      formulaire("FI-1", { sections: { objectives: "Évacuer les blessés", emphasis: "", weather: "", safety: "" } }),
-      formulaire("FI-2", { kind: "214", incidentId: "INC-2617", status: "review", sections: { unit: "PC Amizmiz", activities: "" } }),
-      formulaire("FI-3", { kind: "201", byName: "Col. K. Benjelloun", sections: { situation: "", objectives: "", actions: "", organization: "", resources: "" } }),
-    ];
-    const ids = (f: typeof NO_FILTER) => filterForms(list, f, titre).map((x) => x.id);
-    expect(ids(NO_FILTER)).toEqual(["FI-1", "FI-2", "FI-3"]);
-    expect(ids({ ...NO_FILTER, status: "review" })).toEqual(["FI-2"]);
-    expect(ids({ ...NO_FILTER, kind: "201" })).toEqual(["FI-3"]);
-    expect(ids({ ...NO_FILTER, query: "evacuer" })).toEqual(["FI-1"]);
-    expect(ids({ ...NO_FILTER, query: "journal" })).toEqual(["FI-2"]);
-    expect(ids({ ...NO_FILTER, query: "ics 201" })).toEqual(["FI-3"]);
-    expect(ids({ ...NO_FILTER, query: "benjelloun" })).toEqual(["FI-3"]);
-    expect(filtering(NO_FILTER)).toBe(false);
-    expect(filtering({ ...NO_FILTER, query: " x " })).toBe(true);
-    expect(incidentsOf(list)).toEqual(["INC-2616", "INC-2617"]);
+  it("ce qui attend le compte : approuver ce que le serveur lui laisse approuver, reprendre ce qu'on lui a renvoyé", () => {
+    const back = formulaire("FI-3", { by: "d.rami", history: [ev("created", 0), ev("status", 1, { status: "review" }), ev("status", 2, { by: "t.mansouri", status: "draft", note: "Météo à compléter" })] });
+    const taken = formulaire("FI-4", { history: [ev("created", 0), ev("status", 1, { status: "review" }), ev("status", 2, { status: "draft" })] });
+    const list = [review("FI-1", { next: ["approved", "draft"] }), review("FI-2", { next: ["draft"] }), back, taken];
+    const ids = (me: string) => {
+      const w = waitingFor(list, me);
+      return [w.approve.map((f) => f.id), w.back.map((f) => f.id)];
+    };
+    expect(ids("Y.Tazi")).toEqual([["FI-1"], ["FI-3"]]);
+    expect(ids("d.rami")[1]).toEqual(["FI-3"]);
+    expect(ids("k.benjelloun")[1]).toEqual([]);
+    expect(returnedBy(back)?.note).toBe("Météo à compléter");
+    expect(submittedBy(list[0])?.by).toBe("y.tazi");
+    expect(submittedBy(back)).toBeUndefined();
+  });
+
+  it("garde les numéros tapés devant une ligne", () => {
+    expect(linesIn(" 1. Sauver \r\n\n2. Évacuer")).toEqual(["1. Sauver", "2. Évacuer"]);
+    expect(linesIn(undefined)).toEqual([]);
   });
 });
 
@@ -102,6 +112,7 @@ describe("formulaires ICS — rédaction", () => {
   it("refuse ce qui dépasse les bornes du serveur", () => {
     const d = draftOf(formulaire("FI-1"));
     expect(draftReady(d)).toBe(true);
+    expect([hasContent("202", {}), hasContent("202", { safety: "Casque" }), hasContent("214", { unit: "Poste" }), hasContent("214", { unit: "Poste", activities: "08:00" })]).toEqual([false, true, false, true]);
     expect(draftReady({ ...d, period: "x".repeat(ICS_LIMITS.period + 1) })).toBe(false);
     expect(draftReady({ ...d, sections: { ...d.sections, safety: "x".repeat(ICS_LIMITS.section + 1) } })).toBe(false);
   });

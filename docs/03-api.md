@@ -564,7 +564,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/ics` | `ics:create` | Ouvrir un formulaire ICS pour un incident visible (en brouillon) — 404 si l'incident est inconnu ou hors de portée |
 | `DELETE` | `/api/ics/{id}` | `ics:delete` | Retirer un formulaire (ouvert en double ou par erreur) — Super Administrateur seulement |
 | `PATCH` | `/api/ics/{id}` | `ics:update` | Modifier la période et des rubriques d'un formulaire en brouillon ou en révision — 409 s'il est approuvé |
-| `POST` | `/api/ics/{id}/status` | `ics:update` | Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis |
+| `POST` | `/api/ics/{id}/status` | `ics:update` | Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis, ou si le compte approuve ce qu'il a soumis |
 
 ## dispatch
 

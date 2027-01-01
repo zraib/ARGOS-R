@@ -121,9 +121,9 @@ export class IcsController {
   @HttpCode(200)
   @ApiReturns("IcsBoardView")
   @RequirePermission("ics:update")
-  @ApiOperation({ summary: "Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis" })
+  @ApiOperation({ summary: "Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis, ou si le compte approuve ce qu'il a soumis" })
   setStatus(@Param("id") id: string, @Body() dto: IcsStatusDto, @CurrentUser() user: AuthUser): IcsBoardView {
-    return run(() => this.ics.setStatus(id, dto.status, this.readerOf(user)));
+    return run(() => this.ics.setStatus(id, dto.status, this.readerOf(user), dto.note));
   }
 
   @Delete(":id")

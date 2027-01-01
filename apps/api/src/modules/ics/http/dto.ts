@@ -49,4 +49,10 @@ export class IcsStatusDto {
   })
   @IsIn(ICS_STATUSES)
   status!: IcsStatus;
+
+  @ApiPropertyOptional({ maxLength: ICS_LIMITS.noteChars, description: "Pourquoi le formulaire est renvoyé en brouillon : requis quand un autre l'a soumis." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ICS_LIMITS.noteChars * 2)
+  note?: string;
 }

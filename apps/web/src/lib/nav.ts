@@ -253,6 +253,9 @@ export function relativeHref(id: string): string {
 /** Le briefing d'une opération, ou l'un de ceux qui y sont signés. */
 export const briefingHref = (incidentId: string, id?: string): string => `${HREF.briefing}?incident=${encodeURIComponent(incidentId)}${id ? `&briefing=${encodeURIComponent(id)}` : ""}`;
 
+/** Les formulaires ICS d'une opération, ou l'un d'eux. */
+export const icsHref = (incidentId: string, id?: string): string => `${HREF.ics}?incident=${encodeURIComponent(incidentId)}${id ? `&fiche=${encodeURIComponent(id)}` : ""}`;
+
 /** Une fiche du relevé des dommages. */
 export const damageHref = (id: string): string => `${HREF.damage}?fiche=${encodeURIComponent(id)}`;
 

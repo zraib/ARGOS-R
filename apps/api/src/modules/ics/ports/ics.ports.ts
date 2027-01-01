@@ -2,7 +2,7 @@
 // IRIS — ports des formulaires ICS : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { IcsState } from "@/modules/ics/domain/ics";
+import type { IcsForm, IcsState } from "@/modules/ics/domain/ics";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface IcsStore {
@@ -27,6 +27,8 @@ export const ICS_INCIDENTS = Symbol("ICS_INCIDENTS");
 /** Prévient les postes ouverts que les formulaires ont changé. */
 export interface IcsEvents {
   changed(): void;
+  /** Un formulaire vient d'être soumis, approuvé ou renvoyé : son dernier geste le dit. `submitter` : qui l'avait soumis. */
+  moved(form: IcsForm, submitter?: string): void;
 }
 export const ICS_EVENTS = Symbol("ICS_EVENTS");
 

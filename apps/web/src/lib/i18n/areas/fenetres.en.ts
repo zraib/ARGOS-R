@@ -118,7 +118,6 @@ export const FENETRES_EN: FenetresDict = {
     unit: "A unit",
     imei: "The 15 digits of the IMEI",
     target: "The equipped asset, chosen from its register",
-    any_incident: "An incident",
     form: "A form",
     zone: "An area covered",
     version: "A version",

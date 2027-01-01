@@ -34,6 +34,7 @@ import { STOCK_AR } from "@/lib/i18n/areas/stock.ar";
 import { COMMUNIQUES_AR } from "@/lib/i18n/areas/communiques.ar";
 import { BONS_AR } from "@/lib/i18n/areas/bons.ar";
 import { BRIEFING_AR } from "@/lib/i18n/areas/briefing.ar";
+import { FICHES_AR } from "@/lib/i18n/areas/fiches.ar";
 import { JOURNAL_AR } from "@/lib/i18n/areas/journal.ar";
 import { PILOTAGE_AR } from "@/lib/i18n/areas/pilotage.ar";
 import { CROQUIS_AR } from "@/lib/i18n/areas/croquis.ar";
@@ -414,6 +415,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   pilotage: PILOTAGE_AR,
   journal: JOURNAL_AR,
   briefing: BRIEFING_AR,
+  fiches: FICHES_AR,
   suivi: SUIVI_AR,
   exercice: EXERCICE_AR,
   fenetres: FENETRES_AR,

@@ -723,8 +723,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Modifie la période et des rubriques d'un formulaire en brouillon ou en révision (`ics:update`). */
     editIcsForm: (id: string, body: IcsContentBody) => client.PATCH("/api/ics/{id}", { params: { path: { id } }, body }),
     /** Soumet, approuve, renvoie ou rouvre un formulaire (`ics:update`). */
-    setIcsStatus: (id: string, status: IcsStatusBody["status"]) =>
-      client.POST("/api/ics/{id}/status", { params: { path: { id } }, body: { status } }),
+    setIcsStatus: (id: string, status: IcsStatusBody["status"], note?: string) =>
+      client.POST("/api/ics/{id}/status", { params: { path: { id } }, body: { status, ...(note ? { note } : {}) } }),
     /** Retire un formulaire ouvert en double — Super Administrateur (`ics:delete`). */
     deleteIcsForm: (id: string) => client.DELETE("/api/ics/{id}", { params: { path: { id } } }),
 

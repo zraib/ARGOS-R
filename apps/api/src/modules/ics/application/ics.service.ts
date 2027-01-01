@@ -19,13 +19,16 @@ import {
   createForm,
   editForm,
   formNumber,
+  nextStatuses,
   removeForm,
   removeIncidentForms,
   setFormStatus,
+  submitterOf,
   type IcsActor,
   type IcsContentInput,
   type IcsForm,
   type IcsState,
+  type IcsStatus,
   type NewIcsFormInput,
 } from "@/modules/ics/domain/ics";
 import {
@@ -42,7 +45,10 @@ import {
 } from "@/modules/ics/ports/ics.ports";
 
 /** Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration). */
-export type IcsFormView = Omit<IcsForm, "seeded">;
+export interface IcsFormView extends Omit<IcsForm, "seeded"> {
+  /** Les états où ce compte peut le faire passer ; vide s'il ne fait que le lire. */
+  next: IcsStatus[];
+}
 
 /** Ce que l'écran reçoit. */
 export interface IcsBoardView {
@@ -93,6 +99,7 @@ export class IcsService {
       .filter((f) => this.reads(f, reader))
       .map(({ seeded: _seeded, ...f }) => ({
         ...f,
+        next: reader.rights.canEdit ? nextStatuses(f, reader.username) : [],
         sections: { ...f.sections },
         approved: f.approved ? { ...f.approved } : null,
         history: f.history.map((e) => ({ ...e, ...(e.fields ? { fields: [...e.fields] } : {}) })),
@@ -121,9 +128,11 @@ export class IcsService {
     return this.view(reader);
   }
 
-  setStatus(id: string, status: string, reader: IcsReader): IcsBoardView {
-    this.visible(id, reader);
-    this.commit(setFormStatus(this.state, id, status, this.actor(reader.username), this.at()));
+  setStatus(id: string, status: string, reader: IcsReader, note?: string): IcsBoardView {
+    const before = this.visible(id, reader);
+    this.commit(setFormStatus(this.state, id, status, this.actor(reader.username), this.at(), note));
+    const form = this.state.forms.find((f) => f.id === id);
+    if (form) this.events.moved(form, submitterOf(before)?.username);
     return this.view(reader);
   }
 
@@ -148,15 +157,21 @@ export class IcsService {
   /** Limites, pour la documentation de l'API et les tests. */
   static readonly limits = ICS_LIMITS;
 
-  /** Le formulaire existe et le compte voit son incident ; sinon, introuvable. */
-  /** L'incident est dans la portée du compte, et le formulaire ne cite rien qu'il ne voie pas. */
+  /**
+   * L'incident est dans la portée du compte, et le formulaire ne cite rien qu'il
+   * ne voie pas. Un brouillon reste entre ceux qui rédigent et approuvent : les
+   * autres lisent ce qui est soumis ou approuvé (ADR 0093).
+   */
   private reads(form: IcsState["forms"][number], reader: IcsReader): boolean {
-    return reader.sees(form.incidentId) && !reader.cites(JSON.stringify(form.sections));
+    const drafts = reader.rights.canCreate || reader.rights.canEdit;
+    return reader.sees(form.incidentId) && (drafts || form.status !== "draft") && !reader.cites(JSON.stringify([form.period, form.sections, form.history.map((e) => e.note)]));
   }
 
-  private visible(id: string, reader: IcsReader): void {
+  /** Le formulaire existe et le compte le lit ; sinon, introuvable. */
+  private visible(id: string, reader: IcsReader): IcsForm {
     const form = this.state.forms.find((f) => f.id === id);
     if (!form || !this.reads(form, reader)) throw new IcsNotFoundError(`Formulaire ${id} introuvable.`);
+    return form;
   }
 
   private actor(username: string): IcsActor {

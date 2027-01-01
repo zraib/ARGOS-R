@@ -7528,6 +7528,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string"
         },
         "description": "Ce qui a changé (modification) : « period » ou le nom d'une rubrique."
+      },
+      "note": {
+        "type": "string",
+        "description": "Pourquoi le formulaire est renvoyé en brouillon."
       }
     },
     "required": [
@@ -7550,6 +7554,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration).",
     "type": "object",
     "properties": {
+      "next": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IcsStatus"
+        },
+        "description": "Les états où ce compte peut le faire passer ; vide s'il ne fait que le lire."
+      },
       "id": {
         "type": "string",
         "description": "« FI-<n> », attribué par le serveur."
@@ -7608,6 +7619,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
+      "next",
       "id",
       "incidentId",
       "kind",
@@ -7634,6 +7646,71 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "206",
       "209",
       "214"
+    ]
+  },
+  "IcsNotice": {
+    "description": "Un formulaire ICS attend votre approbation, ou ce qu'est devenu celui que vous avez soumis (ADR 0093).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "ics"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "returned",
+          "review"
+        ]
+      },
+      "formId": {
+        "type": "string"
+      },
+      "form": {
+        "type": "string",
+        "description": "Sa nature, par son numéro ICS."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Pourquoi il est renvoyé."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "formId",
+      "form",
+      "incidentId",
+      "titre",
+      "byName",
+      "id",
+      "at"
     ]
   },
   "IcsStatus": {
@@ -11221,6 +11298,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/BriefingNotice"
+      },
+      {
+        "$ref": "#/components/schemas/IcsNotice"
       },
       {
         "$ref": "#/components/schemas/ArrivalNotice"

@@ -32,85 +32,67 @@ export const ICS_SECTIONS = {
   "214": ["unit", "activities"],
 } as const satisfies Record<IcsKind, readonly string[]>;
 
-/** L'ordre dans lequel l'écran présente les états : ce qui attend une approbation d'abord. */
-export const STATUS_ORDER: readonly IcsStatus[] = ["review", "draft", "approved"];
-
 /**
- * Passages permis, dans l'ordre où l'écran propose les boutons : le geste
- * attendu d'abord. Même table que le serveur (`ICS_TRANSITIONS`).
+ * Le dossier d'une opération, comme un PC le tient : le plan que les unités
+ * exécutent, puis ce qui suit l'opération et se remet à d'autres.
  */
-export const NEXT_STATUSES: Readonly<Record<IcsStatus, readonly IcsStatus[]>> = {
-  draft: ["review"],
-  review: ["approved", "draft"],
-  approved: ["review"],
-};
+export const ICS_GROUPS = {
+  plan: ["202", "203", "204", "205", "206"],
+  record: ["201", "209", "214"],
+} as const satisfies Record<string, readonly IcsKind[]>;
 
 /** Bornes du serveur (`ICS_LIMITS`). */
-export const ICS_LIMITS = { period: 80, section: 4000 } as const;
+export const ICS_LIMITS = { period: 80, section: 4000, note: 400 } as const;
 
-/** Les chiffres d'en-tête. */
-export interface IcsSummary {
-  total: number;
-  approved: number;
-  review: number;
-  draft: number;
+/** De qui parle un 204 ou un 214 : la première ligne de sa première rubrique. Les autres natures parlent de toute l'opération. */
+export function subjectOf(form: Pick<IcsForm, "kind" | "sections">): string {
+  if (form.kind !== "204" && form.kind !== "214") return "";
+  return (form.sections[ICS_SECTIONS[form.kind][0]] ?? "").split("\n")[0].trim();
 }
 
-export function summarise(list: readonly IcsForm[]): IcsSummary {
-  const n = (s: IcsStatus) => list.filter((f) => f.status === s).length;
-  return { total: list.length, approved: n("approved"), review: n("review"), draft: n("draft") };
+/** Le formulaire dit quelque chose : le nom de la zone ou du poste, seul, ne suffit pas (`written` du serveur). */
+export const hasContent = (kind: IcsKind, sections: Readonly<Record<string, string>>): boolean =>
+  ICS_SECTIONS[kind].slice(kind === "204" || kind === "214" ? 1 : 0).some((k) => sections[k]?.trim());
+
+/** Les formulaires d'une nature, le plus récent d'abord. */
+export const ofKind = (forms: readonly IcsForm[], kind: IcsKind): IcsForm[] => forms.filter((f) => f.kind === kind).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+/** Ce qui fait foi : le dernier approuvé de chaque nature, et de chaque zone ou poste quand la nature en parle. */
+export function inForce(forms: readonly IcsForm[], kinds: readonly IcsKind[] = ICS_KINDS): IcsForm[] {
+  return kinds.flatMap((kind) => {
+    const seen = new Set<string>();
+    return ofKind(forms, kind).filter((f) => f.status === "approved" && !seen.has(subjectOf(f)) && seen.add(subjectOf(f)));
+  });
 }
 
-/** Texte sans accents ni casse, pour la recherche. */
-const plain = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-
-export interface IcsFilter {
-  status: "all" | IcsStatus;
-  kind: "all" | IcsKind;
-  query: string;
+/** Le dernier changement d'état, quand c'est un renvoi motivé. */
+export function returnedBy(form: Pick<IcsForm, "status" | "history">): IcsEvent | undefined {
+  const last = form.status === "draft" ? [...form.history].reverse().find((e) => e.status) : undefined;
+  return last?.note ? last : undefined;
 }
 
-export const NO_FILTER: IcsFilter = { status: "all", kind: "all", query: "" };
-
-/** Un filtre est-il posé ? */
-export function filtering(f: IcsFilter): boolean {
-  return f.status !== "all" || f.kind !== "all" || f.query.trim() !== "";
+/** Qui a soumis le formulaire en révision (`submitterOf` du serveur). */
+export function submittedBy(form: Pick<IcsForm, "status" | "history">): IcsEvent | undefined {
+  return form.status === "review" ? [...form.history].reverse().find((e) => e.status === "review") : undefined;
 }
 
-/**
- * Les formulaires retenus par le filtre. La recherche porte sur l'identifiant,
- * l'incident, la période, le rédacteur, l'intitulé de la nature (`title`) et
- * le texte des rubriques.
- */
-export function filterForms(list: readonly IcsForm[], f: IcsFilter, title: (kind: IcsKind) => string): IcsForm[] {
-  const q = plain(f.query.trim());
-  return list.filter(
-    (x) =>
-      (f.status === "all" || x.status === f.status) &&
-      (f.kind === "all" || x.kind === f.kind) &&
-      (!q ||
-        plain(`${x.id} ICS ${x.kind} ${title(x.kind)} ${x.incidentId} ${x.period} ${x.byName} ${Object.values(x.sections).join(" ")}`).includes(q)),
-  );
-}
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** Les incidents qui ont des formulaires, dans l'ordre de leur identifiant. */
-export function incidentsOf(list: readonly IcsForm[]): string[] {
-  return [...new Set(list.map((f) => f.incidentId))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+/** Ce qui attend CE compte : ce qu'il peut approuver, et ce qu'on lui a renvoyé. */
+export function waitingFor(forms: readonly IcsForm[], me: string): { approve: IcsForm[]; back: IcsForm[] } {
+  return {
+    approve: forms.filter((f) => f.next.includes("approved")),
+    back: forms.filter((f) => {
+      if (!returnedBy(f)) return false;
+      const sent = [...f.history].reverse().find((e) => e.status === "review");
+      return same(f.by, me) || (!!sent && same(sent.by, me));
+    }),
+  };
 }
 
 /** La période et les rubriques se modifient en brouillon et en révision ; un formulaire approuvé est figé. */
 export function contentEditable(form: Pick<IcsForm, "status">): boolean {
   return form.status !== "approved";
-}
-
-/** Rubriques remplies sur le total : « 3/5 ». */
-export function filled(form: Pick<IcsForm, "kind" | "sections">): { done: number; total: number } {
-  const keys = ICS_SECTIONS[form.kind];
-  return { done: keys.filter((k) => (form.sections[k] ?? "").trim() !== "").length, total: keys.length };
 }
 
 /** Ce qu'on saisit pour un formulaire, tel que l'écran le tient. */
@@ -122,6 +104,9 @@ export interface IcsDraft {
 export function draftOf(form: Pick<IcsForm, "kind" | "period" | "sections">): IcsDraft {
   return { period: form.period, sections: Object.fromEntries(ICS_SECTIONS[form.kind].map((k) => [k, form.sections[k] ?? ""])) };
 }
+
+/** Une ligne par fait, telle qu'écrite : un numéro tapé devant reste. */
+export const linesIn = (v: string | undefined): string[] => (v ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 
 /** Le texte tel que le serveur le garde : une ligne nettoyée, ou un texte aux retours à la ligne conservés. */
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();

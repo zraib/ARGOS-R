@@ -32,15 +32,16 @@ const reader = (username = "y.tazi", visible?: string[]): IcsReader => ({
 function setup(initial?: IcsState) {
   const store = new MemoryStore(initial);
   let events = 0;
+  const moved: [string, string, string | undefined][] = [];
   let clock = Date.parse("2026-12-15T10:00:00Z");
   const service = new IcsService(
     store,
     { nameOf: (u) => (u === "y.tazi" ? "Cne. Y. Tazi" : "") },
     { exists: (id) => INCIDENTS.has(id) },
-    { changed: () => void events++ },
+    { changed: () => void events++, moved: (f, submitter) => void moved.push([f.id, f.status, submitter]) },
     { now: () => new Date((clock += 60_000)) },
   );
-  return { service, store, events: () => events };
+  return { service, store, moved, events: () => events };
 }
 
 describe("IcsService", () => {
@@ -86,12 +87,24 @@ describe("IcsService", () => {
     expect({ saved: store.saved.length, events: events() }).toEqual(avant);
   });
 
-  it("l'approbation porte le nom de qui approuve", () => {
-    const { service } = setup();
-    service.create({ kind: "202", incidentId: "INC-2616" }, reader());
-    service.setStatus("FI-1", "review", reader());
+  it("l'approbation porte le nom de qui approuve, et chaque passage se dit avec celui qui avait soumis", () => {
+    const { service, moved } = setup();
+    service.create({ kind: "202", incidentId: "INC-2616", sections: { safety: "Casque" } }, reader());
+    expect(service.setStatus("FI-1", "review", reader()).forms[0].next).toEqual(["draft"]);
+    expect(service.view(reader("k.benjelloun")).forms[0].next).toEqual(["approved", "draft"]);
+    expect(service.view({ ...reader("k.benjelloun"), rights: { ...rights, canEdit: false } }).forms[0].next).toEqual([]);
     const v = service.setStatus("FI-1", "approved", reader("k.benjelloun"));
     expect(v.forms[0]).toMatchObject({ status: "approved", approved: { by: "k.benjelloun", byName: "k.benjelloun" } });
+    expect(moved).toEqual([["FI-1", "review", undefined], ["FI-1", "approved", "y.tazi"]]);
+  });
+
+  it("un brouillon reste entre ceux qui rédigent ; les autres le lisent une fois soumis", () => {
+    const { service } = setup();
+    service.create({ kind: "202", incidentId: "INC-2616", sections: { objectives: "Tenir la RN10" } }, reader());
+    const wali: IcsReader = { ...reader("w.marrakech"), rights: { canCreate: false, canEdit: false, canDelete: false } };
+    expect(service.view(wali).forms).toEqual([]);
+    service.setStatus("FI-1", "review", reader());
+    expect(service.view(wali).forms).toMatchObject([{ id: "FI-1", next: [] }]);
   });
 
   it("un incident supprimé emporte ses formulaires ; seuls ceux des opérateurs retiennent un incident d'exemple", () => {

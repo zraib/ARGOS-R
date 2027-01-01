@@ -13,11 +13,12 @@ import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
 import type { IcsContentBody, NewIcsFormBody } from "@/lib/api-client";
 import { mayRead } from "@/lib/permissions";
+import { detailOf } from "@/lib/store/slices/command";
 import { createdId, type IcsBoardView, type IcsStatus } from "@/lib/ics";
 
 /** Pourquoi un geste n'a pas abouti. */
 export type IcsFailure = "denied" | "missing" | "invalid" | "conflict" | "network";
-export type IcsResult = { ok: true } | { ok: false; reason: IcsFailure };
+export type IcsResult = { ok: true } | { ok: false; reason: IcsFailure; /** La phrase du serveur, dans la langue de l'écran. */ detail?: string };
 
 export interface IcsSlice {
   /** Les formulaires servis par `/ics` ; `null` tant qu'ils n'ont pas été lus (ou si la lecture est refusée). */
@@ -31,7 +32,7 @@ export interface IcsSlice {
   /** Modifie la période et des rubriques d'un formulaire. */
   editIcsForm: (id: string, body: IcsContentBody) => Promise<IcsResult>;
   /** Fait changer un formulaire d'état. */
-  setIcsStatus: (id: string, status: IcsStatus) => Promise<IcsResult>;
+  setIcsStatus: (id: string, status: IcsStatus, note?: string) => Promise<IcsResult>;
   /** Retire un formulaire (Super Administrateur). */
   deleteIcsForm: (id: string) => Promise<IcsResult>;
 }
@@ -58,13 +59,14 @@ let gestes = 0;
 
 export const createIcsSlice: StateCreator<ArgosState, [], [], IcsSlice> = (set, get) => {
   /** Applique la réponse d'un geste : les formulaires rendus remplacent les précédents. */
-  const apply = async (call: () => Promise<{ data?: IcsBoardView; response: Response }>): Promise<IcsResult> => {
+  const apply = async (call: () => Promise<{ data?: IcsBoardView; error?: unknown; response: Response }>): Promise<IcsResult> => {
     try {
       const res = await call();
       if (!res.data) {
         // Formulaire retiré, ou changé d'état, sur un autre poste : on relit.
         if (res.response.status === 404 || res.response.status === 409) void get().loadIcs();
-        return { ok: false, reason: failure(res.response.status) };
+        const detail = detailOf(res.error);
+        return { ok: false, reason: failure(res.response.status), ...(detail ? { detail } : {}) };
       }
       gestes += 1;
       set({ icsBoard: res.data, icsStatus: "ready" });
@@ -118,7 +120,7 @@ export const createIcsSlice: StateCreator<ArgosState, [], [], IcsSlice> = (set, 
       return { ok: true, id: createdId(before, get().icsBoard?.forms ?? []) ?? undefined };
     },
     editIcsForm: (id, body) => apply(() => api.editIcsForm(id, body)),
-    setIcsStatus: (id, status) => apply(() => api.setIcsStatus(id, status)),
+    setIcsStatus: (id, status, note) => apply(() => api.setIcsStatus(id, status, note)),
     deleteIcsForm: (id) => apply(() => api.deleteIcsForm(id)),
   };
 };
