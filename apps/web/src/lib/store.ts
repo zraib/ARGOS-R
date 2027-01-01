@@ -27,6 +27,7 @@ import { createExercisesSlice, type ExercisesSlice } from "@/lib/store/slices/ex
 import { createCommandSlice, type CommandSlice } from "@/lib/store/slices/command";
 import { createDamageSlice, type DamageSlice } from "@/lib/store/slices/damage";
 import { createPlansSlice, type PlansSlice } from "@/lib/store/slices/plans";
+import { createScenariosSlice, type ScenariosSlice } from "@/lib/store/slices/scenarios";
 import { createTriageSlice, type TriageSlice } from "@/lib/store/slices/triage";
 import { createIcsSlice, type IcsSlice } from "@/lib/store/slices/ics";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
@@ -50,7 +51,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, SketchesSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, SketchesSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, ScenariosSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -79,6 +80,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createExercisesSlice(...a),
   ...createDamageSlice(...a),
   ...createPlansSlice(...a),
+  ...createScenariosSlice(...a),
   ...createTriageSlice(...a),
   ...createIcsSlice(...a),
   ...createDispatchSlice(...a),

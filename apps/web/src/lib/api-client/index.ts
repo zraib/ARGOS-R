@@ -87,6 +87,11 @@ export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["reque
 export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["patch"]["requestBody"]>>;
 /** Registre des plans : inscription, contenu, état (contrat OpenAPI). */
 export type NewPlanBody = Json<NonNullable<paths["/api/plans"]["post"]["requestBody"]>>;
+/** Registre des scénarios (ADR 0100) : l'hypothèse, le résultat d'un calcul, la leçon. */
+export type ScenarioContentBody = Json<NonNullable<paths["/api/scenarios"]["post"]["requestBody"]>>;
+export type ScenarioResultBody = Json<NonNullable<paths["/api/scenarios/{id}/result"]["post"]["requestBody"]>>;
+export type ScenarioLinkBody = Json<NonNullable<paths["/api/scenarios/{id}/link"]["post"]["requestBody"]>>;
+export type ScenarioStatusBody = Json<NonNullable<paths["/api/scenarios/{id}/status"]["post"]["requestBody"]>>;
 export type PlanContentBody = Json<NonNullable<paths["/api/plans/{id}"]["patch"]["requestBody"]>>;
 export type PlanStatusBody = Json<NonNullable<paths["/api/plans/{id}/status"]["post"]["requestBody"]>>;
 /** Triage de masse : point de tri, fiche, nouveau tri, lit demandé, déplacement (contrat OpenAPI). */
@@ -593,6 +598,25 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.PATCH("/api/damage/{id}", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`damage:delete`). */
     deleteDamage: (id: string) => client.DELETE("/api/damage/{id}", { params: { path: { id } } }),
+
+    // --- registre des scénarios (ADR 0100) ---
+    /** Les scénarios, le travail en cours d'abord, chacun avec son épreuve des moyens (`scenarios:view`). */
+    getScenarios: () => client.GET("/api/scenarios"),
+    /** Inscrit un scénario ; la province et la région se déduisent du point (`scenarios:create`). */
+    createScenario: (body: ScenarioContentBody) => client.POST("/api/scenarios", { body }),
+    /** Modifie l'hypothèse ; changer l'aléa, le lieu ou les paramètres retire le résultat (`scenarios:create`). */
+    editScenario: (id: string, body: ScenarioContentBody) => client.PATCH("/api/scenarios/{id}", { params: { path: { id } }, body }),
+    /** Enregistre le résultat d'un calcul, avec le modèle qui le produit (`scenarios:create`). */
+    recordScenarioResult: (id: string, body: ScenarioResultBody) => client.POST("/api/scenarios/{id}/result", { params: { path: { id } }, body }),
+    /** Écrit la leçon : le scénario devient « exploité » (`scenarios:create`). */
+    writeScenarioLesson: (id: string, text: string) => client.POST("/api/scenarios/{id}/lesson", { params: { path: { id } }, body: { text } }),
+    /** Relie ce que la leçon a fait écrire : un plan, un exercice (`scenarios:create`). */
+    linkScenario: (id: string, body: ScenarioLinkBody) => client.POST("/api/scenarios/{id}/link", { params: { path: { id } }, body }),
+    /** Archive un scénario, ou le rouvre là où il en était (`scenarios:update`). */
+    setScenarioStatus: (id: string, status: ScenarioStatusBody["status"]) =>
+      client.POST("/api/scenarios/{id}/status", { params: { path: { id } }, body: { status } }),
+    /** Retire un scénario (inscription en double) — Super Administrateur (`scenarios:delete`). */
+    deleteScenario: (id: string) => client.DELETE("/api/scenarios/{id}", { params: { path: { id } } }),
 
     // --- registre des plans (ADR 0020) ---
     /** Les plans, déclenchés d'abord (permission `plans:view`). */

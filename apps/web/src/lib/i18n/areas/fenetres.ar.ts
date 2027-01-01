@@ -34,6 +34,9 @@ export const FENETRES_AR: FenetresDict = {
     code: "حساب · رمز مؤقت",
     incident_type: "الإعدادات · نوع الحادث",
     reference: "المحاكاة · الحادث المرجعي",
+    scenario: "المحاكاة · سيناريو من السجل",
+    lesson: "السيناريو · ما يعلّمه",
+    scenario_link: "السيناريو · ما أملاه",
   },
   step: {
     job: "الوظيفة والكفاءات",

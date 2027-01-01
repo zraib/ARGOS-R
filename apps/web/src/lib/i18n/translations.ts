@@ -553,6 +553,7 @@ export interface Dict {
   nav_capacity: string;
   nav_mosaic: string;
   nav_simulators: string;
+  nav_scenarios: string;
   nav_sim_nrbc: string;
   nav_sim_fire: string;
   nav_sim_flood: string;
@@ -573,6 +574,7 @@ export interface Dict {
   grp_suivi: string;
   grp_liaison: string;
   grp_scenarios: string;
+  grp_modeles: string;
   grp_entrainement: string;
   grp_referentiels: string;
   grp_comptes: string;

@@ -16,6 +16,7 @@ import { DOCUMENTS } from "@/common/i18n/catalogue/documents";
 import { DOMAINE } from "@/common/i18n/catalogue/domaine";
 import { HOPITAUX } from "@/common/i18n/catalogue/hopitaux";
 import { SAISIE } from "@/common/i18n/catalogue/saisie";
+import { SCENARIOS } from "@/common/i18n/catalogue/scenarios";
 import { TERRAIN } from "@/common/i18n/catalogue/terrain";
 import { LABELS, PHRASES } from "@/common/i18n/values";
 
@@ -35,6 +36,7 @@ export const CATALOGUE: Catalogue = {
   ...HOPITAUX,
   ...DOCUMENTS,
   ...SAISIE,
+  ...SCENARIOS,
 };
 
 /** La langue que l'écran demande ; toute autre, ou aucune : le français. */

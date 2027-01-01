@@ -69,6 +69,8 @@ export type RealtimeEvent =
   | { kind: "sketches" }
   /** Un exercice s'ouvre, se ferme, ou quelqu'un y entre. */
   | { kind: "exercises" }
+  /** Le registre des scénarios a changé (inscrit, modifié, calculé, conclu, archivé) : les écrans qui le montrent relisent. */
+  | { kind: "scenarios" }
   /** Un ordre, une tâche ou un transfert a bougé : chacun relit ses missions, avec ses droits. */
   | { kind: "missions" }
   /** Un bon de travail a changé : les écrans qui les montrent relisent ceux qu'ils suivent. */

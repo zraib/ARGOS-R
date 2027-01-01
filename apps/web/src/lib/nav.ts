@@ -56,8 +56,10 @@ export type NavKey =
   | "capacity"
   /** Accueil d'Opérations : la mosaïque des incidents. */
   | "mosaic"
-  /** Accueil de Simulation : les simulateurs. */
+  /** Accueil de Simulation : le tableau de bord de ce qui a été joué. */
   | "simulators"
+  /** Le registre des scénarios (ADR 0100). */
+  | "scenarios"
   | "simNrbc" | "simFire" | "simFlood" | "simAir"
   /** Le mode exercice (ADR 0060). */
   | "exercises"
@@ -68,7 +70,7 @@ export type GroupKey =
   | "veille" | "prevision" | "planification"
   | "ressources" | "responsabilites"
   | "incidents" | "conduite" | "suivi" | "liaison"
-  | "entrainement" | "scenarios" | "referentiels"
+  | "entrainement" | "scenarios" | "modeles" | "referentiels"
   | "comptes";
 
 export interface NavItem {
@@ -168,6 +170,7 @@ export const HREF: Record<ScreenKey, string> = {
   releases: "/operations/communiques",
   // --- Simulation ---
   simulators: "/simulation",
+  scenarios: "/simulation/scenarios",
   simNrbc: "/simulation/nrbc",
   simFire: "/simulation/feux",
   simFlood: "/simulation/crues",
@@ -311,6 +314,7 @@ const ICONS: Record<NavKey, string> = {
   reports: NAV_ICONS.reports,
   comms: NAV_ICONS.comms,
   simulators: NAV_ICONS.dashboard,
+  scenarios: NAV_ICONS.scenarios,
   simNrbc: UI_ICONS.nrbc,
   simFire: TYPE_ICONS.wildfire,
   simFlood: TYPE_ICONS.flood,
@@ -408,18 +412,26 @@ export const AREAS: NavArea[] = [
     // Un compte sans la carte n'a pas de simulateur : il arrive droit sur les exercices.
     home: item("simulators", { gate: "map" }),
     groups: [
-      { key: "entrainement", items: [item("exercises", { needs: "exercises:view" })] },
+      // Dans l'ordre du travail : on pose un scénario, on le calcule, on s'y exerce (ADR 0100).
       {
         key: "scenarios",
         items: [
-          // Les simulateurs se jouent SUR la carte : ils suivent son interrupteur.
+          // Le registre : ce que la station a joué, et ce qu'elle en a retenu.
+          item("scenarios", { needs: "scenarios:view" }),
+          item("simulation", { roles: PREPARENT }),
+        ],
+      },
+      {
+        key: "modeles",
+        items: [
+          // Les modèles se jouent SUR la carte : ils suivent son interrupteur.
           item("simNrbc", { gate: "map", needs: "nrbc:view", bleed: true }),
           item("simFire", { gate: "map", bleed: true }),
           item("simFlood", { gate: "map", bleed: true }),
           item("simAir", { gate: "map", needs: "aviation:view", bleed: true }),
-          item("simulation", { roles: PREPARENT }),
         ],
       },
+      { key: "entrainement", items: [item("exercises", { needs: "exercises:view" })] },
       { key: "referentiels", items: [item("chemlib", { needs: "nrbc:view" })] },
     ],
   },
@@ -602,7 +614,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
   chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives", releases: "nav_releases",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
-  simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air", exercises: "nav_exercises",
+  simulators: "nav_simulators", scenarios: "nav_scenarios", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air", exercises: "nav_exercises",
   admin: "nav_admin_home",
 };
 
@@ -618,7 +630,7 @@ const GROUP_LABEL_KEYS: Record<GroupKey, keyof Dict> = {
   veille: "grp_veille", prevision: "grp_prevision", planification: "grp_planification",
   ressources: "grp_ressources", responsabilites: "grp_responsabilites",
   incidents: "grp_incidents", conduite: "grp_conduite", suivi: "grp_suivi", liaison: "grp_liaison",
-  entrainement: "grp_entrainement", scenarios: "grp_scenarios", referentiels: "grp_referentiels",
+  entrainement: "grp_entrainement", scenarios: "grp_scenarios", modeles: "grp_modeles", referentiels: "grp_referentiels",
   comptes: "grp_comptes",
 };
 

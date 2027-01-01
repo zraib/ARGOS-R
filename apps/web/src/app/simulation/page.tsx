@@ -1,12 +1,14 @@
 "use client";
 
-// Accueil de la section Simulation : le pas de tir des quatre simulateurs.
+// Accueil de la section Simulation.
 //
-// Chaque carte nomme le simulateur, les données qu'il lui faut, puis le lance.
-// Le chiffre posé au pied de la carte est lu dans la situation réelle : il dit
-// s'il y a, en ce moment, matière à scénario.
+// De haut en bas : ce que simuler engage (rien), où en est le registre des
+// scénarios — ce qui a été joué, ce qui attend, ce que la veille annonce sans
+// qu'on l'ait joué (ADR 0100) —, puis les modèles, avec les données qu'il leur
+// faut. Le chiffre posé au pied de chaque carte est lu dans la situation
+// réelle : il dit s'il y a, en ce moment, matière à scénario.
 //
-// La liste générique des écrans de `SectionLanding` répéterait ces six entrées
+// La liste générique des écrans de `SectionLanding` répéterait ces entrées
 // sous une autre forme : la page compose elle-même ses entrées.
 
 import Link from "next/link";
@@ -25,6 +27,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { isActiveIncident, isFireType, isFloodType, isPlumeCandidate } from "@/lib/derive";
 import { HREF, itemVisible, navItem, navLabel, type NavContext, type NavItem, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { RegisterBand } from "./_parts/RegisterBand";
 
 type SimKey = "nrbc" | "fire" | "flood" | "air";
 
@@ -259,6 +262,9 @@ export default function SimulationPage() {
           )}
         </div>
       </aside>
+
+      {/* Le fil de la section : ce qui a été joué, ce qui attend, ce qui s'annonce. */}
+      <RegisterBand />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {SIMULATORS.map(({ sim, nav }) => (

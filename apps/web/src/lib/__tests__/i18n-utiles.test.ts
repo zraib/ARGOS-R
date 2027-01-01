@@ -9,7 +9,16 @@ import { FR_DICT } from "@/lib/i18n/translations.fr";
 // « `préfixe_${…}` », ou une liste.
 
 /** Groupes lus par une valeur du serveur : la classe de danger d'une substance, la nature d'un événement. */
-const BY_VALUE = ["modules.simu.chem.adr", "modules.evacuation.ev"];
+const BY_VALUE = [
+  "modules.simu.chem.adr",
+  "modules.evacuation.ev",
+  // Le registre des scénarios : le modèle, les chiffres, les contours et ce
+  // que le phénomène atteint sont nommés par le serveur (ADR 0100).
+  "modules.simu.scen.model",
+  "modules.simu.scen.figure",
+  "modules.simu.scen.zone",
+  "modules.simu.scen.reach_kind",
+];
 
 const SRC = join(__dirname, "../..");
 
