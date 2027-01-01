@@ -71,6 +71,7 @@ export const TYPE_ICONS: Record<string, string> = {
   landslide: "M3 20h18L14 6l-4 7-2-3z M7 8l2-4",
   epidemic: "M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9L7 7 M17 17l2.1 2.1 M19.1 4.9L17 7 M7 17l-2.1 2.1",
   industrial: "M2 20h20 M4 20V9l5 4V9l5 4V4h6v16",
+  tsunami: "M3 12c0-5 3-8 7-8 3 0 5 2 5 4 0 2-1.5 3-3 3 1 1 3 1 5-1 M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0 M2 21c2-2 4-2 6 0s4 2 6 0 4-2 6 0",
 };
 
 // Pool d'icônes (tracés SVG 24×24, trait) proposé au choix lors de la création

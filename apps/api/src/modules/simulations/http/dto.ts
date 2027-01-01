@@ -7,6 +7,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import {
+  FAULT_MECHANISMS,
   FIGURE_UNITS,
   FLOOD_SOURCES,
   RELEASE_KINDS,
@@ -14,12 +15,15 @@ import {
   SCENARIO_LIMITS,
   SCENARIO_MODELS,
   SCENARIO_STATUSES,
+  TSUNAMI_FAULTS,
+  type FaultMechanism,
   type FigureUnit,
   type FloodSource,
   type ReleaseKind,
   type ScenarioHazard,
   type ScenarioModel,
   type ScenarioStatus,
+  type TsunamiFault,
 } from "@/modules/simulations/domain/scenarios";
 
 export class ScenarioPlaceDto {
@@ -84,7 +88,7 @@ export class ScenarioTollDto {
 
 /** Les paramètres du modèle, à plat : chaque aléa exige les siens. */
 export class ScenarioParamsDto {
-  @ApiPropertyOptional({ minimum: 3, maximum: 9, description: "Séisme : magnitude." })
+  @ApiPropertyOptional({ minimum: 3, maximum: 9, description: "Séisme, tsunami (séisme libre) : magnitude." })
   @IsOptional()
   @IsNumber()
   magnitude?: number;
@@ -157,7 +161,42 @@ export class ScenarioParamsDto {
   @IsNumber()
   flow?: number;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: SCENARIO_LIMITS.horizonH, description: "Feu, crue : durée jouée (heures)." })
+  @ApiPropertyOptional({ enum: TSUNAMI_FAULTS, description: "Tsunami : la faille qui rompt ; `custom` pour un séisme libre." })
+  @IsOptional()
+  @IsIn(TSUNAMI_FAULTS)
+  fault?: TsunamiFault;
+
+  @ApiPropertyOptional({ enum: FAULT_MECHANISMS, description: "Tsunami, séisme libre : comment la faille a joué." })
+  @IsOptional()
+  @IsIn(FAULT_MECHANISMS)
+  mechanism?: FaultMechanism;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 359, description: "Tsunami, séisme libre : azimut de la faille (degrés, 0 = nord)." })
+  @IsOptional()
+  @IsNumber()
+  strikeDeg?: number;
+
+  @ApiPropertyOptional({ minimum: 5, maximum: 90, description: "Tsunami, séisme libre : pendage du plan de faille (degrés)." })
+  @IsOptional()
+  @IsNumber()
+  dipDeg?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 50, description: "Tsunami, séisme libre : profondeur du haut de la faille sous le fond (km)." })
+  @IsOptional()
+  @IsNumber()
+  topKm?: number;
+
+  @ApiPropertyOptional({ minimum: -180, maximum: 180, description: "Tsunami, séisme libre : longitude de l'épicentre." })
+  @IsOptional()
+  @IsNumber()
+  srcLng?: number;
+
+  @ApiPropertyOptional({ minimum: -90, maximum: 90, description: "Tsunami, séisme libre : latitude de l'épicentre." })
+  @IsOptional()
+  @IsNumber()
+  srcLat?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: SCENARIO_LIMITS.horizonH, description: "Feu, crue, tsunami : durée jouée (heures)." })
   @IsOptional()
   @IsNumber()
   horizonH?: number;
@@ -225,7 +264,7 @@ export class ScenarioReachDto {
   @MaxLength(80)
   name!: string;
 
-  @ApiPropertyOptional({ minimum: 0, description: "Minutes après le départ ; absent quand le modèle ne date pas son effet." })
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, description: "Minutes après le départ ; absent quand le modèle ne date pas son effet." })
   @IsOptional()
   @IsNumber()
   minutes?: number | null;
@@ -284,7 +323,7 @@ export class ScenarioResultDto {
   @Type(() => ScenarioZoneDto)
   zones!: ScenarioZoneDto[];
 
-  @ApiPropertyOptional({ minimum: 0, description: "Population exposée, quand le modèle sait la dire." })
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, description: "Population exposée, quand le modèle sait la dire." })
   @IsOptional()
   @IsNumber()
   exposed?: number | null;

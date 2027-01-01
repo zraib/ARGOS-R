@@ -15338,6 +15338,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "bakun-wentworth",
           "erg",
           "front",
+          "okada-swe",
           "runoff"
         ]
       },
@@ -15516,6 +15517,45 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "number",
         "description": "Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac)."
       },
+      "fault": {
+        "type": "string",
+        "enum": [
+          "custom",
+          "cwf",
+          "gbf",
+          "hsf",
+          "mpf",
+          "pbf"
+        ],
+        "description": "La faille qui rompt ; `custom` : un séisme libre, décrit par ce qui suit."
+      },
+      "mechanism": {
+        "type": "string",
+        "enum": [
+          "normal",
+          "reverse",
+          "strike"
+        ]
+      },
+      "strikeDeg": {
+        "type": "number",
+        "description": "Azimut de la faille (degrés, 0 = nord) ; elle plonge à droite de cet azimut."
+      },
+      "dipDeg": {
+        "type": "number",
+        "description": "Pendage du plan de faille (degrés sous l'horizontale)."
+      },
+      "topKm": {
+        "type": "number",
+        "description": "Profondeur du haut de la faille sous le fond de la mer (km)."
+      },
+      "srcLng": {
+        "type": "number",
+        "description": "L'épicentre d'un séisme libre."
+      },
+      "srcLat": {
+        "type": "number"
+      },
       "horizonH": {
         "type": "number"
       }
@@ -15619,6 +15659,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "bakun-wentworth",
           "erg",
           "front",
+          "okada-swe",
           "runoff"
         ]
       },
@@ -15752,7 +15793,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "fire",
           "flood",
           "plume",
-          "quake"
+          "quake",
+          "tsunami"
         ]
       },
       "params": {

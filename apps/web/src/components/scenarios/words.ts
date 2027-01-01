@@ -11,7 +11,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { localeOf, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Tone } from "@/components/ui/Pill";
-import { PARAMS_OF } from "@/lib/scenarios";
+import { FREE_QUAKE_FIELDS, PARAMS_OF } from "@/lib/scenarios";
 import type {
   ParamField,
   Scenario,
@@ -69,7 +69,7 @@ export function useScenarioWords(): ScenarioWords {
     const minutes = (mn: number | null) => (mn === null ? d.reach_undated : mn < 60 ? tpl(d.unit.min, { v: f.n(mn) }) : tpl(d.unit.h, { v: f.n(Math.round((mn / 60) * 10) / 10) }));
 
     /** Le champ d'un paramètre : son unité et ses bornes, telles que la fenêtre les demande. */
-    const fieldOf = (key: string): ParamField | undefined => Object.values(PARAMS_OF).flat().find((p) => p.key === key);
+    const fieldOf = (key: string): ParamField | undefined => [...Object.values(PARAMS_OF).flat(), ...FREE_QUAKE_FIELDS].find((p) => p.key === key);
     const paramValue: ScenarioWords["paramValue"] = (key, params, field = fieldOf(String(key))) => {
       const raw = (params as Record<string, unknown>)[key];
       if (raw === undefined || raw === null) return "—";
@@ -77,11 +77,13 @@ export function useScenarioWords(): ScenarioWords {
       if (key === "source") return str(d.flood_source, String(raw));
       if (key === "fuel") return str(d.fuel_kind, String(raw));
       if (key === "night") return raw ? d.moment.night : d.moment.day;
+      if (key === "fault") return str(d.fault_name, String(raw));
+      if (key === "mechanism") return str(d.mechanism, String(raw));
       if (typeof raw !== "number") return String(raw);
       return unit(field?.unit ?? "", f.n(raw));
     };
     /** Un choix se lit sans son libellé (« de nuit », « rejet continu ») ; un nombre, avec (« magnitude 6,8 »). */
-    const CHOICES = ["release", "source", "fuel", "night", "substanceName"];
+    const CHOICES = ["release", "source", "fuel", "night", "substanceName", "fault", "mechanism"];
     const low = (word: string) => word.toLocaleLowerCase(localeOf(lang));
 
     return {
@@ -132,4 +134,5 @@ const PARAM_ORDER: Record<ScenarioHazard, readonly string[]> = {
   plume: ["substanceName", "quantityKg", "release", "windKmh", "windFromDeg"],
   fire: ["fuel", "windKmh", "windFromDeg", "tempC", "humidityPct", "horizonH"],
   flood: ["source", "flow", "horizonH"],
+  tsunami: ["fault", "magnitude", "mechanism", "srcLat", "srcLng", "strikeDeg", "dipDeg", "topKm", "horizonH"],
 };

@@ -52,6 +52,7 @@ import {
   setupFloodLayers,
 } from "@/components/map/layers/floods";
 import { FireRuntime, applyFireSeed, applyFireSim, fitFireExtent, focusFireStart, playFire, setupFireLayers } from "@/components/map/layers/fire";
+import { setupTsunamiLayers, useTsunamiOnMap } from "@/components/map/layers/tsunami";
 import { DraftRuntime, applyDraft, captureStroke, drafting, followCursor, setupDraftLayers } from "@/components/map/layers/draft";
 import { applySketches, drawnAt, focusSketch, setupSketchLayers, sketchHand } from "@/components/map/layers/sketches";
 import { applyTracings, focusTracing, setupTracingLayers, tracingHand } from "@/components/map/layers/tracings";
@@ -258,6 +259,7 @@ export function MapCanvas({
   const fireProgress = useArgos((s) => s.fireProgress);
   const firePlaying = useArgos((s) => s.firePlaying);
   const fireArming = useArgos((s) => s.fireArming);
+  const tsunamiArming = useArgos((s) => s.tsunamiArming);
   const morgues = useArgos((s) => s.morgues);
   const shelters = useArgos((s) => s.shelters);
   // --- périmètres, barrages et itinéraires de la conduite, dessin en cours (ADR 0057) ---
@@ -473,6 +475,11 @@ export function MapCanvas({
         useArgos.getState().setFireSeed([e.lngLat.lng, e.lngLat.lat]);
         return;
       }
+      // Le simulateur de tsunami attend l'épicentre de son séisme : ce clic le pose.
+      if (useArgos.getState().tsunamiArming) {
+        useArgos.getState().setTsunamiEpicentre([e.lngLat.lng, e.lngLat.lat]);
+        return;
+      }
       // Une jauge de crue sous le clic : sa fiche (prévision, seuils, cartes).
       if (map.getLayer("flood-gauges-circle")) {
         const jauge = map.queryRenderedFeatures(e.point, { layers: ["flood-gauges-circle"] })[0];
@@ -610,6 +617,7 @@ export function MapCanvas({
       setupPlumeLayers(plumeRt.current, map);
       setupFloodLayers(map);
       setupFireLayers(map);
+      setupTsunamiLayers(map);
       // Ce qu'on est en train de dessiner passe au-dessus de tout.
       setupDraftLayers(map);
       const st = useArgos.getState();
@@ -744,8 +752,8 @@ export function MapCanvas({
   // Chip armé, point de départ d'une inondation attendu, dessin d'un tracé : le curseur le dit avant le clic.
   useEffect(() => {
     const canvas = mapRef.current?.getCanvas();
-    if (canvas) canvas.style.cursor = armedPost || floodArming || fireArming || drawing ? "crosshair" : "";
-  }, [armedPost, floodArming, fireArming, drawing]);
+    if (canvas) canvas.style.cursor = armedPost || floodArming || fireArming || tsunamiArming || drawing ? "crosshair" : "";
+  }, [armedPost, floodArming, fireArming, tsunamiArming, drawing]);
 
   // --- périmètres, barrages, itinéraires : les tracés, puis le dessin en cours ---
   const selTrace = selMarker?.kind === "trace" ? selMarker.id : null;
@@ -974,6 +982,9 @@ export function MapCanvas({
   useEffect(() => {
     if (readyRef.current && fireDone && fireSim !== restes?.fire) fitFireExtent(mapRef.current, fireSim);
   }, [fireDone, fireSim]);
+
+  // --- tsunami : la faille, la vague, les heures d'arrivée, la côte (ADR 0101) ---
+  useTsunamiOnMap(mapRef, readyRef);
 
   // --- grilles météo : nationale dense, mondiale, visibilité des couches ---
   // Chacune peut redonner du travail à la boucle d'animation, arrêtée faute

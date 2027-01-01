@@ -29,12 +29,13 @@ import { HREF, itemVisible, navItem, navLabel, type NavContext, type NavItem, ty
 import { useNavContext } from "@/lib/useNavContext";
 import { RegisterBand } from "./_parts/RegisterBand";
 
-type SimKey = "nrbc" | "fire" | "flood" | "air";
+type SimKey = "nrbc" | "fire" | "flood" | "tsunami" | "air";
 
 const SIMULATORS: { sim: SimKey; nav: NavKey }[] = [
   { sim: "nrbc", nav: "simNrbc" },
   { sim: "fire", nav: "simFire" },
   { sim: "flood", nav: "simFlood" },
+  { sim: "tsunami", nav: "simTsunami" },
   { sim: "air", nav: "simAir" },
 ];
 
@@ -200,6 +201,7 @@ export default function SimulationPage() {
   const exercises = navItem("exercises")!;
   const running = useArgos((st) => st.exercisesBoard?.open ?? null);
 
+  const tsunamiDrafts = useArgos((st) => (st.scenariosRegister ? st.scenariosRegister.scenarios.filter((k) => k.hazard === "tsunami" && k.status === "draft").length : null));
   const active = incidents.filter(isActiveIncident);
   const critical = active.filter((i) => i.sev === "high").length;
   const count = (v: number | null, c: { live_none: string; live_one: string; live_many: string }) =>
@@ -209,6 +211,8 @@ export default function SimulationPage() {
     nrbc: count(fromIncidents(active.filter(isPlumeCandidate).length), s.nrbc),
     fire: count(fromIncidents(active.filter((i) => isFireType(i.type)).length), s.fire),
     flood: count(fromIncidents(active.filter((i) => isFloodType(i.type)).length), s.flood),
+    // Le tsunami n'a pas d'incident en cours à lire : il dit ce que le registre attend de lui.
+    tsunami: count(tsunamiDrafts, s.tsunami),
     air: count(aircraft, s.air),
   };
 
@@ -266,7 +270,7 @@ export default function SimulationPage() {
       {/* Le fil de la section : ce qui a été joué, ce qui attend, ce qui s'annonce. */}
       <RegisterBand />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {SIMULATORS.map(({ sim, nav }) => (
           <SimulatorCard key={sim} sim={sim} nav={nav} live={live[sim]} />
         ))}
