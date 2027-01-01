@@ -159,8 +159,9 @@ export interface MeansAnsweredNotice extends NoticeBase {
   needId: string;
   incidentId: string;
   label: string;
-  outcome: "served" | "settled" | "forwarded" | "refused";
-  /** L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus. */
+  /** `served` : une unité part ; `convoy` : un convoi part ; `arrived` : ils sont là ; `reopened` : ils n'iront pas, la demande attend de nouveau. */
+  outcome: "served" | "convoy" | "arrived" | "reopened" | "settled" | "forwarded" | "refused";
+  /** L'unité ou le convoi, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus. */
   detail: string;
 }
 

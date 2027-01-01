@@ -16,7 +16,7 @@ import type { DispatchNeed } from "@/lib/data/dispatch";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { SLIP_KINDS, STOCK_MAX, afterSlip, knownPlaces, slipItems, slipRows, type FieldStock, type SlipDraft, type SlipKind, type StockItem } from "@/lib/stock";
-import { useModules } from "@/lib/store";
+import { useArgos, useModules } from "@/lib/store";
 
 /** Au-delà, une recherche aide à trouver l'article. */
 const MANY = 8;
@@ -34,6 +34,7 @@ export function StockSlipModal({ desk, stock, name, parent, start, onClose }: { 
   const uid = useId();
   const { n } = useFormat();
   const quantity = useQuantity();
+  const receive = useArgos((x) => x.receiveRequest);
   const { busy, error, setError, play } = useStockGesture(desk);
   const { item: first, arrival } = start;
   // Replié, l'hôpital ne reçoit ni ne consomme plus.
@@ -69,7 +70,10 @@ export function StockSlipModal({ desk, stock, name, parent, start, onClose }: { 
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(arrival ? { needId: arrival.need.id } : {}),
     };
-    if (await play(() => api.recordStockSlip(stock.fieldId, body), t.done)) onClose();
+    if (!(await play(() => api.recordStockSlip(stock.fieldId, body), t.done))) return;
+    // Le matériel est entré : le convoi qui l'apportait est donc arrivé (ADR 0094).
+    if (arrival?.need.canReceive) void receive(arrival.need.id);
+    onClose();
   };
 
   const outcome = (i: StockItem) => {

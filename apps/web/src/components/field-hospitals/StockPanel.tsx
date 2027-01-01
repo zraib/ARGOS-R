@@ -22,6 +22,7 @@ import type { DispatchNeed } from "@/lib/data/dispatch";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
+import { useServiceText } from "@/components/demandes/NeedService";
 import { LEVEL_SIGNAL, STOCK_FAMILIES, askedFor, fill, toReceive, type StockFamily, type StockItem, type StockLevel, type StockSlip } from "@/lib/stock";
 import { useArgos, useModules } from "@/lib/store";
 
@@ -43,6 +44,7 @@ export function StockPanel({ desk, name, parent, served }: { desk: StockDesk; na
   const close = () => setDialog(null);
 
   const items = useMemo(() => stock?.items ?? [], [stock]);
+  const service = useServiceText();
   const due = useMemo(() => (stock && asks ? toReceive(stock, requests) : []), [stock, asks, requests]);
   if (desk.failed) return <EmptyState carte label={s.load_error} />;
   if (!stock) return <div className="carte h-64 animate-pulse" aria-hidden />;
@@ -91,7 +93,7 @@ export function StockPanel({ desk, name, parent, served }: { desk: StockDesk; na
                 <div className="min-w-0 flex-1 basis-60">
                   <p className="text-[13px] font-medium text-fg"><bdi>{item.name}</bdi></p>
                   <p className="mt-0.5 text-xs text-fg-3">{tpl(s.receive.asked, { id: need.id, n: quantity(item.unit, qty) })}</p>
-                  {need.settleNote && <p className="mt-0.5 text-xs text-fg-2"><bdi>{need.settleNote}</bdi></p>}
+                  {(need.settleNote || need.served) && <p className="mt-0.5 text-xs text-fg-2"><bdi>{need.settleNote || service(need)}</bdi></p>}
                 </div>
                 <button type="button" className="btn-primaire cible-tactile shrink-0 text-sm" onClick={() => setDialog({ is: "slip", start: { item, arrival: { need, qty } } })}>
                   <Icon path={UI_ICONS.check} size={14} />

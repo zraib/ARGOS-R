@@ -139,6 +139,7 @@ export type ErasableKind = Exclude<HolderKind, "field_hospital">;
 export type NewStockItemBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock"]["post"]["requestBody"]>>;
 export type StockItemChangeBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock/{itemId}"]["patch"]["requestBody"]>>;
 export type NewStockSlipBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock/slips"]["post"]["requestBody"]>>;
+export type ConvoyForNeedBody = Json<NonNullable<paths["/api/dispatch/needs/{id}/convoy"]["post"]["requestBody"]>>;
 export type EntityRequestBody = Json<NonNullable<paths["/api/dispatch/requests"]["post"]["requestBody"]>>;
 export type NewFieldHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals"]["post"]["requestBody"]>>;
 export type FieldDeploymentChangeBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/deployment"]["patch"]["requestBody"]>>;
@@ -736,6 +737,9 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Sert un besoin : émet un ordre vers l'unité (`unit_assignments:create`). */
     serveDispatchNeed: (id: string, body: ServeNeedBody) =>
       client.POST("/api/dispatch/needs/{id}/serve", { params: { path: { id } }, body }),
+    /** Répond à un besoin par un convoi : il est inscrit, prend son chargement au dépôt, et le besoin est servi (ADR 0094). */
+    sendNeedConvoy: (id: string, body: ConvoyForNeedBody) =>
+      client.POST("/api/dispatch/needs/{id}/convoy", { params: { path: { id } }, body }),
     /** Annule un besoin qui attend, motif à l'appui (`dispatch:update`, ou le sien avec `dispatch:create`). */
     cancelDispatchNeed: (id: string, reason: string) =>
       client.POST("/api/dispatch/needs/{id}/cancel", { params: { path: { id } }, body: { reason } }),
@@ -755,6 +759,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Retirer une demande qui attend encore, avec un motif. */
     withdrawRequest: (id: string, reason: string) =>
       client.POST("/api/dispatch/requests/{id}/withdraw", { params: { path: { id } }, body: { reason } }),
+    /** Le convoi attendu est là. */
+    receiveRequest: (id: string) => client.POST("/api/dispatch/requests/{id}/received", { params: { path: { id } } }),
 
     /** Un hôpital répond à la demande d'un de ses hôpitaux de campagne : la transmettre, la régler, la refuser (ADR 0045). */
     forwardRequest: (id: string, note?: string) =>

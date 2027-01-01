@@ -9171,15 +9171,19 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "outcome": {
         "type": "string",
         "enum": [
+          "arrived",
+          "convoy",
           "forwarded",
           "refused",
+          "reopened",
           "served",
           "settled"
-        ]
+        ],
+        "description": "`served` : une unité part ; `convoy` : un convoi part ; `arrived` : ils sont là ; `reopened` : ils n'iront pas, la demande attend de nouveau."
       },
       "detail": {
         "type": "string",
-        "description": "L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus."
+        "description": "L'unité ou le convoi, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus."
       },
       "id": {
         "type": "string"
@@ -10848,11 +10852,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "NeedAssignment": {
-    "description": "L'engagement qui sert le besoin.",
+    "description": "Ce qui sert le besoin : l'unité engagée, ou le convoi.",
     "type": "object",
     "properties": {
       "unitId": {
-        "type": "string"
+        "type": "string",
+        "description": "Vide quand c'est un convoi."
       },
       "unitName": {
         "type": "string",
@@ -10860,7 +10865,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "missionId": {
         "type": "string",
-        "description": "L'ordre émis vers l'unité (mission « M-… »)."
+        "description": "L'ordre émis vers l'unité (mission « M-… ») ; vide pour un convoi."
+      },
+      "convoy": {
+        "$ref": "#/components/schemas/NeedConvoy"
+      },
+      "etaAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Quand il est attendu, si on l'a dit."
+      },
+      "arrivedAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Arrivé sur place : la demande est satisfaite."
       },
       "at": {
         "type": "string",
@@ -10877,9 +10895,28 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unitId",
       "unitName",
       "missionId",
+      "etaAt",
+      "arrivedAt",
       "at",
       "by",
       "byName"
+    ]
+  },
+  "NeedConvoy": {
+    "description": "Le convoi qui sert le besoin.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "« TR-<n> »."
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "label"
     ]
   },
   "NeedEntity": {
@@ -10939,6 +10976,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "L'ordre émis (servi) ou tombé (revenu dans la file)."
       },
+      "convoy": {
+        "$ref": "#/components/schemas/NeedConvoy"
+      },
       "cause": {
         "type": "string",
         "enum": [
@@ -10975,6 +11015,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "type": "string",
     "enum": [
       "alerted",
+      "arrived",
       "cancelled",
       "created",
       "forwarded",
@@ -11155,15 +11196,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "maxItems": 2,
             "description": "Où servir le besoin [longitude, latitude]."
           },
-          "served": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NeedAssignment"
-              }
-            ],
-            "nullable": true,
-            "description": "L'engagement en cours ; null tant que le besoin n'est pas servi."
-          },
           "cancelNote": {
             "type": "string",
             "description": "Motif de l'annulation ; vide tant que le besoin n'est pas annulé."
@@ -11191,7 +11223,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "urgency",
           "label",
           "target",
-          "served",
           "cancelNote",
           "settleNote"
         ]
@@ -11199,6 +11230,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       {
         "type": "object",
         "properties": {
+          "served": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ServiceView"
+              }
+            ],
+            "nullable": true
+          },
+          "canReceive": {
+            "type": "boolean",
+            "description": "Ce compte l'attendait, et peut dire que le convoi est arrivé."
+          },
           "incidentType": {
             "type": "string",
             "description": "Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues."
@@ -11243,6 +11286,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           }
         },
         "required": [
+          "served",
+          "canReceive",
           "incidentType",
           "cell",
           "alertAt",
@@ -16095,6 +16140,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "channels"
     ]
   },
+  "ServiceView": {
+    "description": "Ce qui sert la demande, et où il en est.",
+    "allOf": [
+      {
+        "$ref": "#/components/schemas/NeedAssignment"
+      },
+      {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "arrived",
+              "moving",
+              "waiting"
+            ]
+          }
+        },
+        "required": [
+          "step"
+        ]
+      }
+    ]
+  },
   "Shelter": {
     "description": "Abri d'hébergement, piloté par son responsable. Repris du catalogue statique\n(`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait\nautorité, et `CatalogService` sert cette liste vivante à l'écran /abris.",
     "type": "object",
@@ -18881,6 +18950,40 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName"
     ]
   },
+  "TransportLoad": {
+    "description": "Du matériel pris dans un parc pour ce convoi : il est engagé sur l'opération (`AF-n`).",
+    "type": "object",
+    "properties": {
+      "engagementId": {
+        "type": "string"
+      },
+      "itemId": {
+        "type": "string",
+        "description": "L'article du parc (`EQ-n`)."
+      },
+      "label": {
+        "type": "string"
+      },
+      "qty": {
+        "type": "number"
+      },
+      "unitId": {
+        "type": "string",
+        "description": "L'unité dont il sort."
+      },
+      "unitName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "engagementId",
+      "itemId",
+      "label",
+      "qty",
+      "unitId",
+      "unitName"
+    ]
+  },
   "TransportMovement": {
     "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration, avec ce qui se calcule à la lecture.",
     "allOf": [
@@ -18937,6 +19040,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "cancelNote": {
             "type": "string"
           },
+          "needId": {
+            "type": "string",
+            "description": "La demande à laquelle il répond (`REQ-n`)."
+          },
           "side": {
             "type": "string",
             "enum": [
@@ -18948,6 +19055,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "means": {
             "type": "string",
             "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
+          },
+          "loads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportLoad"
+            },
+            "description": "Le matériel pris dans les parcs pour lui."
           },
           "vehicleIds": {
             "type": "array",
@@ -19033,6 +19147,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       {
         "type": "object",
         "properties": {
+          "canConduct": {
+            "type": "boolean",
+            "description": "Ce compte le conduit : il le modifie, le fait partir, le suit, l'annule. Chaque côté conduit ses convois."
+          },
+          "canReceive": {
+            "type": "boolean",
+            "description": "Ce compte peut en déclarer l'arrivée : il le conduit, ou c'est à lui qu'il vient."
+          },
+          "discreet": {
+            "type": "boolean",
+            "description": "Son départ et ses moyens sont tus : il vient des militaires, pour un civil."
+          },
           "incidentTitle": {
             "type": "string",
             "description": "Titre de l'incident."
@@ -19067,6 +19193,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           }
         },
         "required": [
+          "canConduct",
+          "canReceive",
+          "discreet",
           "incidentTitle",
           "vehicles",
           "road",

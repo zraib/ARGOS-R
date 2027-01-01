@@ -105,6 +105,31 @@ export interface RoadWarning {
   by: { username: string; name: string };
 }
 
+/** Du matériel à prendre dans les parcs pour un convoi. */
+export interface LoadRequest {
+  incidentId: string;
+  /** Ce que le convoi en fait, tel que le parc le garde. */
+  mission: string;
+  /** Les articles (`EQ-n`) et leur quantité. */
+  items: unknown;
+}
+
+/** Les parcs des unités : ce qu'un convoi y a pris rentre s'il est annulé. */
+export interface TransportStock {
+  giveBack(engagementIds: readonly string[], note: string, by: string): void;
+}
+export const TRANSPORT_STOCK = Symbol("TRANSPORT_STOCK");
+
+/** Ce qui vient d'arriver à un convoi, pour le module qui l'attend (la file des demandes). */
+export interface MovementNews {
+  movement: TransportRecord;
+  step: "departed" | "reported" | "changed" | "arrived" | "cancelled";
+  by: string;
+  /** Le motif d'une annulation. */
+  note?: string;
+}
+export type MovementObserver = (news: MovementNews) => void;
+
 export interface TransportEvents {
   /** Les postes ouverts relisent les mouvements. */
   changed(): void;

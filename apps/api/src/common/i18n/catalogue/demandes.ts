@@ -99,6 +99,30 @@ export const DEMANDES: Catalogue = {
     "Need {0} is cancelled.",
     "الاحتياج {0} ملغى.",
   ],
+  "Le besoin {0} est satisfait : {1} est sur place.": [
+    "Need {0} is met: {1} is on site.",
+    "الاحتياج {0} مُلبّى: {1} في المكان.",
+  ],
+  "Le besoin {0} est servi par le convoi « {1} » : annulez-le d'abord.": [
+    "Need {0} is being served by the convoy “{1}”: cancel it first.",
+    "الاحتياج {0} تلبّيه القافلة «{1}»: ألغوها أولاً.",
+  ],
+  "Aucun convoi n'est en route pour la demande {0}.": [
+    "No convoy is on its way for request {0}.",
+    "لا توجد قافلة في الطريق للطلب {0}.",
+  ],
+  "Le convoi de la demande {0} est déjà arrivé.": [
+    "The convoy for request {0} has already arrived.",
+    "وصلت قافلة الطلب {0} من قبل.",
+  ],
+  "Ce convoi emmène des blessés : ceux qui le conduisent disent son arrivée à l'hôpital.": [
+    "This convoy is taking casualties away: those who run it report its arrival at the hospital.",
+    "هذه القافلة تنقل جرحى: من يقودها يعلن وصولها إلى المستشفى.",
+  ],
+  "Inscrire un convoi revient aux cellules qui conduisent les moyens.": [
+    "Recording a convoy is up to the cells that run the means.",
+    "تسجيل قافلة من اختصاص الخلايا التي تدير الوسائل.",
+  ],
   "Le besoin {0} est servi par {1} : relevez-la d'abord.": [
     "Need {0} is served by {1}: relieve it first.",
     "الاحتياج {0} تلبيه {1}: أعفها أولا.",

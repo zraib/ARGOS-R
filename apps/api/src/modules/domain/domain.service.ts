@@ -77,6 +77,8 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v22 — trois unités FAR en réserve dans la région Sud (U16, U17, U18) et les
+ *       dépôts de vivres, d'eau et de couvertures d'Al Haouz (ADR 0094).
  * v20 — une unité ne sert qu'un incident : U2, U8, U9, U11 et U12 en servaient deux (ADR 0071).
  * v19 — le stade de Tahannaout (AB-04) est un abri hybride : gymnase et tentes (ADR 0054).
  * v18 — pertes militaires du séisme, autorité qui a signé les identités (ADR 0050).
@@ -98,7 +100,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 21;
+export const DOMAIN_SEED_VERSION = 22;
 
 /** Lignes du fil des événements rendues à un poste. */
 const FEED_MAX = 30;

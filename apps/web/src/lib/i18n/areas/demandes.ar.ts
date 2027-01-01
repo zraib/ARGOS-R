@@ -28,7 +28,24 @@ export const DEMANDES_AR: DemandesDict = {
   alert_at: "دون رد عند {time}، ينبه IRIS المستوى الأعلى.",
   alerted: "بقي دون رد: نُبّه {who} منذ {time}.",
   forwarded_note: "أحاله {name}: {note}",
-  status: { open: "في الانتظار", served: "عُيّنت وحدة", settled: "تمت تلبيته", refused: "مرفوض", withdrawn: "مسحوب" },
+  stage: { open: "في الانتظار", waiting: "قيد التجهيز", moving: "في الطريق", arrived: "وصل", settled: "تمت تلبيته", refused: "مرفوض", withdrawn: "مسحوب" },
+  /** Ce qui la sert, et où il en est. */
+  service: {
+    path: "أين وصل الرد",
+    steps: { asked: "طُلب", answered: "رُد عليه", moving: "في الطريق", arrived: "وصل" },
+    convoy: "القافلة «{label}»",
+    hidden_convoy: "القافلة",
+    unit_moving: "تلقت {unit} الأمر بالتوجه إلى هناك.",
+    unit_arrived: "{unit} في المكان.",
+    convoy_waiting: "{convoy} قيد التجهيز: لم تنطلق بعد.",
+    convoy_moving: "{convoy} في الطريق.",
+    convoy_arrived: "{convoy} وصلت.",
+    eta: "الوصول المتوقع حوالي {time}.",
+    follow: "متابعة القافلة",
+    receive: "القافلة هنا",
+    receive_hint: "أعلموا بذلك فور تفريغها: يُعتبر الطلب عندها ملبى.",
+    received: "لُبّي الطلب {id}",
+  },
 
   forward: "إحالة: {at}",
   forwarded: "الطلب {id} الآن {at}",
@@ -61,6 +78,9 @@ export const DEMANDES_AR: DemandesDict = {
 
   notice: {
     settled: "تمت تلبية الطلب: {detail}",
+    convoy: "قافلة تنطلق من أجلكم: {detail}",
+    arrived: "وصل إلى المكان: {detail}",
+    reopened: "{detail}: لن تذهب، والطلب ينتظر من جديد",
     forwarded: "أُحيل الطلب: {at}",
     overdue: "دون رد {at} منذ {min} دقيقة",
   },

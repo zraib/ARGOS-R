@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { capsForNeed, recommend, type Need } from "@/lib/reco";
+import { capsForNeed, capsNamed, recommend, type Need } from "@/lib/reco";
 import type { Unit } from "@/lib/types";
 
 const unit = (id: string, capabilities?: Unit["capabilities"]): Unit => ({
@@ -37,5 +37,14 @@ describe("recommandation : ce que le besoin réclame", () => {
   it("évacuer sous contamination garde la capacité dure ; ravitailler, non", () => {
     expect(capsForNeed("evac", "nrbc")).toContain("nrbc");
     expect(capsForNeed("logistics", "nrbc")).not.toContain("nrbc");
+  });
+
+  it("la demande nomme ce qu'il faut : ces capacités passent avant celles de l'opération", () => {
+    expect(capsForNeed("unit", "earthquake", "Engins du génie pour rouvrir la piste — Aghbar")).toEqual(["genie"]);
+    expect(capsForNeed("logistics", "flood", "Pompage & potabilisation — crues Ourika")).toEqual(["hydraulique", "eau"]);
+    // Le lieu, écrit après le tiret, ne compte pas ; sans rien de nommé, la nature du besoin parle.
+    expect(capsNamed("Une compagnie de plus — piste d'Aghbar")).toEqual([]);
+    expect(capsForNeed("unit", "earthquake", "Une compagnie de plus — piste d'Aghbar")).toEqual(["sar", "genie", "medical"]);
+    expect(["Rescue team", "فريق إنقاذ", "مياه للشرب"].map(capsNamed)).toEqual([["sar"], ["sar"], ["eau"]]);
   });
 });

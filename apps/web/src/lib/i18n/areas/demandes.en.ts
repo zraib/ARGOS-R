@@ -26,7 +26,24 @@ export const DEMANDES_EN: DemandesDict = {
   alert_at: "With no answer by {time}, IRIS alerts the level above.",
   alerted: "Left unanswered: {who} has been alerted since {time}.",
   forwarded_note: "Passed on by {name}: {note}",
-  status: { open: "Pending", served: "Unit assigned", settled: "Settled", refused: "Refused", withdrawn: "Withdrawn" },
+  stage: { open: "Pending", waiting: "Getting ready", moving: "On its way", arrived: "Arrived", settled: "Settled", refused: "Refused", withdrawn: "Withdrawn" },
+  /** Ce qui la sert, et où il en est. */
+  service: {
+    path: "Where the answer stands",
+    steps: { asked: "Asked", answered: "Answered", moving: "On its way", arrived: "Arrived" },
+    convoy: "Convoy “{label}”",
+    hidden_convoy: "Convoy",
+    unit_moving: "{unit} has been ordered there.",
+    unit_arrived: "{unit} is on site.",
+    convoy_waiting: "{convoy} is getting ready: it has not left yet.",
+    convoy_moving: "{convoy} is on the road.",
+    convoy_arrived: "{convoy} has arrived.",
+    eta: "Expected around {time}.",
+    follow: "Follow the convoy",
+    receive: "The convoy is here",
+    receive_hint: "Say so as soon as it is unloaded: the request is then met.",
+    received: "Request {id} met",
+  },
 
   forward: "Pass on: {at}",
   forwarded: "Request {id} is now {at}",
@@ -59,6 +76,9 @@ export const DEMANDES_EN: DemandesDict = {
 
   notice: {
     settled: "Request settled: {detail}",
+    convoy: "A convoy is leaving for you: {detail}",
+    arrived: "Arrived on site: {detail}",
+    reopened: "{detail} will not go: the request is waiting again",
     forwarded: "Request is now {at}",
     overdue: "Unanswered {at} for {min} min",
   },

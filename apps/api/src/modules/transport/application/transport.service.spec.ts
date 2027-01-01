@@ -2,7 +2,7 @@
 // IRIS — mouvements de transport : cas d'usage (portée, véhicules, traceurs, gestes)
 // ============================================================================
 import { TransportService, type TransportReader } from "@/modules/transport/application/transport.service";
-import { TransportNotFoundError, TransportStateError, TransportValidationError, emptyTransportState, type TrackerFix, type TransportState } from "@/modules/transport/domain/movement";
+import { TransportNotFoundError, TransportSideError, TransportStateError, TransportValidationError, emptyTransportState, type TrackerFix, type TransportState } from "@/modules/transport/domain/movement";
 import { demoTransportState, withoutDemo } from "@/modules/transport/infrastructure/demo-transport";
 import type { FleetVehicle, RoadBar, RoadWarning, TracedRoad, TransportStore } from "@/modules/transport/ports/transport.ports";
 
@@ -29,6 +29,8 @@ function setup(initial: TransportState = emptyTransportState(), fix: TrackerFix 
   let events = 0;
   let now = NOW;
   const asked: string[][] = [];
+  const back: string[] = [];
+  const news: string[] = [];
   const store: TransportStore = { load: () => initial, save: (s) => saved.push(s) };
   const service = new TransportService(
     store,
@@ -46,10 +48,12 @@ function setup(initial: TransportState = emptyTransportState(), fix: TrackerFix 
       between,
       barring: (_incidentId, road) => (road.length > 1 ? [BARRAGE] : []),
     },
+    { giveBack: (ids, note, by) => back.push(`${ids.join(",")} ${by} ${note}`) },
     { changed: () => (events += 1), roadClosed: (w) => warned.push(w) },
     { now: () => now },
   );
-  return { service, saved, events: () => events, asked, warned, later: (min: number) => (now = new Date(NOW.getTime() + min * 60_000)) };
+  service.observe((n) => news.push(`${n.movement.id} ${n.step} ${n.by}${n.note ? ` : ${n.note}` : ""}`));
+  return { service, saved, back, news, events: () => events, asked, warned, later: (min: number) => (now = new Date(NOW.getTime() + min * 60_000)) };
 }
 
 const reader = (over: Partial<TransportReader> = {}): TransportReader => ({
@@ -60,6 +64,9 @@ const reader = (over: Partial<TransportReader> = {}): TransportReader => ({
   sees: () => true,
   side: "military",
   seesHolder: () => true,
+  conducts: (side) => side === (over.side ?? "military"),
+  mask: (text) => text.replaceAll("1er RIM", "Moyen militaire"),
+  takeStock: ({ items }) => (items as { id: string; qty: number }[]).map((i, n) => ({ engagementId: `AF-${n + 1}`, itemId: i.id, label: "Tentes", qty: i.qty, unitId: "U1", unitName: "1er RIM" })),
   ...over,
 });
 
@@ -217,5 +224,59 @@ describe("TransportService", () => {
     await t.service.arrive("TR-1", r);
     await t.service.roadChanged(change);
     expect(t.warned).toHaveLength(2);
+  });
+
+  describe("un convoi qui répond à une demande (ADR 0094)", () => {
+    const answers = { needId: "REQ-4", forCivil: true };
+    const civil = reader({ username: "o.chraibi", side: "civil", seesHolder: (_k, id) => id !== "U1" });
+
+    it("prend son chargement au parc, et le rend s'il est annulé", async () => {
+      const { service, back, news } = setup();
+      const m = service.send({ ...base, stock: [{ id: "EQ-4", qty: 40 }] }, reader(), answers);
+      expect(m).toMatchObject({ needId: "REQ-4", cargo: "Tentes × 40", loads: [{ engagementId: "AF-1", itemId: "EQ-4", qty: 40 }] });
+      await service.cancel(m.id, "Piste coupée", reader());
+      expect(back).toEqual(["AF-1 cb.tahiri Convoi LOG-1 : Piste coupée"]);
+      expect(news).toEqual(["TR-1 cancelled cb.tahiri : Piste coupée"]);
+    });
+
+    it("ne touche pas au parc si la saisie ne tient pas", () => {
+      const { service, saved } = setup();
+      const takeStock = jest.fn(() => []);
+      expect(() => service.send({ ...base, durationMin: undefined, stock: [{ id: "EQ-4", qty: 40 }] }, reader({ takeStock }))).toThrow(TransportValidationError);
+      expect(takeStock).not.toHaveBeenCalled();
+      expect(saved).toEqual([]);
+    });
+
+    it("se montre aux civils qui l'attendent, sans dire d'où il part ni ce qui le porte", async () => {
+      const { service } = setup();
+      service.send({ ...base, label: "Tentes du 1er RIM", means: "6 camions du 1er RIM", vehicleIds: ["VH-1"], depart: true, stock: [{ id: "EQ-4", qty: 40 }] }, reader(), answers);
+      const [seen] = (await service.view(civil)).movements;
+      expect(seen).toMatchObject({ label: "Tentes du Moyen militaire", means: "", cargo: "Tentes × 40", vehicles: [], origin: { label: "" }, destination: MARRAKECH, discreet: true, canConduct: false, canReceive: true });
+      expect(seen.loads).toEqual([{ engagementId: "", itemId: "", label: "Tentes", qty: 40, unitId: "", unitName: "" }]);
+      expect(JSON.stringify(seen)).not.toMatch(/1er RIM|Rabat|VH-1/);
+      expect(seen).not.toHaveProperty("forCivil");
+      // Le même convoi sans demande civile leur reste tu.
+      service.send({ ...base, vehicleIds: ["VH-1"] }, reader());
+      expect((await service.view(civil)).movements).toHaveLength(1);
+    });
+
+    it("chaque côté conduit ses convois ; les civils déclarent l'arrivée de ceux qui viennent pour eux", async () => {
+      const { service, news } = setup();
+      service.send({ ...base, depart: true }, reader(), answers);
+      await expect(service.cancel("TR-1", "x", civil)).rejects.toThrow(TransportSideError);
+      await expect(service.report("TR-1", { note: "x" }, civil)).rejects.toThrow(/conduit par les militaires/);
+      await service.arrive("TR-1", civil);
+      expect(news).toEqual(["TR-1 arrived o.chraibi"]);
+      service.send(base, civil);
+      await expect(service.depart("TR-2", reader())).rejects.toThrow(/conduit par les civils/);
+    });
+
+    it("reçu sans qu'on ait dit son départ, il est arrivé quand même", () => {
+      const { service } = setup();
+      service.send(base, reader(), answers);
+      service.received("TR-1", "r.tahiri");
+      expect(service.find("TR-1")).toMatchObject({ status: "arrived", departAt: NOW.toISOString(), arrivedAt: NOW.toISOString() });
+      expect(() => service.received("TR-9", "r.tahiri")).toThrow(TransportNotFoundError);
+    });
   });
 });

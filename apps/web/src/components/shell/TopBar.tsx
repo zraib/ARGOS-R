@@ -158,10 +158,10 @@ export function TopBar() {
           className={`cible-tactile flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition-[filter] hover:brightness-110 ${ALERT_STYLES[alertLevel]}`}
         >
           <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${ALERT_DOTS[alertLevel]}`} />
-          <span className="xl:hidden" aria-hidden>
+          <span className="min-[1400px]:hidden" aria-hidden>
             {sh.top_level_short.replace("{n}", String(alertLevel))}
           </span>
-          <span className="max-xl:hidden">{alertLabel(t, alertLevel)}</span>
+          <span className="max-[1399px]:hidden">{alertLabel(t, alertLevel)}</span>
         </button>
         <Clock />
         <ScreenSearch />

@@ -20,6 +20,7 @@ import { CatalogService } from "@/modules/domain/catalog.service";
 import { SeismicService } from "@/modules/domain/seismic.service";
 import { TransportModule } from "@/modules/transport/transport.module";
 import { TransportService } from "@/modules/transport/application/transport.service";
+import { TransportReaders } from "@/modules/transport/http/readers";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { OrsecService } from "@/modules/orsec/application/orsec.service";
 import { AnticipationService } from "@/modules/anticipation/application/anticipation.service";
@@ -57,8 +58,9 @@ import { ModuleCopilotData } from "@/modules/assistant/infrastructure/module-cop
         orsec: OrsecService,
         analytics: AnalyticsService,
         anticipation: AnticipationService,
-      ) => new ModuleCopilotData({ domain, visibility, means, catalog, seismic, transport, orsec, analytics, anticipation }),
-      inject: [DomainService, VisibilityService, MeansViewService, CatalogService, SeismicService, TransportService, OrsecService, AnalyticsService, AnticipationService],
+        convoys: TransportReaders,
+      ) => new ModuleCopilotData({ domain, visibility, means, catalog, seismic, transport, convoys, orsec, analytics, anticipation }),
+      inject: [DomainService, VisibilityService, MeansViewService, CatalogService, SeismicService, TransportService, OrsecService, AnalyticsService, AnticipationService, TransportReaders],
     },
     CopilotService,
   ],

@@ -43,8 +43,8 @@ export class ArrivalsController {
   @Post()
   @HttpCode(201)
   @ApiReturns("ArrivalsView", { status: 201 })
-  @RequirePermission("damage:update")
-  @ApiOperation({ summary: "Orienter des familles vers un abri", description: "L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée." })
+  @RequirePermission("damage:update", "dispatch:update")
+  @ApiOperation({ summary: "Orienter des familles vers un abri", description: "Ceux qui relèvent les dommages, et ceux qui répondent aux demandes. L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée." })
   @ApiResponse({ status: 409, description: "L'abri n'a pas assez de places, celles qu'il attend comprises." })
   announce(@Body() dto: NewArrivalDto, @CurrentUser() user: AuthUser): ArrivalsView {
     return run(() => this.arrivals.announce(dto, this.readerOf(user)));
@@ -61,10 +61,10 @@ export class ArrivalsController {
 
   private readerOf(user: AuthUser): ArrivalsReader {
     const means = this.means.readerOf(user);
-    const may = (p: "damage:update" | "shelters:update") => user.permissions === "*" || user.permissions.includes(p);
+    const may = (p: "damage:update" | "dispatch:update" | "shelters:update") => user.permissions === "*" || user.permissions.includes(p);
     return {
       username: user.username,
-      mayAnnounce: may("damage:update"),
+      mayAnnounce: may("damage:update") || may("dispatch:update"),
       reaches: incidentReach(user, this.domain, this.visibility),
       seesShelter: (id) => means.sees("shelter", id),
       keepsShelter: (id) => may("shelters:update") && (responsibilityOfRole(user.role) ? user.scope?.shelter === id : this.means.maintains(user, this.means.sideOf("shelter", id))),

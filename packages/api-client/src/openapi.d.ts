@@ -3857,7 +3857,10 @@ export interface paths {
         /** Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment */
         get: operations["TransportController_board"];
         put?: never;
-        /** Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu */
+        /**
+         * Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu
+         * @description `stock` prend du matériel dans les parcs des unités, avec le droit d'affecter (`assignments:create`) : il est engagé sur l'opération, et rentre au parc si le mouvement est annulé.
+         */
         post: operations["TransportController_create"];
         delete?: never;
         options?: never;
@@ -4029,6 +4032,142 @@ export interface paths {
          * @description Il quitte la carte et reste au registre, avec qui l'a levé.
          */
         post: operations["TracingsController_lift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/directory/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Toutes les personnes de la station (unités, hôpitaux, abris, morgues) avec leur engagement en cours
+         * @description Servi en entier : la recherche (nom, matricule, spécialité, compétence) se fait à l'écran. Un Responsable Unité ne reçoit que son unité.
+         */
+        get: operations["DirectoryController_people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/directory/people/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La fiche d'une personne : son histoire et ses engagements — 404 si inconnue ou hors de l'unité du lecteur */
+        get: operations["DirectoryController_person"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/directory/means": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tous les véhicules et tout le matériel des parcs de la station, avec ce qui est engagé
+         * @description Servi en entier : la recherche (désignation, immatriculation, catégorie, entité) se fait à l'écran.
+         */
+        get: operations["DirectoryController_means"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/directory/means/vehicles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La fiche d'un véhicule : son histoire et ses engagements — 404 si inconnu */
+        get: operations["DirectoryController_vehicle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos */
+        get: operations["EngagementsController_board"];
+        put?: never;
+        /**
+         * Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien
+         * @description 404 si l'incident ou une ressource est inconnu (ou l'incident hors de portée) ; 409 si l'incident est clos, si une personne ou un véhicule est déjà engagé ou indisponible, ou si le stock ne suffit pas. Le matériel sort du parc par le journal des mouvements.
+         */
+        post: operations["EngagementsController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engagements/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc
+         * @description Tout le lot, ou rien. 409 si un engagement est déjà libéré ; 404 s'il est inconnu ou sur un incident hors de portée.
+         */
+        post: operations["EngagementsController_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) */
+        get: operations["InventoryController_board"];
+        put?: never;
+        /**
+         * Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc
+         * @description 409 si une sortie ou un transfert prend plus que le stock, ou si une correction ne change rien. 404 si l'article, le parc destinataire ou l'incident est inconnu (ou l'incident hors de portée).
+         */
+        post: operations["InventoryController_record"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4461,7 +4600,7 @@ export interface paths {
         put?: never;
         /**
          * Orienter des familles vers un abri
-         * @description L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.
+         * @description Ceux qui relèvent les dommages, et ceux qui répondent aux demandes. L'abri est prévenu ; ses places sont retenues jusqu'à leur arrivée.
          */
         post: operations["ArrivalsController_announce"];
         delete?: never;
@@ -5251,6 +5390,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dispatch/needs/{id}/convoy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Répondre à un besoin par un convoi : vivres, matériel, évacuation
+         * @description Le convoi est inscrit sur l'opération du besoin, prévu ou parti à l'instant. `stock` le charge dans les parcs des unités, avec le droit d'affecter (`assignments:create`). Le besoin est servi ; l'arrivée du convoi le satisfait, son annulation le remet dans la file et rend le matériel au parc (ADR 0094).
+         */
+        post: operations["DispatchController_convoy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dispatch/needs/{id}/forward": {
         parameters: {
             query?: never;
@@ -5337,6 +5496,23 @@ export interface paths {
         put?: never;
         /** Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse */
         post: operations["RequestsController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/requests/{id}/received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Le convoi qui répondait à une demande de son entité est arrivé — 409 si aucun convoi n'est en route, ou s'il est déjà arrivé */
+        post: operations["RequestsController_received"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5456,27 +5632,6 @@ export interface paths {
         patch: operations["FieldStockController_edit"];
         trace?: never;
     };
-    "/api/inventory/movements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) */
-        get: operations["InventoryController_board"];
-        put?: never;
-        /**
-         * Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc
-         * @description 409 si une sortie ou un transfert prend plus que le stock, ou si une correction ne change rien. 404 si l'article, le parc destinataire ou l'incident est inconnu (ou l'incident hors de portée).
-         */
-        post: operations["InventoryController_record"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/comms/voice": {
         parameters: {
             query?: never;
@@ -5562,121 +5717,6 @@ export interface paths {
          * @description Une description (offre, réponse) ou un candidat réseau, poussé à la seule session visée. La voix, elle, ne passe pas par le serveur.
          */
         post: operations["VoiceController_signal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/directory/people": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Toutes les personnes de la station (unités, hôpitaux, abris, morgues) avec leur engagement en cours
-         * @description Servi en entier : la recherche (nom, matricule, spécialité, compétence) se fait à l'écran. Un Responsable Unité ne reçoit que son unité.
-         */
-        get: operations["DirectoryController_people"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/directory/people/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** La fiche d'une personne : son histoire et ses engagements — 404 si inconnue ou hors de l'unité du lecteur */
-        get: operations["DirectoryController_person"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/directory/means": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Tous les véhicules et tout le matériel des parcs de la station, avec ce qui est engagé
-         * @description Servi en entier : la recherche (désignation, immatriculation, catégorie, entité) se fait à l'écran.
-         */
-        get: operations["DirectoryController_means"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/directory/means/vehicles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** La fiche d'un véhicule : son histoire et ses engagements — 404 si inconnu */
-        get: operations["DirectoryController_vehicle"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/engagements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos */
-        get: operations["EngagementsController_board"];
-        put?: never;
-        /**
-         * Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien
-         * @description 404 si l'incident ou une ressource est inconnu (ou l'incident hors de portée) ; 409 si l'incident est clos, si une personne ou un véhicule est déjà engagé ou indisponible, ou si le stock ne suffit pas. Le matériel sort du parc par le journal des mouvements.
-         */
-        post: operations["EngagementsController_assign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/engagements/release": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc
-         * @description Tout le lot, ou rien. 409 si un engagement est déjà libéré ; 404 s'il est inconnu ou sur un incident hors de portée.
-         */
-        post: operations["EngagementsController_release"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7510,6 +7550,15 @@ export interface components {
                 number
             ];
         };
+        TransportStockDto: {
+            /**
+             * @description L'article du parc (EQ-…).
+             * @example EQ-12
+             */
+            id: string;
+            /** @description La quantité qui part. */
+            qty: number;
+        };
         NewTransportDto: {
             /**
              * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
@@ -7541,6 +7590,8 @@ export interface components {
             durationMin: number;
             /** @description Le mouvement part à l'instant (sinon il est inscrit prévu). */
             depart?: boolean;
+            /** @description Matériel pris dans les parcs des unités : engagé sur l'opération, il rentre si le mouvement est annulé. */
+            stock?: components["schemas"]["TransportStockDto"][];
         };
         TransportChangeDto: {
             /**
@@ -7666,6 +7717,60 @@ export interface components {
         };
         LiftTracingDto: {
             /** @description Pourquoi il est levé */
+            note?: string;
+        };
+        AssignItemDto: {
+            /**
+             * @description Personne (`PE-n`), véhicule (`VH-n`) ou matériel d'un parc (`EQ-n`).
+             * @enum {string}
+             */
+            kind: "person" | "vehicle" | "stock";
+            id: string;
+            /** @description Matériel : la quantité qui part (1 par défaut). */
+            qty?: number;
+        };
+        AssignDto: {
+            /** @description Incident ouvert, visible du compte. */
+            incidentId: string;
+            /** @description Mission confiée, en clair. */
+            mission?: string;
+            items: components["schemas"]["AssignItemDto"][];
+        };
+        ReleaseItemDto: {
+            /** @description Engagement `AF-n`. */
+            id: string;
+            /**
+             * @description Personne : `available` ou `rest` ; véhicule : `available` ou `maintenance` (`available` par défaut).
+             * @enum {string}
+             */
+            back?: "available" | "rest" | "maintenance";
+            /** @description Matériel : la quantité rentrée au parc (tout, par défaut ; le reste est consommé). */
+            returned?: number;
+        };
+        ReleaseDto: {
+            items: components["schemas"]["ReleaseItemDto"][];
+            /** @description Observation (« Relève assurée par… », « Matériel endommagé »). */
+            note?: string;
+        };
+        NewMovementDto: {
+            /**
+             * @description Entrée (le parc reçoit), sortie (le parc envoie), transfert (vers un autre parc) ou correction (le stock compté).
+             * @enum {string}
+             */
+            type: "in" | "out" | "transfer" | "adjust";
+            /** @description L'article (EQ-…) dont le stock varie : celui du parc qui reçoit pour une entrée, qui envoie sinon. */
+            itemId: string;
+            /** @description Entrée, sortie, transfert : la quantité. */
+            qty?: number;
+            /** @description Correction : le stock compté. */
+            counted?: number;
+            /** @description Entrée : d'où vient le matériel. Sortie : où il va. */
+            place?: string;
+            /** @description Transfert : le parc qui reçoit (identifiant de son unité, U…). */
+            toUnitId?: string;
+            /** @description Sortie : l'incident pour lequel le matériel part (INC-…), visible du compte. */
+            incidentId?: string;
+            /** @description Note libre ; requise pour une correction (pourquoi le stock compté diffère). */
             note?: string;
         };
         ActivationDto: {
@@ -8245,6 +8350,38 @@ export interface components {
             /** @description Délai d'arrivée annoncé, en minutes entières. */
             etaMin?: number;
         };
+        ConvoyForNeedDto: {
+            /**
+             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
+             * @enum {string}
+             */
+            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
+            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
+            means?: string;
+            /** @description Véhicules nommés du parc des unités (VH-…). */
+            vehicleIds?: string[];
+            /**
+             * @description Itinéraire tracé sur la carte que le convoi suit (ADR 0073) ; chaîne vide : aucun.
+             * @example TRC-3
+             */
+            routeId?: string;
+            /** @description Ce qui est transporté. */
+            cargo?: string;
+            /** @description Observation libre. */
+            note?: string;
+            /** @description Libellé du mouvement (« Convoi LOG-1 »). */
+            label: string;
+            /** @description Point de départ. */
+            origin: components["schemas"]["TransportPlaceDto"];
+            /** @description Destination. */
+            destination: components["schemas"]["TransportPlaceDto"];
+            /** @description Durée de trajet prévue, en minutes entières. */
+            durationMin: number;
+            /** @description Le mouvement part à l'instant (sinon il est inscrit prévu). */
+            depart?: boolean;
+            /** @description Matériel pris dans les parcs des unités : engagé sur l'opération, il rentre si le mouvement est annulé. */
+            stock?: components["schemas"]["TransportStockDto"][];
+        };
         ForwardNeedDto: {
             /** @description Ce qu'on ajoute pour le niveau au-dessus. */
             note?: string;
@@ -8339,27 +8476,6 @@ export interface components {
             /** @description En dessous, l'article manque */
             low?: number;
         };
-        NewMovementDto: {
-            /**
-             * @description Entrée (le parc reçoit), sortie (le parc envoie), transfert (vers un autre parc) ou correction (le stock compté).
-             * @enum {string}
-             */
-            type: "in" | "out" | "transfer" | "adjust";
-            /** @description L'article (EQ-…) dont le stock varie : celui du parc qui reçoit pour une entrée, qui envoie sinon. */
-            itemId: string;
-            /** @description Entrée, sortie, transfert : la quantité. */
-            qty?: number;
-            /** @description Correction : le stock compté. */
-            counted?: number;
-            /** @description Entrée : d'où vient le matériel. Sortie : où il va. */
-            place?: string;
-            /** @description Transfert : le parc qui reçoit (identifiant de son unité, U…). */
-            toUnitId?: string;
-            /** @description Sortie : l'incident pour lequel le matériel part (INC-…), visible du compte. */
-            incidentId?: string;
-            /** @description Note libre ; requise pour une correction (pourquoi le stock compté diffère). */
-            note?: string;
-        };
         VoiceJoinDto: {
             /**
              * @description Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.
@@ -8413,39 +8529,6 @@ export interface components {
                 sdpMid?: string | null;
                 sdpMLineIndex?: number | null;
             };
-        };
-        AssignItemDto: {
-            /**
-             * @description Personne (`PE-n`), véhicule (`VH-n`) ou matériel d'un parc (`EQ-n`).
-             * @enum {string}
-             */
-            kind: "person" | "vehicle" | "stock";
-            id: string;
-            /** @description Matériel : la quantité qui part (1 par défaut). */
-            qty?: number;
-        };
-        AssignDto: {
-            /** @description Incident ouvert, visible du compte. */
-            incidentId: string;
-            /** @description Mission confiée, en clair. */
-            mission?: string;
-            items: components["schemas"]["AssignItemDto"][];
-        };
-        ReleaseItemDto: {
-            /** @description Engagement `AF-n`. */
-            id: string;
-            /**
-             * @description Personne : `available` ou `rest` ; véhicule : `available` ou `maintenance` (`available` par défaut).
-             * @enum {string}
-             */
-            back?: "available" | "rest" | "maintenance";
-            /** @description Matériel : la quantité rentrée au parc (tout, par défaut ; le reste est consommé). */
-            returned?: number;
-        };
-        ReleaseDto: {
-            items: components["schemas"]["ReleaseItemDto"][];
-            /** @description Observation (« Relève assurée par… », « Matériel endommagé »). */
-            note?: string;
         };
         ScenarioPlaceDto: {
             /** @description Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »). */
@@ -11459,9 +11542,12 @@ export interface components {
             needId: string;
             incidentId: string;
             label: string;
-            /** @enum {string} */
-            outcome: "forwarded" | "refused" | "served" | "settled";
-            /** @description L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus. */
+            /**
+             * @description `served` : une unité part ; `convoy` : un convoi part ; `arrived` : ils sont là ; `reopened` : ils n'iront pas, la demande attend de nouveau.
+             * @enum {string}
+             */
+            outcome: "arrived" | "convoy" | "forwarded" | "refused" | "reopened" | "served" | "settled";
+            /** @description L'unité ou le convoi, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus. */
             detail: string;
             id: string;
             /** @description ISO 8601. */
@@ -12018,17 +12104,29 @@ export interface components {
         MyTracker: {
             tracker: components["schemas"]["TrackerView"] | null;
         };
-        /** @description L'engagement qui sert le besoin. */
+        /** @description Ce qui sert le besoin : l'unité engagée, ou le convoi. */
         NeedAssignment: {
+            /** @description Vide quand c'est un convoi. */
             unitId: string;
             /** @description Nom de l'unité au moment de l'engagement. */
             unitName: string;
-            /** @description L'ordre émis vers l'unité (mission « M-… »). */
+            /** @description L'ordre émis vers l'unité (mission « M-… ») ; vide pour un convoi. */
             missionId: string;
+            convoy?: components["schemas"]["NeedConvoy"];
+            /** @description Quand il est attendu, si on l'a dit. */
+            etaAt: string | null;
+            /** @description Arrivé sur place : la demande est satisfaite. */
+            arrivedAt: string | null;
             /** @description Horodatage serveur (ISO 8601). */
             at: string;
             by: string;
             byName: string;
+        };
+        /** @description Le convoi qui sert le besoin. */
+        NeedConvoy: {
+            /** @description « TR-<n> ». */
+            id: string;
+            label: string;
         };
         /** @description L'entité au nom de laquelle un responsable demande ; son nom est celui du moment de la demande. */
         NeedEntity: {
@@ -12052,6 +12150,7 @@ export interface components {
             unitId?: string;
             /** @description L'ordre émis (servi) ou tombé (revenu dans la file). */
             missionId?: string;
+            convoy?: components["schemas"]["NeedConvoy"];
             /**
              * @description Pourquoi le besoin est revenu dans la file.
              * @enum {string}
@@ -12069,7 +12168,7 @@ export interface components {
          * @description Nature d'un geste de l'historique.
          * @enum {string}
          */
-        NeedEventKind: "alerted" | "cancelled" | "created" | "forwarded" | "reopened" | "served" | "settled";
+        NeedEventKind: "alerted" | "arrived" | "cancelled" | "created" | "forwarded" | "reopened" | "served" | "settled";
         /** @description L'hôpital de rattachement qui répond d'abord aux demandes de son hôpital de campagne. */
         NeedHospital: {
             id: string;
@@ -12147,13 +12246,14 @@ export interface components {
                 number,
                 number
             ];
-            /** @description L'engagement en cours ; null tant que le besoin n'est pas servi. */
-            served: components["schemas"]["NeedAssignment"] | null;
             /** @description Motif de l'annulation ; vide tant que le besoin n'est pas annulé. */
             cancelNote: string;
             /** @description Comment le besoin a été réglé sans unité ; vide sinon. */
             settleNote: string;
         } & {
+            served: components["schemas"]["ServiceView"] | null;
+            /** @description Ce compte l'attendait, et peut dire que le convoi est arrivé. */
+            canReceive: boolean;
             /** @description Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues. */
             incidentType: string;
             /**
@@ -13537,6 +13637,11 @@ export interface components {
                 detail?: string;
             }[];
         };
+        /** @description Ce qui sert la demande, et où il en est. */
+        ServiceView: components["schemas"]["NeedAssignment"] & {
+            /** @enum {string} */
+            step: "arrived" | "moving" | "waiting";
+        };
         /**
          * @description Abri d'hébergement, piloté par son responsable. Repris du catalogue statique
          *     (`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait
@@ -14508,6 +14613,17 @@ export interface components {
                 number
             ];
         };
+        /** @description Du matériel pris dans un parc pour ce convoi : il est engagé sur l'opération (`AF-n`). */
+        TransportLoad: {
+            engagementId: string;
+            /** @description L'article du parc (`EQ-n`). */
+            itemId: string;
+            label: string;
+            qty: number;
+            /** @description L'unité dont il sort. */
+            unitId: string;
+            unitName: string;
+        };
         /** @description Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration, avec ce qui se calcule à la lecture. */
         TransportMovement: {
             /** @description `TR-n`. */
@@ -14524,6 +14640,8 @@ export interface components {
             origin: components["schemas"]["TransportPlace"];
             label: string;
             cancelNote: string;
+            /** @description La demande à laquelle il répond (`REQ-n`). */
+            needId?: string;
             /**
              * @description Qui l'a inscrit ; absent : les militaires.
              * @enum {string}
@@ -14531,6 +14649,8 @@ export interface components {
             side?: "civil" | "military";
             /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
             means: string;
+            /** @description Le matériel pris dans les parcs pour lui. */
+            loads?: components["schemas"]["TransportLoad"][];
             /** @description Véhicules nommés (`VH-n`) du parc des unités. */
             vehicleIds: string[];
             destination: components["schemas"]["TransportPlace"];
@@ -14549,6 +14669,12 @@ export interface components {
             cancelledAt: string | null;
             lastReport: components["schemas"]["TransportReport"] | null;
         } & components["schemas"]["MovementReading"] & {
+            /** @description Ce compte le conduit : il le modifie, le fait partir, le suit, l'annule. Chaque côté conduit ses convois. */
+            canConduct: boolean;
+            /** @description Ce compte peut en déclarer l'arrivée : il le conduit, ou c'est à lui qu'il vient. */
+            canReceive: boolean;
+            /** @description Son départ et ses moyens sont tus : il vient des militaires, pour un civil. */
+            discreet: boolean;
             /** @description Titre de l'incident. */
             incidentTitle: string;
             vehicles: components["schemas"]["MovementVehicle"][];
@@ -22465,6 +22591,209 @@ export interface operations {
             };
         };
     };
+    DirectoryController_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PeopleDirectoryView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleDirectoryView"];
+                };
+            };
+        };
+    };
+    DirectoryController_person: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PersonProfileView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonProfileView"];
+                };
+            };
+        };
+    };
+    DirectoryController_means: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MeansDirectoryView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeansDirectoryView"];
+                };
+            };
+        };
+    };
+    DirectoryController_vehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehicleProfileView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleProfileView"];
+                };
+            };
+        };
+    };
+    EngagementsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description EngagementsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementsBoardView"];
+                };
+            };
+        };
+    };
+    EngagementsController_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignDto"];
+            };
+        };
+        responses: {
+            /** @description EngagementsBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementsBoardView"];
+                };
+            };
+        };
+    };
+    EngagementsController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseDto"];
+            };
+        };
+        responses: {
+            /** @description EngagementsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngagementsBoardView"];
+                };
+            };
+        };
+    };
+    InventoryController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description InventoryBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryBoardView"];
+                };
+            };
+        };
+    };
+    InventoryController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMovementDto"];
+            };
+        };
+        responses: {
+            /** @description InventoryBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryBoardView"];
+                };
+            };
+            /** @description Responsable Équipement : l'article n'est pas dans son parc, ou aucun parc ne lui est affecté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     OrsecController_board: {
         parameters: {
             query?: never;
@@ -24739,6 +25068,46 @@ export interface operations {
             };
         };
     };
+    DispatchController_convoy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvoyForNeedDto"];
+            };
+        };
+        responses: {
+            /** @description DispatchBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
+                };
+            };
+            /** @description Le besoin attend à un autre niveau, ou le compte n'affecte pas ce matériel. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le besoin n'attend plus, ou le stock ne suffit pas. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DispatchController_forward: {
         parameters: {
             query?: never;
@@ -24917,6 +25286,28 @@ export interface operations {
                 "application/json": components["schemas"]["CancelNeedDto"];
             };
         };
+        responses: {
+            /** @description EntityRequestsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
+            };
+        };
+    };
+    RequestsController_received: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description EntityRequestsView */
             200: {
@@ -25166,57 +25557,6 @@ export interface operations {
             };
         };
     };
-    InventoryController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description InventoryBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InventoryBoardView"];
-                };
-            };
-        };
-    };
-    InventoryController_record: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMovementDto"];
-            };
-        };
-        responses: {
-            /** @description InventoryBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InventoryBoardView"];
-                };
-            };
-            /** @description Responsable Équipement : l'article n'est pas dans son parc, ou aucun parc ne lui est affecté. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     VoiceController_board: {
         parameters: {
             query?: never;
@@ -25366,158 +25706,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    DirectoryController_people: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PeopleDirectoryView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PeopleDirectoryView"];
-                };
-            };
-        };
-    };
-    DirectoryController_person: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description PersonProfileView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PersonProfileView"];
-                };
-            };
-        };
-    };
-    DirectoryController_means: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MeansDirectoryView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeansDirectoryView"];
-                };
-            };
-        };
-    };
-    DirectoryController_vehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehicleProfileView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehicleProfileView"];
-                };
-            };
-        };
-    };
-    EngagementsController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description EngagementsBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EngagementsBoardView"];
-                };
-            };
-        };
-    };
-    EngagementsController_assign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssignDto"];
-            };
-        };
-        responses: {
-            /** @description EngagementsBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EngagementsBoardView"];
-                };
-            };
-        };
-    };
-    EngagementsController_release: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReleaseDto"];
-            };
-        };
-        responses: {
-            /** @description EngagementsBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EngagementsBoardView"];
-                };
             };
         };
     };

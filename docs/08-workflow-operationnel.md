@@ -524,11 +524,22 @@ nappe disparaît — elle n'ajouterait rien et masquerait les remplissages.
 
 ## 11. Le parcours à l'écran
 
-### Côté conduite — affecter
+### Côté conduite — répondre à une demande
 
-Pour qui affecte (`assignments:create`), dans **Répartition**, ou depuis la fiche d'une
-opération qu'un PC FAR conduit : sélectionner un incident → *Traiter* une demande de la
-file → *Engager* une unité → saisir le **motif** → *Confirmer l'engagement*.
+**Répartition** montre à gauche ce qui est demandé, à droite ce qui peut y répondre
+([ADR 0094](adr/0094-chaque-demande-mene-au-bon-moyen.md)).
+
+| Ce qu'on choisit | Ce que cela fait | Quand la demande est finie |
+| --- | --- | --- |
+| un dépôt | compose un convoi déjà rempli ; le matériel sort du dépôt, et y revient si le convoi est annulé | celui qui attend dit « Le convoi est là » |
+| un hôpital | compose le convoi qui y emmène les blessés | celui qui conduit le convoi le dit arrivé |
+| un abri | retient les places et prévient l'abri | aussitôt, quand tous ont leur place |
+| une unité | lui envoie un ordre, avec son **motif** | l'unité est sur zone |
+
+Engager une unité revient à qui affecte (`unit_assignments:create`) ; prendre dans un dépôt, à qui
+tient les moyens de son côté (`assignments:create`). Les autres postes lisent ce qui existe,
+envoient ce qu'ils ont déjà, règlent ou transmettent. On peut aussi renforcer une opération sans
+qu'une demande ait été faite, ou affecter depuis la fiche d'une opération qu'un PC FAR conduit.
 
 L'affectation ne vit plus seulement dans le navigateur : elle **ouvre une boucle**
 côté serveur (`POST /api/missions`, `kind: "order"`). Avant, il n'existait que
@@ -563,12 +574,14 @@ la requête.
 
 Le catalogue de moyens est celui du **moteur de recommandation** (`lib/reco.ts`) :
 demander « eau » signifie la même chose des deux côtés de la file. La nature du
-besoin dit les capacités à chercher ; une unité déjà sur l'opération n'est pas
+besoin dit les capacités à chercher, et la demande qui nomme elle-même ce qu'il faut
+(« engins du génie ») passe avant elle ; une unité déjà sur l'opération n'est pas
 conseillée, une tâche lui suffit ([ADR 0081](adr/0081-la-recommandation-suit-le-besoin.md)).
 
-Servir la demande engage une unité, ce qui ouvre un *ordre* : **les boucles
-s'enchaînent**. Le demandeur suit sa demande dans le même onglet : le poste où elle
-attend, puis l'unité engagée, ce qui a été fait, ou le motif du refus. Il peut retirer une demande qui attend encore.
+Servir la demande engage une unité, ce qui ouvre un *ordre*, ou fait partir un convoi :
+**les boucles s'enchaînent**. Le demandeur suit sa demande dans le même onglet : le poste où
+elle attend, puis ses quatre temps (demandée, répondue, en chemin, arrivée), ou le motif du
+refus. Il dit lui-même que le convoi est là, et peut retirer une demande qui attend encore.
 
 ### Côté terrain — répondre
 

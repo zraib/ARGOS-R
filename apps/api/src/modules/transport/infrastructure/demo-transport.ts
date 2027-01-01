@@ -3,7 +3,8 @@
 //
 // Semés une seule fois, quand la station n'a encore rien enregistré : les
 // quatre mouvements qu'affichait l'ancien jeu d'exemple, engagés sur le séisme
-// d'Al Haouz (INC-2616), et un convoi d'eau prévu. Les heures sont comptées
+// d'Al Haouz (INC-2616), et un convoi d'eau prévu,
+// qui répond à une demande du PC tactique. Les heures sont comptées
 // depuis le premier démarrage : les convois sont partis peu avant, et leurs
 // derniers points de situation datent de quelques minutes.
 //
@@ -43,6 +44,8 @@ interface DemoMovement {
   destination: TransportPlace;
   /** L'itinéraire tracé qu'il suit. */
   routeId?: string;
+  /** La demande à laquelle il répond (`dispatch/infrastructure/demo-dispatch.ts`). */
+  needId?: string;
   cargo: string;
   durationMin: number;
   /** Minutes avant maintenant ; `null` : pas encore parti. */
@@ -113,6 +116,7 @@ const MOVEMENTS: DemoMovement[] = [
     origin: CASABLANCA,
     destination: AMIZMIZ,
     cargo: "20 000 L d'eau potable",
+    needId: "REQ-5010",
     durationMin: 300,
     departedAgo: null,
     who: REPARTITEUR,
@@ -141,6 +145,7 @@ export function demoTransportState(now: Date): TransportState {
       origin: d.origin,
       destination: d.destination,
       ...(d.routeId ? { routeId: d.routeId } : {}),
+      ...(d.needId ? { needId: d.needId } : {}),
       cargo: d.cargo,
       note: "",
       durationMin: d.durationMin,

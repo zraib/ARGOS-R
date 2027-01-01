@@ -66,9 +66,9 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       return { title: n.subject, what: [m.bons.notice[n.step], n.unit, n.byName, n.note].filter(Boolean).join(" · "), detail: n.orderId };
     case "means_answered": {
       const { served, refused } = m.moyens.notice;
-      const { settled, forwarded } = m.demandes.notice;
+      const { settled, forwarded, convoy, arrived, reopened } = m.demandes.notice;
       if (n.outcome === "forwarded") return { title: n.label, what: tpl(forwarded, { at: m.demandes.at[n.detail as NeedLevel] ?? "" }) };
-      return { title: n.label, what: tpl({ served, refused, settled }[n.outcome], { detail: n.detail }) };
+      return { title: n.label, what: tpl({ served, refused, settled, convoy, arrived, reopened }[n.outcome], { detail: n.detail }) };
     }
     case "means_overdue":
       return { title: n.label, what: tpl(m.demandes.notice.overdue, { at: m.demandes.at[n.level as NeedLevel] ?? "", min: n.minutes }) };

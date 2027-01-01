@@ -1,32 +1,43 @@
 "use client";
 
 // ============================================================================
-// IRIS — inscrire ou modifier un mouvement de transport
+// IRIS — inscrire ou modifier un convoi
 //
-// On rattache le mouvement à une opération en cours, on dit sa nature, d'où il
-// part et où il va (un lieu connu remplit sa position), combien de temps le
-// trajet doit prendre, avec quels véhicules nommés et quoi il porte. Inscrit,
-// il est prévu, ou parti à l'instant. L'auteur et l'heure sont ceux du serveur.
-// Un mouvement parti ne change plus de durée : son arrivée se corrige par un
-// point de situation.
+// Il sert une opération, ou répond à une demande précise (ADR 0094) : il arrive
+// alors déjà rempli. On dit d'où il part et où il va (un lieu connu remplit sa
+// position), ce qu'il porte et avec quels véhicules. Parti d'un dépôt, il y
+// prend son chargement ligne par ligne. La durée du trajet est estimée tant que
+// personne n'en sait plus. Parti, elle ne change plus : l'arrivée se corrige par
+// un point de situation.
 // ============================================================================
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTracingWords } from "@/components/tracings/useTracingWords";
 import { obstaclesOf, type TracingView } from "@/lib/tracings";
 import { useArgos, useModules } from "@/lib/store";
+import { answersLabel, estimatedTrip } from "@/lib/answers";
+import type { DispatchNeed } from "@/lib/data/dispatch";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import type { StockEntry } from "@/lib/registres";
+import { assignableSides, sideOfUnit } from "@/lib/sides";
+import type { Unit } from "@/lib/types";
+import { useCan } from "@/lib/usePermissions";
 import { Pill } from "@/components/ui/Pill";
 import { SwitchRow } from "@/components/map/parts/Switch";
 import { AreaField, COMPOSE_LABEL, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, FieldNote, SelectField, Stepper, TextField } from "@/components/console";
 import {
   TRANSPORT_KINDS,
   TRANSPORT_LIMITS,
+  carries,
+  fleetFor,
+  isOpen,
   knownPlaces,
   matchPlace,
   movementChanges,
   movementDraftOf,
   movementProblem,
+  needConvoyBody,
   newMovementBody,
   readDuration,
   readPlace,
@@ -38,50 +49,42 @@ import {
 } from "@/lib/transport";
 import { transportFailureText, useDuration, type TransportDict } from "./MovementParts";
 
-export function MovementFormModal({
-  open,
-  movement,
-  defaultIncident,
-  onClose,
-  onSaved,
-}: {
-  open: boolean;
-  /** Le mouvement à modifier ; absent pour en inscrire un. */
+interface FormProps {
+  /** Le convoi à modifier ; absent pour en inscrire un. */
   movement: TransportMovement | null;
   /** L'opération choisie sur le bureau, proposée d'abord. */
   defaultIncident: string;
+  /** La demande à laquelle il répond. */
+  need?: DispatchNeed | null;
+  /** Ce que l'écran d'où l'on vient sait déjà : le dépôt, l'hôpital, le lieu du besoin. */
+  start?: MovementDraft;
   onClose: () => void;
   onSaved: (id: string) => void;
-}) {
-  // Une saisie neuve à chaque ouverture : le formulaire est remonté.
-  if (!open) return null;
-  return <Form movement={movement} defaultIncident={defaultIncident} onClose={onClose} onSaved={onSaved} />;
 }
 
-function Form({
-  movement,
-  defaultIncident,
-  onClose,
-  onSaved,
-}: {
-  movement: TransportMovement | null;
-  defaultIncident: string;
-  onClose: () => void;
-  onSaved: (id: string) => void;
-}) {
+export function MovementFormModal({ open, ...props }: { open: boolean } & FormProps) {
+  // Une saisie neuve à chaque ouverture : le formulaire est remonté.
+  if (!open) return null;
+  return <Form {...props} />;
+}
+
+function Form({ movement, defaultIncident, need = null, start, onClose, onSaved }: FormProps) {
   const m = useModules();
   const tr = m.conduite.transport;
   const f = m.fenetres;
   const duree = useDuration();
+  const { n } = useFormat();
   const uid = useId();
   const incidents = useArgos((s) => s.incidents);
   const hospitals = useArgos((s) => s.hospitals);
   const units = useArgos((s) => s.units);
   const cities = useArgos((s) => s.cities);
   const fleet = useArgos((s) => s.transportBoard?.fleet ?? EMPTY_FLEET);
+  const movements = useArgos((s) => s.transportBoard?.movements ?? NO_MOVEMENT);
   const tracings = useArgos((s) => s.tracingsBoard?.tracings ?? NO_TRACING);
   const traceWords = useTracingWords();
   const createTransport = useArgos((s) => s.createTransport);
+  const sendNeedConvoy = useArgos((s) => s.sendNeedConvoy);
   const updateTransport = useArgos((s) => s.updateTransport);
   const showToast = useArgos((s) => s.showToast);
 
@@ -91,7 +94,9 @@ function Form({
     [enCours, hospitals, units, cities],
   );
   const firstIncident = enCours.some((i) => i.id === defaultIncident) ? defaultIncident : enCours.length === 1 ? enCours[0].id : "";
-  const [draft, setDraft] = useState<MovementDraft>(() => movementDraftOf(movement ?? undefined, firstIncident));
+  const [raw, setDraft] = useState<MovementDraft>(() => start ?? movementDraftOf(movement ?? undefined, firstIncident));
+  // La durée suit le trajet tant qu'on ne l'a pas dite.
+  const [timed, setTimed] = useState(movement !== null);
   const [departNow, setDepartNow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -101,13 +106,26 @@ function Form({
   };
 
   const nouveau = movement === null;
+  const [from, to] = [readPlace(raw.origin), readPlace(raw.destination)];
+  const guess = !timed && from && to ? estimatedTrip(from.ll, to.ll) : null;
+  const draft: MovementDraft = guess ? { ...raw, hours: guess.hours, minutes: guess.minutes } : raw;
+  const setTime = (patch: Partial<MovementDraft>) => {
+    setTimed(true);
+    edit({ hours: draft.hours, minutes: draft.minutes, ...patch });
+  };
+  const depot = nouveau ? units.find((u) => u.nom === clean(draft.origin.label)) : undefined;
+  const shelf = useDepotShelf(depot);
+  // Ce que la demande nomme d'abord.
+  const orderedShelf = need ? [...shelf].sort((a, b) => Number(answersLabel(b, need.label)) - Number(answersLabel(a, need.label))) : shelf;
   const enRoute = movement?.status === "en_route";
   const problem = movementProblem(draft);
+  // Un convoi qui répond à une demande dit ce qu'il apporte ; une évacuation emmène, elle n'apporte rien.
+  const mustCarry = !!need && need.kind !== "evac";
   const changes = movement ? movementChanges(draft, movement) : null;
   const unchanged = changes !== null && Object.keys(changes).length === 0;
 
   const enregistrer = async () => {
-    if (problem || busy || unchanged) return;
+    if (problem || busy || unchanged || (mustCarry && !carries(draft))) return;
     setBusy(true);
     setErreur(null);
     if (movement) {
@@ -116,6 +134,14 @@ function Form({
       if (!r.ok) return setErreur(transportFailureText(r, tr));
       showToast(tpl(tr.saved, { id: movement.id }));
       onSaved(movement.id);
+      return;
+    }
+    if (need) {
+      const r = await sendNeedConvoy(need.id, needConvoyBody(draft, departNow));
+      setBusy(false);
+      if (!r.ok) return setErreur(transportFailureText(r, tr));
+      showToast(tpl(tr.created, { id: clean(draft.label) }));
+      onSaved(need.id);
       return;
     }
     const r = await createTransport(newMovementBody(draft, departNow));
@@ -137,7 +163,11 @@ function Form({
   const placed = (p: PlaceDraft) => !!p.label.trim() && readPlace(p) !== null;
   const minutes = readDuration(draft.hours, draft.minutes);
   const lasting = minutes !== null && minutes >= 1 && minutes <= TRANSPORT_LIMITS.maxMinutes;
-  const loaded = draft.vehicleIds.length > 0 || !!draft.means.trim() || !!draft.cargo.trim();
+  const loaded = draft.vehicleIds.length > 0 || !!draft.means.trim() || carries(draft);
+  const taken = shelf.filter((l) => (draft.stock[l.id] ?? 0) > 0);
+  // Les véhicules déjà sur la route, ou en panne, ne partent pas.
+  const onRoad = new Set(movements.filter((x) => isOpen(x) && x.id !== movement?.id).flatMap((x) => x.vehicleIds));
+  const offered = fleetFor(fleet.filter((v) => draft.vehicleIds.includes(v.id) || (!onRoad.has(v.id) && v.status !== "maintenance" && v.status !== "out_of_service")), draft.kind, depot?.id);
   const named = fleet.filter((v) => draft.vehicleIds.includes(v.id)).map((v) => v.plate);
   const sheet = (
     <ComposerSummary
@@ -145,12 +175,13 @@ function Form({
       title={draft.label.trim() || tr.f_label}
       marks={<Pill tone="gray" size="sm" label={tr.kinds[draft.kind]} />}
       facts={[
-        { label: tr.f_incident, value: <span dir="ltr">{draft.incidentId || "—"}</span> },
+        need ? { label: tr.answers, value: <span dir="ltr">{need.id}</span> } : { label: tr.f_incident, value: <span dir="ltr">{draft.incidentId || "—"}</span> },
         { label: tr.f_origin, value: <span dir="auto">{draft.origin.label.trim() || "—"}</span> },
         { label: tr.f_destination, value: <span dir="auto">{draft.destination.label.trim() || "—"}</span> },
         ...(followed ? [{ label: tr.f_route, value: <span dir="auto">{followed.name}</span> }] : []),
         { label: tr.f_duration, value: lasting ? duree(minutes) : "—" },
         ...(loaded ? [{ label: tr.col_means, value: <span dir="auto">{[...named, draft.means.trim()].filter(Boolean).join(" · ") || "—"}</span> }] : []),
+        ...taken.map((l) => ({ label: l.desig, value: n(draft.stock[l.id] ?? 0) })),
         ...(draft.cargo.trim() ? [{ label: tr.f_cargo, value: <span dir="auto">{draft.cargo.trim()}</span> }] : []),
       ]}
     />
@@ -166,18 +197,24 @@ function Form({
       submitLabel={nouveau ? tr.submit_new : tr.submit_edit}
       busy={busy}
       error={erreur ?? (problem === "too_long" ? tr.p_too_long : null)}
-      blocked={problem !== null || unchanged}
+      blocked={problem !== null || unchanged || (mustCarry && !carries(draft))}
       checks={[
         ...(nouveau ? [{ key: "incident", label: f.ck.incident, ok: draft.incidentId !== "" }] : []),
         { key: "label", label: f.ck.label, ok: !!draft.label.trim() },
         { key: "route", label: f.ck.route, ok: placed(draft.origin) && placed(draft.destination) },
         { key: "duration", label: tr.p_duration, ok: lasting },
+        ...(mustCarry ? [{ key: "load", label: tr.check_load, ok: carries(draft) }] : []),
         ...(nouveau ? [] : [{ key: "changed", label: f.ck.changed, ok: !unchanged }]),
       ]}
       preview={sheet}
     >
       <ComposerStep index={1} title={f.step.movement} done={draft.incidentId !== "" && !!draft.label.trim()}>
-        {nouveau ? (
+        {need ? (
+          <div className="rounded-xl border border-line bg-surface-2/50 px-3 py-2.5">
+            <p className="text-[11px] text-fg-3">{tr.answers} <span className="font-mono">{need.id}</span></p>
+            <p dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{need.label}</p>
+          </div>
+        ) : nouveau ? (
           enCours.length === 0 ? (
             <p className="rounded-lg border border-line p-3 text-sm text-fg-2">{tr.no_incident}</p>
           ) : (
@@ -197,7 +234,7 @@ function Form({
             <option key={p.label} value={p.label} />
           ))}
         </datalist>
-        <PlaceFields legend={tr.f_origin} list={`${uid}-places`} value={draft.origin} places={places} tr={tr} onChange={(origin) => edit({ origin })} />
+        <PlaceFields legend={tr.f_origin} list={`${uid}-places`} value={draft.origin} places={places} tr={tr} onChange={(origin) => edit({ origin, ...(clean(origin.label) === clean(draft.origin.label) ? {} : { stock: {} }) })} />
         <PlaceFields legend={tr.f_destination} list={`${uid}-places`} value={draft.destination} places={places} tr={tr} onChange={(destination) => edit({ destination })} />
         {routes.length === 0 ? (
           draft.incidentId !== "" && <FieldNote>{tr.f_route_empty}</FieldNote>
@@ -217,24 +254,45 @@ function Form({
           </div>
         )}
       </ComposerStep>
-      <ComposerStep index={3} title={tr.f_duration} hint={enRoute ? tr.f_duration_locked : undefined} done={lasting}>
+      <ComposerStep index={3} title={tr.f_duration} hint={enRoute ? tr.f_duration_locked : guess ? tpl(tr.f_duration_auto, { km: n(Math.round(guess.km * ROAD)) }) : undefined} done={lasting}>
         {!enRoute && (
           <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-            <Stepper label={tr.f_hours} value={Number(draft.hours) || 0} max={168} onChange={(v) => edit({ hours: String(v) })} />
-            <Stepper label={tr.f_minutes} value={Number(draft.minutes) || 0} max={59} step={5} onChange={(v) => edit({ minutes: String(v) })} />
+            <Stepper label={tr.f_hours} value={Number(draft.hours) || 0} max={168} onChange={(v) => setTime({ hours: String(v) })} />
+            <Stepper label={tr.f_minutes} value={Number(draft.minutes) || 0} max={59} step={5} onChange={(v) => setTime({ minutes: String(v) })} />
           </div>
         )}
         {nouveau && <SwitchRow on={departNow} onToggle={() => setDepartNow((v) => !v)} label={tr.f_depart_now} />}
       </ComposerStep>
-      <ComposerStep index={4} title={f.step.load} optional={m.console.compose.optional} done={loaded}>
+      <ComposerStep index={4} title={f.step.load} optional={mustCarry ? undefined : m.console.compose.optional} done={mustCarry ? carries(draft) : loaded}>
+        {shelf.length > 0 && depot && (
+          <fieldset className="min-w-0">
+            <legend className={COMPOSE_LABEL}>{tr.f_stock} · <bdi>{depot.nom}</bdi></legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {orderedShelf.map((l) => (
+                <div key={l.id} className="min-w-0">
+                  <Stepper label={l.desig} value={draft.stock[l.id] ?? 0} max={l.stock} step={l.stock >= 200 ? 10 : 1} onChange={(v) => edit({ stock: { ...draft.stock, [l.id]: v } })} />
+                  <FieldNote>{tpl(tr.f_stock_left, { n: n(l.stock) })}</FieldNote>
+                </div>
+              ))}
+            </div>
+            <FieldNote>{tr.f_stock_hint}</FieldNote>
+          </fieldset>
+        )}
+        {movement?.loads && movement.loads.length > 0 && (
+          <div>
+            <p className={COMPOSE_LABEL}>{tr.loads}</p>
+            <p className="text-[13px] text-fg">{movement.loads.map((l) => tpl(tr.load_line, { label: l.label, n: n(l.qty) })).join(" · ")}</p>
+            <FieldNote>{tr.f_stock_locked}</FieldNote>
+          </div>
+        )}
         <fieldset className="min-w-0">
           <legend className={COMPOSE_LABEL}>{tr.f_vehicles}</legend>
-          {fleet.length === 0 ? (
+          {offered.length === 0 ? (
             <FieldNote>{tr.f_vehicles_none}</FieldNote>
           ) : (
             <>
               <ul className="max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-line">
-                {fleet.map((v) => (
+                {offered.map((v) => (
                   <VehicleOption key={v.id} v={v} checked={draft.vehicleIds.includes(v.id)} onChange={(on) => toggleVehicle(v.id, on)} />
                 ))}
               </ul>
@@ -254,8 +312,29 @@ function Form({
   );
 }
 
+/** La route fait des détours : de la distance à vol d'oiseau à celle qu'on roule (`etaMinutes`). */
+const ROAD = 1.3;
 const EMPTY_FLEET: FleetVehicle[] = [];
 const NO_TRACING: TracingView[] = [];
+const NO_MOVEMENT: TransportMovement[] = [];
+const NO_STOCK: StockEntry[] = [];
+const clean = (v: string) => v.trim().replace(/\s+/g, " ");
+
+/** Ce qu'on peut prendre au dépôt d'où il part ; rien si ce compte n'ouvre pas ce dépôt. */
+function useDepotShelf(depot: Unit | undefined): StockEntry[] {
+  const role = useArgos((s) => s.role);
+  const stock = useArgos((s) => s.meansDir?.stock ?? NO_STOCK);
+  const loadMeans = useArgos((s) => s.loadMeans);
+  const permissions = useArgos((s) => s.permissions);
+  const holds = useCan("assignments:create");
+  useEffect(() => {
+    if (permissions !== null) void loadMeans();
+  }, [permissions, loadMeans]);
+  return useMemo(
+    () => (depot && holds && assignableSides(role).includes(sideOfUnit(depot)) ? stock.filter((s) => s.unitId === depot.id && s.cond === "ok" && s.stock > 0) : NO_STOCK),
+    [depot, holds, role, stock],
+  );
+}
 
 /** Un lieu : son nom (un lieu connu remplit sa position) et sa position. */
 function PlaceFields({ legend, list, value, places, tr, onChange }: { legend: string; list: string; value: PlaceDraft; places: readonly KnownPlace[]; tr: TransportDict; onChange: (p: PlaceDraft) => void }) {

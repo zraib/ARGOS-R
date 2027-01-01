@@ -9,7 +9,7 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
-import type { NewTransportBody, TransportChangeBody, TransportReportBody } from "@/lib/api-client";
+import type { ConvoyForNeedBody, NewTransportBody, TransportChangeBody, TransportReportBody } from "@/lib/api-client";
 
 type Schemas = components["schemas"];
 export type TransportBoardView = Schemas["TransportBoardView"];
@@ -122,6 +122,8 @@ export interface MovementDraft {
   hours: string;
   minutes: string;
   cargo: string;
+  /** Ce qu'on prend au dépôt d'où il part : quantité par article. */
+  stock: Record<string, number>;
   note: string;
 }
 
@@ -144,6 +146,7 @@ export function movementDraftOf(m?: TransportMovement, incidentId = ""): Movemen
     hours: m ? String(d.h) : "",
     minutes: m ? String(d.m) : "",
     cargo: m?.cargo ?? "",
+    stock: {},
     note: m?.note ?? "",
   };
 }
@@ -180,6 +183,7 @@ export function movementProblem(d: MovementDraft): MovementProblem | null {
 
 /** Ce qui part pour inscrire le mouvement (la saisie doit être sans problème). */
 export function newMovementBody(d: MovementDraft, depart: boolean): NewTransportBody {
+  const stock = Object.entries(d.stock).filter(([, qty]) => qty > 0).map(([id, qty]) => ({ id, qty }));
   return {
     incidentId: d.incidentId,
     kind: d.kind,
@@ -192,8 +196,27 @@ export function newMovementBody(d: MovementDraft, depart: boolean): NewTransport
     durationMin: readDuration(d.hours, d.minutes)!,
     cargo: clean(d.cargo),
     note: clean(d.note),
+    ...(stock.length > 0 ? { stock } : {}),
     ...(depart ? { depart: true } : {}),
   };
+}
+
+/** Le même, pour un convoi qui répond à une demande : c'est elle qui dit l'opération. */
+export function needConvoyBody(d: MovementDraft, depart: boolean): ConvoyForNeedBody {
+  const { incidentId: _said, ...body } = newMovementBody(d, depart);
+  return body;
+}
+
+/** Ce qu'il porte, lu sur la saisie : du matériel pris au dépôt, ou un chargement écrit. */
+export const carries = (d: Pick<MovementDraft, "cargo" | "stock">): boolean => !!clean(d.cargo) || Object.values(d.stock).some((q) => q > 0);
+
+/**
+ * Le parc, rangé pour ce convoi : les véhicules du dépôt d'où il part d'abord,
+ * les ambulances en tête d'une évacuation.
+ */
+export function fleetFor(fleet: readonly FleetVehicle[], kind: TransportKind, unitId?: string): FleetVehicle[] {
+  const fits = (v: FleetVehicle) => Number(kind === "medevac" && v.kind === "ambulance");
+  return [...fleet].sort((a, b) => fits(b) - fits(a) || Number(b.unitId === unitId) - Number(a.unitId === unitId));
 }
 
 const samePlace = (a: { label: string; ll: [number, number] }, b: { label: string; ll: [number, number] }) =>

@@ -86,6 +86,20 @@ class TransportFieldsDto {
   note?: string;
 }
 
+/** Une ligne prise dans un parc. */
+export class TransportStockDto {
+  @ApiProperty({ example: "EQ-12", maxLength: 40, description: "L'article du parc (EQ-…)." })
+  @IsString()
+  @MaxLength(40)
+  id!: string;
+
+  @ApiProperty({ minimum: 1, maximum: 100_000, description: "La quantité qui part." })
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  qty!: number;
+}
+
 export class NewTransportDto extends TransportFieldsDto {
   @ApiProperty({ maxLength: 40, description: "L'incident (INC-…), qui doit exister et être visible du compte." })
   @IsString()
@@ -117,6 +131,14 @@ export class NewTransportDto extends TransportFieldsDto {
   @IsOptional()
   @IsBoolean()
   depart?: boolean;
+
+  @ApiPropertyOptional({ type: [TransportStockDto], maxItems: 40, description: "Matériel pris dans les parcs des unités : engagé sur l'opération, il rentre si le mouvement est annulé." })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(40)
+  @ValidateNested({ each: true })
+  @Type(() => TransportStockDto)
+  stock?: TransportStockDto[];
 }
 
 export class TransportChangeDto extends TransportFieldsDto {

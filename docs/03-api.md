@@ -406,6 +406,30 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/tracings/{id}/lift` | `tracings:update` | Lever un tracé en place |
 | `POST` | `/api/tracings/{id}/place` | `tracings:update` | Dire qu'un tracé prévu est en place sur le terrain |
 
+## directory
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/directory/means` | `equipment:view` | Tous les véhicules et tout le matériel des parcs de la station, avec ce qui est engagé |
+| `GET` | `/api/directory/means/vehicles/{id}` | `equipment:view` | La fiche d'un véhicule : son histoire et ses engagements — 404 si inconnu |
+| `GET` | `/api/directory/people` | `personnel:view` | Toutes les personnes de la station (unités, hôpitaux, abris, morgues) avec leur engagement en cours |
+| `GET` | `/api/directory/people/{id}` | `personnel:view` | La fiche d'une personne : son histoire et ses engagements — 404 si inconnue ou hors de l'unité du lecteur |
+
+## engagements
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/engagements` | `assignments:view` | Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos |
+| `POST` | `/api/engagements` | `assignments:create` | Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien |
+| `POST` | `/api/engagements/release` | `assignments:update` | Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc |
+
+## inventory
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/inventory/movements` | `equipment:view` | Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) |
+| `POST` | `/api/inventory/movements` | `equipment:create` | Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc |
+
 ## orsec
 
 | Méthode | Route | Accès | Rôle |
@@ -465,7 +489,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/arrivals` | `shelters:view` | Les personnes que le terrain envoie aux abris, pour les opérations que le compte voit |
-| `POST` | `/api/arrivals` | `damage:update` | Orienter des familles vers un abri |
+| `POST` | `/api/arrivals` | `damage:update` ou `dispatch:update` | Orienter des familles vers un abri |
 | `POST` | `/api/arrivals/{id}/close` | `shelters:view` | Dire que ceux qui manquent ne viendront plus |
 | `GET` | `/api/shelters/{id}/families` | `shelters:view` | Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri |
 | `POST` | `/api/shelters/{id}/families` | `shelters:update` | Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri |
@@ -573,39 +597,17 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/dispatch/needs` | `dispatch:view` | Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis |
 | `POST` | `/api/dispatch/needs` | `dispatch:create` | Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée |
 | `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:create` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
+| `POST` | `/api/dispatch/needs/{id}/convoy` | `dispatch:update` | Répondre à un besoin par un convoi : vivres, matériel, évacuation |
 | `POST` | `/api/dispatch/needs/{id}/forward` | `dispatch:update` | Transmettre un besoin au niveau au-dessus : PC tactique, PC FAR, COIA ; le PC opérationnel en fait une demande de concours |
 | `POST` | `/api/dispatch/needs/{id}/serve` | `unit_assignments:create` | Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file |
 | `POST` | `/api/dispatch/needs/{id}/settle` | `dispatch:update` | Régler un besoin sans engager d'unité, et dire ce qui a été fait — réservé au niveau où il attend, ou à un niveau au-dessus |
 | `GET` | `/api/dispatch/requests` | `missions:view` | Demandes de moyens de l'entité du compte, avec la réponse reçue |
 | `POST` | `/api/dispatch/requests` | `missions:create` | Demander un moyen au nom de son entité, pour un incident visible |
 | `POST` | `/api/dispatch/requests/{id}/forward` | `missions:create` | Hôpital de rattachement : transmettre la demande au PC qui conduit l'incident |
+| `POST` | `/api/dispatch/requests/{id}/received` | `missions:create` | Le convoi qui répondait à une demande de son entité est arrivé — 409 si aucun convoi n'est en route, ou s'il est déjà arrivé |
 | `POST` | `/api/dispatch/requests/{id}/refuse` | `missions:create` | Hôpital de rattachement : refuser la demande d'un de ses hôpitaux de campagne, motif à l'appui |
 | `POST` | `/api/dispatch/requests/{id}/settle` | `missions:create` | Hôpital de rattachement : régler la demande d'un de ses hôpitaux de campagne, et dire comment |
 | `POST` | `/api/dispatch/requests/{id}/withdraw` | `missions:create` | Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse |
-
-## inventory
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/inventory/movements` | `equipment:view` | Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) |
-| `POST` | `/api/inventory/movements` | `equipment:create` | Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc |
-
-## directory
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/directory/means` | `equipment:view` | Tous les véhicules et tout le matériel des parcs de la station, avec ce qui est engagé |
-| `GET` | `/api/directory/means/vehicles/{id}` | `equipment:view` | La fiche d'un véhicule : son histoire et ses engagements — 404 si inconnu |
-| `GET` | `/api/directory/people` | `personnel:view` | Toutes les personnes de la station (unités, hôpitaux, abris, morgues) avec leur engagement en cours |
-| `GET` | `/api/directory/people/{id}` | `personnel:view` | La fiche d'une personne : son histoire et ses engagements — 404 si inconnue ou hors de l'unité du lecteur |
-
-## engagements
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/engagements` | `assignments:view` | Le registre des engagements des incidents que le compte voit : ouverts (la relève d'abord), puis clos |
-| `POST` | `/api/engagements` | `assignments:create` | Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien |
-| `POST` | `/api/engagements/release` | `assignments:update` | Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc |
 
 ## scenarios
 
@@ -633,7 +635,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-304 chemins · 397 opérations · 40 groupes.
+306 chemins · 399 opérations · 40 groupes.
 
 ## Modifier le contrat
 

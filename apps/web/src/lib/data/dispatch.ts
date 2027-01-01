@@ -28,69 +28,6 @@ export const URGENCIES: readonly Urgency[] = ["urgent", "high", "medium"];
 /** Bornes du serveur (`NEED_LIMITS`). */
 export const NEED_LIMITS = { label: 160, note: 200 } as const;
 
-/** Une ligne de la file du bureau : un besoin qui attend, inscrit par la conduite ou demandé par une entité. */
-export interface QueueItem {
-  id: string;
-  kind: QueueKind;
-  label: string;
-  incidentId: string;
-  /** Où servir le besoin [longitude, latitude]. */
-  target: [number, number];
-  /** Nature de l'incident, d'où la recommandation tire les capacités attendues. */
-  type: string;
-  urgency: Urgency;
-  /** Le côté qui demande, et celui qui répond. */
-  from: Side;
-  to: Side;
-  /** Où elle attend, et la cellule qui la traite (ADR 0045). */
-  level: NeedLevel;
-  cell: NeedCell;
-  /** Elle est à ce compte : il y répond, ou y affecte une unité. */
-  mine: boolean;
-  /** Le délai de réponse est passé : le niveau au-dessus est alerté. */
-  late: boolean;
-  /** L'entité qui demande, par la voix de son responsable (ADR 0043) ; absente d'un besoin inscrit par la conduite. */
-  entity?: string;
-}
-
-/** Un incident tel que la file en a besoin : sa nature. */
-interface IncidentRef {
-  id: string;
-  type: string;
-}
-
-/**
- * La file du bureau : d'abord ce qui attend une réponse de ce compte, puis ce
- * que d'autres niveaux tiennent ; dans chaque groupe, l'ordre du serveur (le
- * plus urgent d'abord, puis le plus ancien).
- */
-export function queueOf(needs: readonly DispatchNeed[], incidents: readonly IncidentRef[]): QueueItem[] {
-  const open = needs.filter((n) => n.status === "open");
-  const mine = (n: DispatchNeed) => n.canAnswer || n.canServe;
-  return [...open.filter(mine), ...open.filter((n) => !mine(n))]
-    .map((n) => ({
-      id: n.id,
-      kind: n.kind,
-      label: n.label,
-      incidentId: n.incidentId,
-      target: n.target,
-      type: n.incidentType || incidents.find((i) => i.id === n.incidentId)?.type || "industrial",
-      urgency: n.urgency,
-      from: n.from,
-      to: n.to,
-      level: n.level,
-      cell: n.cell,
-      mine: mine(n),
-      late: n.alertedAt !== null,
-      ...(n.entity ? { entity: n.entity.name } : {}),
-    }));
-}
-
-/** Les besoins sortis de la file (servis, annulés), le plus récent d'abord : l'ordre du serveur. */
-export function closedNeeds(needs: readonly DispatchNeed[]): DispatchNeed[] {
-  return needs.filter((n) => n.status !== "open");
-}
-
 /** L'identifiant du besoin que le serveur vient d'ajouter (absent avant, présent après). */
 export function createdNeedId(before: readonly DispatchNeed[], after: readonly DispatchNeed[]): string | null {
   const known = new Set(before.map((n) => n.id));
@@ -113,11 +50,46 @@ export function levelsOf(need: Pick<DispatchNeed, "history" | "level">): NeedLev
   return passed.at(-1) === need.level ? passed : [...passed, need.level];
 }
 
-/** Ce que devient une demande, dit à celui qui la suit : refusée par un autre, ou retirée par son auteur. */
-export type NeedOutcome = "open" | "served" | "settled" | "refused" | "withdrawn";
-export function outcomeOf(need: Pick<DispatchNeed, "status" | "history" | "by">): NeedOutcome {
+/**
+ * Où en est une demande, dit à celui qui la suit comme à ceux qui y répondent :
+ * ce qui la sert se prépare, est en chemin, est arrivé ; ou elle est réglée sur
+ * place, refusée par un autre, retirée par son auteur.
+ */
+export type NeedStage = "open" | "waiting" | "moving" | "arrived" | "settled" | "refused" | "withdrawn";
+/** « Engins du génie — Aghbar » : ce qui est demandé, sans le lieu écrit après le tiret. */
+export const whatAsked = (label: string): string => label.split(/\s[—–-]\s/)[0];
+
+export function stageOf(need: Pick<DispatchNeed, "status" | "history" | "by" | "served">): NeedStage {
+  if (need.status === "served") return need.served?.step ?? "moving";
   if (need.status !== "cancelled") return need.status;
   return need.history.some((e) => e.kind === "cancelled" && e.by !== need.by) ? "refused" : "withdrawn";
+}
+
+/** Une demande qui n'attend plus rien : ce qui la sert est arrivé, ou il n'y a plus rien à servir. */
+export const isOver = (need: Parameters<typeof stageOf>[0]): boolean => !["open", "waiting", "moving"].includes(stageOf(need));
+
+/** La file rangée selon ce qu'elle attend de ce compte. */
+export interface NeedGroups {
+  /** À ce compte de répondre. */
+  mine: DispatchNeed[];
+  /** Elle attend un autre niveau. */
+  elsewhere: DispatchNeed[];
+  /** Une réponse est partie, pas encore arrivée. */
+  coming: DispatchNeed[];
+  /** Finies : arrivées, réglées, refusées, retirées. */
+  over: DispatchNeed[];
+}
+
+/** Dans chaque groupe, l'ordre du serveur : le plus urgent d'abord, puis le plus ancien ; finies, la plus récente d'abord. */
+export function groupNeeds(needs: readonly DispatchNeed[]): NeedGroups {
+  const out: NeedGroups = { mine: [], elsewhere: [], coming: [], over: [] };
+  for (const n of needs) {
+    if (isOver(n)) out.over.push(n);
+    else if (n.status === "served") out.coming.push(n);
+    else if (n.canAnswer || n.canServe) out.mine.push(n);
+    else out.elsewhere.push(n);
+  }
+  return out;
 }
 
 /** Qui IRIS a alerté, faute de réponse : le niveau au-dessus, ou l'État-major général au-dessus du sommet. */

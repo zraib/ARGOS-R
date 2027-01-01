@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================================
-// IRIS — pièces communes de la vue « Mouvements » : état, ponctualité, trajet,
+// IRIS — pièces communes de la vue « Convois » : état, ponctualité, trajet,
 // durées en heures et minutes, phrase d'un refus
 // ============================================================================
 
@@ -65,8 +65,10 @@ export function RoadWarnings({ m }: { m: Pick<TransportMovement, "status" | "rou
   );
 }
 
-/** Départ → destination. La flèche est une icône : elle se retourne en arabe, un caractère « → » non. */
+/** Départ → destination ; un départ que les militaires taisent se dit. La flèche est une icône : elle se retourne en arabe, un caractère « → » non. */
 export function Route({ from, to }: { from: string; to: string }) {
+  const tr = useModules().conduite.transport;
+  if (!from) return <span dir="auto">{to} <span className="text-fg-3">({tr.discreet})</span></span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5">
       <span dir="auto">{from}</span>
@@ -93,15 +95,12 @@ export function useDuration(): (min: number) => string {
 
 /** Les plaques des véhicules nommés, ou les moyens écrits, ou un tiret. */
 export function meansText(m: TransportMovement, tr: TransportDict): string {
+  if (m.discreet) return tr.discreet;
   const plates = m.vehicles.map((v) => (v.found ? v.plate : tpl(tr.vehicle_gone, { plate: v.plate })));
   return [m.means, ...plates].filter(Boolean).join(" · ") || "—";
 }
 
-/** La phrase qui dit pourquoi un geste n'a pas abouti, dans la langue de l'écran. */
-export function transportFailureText(r: { reason: TransportFailure }, tr: TransportDict): string {
-  if (r.reason === "invalid") return tr.err_invalid;
-  if (r.reason === "conflict") return tr.err_conflict;
-  if (r.reason === "denied") return tr.err_denied;
-  if (r.reason === "missing") return tr.err_missing;
-  return tr.err_network;
+/** Pourquoi un geste n'a pas abouti : les mots du serveur s'il en a, sinon les nôtres. */
+export function transportFailureText({ reason, message }: { reason: TransportFailure; message?: string }, tr: TransportDict): string {
+  return message ?? { denied: tr.err_denied, invalid: tr.err_invalid, missing: tr.err_missing, conflict: tr.err_conflict, network: tr.err_network }[reason];
 }

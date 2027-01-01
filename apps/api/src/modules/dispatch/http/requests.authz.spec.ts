@@ -19,7 +19,7 @@ interface Need {
   label: string;
   target: [number, number];
   entity?: { kind: string; id: string; name: string };
-  served: { unitId: string; unitName: string } | null;
+  served: { unitId: string; unitName: string; convoy?: { id: string; label: string } } | null;
   cancelNote: string;
   level: string;
   canAnswer: boolean;
@@ -102,6 +102,54 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
     expect(called(await mine(await abri()), libelle)).toMatchObject({ status: "served", served: { unitId: "U15" } });
     // Servie, elle ne se retire plus.
     await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await abri()).send({ reason: "Plus besoin" }).expect(409);
+  });
+
+  it("un convoi chargé au parc répond à l'abri, qui le voit venir et le dit arrivé (ADR 0094)", async () => {
+    const libelle = "Couvertures pour la nuit";
+    const logistique = await auth("pco_logistique", "k.filali");
+    const parc = async () => ((await base().get("/api/directory/means").set(logistique).expect(200)).body as { stock: { id: string; stock: number; engaged: number }[] }).stock.find((s) => s.id === "EQ-1175")!;
+    const avant = await parc();
+    const id = called(await ask(await abri(), libelle), libelle).id;
+    const ici = { label: "Complexe sportif Amizmiz", ll: [-8.243, 31.216] };
+    const convoi = { kind: "supply", label: "Couvertures pour Amizmiz", origin: { label: "Tahannaout", ll: [-7.95, 31.35] }, destination: ici, durationMin: 60, depart: true, stock: [{ id: "EQ-1175", qty: 200 }] };
+    const envoyer = (corps: object, code: number) => base().post(`/api/dispatch/needs/${id}/convoy`).set(logistique).send(corps).expect(code);
+
+    // Plus qu'il n'y en a, ou un article militaire : rien ne part, la demande attend toujours.
+    await envoyer({ ...convoi, stock: [{ id: "EQ-1175", qty: 5000 }] }, 409);
+    await envoyer({ ...convoi, stock: [{ id: "EQ-1140", qty: 10 }] }, 404);
+    expect(called(await mine(await abri()), libelle).status).toBe("open");
+
+    await envoyer(convoi, 200);
+    expect(await parc()).toMatchObject({ stock: avant.stock - 200, engaged: avant.engaged + 200 });
+    const suivie = called(await mine(await abri()), libelle);
+    expect(suivie).toMatchObject({ status: "served", canReceive: true, served: { step: "moving", etaAt: expect.any(String), convoy: { label: "Couvertures pour Amizmiz" } } });
+    await envoyer(convoi, 409);
+
+    // Annulé en chemin : la demande attend de nouveau, le parc retrouve son compte.
+    await base().post(`/api/transport/movements/${suivie.served!.convoy!.id}/cancel`).set(logistique).send({ reason: "Piste coupée" }).expect(200);
+    expect(called(await mine(await abri()), libelle)).toMatchObject({ status: "open", served: null });
+    expect(await parc()).toEqual(avant);
+
+    await envoyer(convoi, 200);
+    await base().post(`/api/dispatch/requests/${id}/received`).set(await hmc()).expect(404);
+    const recue = called((await base().post(`/api/dispatch/requests/${id}/received`).set(await abri()).expect(200)).body as Requests, libelle);
+    expect(recue).toMatchObject({ status: "served", canReceive: false, served: { step: "arrived" } });
+    await base().post(`/api/dispatch/requests/${id}/received`).set(await abri()).expect(409);
+  });
+
+  it("le PC FAR envoie un convoi aux civils : ils le voient venir, sans savoir d'où", async () => {
+    const libelle = "Deux cents tentes";
+    const id = called(await ask(await abri(), libelle), libelle).id;
+    await base().post(`/api/dispatch/needs/${id}/forward`).set(await pco()).send({}).expect(200);
+    await base()
+      .post(`/api/dispatch/needs/${id}/convoy`)
+      .set(await far())
+      .send({ kind: "supply", label: "Tentes, Escadron du Train — Marrakech", origin: { label: "Escadron du Train — Marrakech", ll: [-8.06, 31.67] }, destination: { label: "Amizmiz", ll: [-8.25, 31.22] }, durationMin: 90, depart: true, stock: [{ id: "EQ-1154", qty: 20 }] })
+      .expect(200);
+    const vu = ((await base().get("/api/transport/movements").set(await pco()).expect(200)).body as { movements: { needId?: string; label: string }[] }).movements.find((x) => x.needId === id);
+    expect(vu).toMatchObject({ label: "Tentes, Moyen militaire", discreet: true, canConduct: false, canReceive: true, cargo: "Tente familiale 6 places × 20", origin: { label: "" } });
+    expect(JSON.stringify(vu)).not.toMatch(/Escadron|U17|EQ-1154/);
+    expect(called(await mine(await abri()), libelle)).toMatchObject({ served: { step: "moving" } });
   });
 
   it("un refus arrive avec son motif ; on retire les siennes, pas celles d'une autre entité", async () => {

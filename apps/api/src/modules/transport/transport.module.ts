@@ -5,6 +5,8 @@
 import { Module } from "@nestjs/common";
 import { DomainModule } from "@/modules/domain/domain.module";
 import { DomainService } from "@/modules/domain/domain.service";
+import { EngagementsService } from "@/modules/engagements/application/engagements.service";
+import { EngagementsModule } from "@/modules/engagements/engagements.module";
 import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
@@ -17,8 +19,10 @@ import { TrackingModule } from "@/modules/tracking/tracking.module";
 import { TrackingService } from "@/modules/tracking/tracking.service";
 import { TransportService } from "@/modules/transport/application/transport.service";
 import { TransportController } from "@/modules/transport/http/transport.controller";
+import { TransportReaders } from "@/modules/transport/http/readers";
 import {
   DomainIncidents,
+  EngagedStock,
   RealtimeTransportEvents,
   RegistryTrackers,
   RosterFleet,
@@ -35,12 +39,13 @@ import {
   TRANSPORT_FLEET,
   TRANSPORT_INCIDENTS,
   TRANSPORT_ROADS,
+  TRANSPORT_STOCK,
   TRANSPORT_STORE,
   TRANSPORT_TRACKERS,
 } from "@/modules/transport/ports/transport.ports";
 
 @Module({
-  imports: [IamModule, DomainModule, RosterModule, TracingsModule, TrackingModule],
+  imports: [IamModule, DomainModule, RosterModule, TracingsModule, TrackingModule, EngagementsModule],
   controllers: [TransportController],
   providers: [
     { provide: TRANSPORT_STORE, useFactory: () => new SnapshotTransportStore() },
@@ -49,16 +54,18 @@ import {
     { provide: TRANSPORT_FLEET, useFactory: (roster: RosterService) => new RosterFleet(roster), inject: [RosterService] },
     { provide: TRANSPORT_TRACKERS, useFactory: (tracking: TrackingService) => new RegistryTrackers(tracking), inject: [TrackingService] },
     { provide: TRANSPORT_ROADS, useFactory: (tracings: TracingsService) => new TracedRoads(tracings), inject: [TracingsService] },
+    { provide: TRANSPORT_STOCK, useFactory: (engagements: EngagementsService) => new EngagedStock(engagements), inject: [EngagementsService] },
     {
       provide: TRANSPORT_EVENTS,
       useFactory: (domain: DomainService, users: UsersService, notices: NoticesService, rt?: RealtimeService) => new RealtimeTransportEvents(domain, users, notices, rt),
       inject: [DomainService, UsersService, NoticesService, { token: RealtimeService, optional: true }],
     },
     { provide: TRANSPORT_CLOCK, useClass: SystemClock },
+    TransportReaders,
     TransportService,
     TransportRegistrar,
   ],
-  // Le Copilot lit les mouvements des incidents visibles pour répondre (ADR 0030).
-  exports: [TransportService],
+  // Le Copilot lit les mouvements des incidents visibles pour répondre (ADR 0030) ; la file des demandes répond par un convoi (ADR 0094).
+  exports: [TransportService, TransportReaders],
 })
 export class TransportModule {}

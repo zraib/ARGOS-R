@@ -11,7 +11,8 @@
 // vrai appel de matrice plus tard.
 // ============================================================================
 
-import type { DispatchNeed } from "@/lib/data/dispatch";
+import { whatAsked, type DispatchNeed } from "@/lib/data/dispatch";
+import { fold } from "@/lib/roster";
 import type { Incident, IncidentType, Unit } from "@/lib/types";
 
 export type Capability = NonNullable<Unit["capabilities"]>[number];
@@ -73,8 +74,33 @@ const KIND_CAPS: Record<Exclude<DispatchNeed["kind"], "unit">, Capability[]> = {
   evac: ["medical", "aeroporte"],
 };
 
-/** Capacités requises pour un besoin de la file ; soigner ou évacuer sous contamination garde la capacité dure. */
-export function capsForNeed(kind: DispatchNeed["kind"], type: IncidentType): Capability[] {
+/** Les mots qui nomment une capacité, sans accents, par leur début : « engins », « pompage », « sauveteurs ». */
+const CAP_WORDS: Record<Capability, readonly string[]> = {
+  sar: ["sauvet", "recherch", "cynophil", "decombr", "enseveli", "rescue", "search", "انقاذ", "بحث"],
+  genie: ["genie", "engin", "bulldozer", "pelle", "piste", "rouvrir", "deblai", "deblay", "terrass", "هندس", "جراف"],
+  hydraulique: ["hydraul", "pomp", "digue", "pump", "ضخ"],
+  medical: ["medec", "medic", "infirm", "soin", "sanitair", "chirurg", "doctor", "nurse", "طب"],
+  logistique: ["logisti", "camion", "transport", "ravitaill", "vivre", "electrogen", "tente", "truck", "supply", "لوجست", "شاحن"],
+  nrbc: ["nrbc", "cbrn", "decontamin", "chimiq"],
+  aeroporte: ["helico", "aeroport", "airlift", "مروحي"],
+  eau: ["eau", "potab", "citerne", "water", "ماء", "مياه"],
+  transmissions: ["transmission", "radio", "telecom", "اتصال"],
+};
+
+/** Les capacités que la demande nomme elle-même : des engins du génie ne se demandent pas à un groupe sanitaire. */
+export function capsNamed(label: string): Capability[] {
+  const words = fold(whatAsked(label)).split(/[^\p{L}\d]+/u);
+  return CAPABILITIES.filter((cap) => CAP_WORDS[cap].some((start) => words.some((w) => w.replace(/^ال/, "").startsWith(start))));
+}
+
+/**
+ * Capacités requises pour un besoin de la file : celles que la demande nomme,
+ * sinon celles de sa nature. Soigner ou évacuer garde les siennes, et sous
+ * contamination la capacité dure.
+ */
+export function capsForNeed(kind: DispatchNeed["kind"], type: IncidentType, label = ""): Capability[] {
+  const named = kind === "medical" || kind === "evac" ? [] : capsNamed(label);
+  if (named.length > 0) return named;
   if (kind === "unit") return capsFor(type);
   const hard = kind === "medical" || kind === "evac" ? capsFor(type).filter((c) => HARD_CAPS.includes(c)) : [];
   return [...hard, ...KIND_CAPS[kind]];

@@ -5,8 +5,8 @@ import { create } from "zustand";
 // File du répartiteur côté poste : les lectures pures de l'écran, et la
 // tranche du magasin contre un serveur simulé.
 //
-// Tenus ici : la file du bureau mêle les demandes du terrain et les besoins
-// qui attendent, sans ceux qui sont sortis ; un besoin revenu dit pourquoi ;
+// Tenus ici : les demandes se rangent selon ce qu'elles attendent de ce compte,
+// et ne finissent qu'une fois leur moyen arrivé ; une demande revenue dit pourquoi ;
 // la tranche ne lit rien tant que les droits sont inconnus ni pour un rôle
 // qui ne lit pas la file ; un geste remplace la file du magasin ; servir un
 // besoin relit les engagements ; un refus dit pourquoi.
@@ -17,10 +17,12 @@ const serveur = vi.hoisted(() => ({
   createDispatchNeed: vi.fn(),
   serveDispatchNeed: vi.fn(),
   cancelDispatchNeed: vi.fn(),
+  sendNeedConvoy: vi.fn(),
+  receiveRequest: vi.fn(),
 }));
 vi.mock("@/lib/api", () => ({ api: serveur }));
 
-import { closedNeeds, createdNeedId, lastReopen, alertedWho, firstLevel, levelsOf, outcomeOf, queueOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
+import { createdNeedId, groupNeeds, isOver, lastReopen, alertedWho, firstLevel, levelsOf, stageOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
 import type { Permissions } from "@/lib/permissions";
 
@@ -46,6 +48,7 @@ function besoin(over: Partial<DispatchNeed> = {}): DispatchNeed {
     canAnswer: true,
     canWithdraw: false,
     canServe: true,
+    canReceive: false,
     forwardTo: "coia",
     createdAt: "2026-12-15T08:00:00.000Z",
     by: "y.tazi",
@@ -57,25 +60,38 @@ function besoin(over: Partial<DispatchNeed> = {}): DispatchNeed {
   };
 }
 
-const INCIDENTS = [
-  { id: "INC-1", ll: [-8.25, 31.22] as [number, number], type: "earthquake" },
-  { id: "INC-2", ll: [-7.79, 31.32] as [number, number], type: "flood" },
-];
-
-describe("file du bureau — lectures pures", () => {
-  it("les besoins qui attendent, dans l'ordre du serveur ; ceux qui sont sortis n'y sont pas", () => {
-    const entity = { kind: "shelter" as const, id: "AB-01", name: "Abri Talat" };
-    const needs = [besoin(), besoin({ id: "REQ-2", status: "served" }), besoin({ id: "REQ-3", urgency: "medium", kind: "shelter", entity })];
-    const queue = queueOf(needs, INCIDENTS);
-    expect(queue.map((q) => q.id)).toEqual(["REQ-1", "REQ-3"]);
-    // Une demande faite pour une entité dit laquelle ; un besoin inscrit par la conduite n'en a pas.
-    expect(queue.map((q) => q.entity)).toEqual([undefined, "Abri Talat"]);
-    expect(queue[1]).toMatchObject({ kind: "shelter", urgency: "medium", type: "earthquake", target: [-8.25, 31.22] });
+const servie = (step: "waiting" | "moving" | "arrived", over: Partial<DispatchNeed> = {}) =>
+  besoin({
+    status: "served", canAnswer: false, canServe: false,
+    served: { unitId: "", unitName: "", missionId: "", convoy: { id: "TR-9", label: "Eau pour Amizmiz" }, etaAt: null, arrivedAt: step === "arrived" ? "2026-12-15T10:00:00.000Z" : null, at: "2026-12-15T08:30:00.000Z", by: "b.haddad", byName: "", step },
+    ...over,
   });
 
-  it("les besoins sortis de la file, et le besoin que le serveur vient d'ajouter", () => {
+describe("file du bureau — lectures pures", () => {
+  it("les demandes se rangent selon ce qu'elles attendent de ce compte, dans l'ordre du serveur", () => {
+    const needs = [
+      besoin({ id: "REQ-9", canAnswer: false, canServe: false }),
+      besoin(),
+      besoin({ id: "REQ-4", canAnswer: false }),
+      servie("moving", { id: "REQ-5" }),
+      servie("arrived", { id: "REQ-6" }),
+      besoin({ id: "REQ-7", status: "settled", settleNote: "Pris sur place" }),
+    ];
+    const g = groupNeeds(needs);
+    const ids = (rows: DispatchNeed[]) => rows.map((n) => n.id);
+    // Affecter une unité sans pouvoir refuser la demande, c'est encore y répondre.
+    expect(ids(g.mine)).toEqual(["REQ-1", "REQ-4"]);
+    expect(ids(g.elsewhere)).toEqual(["REQ-9"]);
+    expect(ids(g.coming)).toEqual(["REQ-5"]);
+    expect(ids(g.over)).toEqual(["REQ-6", "REQ-7"]);
+  });
+
+  it("une demande n'est finie qu'une fois son moyen arrivé", () => {
+    expect((["waiting", "moving", "arrived"] as const).map((s) => [stageOf(servie(s)), isOver(servie(s))])).toEqual([["waiting", false], ["moving", false], ["arrived", true]]);
+  });
+
+  it("le besoin que le serveur vient d'ajouter", () => {
     const needs = [besoin(), besoin({ id: "REQ-2", status: "served" }), besoin({ id: "REQ-3", status: "cancelled" })];
-    expect(closedNeeds(needs).map((n) => n.id)).toEqual(["REQ-2", "REQ-3"]);
     expect(createdNeedId(needs.slice(0, 2), needs)).toBe("REQ-3");
     expect(createdNeedId(needs, needs)).toBeNull();
   });
@@ -90,19 +106,23 @@ describe("file du bureau — lectures pures", () => {
   });
 });
 
-type Etat = DispatchSlice & { permissions: Permissions; loadMissions: () => Promise<void>; loadDomain: () => Promise<void> };
+type Etat = DispatchSlice & { permissions: Permissions; loadMissions: () => Promise<void>; loadDomain: () => Promise<void>; loadTransport: () => Promise<void>; refreshDirectories: () => void };
 
 function magasin(permissions: Permissions = null) {
   const loadMissions = vi.fn(async () => {});
   const loadDomain = vi.fn(async () => {});
+  const loadTransport = vi.fn(async () => {});
+  const refreshDirectories = vi.fn();
   const store = create<Etat>()((set, get, api) => ({
     permissions,
     loadMissions,
     loadDomain,
-    // La tranche ne lit que `permissions`, ses propres champs et ces deux relectures.
+    loadTransport,
+    refreshDirectories,
+    // La tranche ne lit que `permissions`, ses propres champs et ces relectures.
     ...createDispatchSlice(set as never, get as never, api as never),
   }));
-  return { store, loadMissions };
+  return { store, loadMissions, loadTransport, refreshDirectories };
 }
 
 function file(over: Partial<DispatchBoardView> = {}): DispatchBoardView {
@@ -163,6 +183,34 @@ describe("file du répartiteur — tranche du magasin", () => {
   });
 });
 
+describe("répondre par un convoi (ADR 0094)", () => {
+  beforeEach(() => {
+    for (const f of Object.values(serveur)) f.mockReset();
+  });
+  const body = { label: "Eau", origin: { label: "Dépôt", ll: [-8, 31.6] as [number, number] }, destination: { label: "Amizmiz", ll: [-8.2, 31.2] as [number, number] }, durationMin: 60 };
+
+  it("la demande est servie, et les convois comme les dépôts sont relus", async () => {
+    const { store, loadTransport, refreshDirectories } = magasin(["dispatch:view", "dispatch:update"]);
+    serveur.sendNeedConvoy.mockResolvedValueOnce(ok(file({ needs: [servie("waiting")] })));
+    expect(await store.getState().sendNeedConvoy("REQ-1", body)).toEqual({ ok: true });
+    expect(stageOf(store.getState().dispatchBoard!.needs[0])).toBe("waiting");
+    expect(loadTransport).toHaveBeenCalledTimes(1);
+    expect(refreshDirectories).toHaveBeenCalledTimes(1);
+    // Refusé, rien n'est parti : on ne relit que la file.
+    serveur.sendNeedConvoy.mockResolvedValueOnce(ko(409, "Il ne reste que 3 tentes."));
+    expect(await store.getState().sendNeedConvoy("REQ-1", body)).toEqual({ ok: false, reason: "conflict", message: "Il ne reste que 3 tentes." });
+    expect(loadTransport).toHaveBeenCalledTimes(1);
+  });
+
+  it("celui qui l'attend le dit arrivé : ses demandes remplacent les précédentes", async () => {
+    const { store } = magasin(["missions:create"]);
+    const requests = { entity: { kind: "shelter" as const, id: "AB-01", name: "Abri Talat" }, to: "military" as const, requests: [servie("arrived")], received: [] };
+    serveur.receiveRequest.mockResolvedValueOnce({ data: requests, response: new Response(null, { status: 200 }) });
+    expect(await store.getState().receiveRequest("REQ-1")).toEqual({ ok: true });
+    expect(isOver(store.getState().myRequests!.requests[0])).toBe(true);
+  });
+});
+
 describe("le parcours d'une demande (ADR 0045)", () => {
   const at = "2026-12-15T09:00:00.000Z";
   const geste = (kind: DispatchNeed["history"][number]["kind"], level?: DispatchNeed["level"], by = "t.mansouri") => ({ kind, at, by, byName: "", ...(level ? { level } : {}) });
@@ -181,9 +229,9 @@ describe("le parcours d'une demande (ADR 0045)", () => {
   });
 
   it("refusée par un autre, ou retirée par son auteur", () => {
-    expect(outcomeOf(besoin({ status: "cancelled", history: [geste("cancelled")] }))).toBe("refused");
-    expect(outcomeOf(besoin({ status: "cancelled", history: [geste("cancelled", undefined, "y.tazi")] }))).toBe("withdrawn");
-    expect(outcomeOf(besoin({ status: "settled" }))).toBe("settled");
+    expect(stageOf(besoin({ status: "cancelled", history: [geste("cancelled")] }))).toBe("refused");
+    expect(stageOf(besoin({ status: "cancelled", history: [geste("cancelled", undefined, "y.tazi")] }))).toBe("withdrawn");
+    expect(stageOf(besoin({ status: "settled" }))).toBe("settled");
   });
 
   it("à qui ira une demande, dit avant de l'envoyer", () => {
@@ -194,10 +242,5 @@ describe("le parcours d'une demande (ADR 0045)", () => {
     expect(firstLevel("command", "military", { command: { far: { ended: {} }, tactical: [{}] } })).toBe("coia");
     expect(firstLevel("entity", "civil", complet)).toBe("pco");
     expect(firstLevel("entity", "military", complet, true)).toBe("hospital");
-  });
-
-  it("la file met d'abord ce qui attend une réponse de ce compte", () => {
-    const ailleurs = besoin({ id: "REQ-9", canAnswer: false, canServe: false, alertedAt: at });
-    expect(queueOf([ailleurs, besoin()], INCIDENTS).map((q) => [q.id, q.mine, q.late])).toEqual([["REQ-1", true, false], ["REQ-9", false, true]]);
   });
 });

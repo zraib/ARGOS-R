@@ -29,6 +29,7 @@ import { DECES_EN } from "@/lib/i18n/areas/deces.en";
 import { CLOTURE_EN } from "@/lib/i18n/areas/cloture.en";
 import { DISPOSITIF_EN } from "@/lib/i18n/areas/dispositif.en";
 import { DEMANDES_EN } from "@/lib/i18n/areas/demandes.en";
+import { REPARTITION_EN } from "@/lib/i18n/areas/repartition.en";
 import { POINTS_EN } from "@/lib/i18n/areas/points.en";
 import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
@@ -62,7 +63,7 @@ export const EN_MODULES: ModulesDict = {
   ics: { col_incident: "Incident", st_draft: "Draft", st_review: "In review", st_approved: "Approved", f201: "Incident briefing", f202: "Objectives", f203: "Organization chart", f204: "Assignment lists", f205: "Communications plan", f206: "Medical plan", f209: "Situation summary", f214: "Activity log" },
   reports: { col_number: "No.", col_title: "Title", col_incident: "Incident", col_period: "Period", col_published: "Published", st_draft: "Draft", st_published: "Published", classification: "Restricted distribution", kpi_published: "Published", kpi_draft: "Drafts", empty: "No situation report published yet.", col_entity: "Entity", col_state: "State", col_needs: "Needs", col_next: "Next point", state_nominal: "Nominal", state_strained: "Strained", state_overwhelmed: "Overwhelmed", kpi_overdue: "Overdue entities", kind_hospital: "Hospital", kind_unit: "Unit", kind_shelter: "Shelter", kind_field_hospital: "Field hospital", kind_morgue: "Mortuary site" },
   analytics: { severity_dist: "Severity distribution", note_no_reports: "No facility has reported its occupancy yet." },
-  dispatch: { strip_ops: "Active operations", strip_units: "Committed units", strip_movements: "Movements in transit", strip_queue: "Dispatch queue", strip_available: "Available units", need: "Need to handle", select_need: "Select an operation or request", units_board: "Units", eta: "ETA", score: "Score", match: "Match", engage: "Commit", engaged: "Committed", reco_title: "Recommendations", reco_hint: "Ranking: proximity, capability, availability", apply: "Apply", best: "Best option", excluded: "Excluded", b_travel: "Travel time", b_cap: "Capabilities", b_readiness: "Op. readiness", b_avail: "Status", caps_required: "Required capabilities", confirm_engage: "Confirm commitment", reason: "Reason (required)", reason_ph: "Justify the decision…", confirm: "Confirm commitment", audit_note: "Every engagement is justified and logged.", min: "min", sim: "Priorities", sim_hint: "Adjust ranking priorities to compare, without committing a unit", sim_reset: "Reset", sim_active: "Priorities modified", weights_title: "Ranking criteria", },
+  dispatch: { eta: "ETA", engage: "Commit", confirm_engage: "Confirm commitment", reason: "Reason (required)", reason_ph: "Justify the decision…", confirm: "Confirm commitment", audit_note: "Every engagement is justified and logged.", },
   ai: { layer1: "Layer 1 query", placeholder: "Ask an operational question…", send: "Send", clear: "Clear", empty: "Ask a question or pick an example.", model: "Model", configure: "Configure" },
   settings: { reserved: "Super Administrator only", ai_title: "AI assistant (LLM)", provider: "Provider", endpoint: "Endpoint (URL)", model: "Model", model_ph: "model name (e.g. llama3.1:8b)", detect: "Detect / Test", status_connected: "Connected", status_offline: "Offline", status_checking: "Testing…", note: "These settings apply to the whole station: the IRIS server applies them to every request, from any workstation. The engine and its address are set on the server (deploy/.env file).", reset: "Defaults", modified: "modified",
     llm_temp: "Temperature", llm_temp_hint: "0: steady answers; 1.5: more varied. Recommended for operations: 0.2.",
@@ -406,6 +407,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   cloture: CLOTURE_EN,
   deces: DECES_EN,
   demandes: DEMANDES_EN,
+  repartition: REPARTITION_EN,
   ordres: ORDRES_EN,
   points: POINTS_EN,
   communiques: COMMUNIQUES_EN,

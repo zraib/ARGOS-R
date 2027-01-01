@@ -154,6 +154,17 @@ export interface EngagementsReader {
 const ELSEWHERE = "Une autre opération";
 const strip = ({ seeded: _seeded, ...e }: Engagement): Omit<Engagement, "seeded"> => e;
 
+/** Tout rentre : les gens et les véhicules disponibles, le matériel au parc. */
+const allBack = (targets: readonly Engagement[]): Map<string, ReleaseDecision> =>
+  new Map(targets.map((e) => [e.id, e.kind === "stock" ? { back: null, returned: e.qty } : { back: "available", returned: null }]));
+
+/** Ce qu'une requête d'engagement peut porter, avant lecture. */
+interface AssignInput {
+  incidentId?: unknown;
+  mission?: unknown;
+  items?: unknown;
+}
+
 @Injectable()
 export class EngagementsService {
   private state: EngagementsState;
@@ -236,7 +247,12 @@ export class EngagementsService {
   // --- écriture ----------------------------------------------------------------------
 
   /** Engage un lot de ressources sur un incident ouvert : tout ou rien. */
-  assign(input: { incidentId?: unknown; mission?: unknown; items?: unknown }, reader: EngagementsReader): EngagementsBoardView {
+  assign(input: AssignInput, reader: EngagementsReader): EngagementsBoardView {
+    return this.board(reader, this.take(input, reader).map((e) => e.id));
+  }
+
+  /** Le même geste, pour un module qui garde ce qu'il a pris : un convoi chargé au parc (ADR 0094). */
+  take(input: AssignInput, reader: EngagementsReader): Engagement[] {
     const request = readAssignInput(input);
     const incident = this.incidents.find(request.incidentId);
     // Inconnu ou hors de portée : la même réponse.
@@ -287,7 +303,14 @@ export class EngagementsService {
       this.stock.out(e.resourceId, e.qty, e.incidentId, [`Engagement ${e.id}`, e.mission].filter(Boolean).join(" · "), reader.username);
     }
     this.commit(state);
-    return this.board(reader, opened.map((e) => e.id));
+    return opened;
+  }
+
+  /** Ce qui avait été pris rentre en entier, sauf ce qui a déjà été rendu. */
+  giveBack(ids: readonly string[], note: string, by: string): number {
+    const targets = this.state.engagements.filter((e) => e.status === "open" && ids.includes(e.id));
+    if (targets.length > 0) this.close(targets, allBack(targets), note.slice(0, ENGAGEMENT_LIMITS.noteChars), by);
+    return targets.length;
   }
 
   /** Libère des engagements : tout ou rien. */
@@ -311,8 +334,7 @@ export class EngagementsService {
   releaseIncident(incidentId: string): number {
     const targets = this.state.engagements.filter((e) => e.status === "open" && e.incidentId === incidentId);
     if (targets.length === 0) return 0;
-    const decisions = new Map<string, ReleaseDecision>(targets.map((e) => [e.id, e.kind === "stock" ? { back: null, returned: e.qty } : { back: "available", returned: null }]));
-    this.close(targets, decisions, "Incident supprimé : engagement clos d'office.", "système");
+    this.close(targets, allBack(targets), "Incident supprimé : engagement clos d'office.", "système");
     return targets.length;
   }
 

@@ -12,7 +12,7 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
-import type { EntityRequestBody, NewNeedBody, ServeNeedBody } from "@/lib/api-client";
+import type { ConvoyForNeedBody, EntityRequestBody, NewNeedBody, ServeNeedBody } from "@/lib/api-client";
 import { mayRead } from "@/lib/permissions";
 import { RESPONSIBILITY_OF_ROLE } from "@/lib/roles";
 import { createdNeedId, type DispatchBoardView, type EntityRequests } from "@/lib/data/dispatch";
@@ -32,6 +32,8 @@ export interface DispatchSlice {
   createNeed: (body: NewNeedBody) => Promise<DispatchResult & { id?: string }>;
   /** Sert un besoin : le serveur émet l'ordre vers l'unité et sort le besoin de la file. */
   serveNeed: (id: string, body: ServeNeedBody) => Promise<DispatchResult>;
+  /** Sert un besoin par un convoi : il est inscrit, et son chargement sort du dépôt (ADR 0094). */
+  sendNeedConvoy: (id: string, body: ConvoyForNeedBody) => Promise<DispatchResult>;
   /** Annule un besoin qui attend, motif à l'appui. */
   cancelNeed: (id: string, reason: string) => Promise<DispatchResult>;
   /** Transmet un besoin au niveau au-dessus (ADR 0045). */
@@ -46,6 +48,8 @@ export interface DispatchSlice {
   askRequest: (body: EntityRequestBody) => Promise<DispatchResult>;
   /** Retire une demande qui attend, motif à l'appui. */
   withdrawRequest: (id: string, reason: string) => Promise<DispatchResult>;
+  /** Le convoi attendu est arrivé. */
+  receiveRequest: (id: string) => Promise<DispatchResult>;
   /** Un hôpital répond à la demande d'un de ses hôpitaux de campagne. */
   forwardRequest: (id: string) => Promise<DispatchResult>;
   settleRequest: (id: string, note: string) => Promise<DispatchResult>;
@@ -124,6 +128,7 @@ export const createDispatchSlice: StateCreator<ArgosState, [], [], DispatchSlice
     },
     askRequest: (body) => applyMine(() => api.askRequest(body)),
     withdrawRequest: (id, reason) => applyMine(() => api.withdrawRequest(id, reason)),
+    receiveRequest: (id) => applyMine(() => api.receiveRequest(id)),
     forwardRequest: (id) => applyMine(() => api.forwardRequest(id)),
     settleRequest: (id, note) => applyMine(() => api.settleRequest(id, note)),
     refuseRequest: (id, reason) => applyMine(() => api.refuseRequest(id, reason)),
@@ -175,6 +180,14 @@ export const createDispatchSlice: StateCreator<ArgosState, [], [], DispatchSlice
       if (r.ok) {
         await get().loadMissions();
         void get().loadDomain();
+      }
+      return r;
+    },
+    sendNeedConvoy: async (id, body) => {
+      const r = await apply(() => api.sendNeedConvoy(id, body));
+      if (r.ok) {
+        get().refreshDirectories();
+        await get().loadTransport();
       }
       return r;
     },

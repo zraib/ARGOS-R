@@ -1,12 +1,12 @@
 "use client";
 
 // ============================================================================
-// IRIS — vue « Mouvements » de la répartition : les mouvements de transport
-// tenus par le serveur (ADR 0028)
+// IRIS — vue « Convois » de la répartition : les convois tenus par le serveur
+// (ADR 0028, 0094)
 //
 // Deux listes : à suivre (en route d'abord, par arrivée attendue, puis
 // prévus) et terminés (arrivés, annulés). Chaque ligne ouvre la fiche du
-// mouvement, d'où partent les gestes. Les positions et les temps restants
+// convoi, d'où partent les gestes. Les positions et les temps restants
 // sont ceux que le serveur calcule à la lecture : l'écran relit la liste
 // chaque minute tant qu'il est ouvert, et à chaque geste d'un autre poste.
 // ============================================================================
@@ -118,7 +118,7 @@ export function MovesView({ scope, defaultIncident, asked }: { /** L'opération 
 
         {list.length > 0 && (
           <div className="hidden md:block">
-            <Table caption={tr.title} headers={[m0.common.ref, tr.col_movement, tr.col_means, tr.col_route, tr.col_progress, tr.col_arrival, tr.col_status]}>
+            <Table caption={tr.title} headers={[m0.common.ref, tr.col_movement, tr.check_load, tr.col_route, tr.col_progress, tr.col_arrival, tr.col_status]}>
               {list.map((m) => (
                 <tr key={m.id} className={TR}>
                   <td className={`${TD_MONO} whitespace-nowrap`}>{m.id}</td>
@@ -128,9 +128,10 @@ export function MovesView({ scope, defaultIncident, asked }: { /** L'opération 
                     </button>
                     <div className="text-xs text-fg-3">
                       {tr.kinds[m.kind]} · <span className="font-mono">{m.incidentId}</span>
+                      {m.needId && <> · {tr.answers} <span className="font-mono">{m.needId}</span></>}
                     </div>
                   </td>
-                  <td dir="auto" className={`${TD_MUTED} max-w-[14rem] [text-align:match-parent]`}>{meansText(m, tr)}</td>
+                  <td dir="auto" className={`${TD_MUTED} max-w-[16rem] [text-align:match-parent]`}>{m.cargo || meansText(m, tr)}</td>
                   <td className={TD_MUTED}><Route from={m.origin.label} to={m.destination.label} /></td>
                   <td className={TD}>
                     {m.status === "en_route" || m.status === "arrived" ? (
@@ -165,7 +166,7 @@ export function MovesView({ scope, defaultIncident, asked }: { /** L'opération 
                   <div className="min-w-0">
                     <div className="font-mono text-xs text-fg-2">{m.id}</div>
                     <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{m.label}</div>
-                    <div className="text-xs text-fg-3">{tr.kinds[m.kind]}</div>
+                    <div className="text-xs text-fg-3">{tr.kinds[m.kind]}{m.needId && <> · {tr.answers} <span className="font-mono">{m.needId}</span></>}</div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <MovementStatusPill status={m.status} size="sm" />
@@ -174,7 +175,7 @@ export function MovesView({ scope, defaultIncident, asked }: { /** L'opération 
                   </div>
                 </div>
                 <div className="text-[13px] text-fg-2"><Route from={m.origin.label} to={m.destination.label} /></div>
-                <div dir="auto" className="w-full text-xs text-fg-3 [text-align:match-parent]">{meansText(m, tr)}</div>
+                <div dir="auto" className="w-full text-xs text-fg-3 [text-align:match-parent]">{m.cargo || meansText(m, tr)}</div>
                 <div className="text-xs tabular-nums text-fg-2">{arrival(m)}</div>
                 {(m.status === "en_route" || m.status === "arrived") && (
                   <div className="w-full">
@@ -191,7 +192,7 @@ export function MovesView({ scope, defaultIncident, asked }: { /** L'opération 
         </ul>
       </div>
 
-      <MovementDetailModal movement={selected} canEdit={board?.canEdit ?? false} onClose={fermer} onGesture={onGesture} />
+      <MovementDetailModal movement={selected} onClose={fermer} onGesture={onGesture} />
       <MovementFormModal
         open={gesture?.kind === "new" || (gesture?.kind === "edit" && target !== null)}
         movement={gesture?.kind === "edit" ? target : null}

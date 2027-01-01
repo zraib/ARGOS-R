@@ -9,6 +9,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { NEED_KINDS, NEED_LIMITS, NEED_SIDES, NEED_URGENCIES, type NeedKind, type NeedSide, type NeedUrgency } from "@/modules/dispatch/domain/needs";
+import { NewTransportDto } from "@/modules/transport/http/dto";
 
 export class NewNeedDto {
   @ApiProperty({ enum: NEED_KINDS, description: "Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite." })
@@ -90,6 +91,9 @@ export class ServeNeedDto {
   @Max(10080)
   etaMin?: number;
 }
+
+/** Le convoi qui répond à une demande : l'opération est celle de la demande. */
+export class ConvoyForNeedDto extends OmitType(NewTransportDto, ["incidentId"] as const) {}
 
 export class SettleNeedDto {
   @ApiProperty({ maxLength: NEED_LIMITS.noteChars, description: "Ce qui a été fait pour répondre au besoin, sans engager d'unité." })

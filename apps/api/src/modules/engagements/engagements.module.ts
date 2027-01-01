@@ -25,6 +25,7 @@ import {
 } from "@/modules/engagements/infrastructure/adapters";
 import { EngagementsRegistrar } from "@/modules/engagements/infrastructure/registrar";
 import { SnapshotEngagementsStore } from "@/modules/engagements/infrastructure/snapshot-engagements.store";
+import { EngagementsReaders } from "@/modules/engagements/http/readers";
 import {
   ENGAGEMENTS_CLOCK,
   ENGAGEMENTS_DIRECTORY,
@@ -54,8 +55,11 @@ import {
       inject: [{ token: RealtimeService, optional: true }],
     },
     { provide: ENGAGEMENTS_CLOCK, useClass: SystemClock },
+    EngagementsReaders,
     EngagementsService,
     EngagementsRegistrar,
   ],
+  // Un convoi prend son chargement dans les parcs (ADR 0094).
+  exports: [EngagementsService, EngagementsReaders],
 })
 export class EngagementsModule {}

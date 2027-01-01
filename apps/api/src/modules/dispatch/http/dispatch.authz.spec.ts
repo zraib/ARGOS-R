@@ -95,7 +95,7 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
 
   it("portée : l'administration voit tout, un poste déployé son opération, un poste non déployé rien", async () => {
     const admin = await board(await auth("admin"));
-    expect(admin.needs.map((n) => n.id)).toEqual(["REQ-5004", "REQ-5012", "REQ-5015", "REQ-5009", "REQ-5011", "REQ-5013", "REQ-5014", "REQ-5007", "REQ-5008"]);
+    expect(admin.needs.map((n) => n.id)).toEqual(["REQ-5004", "REQ-5012", "REQ-5015", "REQ-5009", "REQ-5011", "REQ-5013", "REQ-5014", "REQ-5007", "REQ-5010", "REQ-5008"]);
     expect(admin.needs.find((n) => n.id === "REQ-5008")).toMatchObject({ status: "cancelled", incidentId: CRUES });
     expect(admin.needs.find((n) => n.id === "REQ-5012")).toMatchObject({ incidentType: expect.any(String), target: [-8.36, 31.05] });
     expect(admin.needs.some((n) => "seeded" in n)).toBe(false);
