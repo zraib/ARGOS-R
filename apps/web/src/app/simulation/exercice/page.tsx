@@ -5,13 +5,15 @@
 //
 // En tête, l'exercice ouvert et la porte pour y entrer ; dessous, ce qu'est un
 // exercice, puis ceux qui sont fermés, avec leur bilan. La fiche ouverte est
-// dans l'adresse (`?ex=EX-2`) : la cloche y mène.
+// dans l'adresse (`?ex=EX-2`) : la cloche y mène. Depuis la fiche d'un
+// scénario, `?scenario=SIM-3` ouvre la fenêtre d'ouverture sur ce scénario
+// (ADR 0108).
 // ============================================================================
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ConsoleBand } from "@/components/console";
-import { CloseExerciseWindow, EraseExerciseWindow, ExerciseRecord, OpenExerciseWindow, ParticipantList } from "@/components/exercises/ExerciseWindows";
+import { CloseExerciseWindow, EraseExerciseWindow, ExerciseRecord, OpenExerciseWindow, ParticipantList, PlayedScenario } from "@/components/exercises/ExerciseWindows";
 import { useEnterExercise } from "@/components/exercises/useEnterExercise";
 import { useLength } from "@/components/exercises/useLength";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -36,21 +38,37 @@ function Exercises() {
   const x = m.exercice;
   const { n, when } = useFormat();
   const path = usePathname();
-  const asked = useSearchParams().get("ex");
+  const params = useSearchParams();
+  const asked = params.get("ex");
+  const toPlay = params.get("scenario");
   const board = useArgos((s) => s.exercisesBoard);
   const failed = useArgos((s) => s.exercisesFailed);
   const load = useArgos((s) => s.loadExercises);
+  const loadScenarios = useArgos((s) => s.loadScenarios);
+  // Le registre des scénarios est lu, ou ne le sera pas pour ce compte : la fenêtre peut s'ouvrir.
+  const scenariosSettled = useArgos((s) => s.scenariosStatus === "ready" || s.scenariosStatus === "denied" || s.scenariosStatus === "error");
   const known = useArgos((s) => s.permissions !== null);
-  const [opening, setOpening] = useState(false);
+  /** `null` : fermée. Une chaîne : le scénario d'où l'on vient, vide s'il n'y en a pas. */
+  const [opening, setOpening] = useState<string | null>(null);
   const [ask, setAsk] = useState<{ what: "close" | "erase"; id: string } | null>(null);
   useEffect(() => {
-    if (known) void load();
-  }, [known, load]);
+    if (!known) return;
+    void load();
+    void loadScenarios();
+  }, [known, load, loadScenarios]);
 
   const show = useCallback(
     (id: string | null) => window.history.replaceState(null, "", id ? `${path}?ex=${encodeURIComponent(id)}` : path),
     [path],
   );
+
+  // On arrive de la fiche d'un scénario : la fenêtre s'ouvre sur lui, une fois, et l'adresse redevient celle de l'écran.
+  const mayOpen = board !== null && board.canRun && board.open === null;
+  useEffect(() => {
+    if (!toPlay || board === null || !scenariosSettled) return;
+    if (mayOpen) setOpening(toPlay);
+    show(null);
+  }, [toPlay, board, mayOpen, scenariosSettled, show]);
 
   if (!board) {
     if (!failed) return <EmptyState carte label={m.conduite.triage.loading} />;
@@ -83,7 +101,7 @@ function Exercises() {
         actions={
           canRun &&
           !open && (
-            <button type="button" className="btn-primaire cible-tactile justify-center text-sm" onClick={() => setOpening(true)}>
+            <button type="button" className="btn-primaire cible-tactile justify-center text-sm" onClick={() => setOpening("")}>
               <Icon path={UI_ICONS.plus} size={14} />
               {x.open_one}
             </button>
@@ -124,7 +142,7 @@ function Exercises() {
         </section>
       )}
 
-      {opening && <OpenExerciseWindow onClose={() => setOpening(false)} onOpened={() => show(null)} />}
+      {opening !== null && <OpenExerciseWindow scenarioId={opening || null} onClose={() => setOpening(null)} onOpened={() => show(null)} />}
       {/* Une fenêtre à la fois : le geste remplace la fiche, et y revient. */}
       {record && !ask && <ExerciseRecord key={record.id} exercise={record} canRun={canRun} running={open && open.id !== record.id ? open : null} onClose={() => show(null)} onAsk={(what) => setAsk({ what, id: record.id })} />}
       {target && ask?.what === "close" && <CloseExerciseWindow exercise={target} onClose={() => setAsk(null)} />}
@@ -154,6 +172,12 @@ function Running({ exercise: e, canRun, onShow, onCloseIt }: { exercise: Exercis
           <Pill tone="amber" label={x.status.open} />
           <h2 dir="auto" className="text-xl font-semibold leading-snug tracking-tight text-fg">{e.name}</h2>
           {e.goal && <p dir="auto" className="max-w-prose whitespace-pre-wrap text-sm leading-relaxed text-fg-2">{e.goal}</p>}
+          {e.scenario && (
+            <p className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+              <span className="text-fg-3">{x.fact.scenario}</span>
+              <PlayedScenario scenario={e.scenario} />
+            </p>
+          )}
           <p className="text-xs text-fg-3">
             {x.start[e.start]} · {when(e.openedAt)} · <bdi>{e.openedByName}</bdi>
           </p>
@@ -199,6 +223,12 @@ function PastRow({ exercise: e, onOpen }: { exercise: ExerciseView; onOpen: () =
         <span className="text-xs text-fg-3">
           {when(e.openedAt)} · {length(e)}
           {people > 0 && ` · ${people === 1 ? x.people_one : tpl(x.people_many, { n: n(people) })}`}
+          {e.scenario && (
+            <>
+              {" · "}
+              <bdi>{tpl(x.played, { id: e.scenario.id })}</bdi>
+            </>
+          )}
         </span>
       </span>
       <span dir="auto" className="line-clamp-2 text-[13px] leading-relaxed text-fg-2 [text-align:match-parent]">{e.lesson || x.no_lesson}</span>

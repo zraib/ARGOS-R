@@ -5,19 +5,21 @@
 // effacer, et la fiche qui se relit
 // ============================================================================
 
-import { useState } from "react";
-import { AreaField, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, RecordAction, RecordModal, RecordNote, RecordSection, TextField } from "@/components/console";
+import { useMemo, useState } from "react";
+import { AreaField, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, RecordAction, RecordModal, RecordNote, RecordSection, SelectField, TextField } from "@/components/console";
 import { useEnterExercise } from "@/components/exercises/useEnterExercise";
 import { useExerciseGesture } from "@/components/exercises/useExerciseGesture";
 import { useLength } from "@/components/exercises/useLength";
 import { Pill } from "@/components/ui/Pill";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { api } from "@/lib/api";
-import { EXERCISE_LIMITS, EXERCISE_STARTS, type ExerciseStart, type ExerciseView } from "@/lib/exercises";
+import { EXERCISE_LIMITS, EXERCISE_STARTS, nameAfterPick, type ExerciseScenario, type ExerciseStart, type ExerciseView } from "@/lib/exercises";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
+import { scenarioHref } from "@/lib/nav";
 import { isRole } from "@/lib/roles";
-import { useModules } from "@/lib/store";
+import { useArgos, useModules } from "@/lib/store";
 
 const START_ICON: Record<ExerciseStart, string> = { means: UI_ICONS.shield, sample: UI_ICONS.play };
 
@@ -26,6 +28,23 @@ export function useStatusPill() {
   return function StatusPill(e: ExerciseView) {
     return <Pill tone={e.status === "open" ? "amber" : "gray"} label={x.status[e.status]} size="sm" />;
   };
+}
+
+/**
+ * Le scénario qu'un exercice joue (ADR 0108) : sa référence et son nom du jour
+ * de l'ouverture. Il mène à sa fiche, pour qui lit le registre des scénarios.
+ */
+export function PlayedScenario({ scenario }: { scenario: ExerciseScenario }) {
+  const said = (
+    <bdi>
+      <span dir="ltr" className="font-mono text-[0.92em]">{scenario.id}</span> · {scenario.name}
+    </bdi>
+  );
+  return (
+    <ScreenLink href={scenarioHref(scenario.id)} text="" className="font-medium text-sec underline-offset-2 hover:underline">
+      {said}
+    </ScreenLink>
+  );
 }
 
 function useSummary() {
@@ -42,6 +61,7 @@ function useSummary() {
         { label: x.fact.opened, value: when(e.openedAt) },
         { label: x.fact.by, value: <bdi>{e.openedByName}</bdi> },
         { label: x.fact.start, value: x.start[e.start] },
+        ...(e.scenario ? [{ label: x.fact.scenario, value: <PlayedScenario scenario={e.scenario} /> }] : []),
         { label: x.fact.length, value: length(e) },
         { label: x.fact.people, value: n(e.participants.length) },
       ]}
@@ -49,20 +69,35 @@ function useSummary() {
   );
 }
 
-export function OpenExerciseWindow({ onClose, onOpened }: { onClose: () => void; onOpened: (id: string) => void }) {
+export function OpenExerciseWindow({ onClose, onOpened, scenarioId }: { onClose: () => void; onOpened: (id: string) => void; /** Le scénario d'où l'on vient : il est déjà choisi (ADR 0108). */ scenarioId?: string | null }) {
   const x = useModules().exercice;
   const c = x.compose;
   const { busy, error, play } = useExerciseGesture();
-  const [name, setName] = useState("");
+  const register = useArgos((s) => s.scenariosRegister);
+  const loadScenarios = useArgos((s) => s.loadScenarios);
+  // Un scénario archivé ne se joue pas : le serveur le refuserait.
+  const playable = useMemo(() => (register?.scenarios ?? []).filter((s) => s.status !== "archived"), [register]);
+  const nameOf = (id: string) => playable.find((s) => s.id === id)?.name ?? null;
+  const [played, setPlayed] = useState(() => (scenarioId && nameOf(scenarioId) !== null ? scenarioId : ""));
+  const [name, setName] = useState(() => nameAfterPick("", null, scenarioId ? nameOf(scenarioId) : null));
   const [start, setStart] = useState<ExerciseStart>("means");
   const [goal, setGoal] = useState("");
   const said = name.trim();
+  const scenario = playable.find((s) => s.id === played) ?? null;
+  const pick = (id: string) => {
+    setName(nameAfterPick(name, scenario?.name ?? null, nameOf(id)));
+    setPlayed(id);
+  };
   const submit = async () => {
-    const opened = await play(() => api.openExercise({ name: said, start, ...(goal.trim() ? { goal: goal.trim() } : {}) }), tpl(c.done, { name: said }));
+    const opened = await play(() => api.openExercise({ name: said, start, ...(goal.trim() ? { goal: goal.trim() } : {}), ...(scenario ? { scenarioId: scenario.id } : {}) }), tpl(c.done, { name: said }));
     if (!opened) return;
+    // La fiche du scénario vient de recevoir la trace de cet exercice.
+    if (scenario) void loadScenarios();
     onOpened(opened.id);
     onClose();
   };
+  // Le scénario n'est proposé qu'à qui lit le registre, et s'il y a de quoi choisir.
+  const k = playable.length > 0 ? 1 : 0;
   return (
     <ComposerModal
       title={c.title}
@@ -74,16 +109,39 @@ export function OpenExerciseWindow({ onClose, onOpened }: { onClose: () => void;
       busy={busy}
       error={error}
       checks={[{ key: "name", label: c.name, ok: said !== "" }]}
-      preview={<ComposerSummary title={said || "—"} marks={<Pill tone="amber" label={x.word} size="sm" />} facts={[{ label: x.fact.start, value: x.start[start] }, ...(goal.trim() ? [{ label: x.goal, value: <bdi>{goal.trim()}</bdi> }] : [])]} />}
+      preview={
+        <ComposerSummary
+          title={said || "—"}
+          marks={<Pill tone="amber" label={x.word} size="sm" />}
+          facts={[
+            { label: x.fact.start, value: x.start[start] },
+            ...(scenario ? [{ label: x.fact.scenario, value: <bdi>{scenario.id} · {scenario.name}</bdi> }] : []),
+            ...(goal.trim() ? [{ label: x.goal, value: <bdi>{goal.trim()}</bdi> }] : []),
+          ]}
+        />
+      }
       previewHint={c.hint}
     >
-      <ComposerStep index={1} title={c.step_name} hint={c.step_name_hint} done={said !== ""}>
+      {k === 1 && (
+        <ComposerStep index={1} title={c.step_scenario} hint={c.step_scenario_hint} done={scenario !== null}>
+          <SelectField
+            label={x.fact.scenario}
+            hideLabel
+            value={played}
+            none={c.scenario_none}
+            options={playable.map((s) => ({ value: s.id, label: `${s.id} · ${s.name}` }))}
+            onChange={pick}
+            hint={scenario ? c.scenario_carried : undefined}
+          />
+        </ComposerStep>
+      )}
+      <ComposerStep index={1 + k} title={c.step_name} hint={c.step_name_hint} done={said !== ""}>
         <TextField label={c.name} hideLabel maxLength={EXERCISE_LIMITS.name} placeholder={c.name_ph} value={name} onChange={setName} />
       </ComposerStep>
-      <ComposerStep index={2} title={c.step_start} hint={c.step_start_hint} done>
+      <ComposerStep index={2 + k} title={c.step_start} hint={c.step_start_hint} done>
         <ChoiceTiles label={c.step_start} hideLabel columns="grid-cols-1 sm:grid-cols-2" value={start} onChange={setStart} tiles={EXERCISE_STARTS.map((k) => ({ value: k, icon: START_ICON[k], title: x.start[k], sub: x.start_sub[k] }))} />
       </ComposerStep>
-      <ComposerStep index={3} last title={c.step_goal} hint={x.goal} done={goal.trim() !== ""}>
+      <ComposerStep index={3 + k} last title={c.step_goal} hint={x.goal} done={goal.trim() !== ""}>
         <AreaField label={x.goal} hideLabel rows={3} maxLength={EXERCISE_LIMITS.goal} placeholder={c.goal_ph} value={goal} onChange={setGoal} />
       </ComposerStep>
     </ComposerModal>

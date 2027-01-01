@@ -9,6 +9,8 @@ type Schemas = components["schemas"];
 export type ExerciseView = Schemas["ExerciseView"];
 export type ExercisesBoardView = Schemas["ExercisesBoardView"];
 export type ExerciseStart = ExerciseView["start"];
+/** Le scénario du registre qu'un exercice joue (ADR 0108). */
+export type ExerciseScenario = NonNullable<ExerciseView["scenario"]>;
 
 export const EXERCISE_STARTS = ["means", "sample"] as const satisfies readonly ExerciseStart[];
 export const EXERCISE_LIMITS = { name: 80, goal: 400, lesson: 2000 } as const;
@@ -17,6 +19,13 @@ export const EXERCISE_LIMITS = { name: 80, goal: 400, lesson: 2000 } as const;
 export function exerciseMinutes(x: Pick<ExerciseView, "openedAt" | "closedAt">, now: number): number {
   const end = x.closedAt ? new Date(x.closedAt).getTime() : now;
   return Math.max(0, Math.round((end - new Date(x.openedAt).getTime()) / 60_000));
+}
+
+/** Ce qu'une fenêtre d'ouverture propose comme nom quand on choisit un scénario : le sien, tant qu'on n'en a pas écrit un autre. */
+export function nameAfterPick(current: string, before: string | null, next: string | null): string {
+  const typed = current.trim();
+  if (typed !== "" && typed !== (before ?? "").trim()) return current;
+  return (next ?? "").slice(0, EXERCISE_LIMITS.name);
 }
 
 /** Ce qui attend au réel pendant qu'on s'exerce. */

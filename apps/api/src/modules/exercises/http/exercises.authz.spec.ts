@@ -9,6 +9,7 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { DomainService } from "@/modules/domain/domain.service";
 import { EXERCISE_WORLD, ExerciseWorldError, type ExerciseWorld, type StartingState } from "@/modules/exercises/ports/exercises.ports";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
@@ -121,6 +122,93 @@ describe("Exercices via HTTP", () => {
     await post(COIA, `/${open!.id}/close`, {}, 200);
     await base().delete(`/api/exercises/${open!.id}`).set(await as(COIA)).expect(204);
     expect(await board(COIA)).toMatchObject({ open: null, exercises: [] });
+  });
+
+  describe("Un exercice joue un scénario du registre (ADR 0108)", () => {
+    const PLANIF = ["far_planification", "t-planif"] as const;
+    const sheet = { name: "Crue du Sebou", hazard: "flood", place: { label: "Pont de Kénitra", ll: [-6.58, 34.26] }, params: { source: "river", flow: 1500, durationH: 12, horizonH: 12 }, toll: { injured: 40, urgent: 4, dead: 0, sheltered: 800, units: 2 } };
+    const register = async (who: Who) => (await base().get("/api/scenarios").set(await as(who)).expect(200)).body.scenarios as { id: string; status: string; links: { kind: string; id: string; label: string }[]; history: { kind: string }[] }[];
+    const enrol = async () => {
+      const res = await base().post("/api/scenarios").set(await as(PLANIF)).send(sheet).expect(201);
+      return ([...res.body.scenarios] as { id: string }[]).map((x) => x.id).sort((a, b) => Number(a.slice(4)) - Number(b.slice(4))).at(-1) as string;
+    };
+    let played = "";
+
+    it("l'exercice garde la référence du scénario, en emporte la fiche, et la fiche en garde la trace", async () => {
+      played = await enrol();
+      const x = await post(COIA, "", { name: "Crue de printemps", start: "means", scenarioId: played }, 201);
+      expect(x.scenario).toEqual({ id: played, name: "Crue du Sebou", hazard: "flood" });
+      expect((await board(WALI)).open).toMatchObject({ id: x.id, scenario: { id: played } });
+
+      // Le monde de l'exercice reçoit cette fiche, seule, et le numéro suivant de la station.
+      const carried = world.starting.scenarios as { seq: number; scenarios: { id: string; name: string; seeded?: boolean; toll: unknown }[] };
+      expect(carried.scenarios).toHaveLength(1);
+      expect(carried.scenarios[0]).toMatchObject({ id: played, name: "Crue du Sebou", toll: sheet.toll });
+      expect(carried.scenarios[0].seeded).toBeUndefined();
+      expect(carried.seq).toBeGreaterThanOrEqual(Number(played.slice(4)));
+      // Les moyens viennent toujours avec.
+      expect((world.starting.domain as { incidents: unknown[] }).incidents).toEqual([]);
+
+      const mine = (await register(PLANIF)).find((s) => s.id === played)!;
+      expect(mine.links).toEqual([{ kind: "exercise", id: x.id, label: "Crue de printemps" }]);
+      expect(mine.history.map((h) => h.kind)).toContain("linked");
+      // Le scénario n'est pas consommé : son état ne bouge pas.
+      expect(mine.status).toBe("draft");
+      await post(COIA, `/${x.id}/close`, { lesson: "La digue a tenu." }, 200);
+    });
+
+    it("le même scénario se rejoue : chaque exercice laisse sa trace", async () => {
+      const x = await post(COIA, "", { name: "Crue d'automne", start: "sample", scenarioId: played }, 201);
+      const carried = world.starting as { domain?: unknown; scenarios: { scenarios: { id: string }[] } };
+      // Départ sur la situation de démonstration : la fiche jouée y est quand même.
+      expect(carried.domain).toBeUndefined();
+      expect(carried.scenarios.scenarios.map((s) => s.id)).toEqual([played]);
+      const mine = (await register(PLANIF)).find((s) => s.id === played)!;
+      expect(mine.links.map((l) => l.label)).toEqual(["Crue de printemps", "Crue d'automne"]);
+      await post(COIA, `/${x.id}/close`, {}, 200);
+    });
+
+    it("un scénario inconnu, archivé ou mal écrit n'ouvre rien", async () => {
+      expect((await post(COIA, "", { name: "Fantôme", start: "means", scenarioId: "SIM-99999" }, 400)).message).toBe("Scénario inconnu.");
+      await post(COIA, "", { name: "Mal écrit", start: "means", scenarioId: "crue" }, 400);
+      await post(COIA, "", { name: "Mal écrit", start: "means", scenarioId: 12 }, 400);
+      await base().post(`/api/scenarios/${played}/status`).set(await as(PLANIF)).send({ status: "archived" }).expect(200);
+      expect((await post(COIA, "", { name: "Archivé", start: "means", scenarioId: played }, 400)).message).toBe("Un scénario archivé ne se joue pas : rouvrez-le d'abord.");
+      expect((await board(COIA)).open).toBeNull();
+      expect((await register(PLANIF)).find((s) => s.id === played)!.links).toHaveLength(2);
+    });
+
+    it("un compte civil ne lit pas, par l'exercice, le moyen militaire que nomme le scénario (ADR 0041)", async () => {
+      const domain = app.get(DomainService);
+      const military = domain.listHospitals().find((h) => domain.sideOf("hospital", h.id) === "military")!;
+      expect(military).toBeDefined();
+      const hidden = { name: military.nom };
+      const res = await base().post("/api/scenarios").set(await as(PLANIF)).send({ ...sheet, name: `Évacuation — ${hidden.name}`.slice(0, 80) }).expect(201);
+      const id = (res.body.scenarios as { id: string; name: string }[]).find((x) => x.name.includes(hidden.name))!.id;
+      const x = await post(COIA, "", { name: "Évacuation sanitaire", goal: `Vider ${hidden.name} en deux heures`, start: "means", scenarioId: id }, 201);
+      // Le commandement lit tout.
+      expect(x.scenario.name).toContain(hidden.name);
+      expect(JSON.stringify(await board(COIA))).toContain(hidden.name);
+      for (const who of [WALI, ["interieur", "t-interieur"], ["pco_operations", "t-pco"]] as Who[]) {
+        const seen = await board(who);
+        expect(JSON.stringify(seen)).not.toContain(hidden.name);
+        expect((seen.open as unknown as { scenario: { id: string; name: string } }).scenario).toMatchObject({ id, name: expect.stringContaining("Moyen militaire") });
+        const pass = await post(who, `/${x.id}/enter`, {}, 200);
+        expect(JSON.stringify(pass.exercise)).not.toContain(hidden.name);
+        // Le jeton, lui, n'est pas retouché.
+        expect(pass.access_token).toBe(`${who[1]}/${who[0]}`);
+      }
+      await post(COIA, `/${x.id}/close`, { lesson: `${hidden.name} a tenu.` }, 200);
+      expect(JSON.stringify(await board(WALI))).not.toContain(hidden.name);
+      await base().delete(`/api/exercises/${x.id}`).set(await as(COIA)).expect(204);
+    });
+
+    it("sans scénario, l'exercice s'ouvre comme avant, et n'emporte aucun registre", async () => {
+      const x = await post(COIA, "", { name: "Sans scénario", start: "means" }, 201);
+      expect(x.scenario).toBeNull();
+      expect(world.starting.scenarios).toBeUndefined();
+      await post(COIA, `/${x.id}/close`, {}, 200);
+    });
   });
 
   it("côté exercice, les comptes de la station remplacent ceux d'hier, et la présence reste", () => {

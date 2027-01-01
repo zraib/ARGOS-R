@@ -25,12 +25,25 @@ export interface ExerciseParticipant {
   at: string;
 }
 
+/**
+ * Le scénario qu'un exercice joue (ADR 0108) : sa référence au registre des
+ * scénarios, et ce qu'il s'appelait le jour de l'ouverture. La fiche, elle,
+ * reste au registre : l'exercice ne la consomme pas.
+ */
+export interface ExerciseScenario {
+  id: string;
+  name: string;
+  hazard: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
   /** Ce qu'on veut éprouver. */
   goal: string;
   start: ExerciseStart;
+  /** Le scénario joué, s'il y en a un. */
+  scenario: ExerciseScenario | null;
   status: "open" | "closed";
   openedAt: string;
   openedBy: string;
@@ -67,6 +80,14 @@ function bounded(text: string | undefined, max: number, label: string): string {
 
 export const emptyExercisesState = (): ExercisesState => ({ items: [], seq: 0 });
 
+/** Ce qu'un exercice retient du scénario qu'il joue ; `null` si la référence ne se lit pas. */
+function playedOf(raw: unknown): ExerciseScenario | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { id, name, hazard } = raw as Partial<Record<keyof ExerciseScenario, unknown>>;
+  if (typeof id !== "string" || !/^SIM-\d+$/.test(id) || typeof name !== "string") return null;
+  return { id, name: clean(name).slice(0, EXERCISE_LIMITS.name), hazard: typeof hazard === "string" ? hazard.slice(0, 40) : "" };
+}
+
 /** L'exercice en cours, s'il y en a un. */
 export const currentExercise = (state: ExercisesState): Exercise | undefined => state.items.find((x) => x.status === "open");
 
@@ -83,7 +104,12 @@ function alone(state: ExercisesState): void {
   if (open) throw new ExerciseConflictError(`L'exercice « ${open.name} » est déjà ouvert : fermez-le d'abord.`);
 }
 
-export function openExercise(state: ExercisesState, input: { name: string; goal?: string; start: ExerciseStart }, by: ExerciseActor, at: string): { state: ExercisesState; exercise: Exercise } {
+export function openExercise(
+  state: ExercisesState,
+  input: { name: string; goal?: string; start: ExerciseStart; scenario?: ExerciseScenario | null },
+  by: ExerciseActor,
+  at: string,
+): { state: ExercisesState; exercise: Exercise } {
   const name = bounded(input.name, EXERCISE_LIMITS.name, "Le nom");
   if (!name) throw new ExerciseValidationError("Un exercice a un nom.");
   alone(state);
@@ -93,6 +119,7 @@ export function openExercise(state: ExercisesState, input: { name: string; goal?
     name,
     goal: bounded(input.goal, EXERCISE_LIMITS.goal, "L'objectif"),
     start: input.start,
+    scenario: input.scenario ? playedOf(input.scenario) : null,
     status: "open",
     openedAt: at,
     openedBy: by.username,
@@ -149,6 +176,7 @@ export function restoreExercisesState(raw: unknown): ExercisesState {
     goal: x.goal ?? "",
     lesson: x.lesson ?? "",
     start: EXERCISE_STARTS.includes(x.start) ? x.start : "means",
+    scenario: playedOf(x.scenario),
     status: x.status === "open" ? "open" : "closed",
     closedAt: x.closedAt ?? null,
     closedByName: x.closedByName ?? null,

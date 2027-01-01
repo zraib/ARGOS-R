@@ -236,6 +236,16 @@ export function exerciseHref(id: string): string {
   return `${HREF.exercises}?ex=${encodeURIComponent(id)}`;
 }
 
+/** Ouvrir un exercice qui joue ce scénario : la fenêtre d'ouverture l'a déjà choisi (ADR 0108). */
+export function exercisePlayHref(scenarioId: string): string {
+  return `${HREF.exercises}?scenario=${encodeURIComponent(scenarioId)}`;
+}
+
+/** La fiche d'un scénario, ouverte dans le registre. */
+export function scenarioHref(id: string): string {
+  return `${HREF.scenarios}?scenario=${encodeURIComponent(id)}`;
+}
+
 /** La fiche d'une morgue, au service morgue. */
 export function morgueHref(id: string): string {
   return `${HREF.morgue}?site=${encodeURIComponent(id)}`;

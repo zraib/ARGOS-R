@@ -119,9 +119,10 @@ apps/web/src/
 │   │                         entité
 │   ├── field-hospitals/      hôpitaux de campagne : leur fiche, leur stock, et
 │   │                         la liste de ceux d'un établissement
-│   ├── exercises/            fenêtres du mode exercice (ouvrir, fermer avec un
-│   │                         bilan, effacer) et la fiche ; le bandeau est dans
-│   │                         shell/ExerciseBand (ADR 0060)
+│   ├── exercises/            fenêtres du mode exercice (ouvrir, au besoin sur
+│   │                         un scénario du registre — ADR 0108 ; fermer avec
+│   │                         un bilan ; effacer) et la fiche ; le bandeau est
+│   │                         dans shell/ExerciseBand (ADR 0060)
 │   ├── voice/                salle vocale (VoiceRoomPanel), bandeau d'appel
 │   │                         (CallBar), useVoiceCall
 └── lib/
@@ -136,6 +137,9 @@ apps/web/src/
     │                         depuis un exercice
     ├── exercise-seat.ts      où est l'onglet, dans le réel ou dans un exercice :
     │                         session réelle mise de côté, retour (testé)
+    ├── scenario-links.ts     ce qu'un scénario a fait écrire ou jouer : ce qui
+    │                         se relie au registre, où mène un lien, quand un
+    │                         exercice peut s'ouvrir sur la fiche (ADR 0108, testé)
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
     │                         areas/ (un jeu fr/en/ar par aire de la
@@ -221,9 +225,9 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/communiques` | communiqués de presse (ADR 0055) : la liste, ce qui attend le lecteur en tête, le texte ouvert avec son circuit et les gestes du moment ; la cloche, l'accueil et la fiche d'incident ouvrent `?cp=` |
 | **Simulation** | |
 | `/simulation` | les simulateurs |
-| `/simulation/scenarios` | registre des scénarios (ADR 0100) : hypothèse, résultat du modèle, épreuve des moyens, leçon ; fiche `?scenario=SIM-n` |
+| `/simulation/scenarios` | registre des scénarios (ADR 0100) : hypothèse, résultat du modèle, épreuve des moyens, leçon, plans et exercices reliés ; fiche `?scenario=SIM-n`, d'où un exercice s'ouvre (ADR 0108) |
 | `/simulation/nrbc` · `/feux` · `/crues` · `/seisme` · `/tsunami` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, séisme, tsunami, aéronefs) ; `?scenario=SIM-n` joue une fiche du registre |
-| `/simulation/exercice` | mode exercice (ADR 0060) : l'exercice ouvert et la porte pour y entrer, ceux qui sont fermés avec leur bilan ; fiche `?ex=EX-n` |
+| `/simulation/exercice` | mode exercice (ADR 0060) : l'exercice ouvert et la porte pour y entrer, ceux qui sont fermés avec leur bilan ; fiche `?ex=EX-n` ; `?scenario=SIM-n` ouvre la fenêtre d'ouverture sur ce scénario (ADR 0108) |
 | `/simulation/epreuve` | épreuve des moyens hors de toute fiche (ADR 0107) : une région et le bilan qui s'y ajouterait ; ce qui manque, où sont les moyens, quelles régions peuvent renforcer ; `?region=&injured=&urgent=&dead=&sheltered=&units=` |
 | `/simulation/substances` | bibliothèque des substances dangereuses |
 | **Administration** | |

@@ -59,6 +59,21 @@ beforeEach(() => {
 });
 
 describe("entrer dans un exercice et en revenir", () => {
+  it("la place retient le scénario que l'exercice joue, d'un jeton à l'autre (ADR 0108)", async () => {
+    reel();
+    const { seat } = await page();
+    // Ce que la station rend porte aussi l'aléa : la place n'en garde que la référence et le nom.
+    const played = { id: "SIM-3", name: "Séisme du Haouz", hazard: "quake" };
+    seat.takeSeat({ ...EX, scenario: played }, "un");
+    expect(seat.exerciseSeat()?.scenario).toEqual({ id: "SIM-3", name: "Séisme du Haouz" });
+    seat.takeSeat({ ...EX, scenario: { id: "SIM-3", name: "Séisme du Haouz" } }, "deux");
+    expect(seat.exerciseSeat()).toMatchObject({ id: "EX-3", scenario: { id: "SIM-3" } });
+    seat.leaveSeat("left");
+    seat.takeSeat(EX, "trois");
+    expect(seat.exerciseSeat()?.scenario).toBeNull();
+  });
+
+
   it("met la session réelle de côté et la rend telle quelle", async () => {
     reel();
     const avant = new Map(session);

@@ -5,6 +5,11 @@
 // (`exercises:view`). Ouvrir : `exercises:create`. Fermer, rouvrir, effacer :
 // `exercises:update`. Ce qui se passe DANS l'exercice ne passe pas par ici :
 // voir infrastructure/world.proxy.ts.
+//
+// Un exercice peut jouer un scénario du registre (ADR 0108) : son nom vient
+// alors d'une fiche que le registre ne montre aux comptes civils qu'une fois
+// les moyens militaires retirés de ses textes (ADR 0041). Le registre des
+// exercices tient la même règle : ce qu'il rend passe par le regard du compte.
 // ============================================================================
 
 import { BadRequestException, Body, ConflictException, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, ServiceUnavailableException } from "@nestjs/common";
@@ -13,6 +18,7 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
+import { MeansViewService } from "@/modules/domain/means-view.service";
 import { ExercisesService, type ExercisePass, type ExercisesBoardView, type ExerciseView } from "@/modules/exercises/application/exercises.service";
 import { ExerciseConflictError, ExerciseNotFoundError, ExerciseValidationError, type ExerciseActor } from "@/modules/exercises/domain/exercise";
 import { CloseExerciseDto, NewExerciseDto } from "@/modules/exercises/http/dto";
@@ -30,25 +36,37 @@ export class ExercisesController {
   constructor(
     private readonly exercises: ExercisesService,
     private readonly users: UsersService,
+    private readonly means: MeansViewService,
   ) {}
+
+  /** Ce que ce compte lit d'un exercice : un compte civil n'y trouve le nom d'aucun moyen militaire (ADR 0041). */
+  private seenBy<T>(user: AuthUser, value: T): T {
+    return this.means.readerOf(user).mask(value);
+  }
 
   @Get()
   @ApiReturns("ExercisesBoardView")
   @RequirePermission("exercises:view")
   @ApiOperation({ summary: "Les exercices de la station, et celui qui est ouvert" })
   board(@CurrentUser() user: AuthUser): ExercisesBoardView {
-    return this.exercises.board(user.permissions === "*" || user.permissions.includes("exercises:create"));
+    return this.seenBy(user, this.exercises.board(user.permissions === "*" || user.permissions.includes("exercises:create")));
   }
 
   @Post()
   @HttpCode(201)
   @ApiReturns("ExerciseView", { status: 201 })
   @RequirePermission("exercises:create")
-  @ApiOperation({ summary: "Ouvrir un exercice", description: "Un seul à la fois. Tous les comptes en sont prévenus." })
+  @ApiOperation({
+    summary: "Ouvrir un exercice",
+    description:
+      "Un seul à la fois. Tous les comptes en sont prévenus. Avec `scenarioId`, l'exercice joue un scénario du registre : " +
+      "il en emporte la fiche, et la fiche du scénario garde la trace de l'exercice (ADR 0108).",
+  })
+  @ApiResponse({ status: 400, description: "Scénario inconnu, archivé, ou que ce compte ne lit pas." })
   @ApiResponse(CONFLICT)
   @ApiResponse(DOWN)
   open(@Body() dto: NewExerciseDto, @CurrentUser() user: AuthUser): Promise<ExerciseView> {
-    return this.attempt(() => this.exercises.open(dto, this.actor(user)));
+    return this.attempt(async () => this.seenBy(user, await this.exercises.open(dto, this.actor(user), user.permissions === "*" || user.permissions.includes("scenarios:view"))));
   }
 
   @Post(":id/enter")
@@ -59,7 +77,11 @@ export class ExercisesController {
   @ApiResponse(CONFLICT)
   @ApiResponse(DOWN)
   enter(@Param("id") id: string, @CurrentUser() user: AuthUser): Promise<ExercisePass> {
-    return this.attempt(() => this.exercises.enter(id, { username: user.username, role: user.role, entity: this.entityOf(user) }));
+    return this.attempt(async () => {
+      const { access_token, ...pass } = await this.exercises.enter(id, { username: user.username, role: user.role, entity: this.entityOf(user) });
+      // Le jeton n'est pas un texte à relire : il passe tel quel.
+      return { ...this.seenBy(user, pass), access_token };
+    });
   }
 
   @Post(":id/close")
@@ -69,7 +91,7 @@ export class ExercisesController {
   @ApiOperation({ summary: "Fermer l'exercice, avec ce qu'on en retient", description: "Ceux qui y étaient reviennent au réel. Ce qui s'y est passé reste, et se rouvre." })
   @ApiResponse(CONFLICT)
   close(@Param("id") id: string, @Body() dto: CloseExerciseDto, @CurrentUser() user: AuthUser): Promise<ExerciseView> {
-    return this.attempt(() => this.exercises.close(id, dto.lesson, this.actor(user)));
+    return this.attempt(async () => this.seenBy(user, await this.exercises.close(id, dto.lesson, this.actor(user))));
   }
 
   @Post(":id/reopen")
@@ -79,8 +101,8 @@ export class ExercisesController {
   @ApiOperation({ summary: "Rouvrir un exercice là où il s'était arrêté" })
   @ApiResponse(CONFLICT)
   @ApiResponse(DOWN)
-  reopen(@Param("id") id: string): Promise<ExerciseView> {
-    return this.attempt(() => this.exercises.reopen(id));
+  reopen(@Param("id") id: string, @CurrentUser() user: AuthUser): Promise<ExerciseView> {
+    return this.attempt(async () => this.seenBy(user, await this.exercises.reopen(id)));
   }
 
   @Delete(":id")

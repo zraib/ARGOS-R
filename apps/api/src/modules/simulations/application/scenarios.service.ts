@@ -140,6 +140,20 @@ export class ScenariosService {
     return this.state.scenarios.find((s) => s.id === id);
   }
 
+  /**
+   * Le registre qu'un exercice emporte (ADR 0108) : la fiche jouée, seule, avec
+   * son hypothèse, son résultat et son bilan. La marque « donnée de
+   * démonstration » tombe : dans l'exercice, cette fiche est celle qu'on joue.
+   * Le numéro suivant reste celui de la station, pour qu'une fiche créée dans
+   * l'exercice ne prenne jamais la référence d'une fiche du réel.
+   */
+  exerciseStart(id: string): ScenariosState | undefined {
+    const played = this.find(id);
+    if (!played) return undefined;
+    const { seeded: _seeded, ...sheet } = played;
+    return { ...this.state, scenarios: [sheet] };
+  }
+
   // --- écritures ------------------------------------------------------------
 
   create(input: ScenarioInput, reader: ScenariosReader): ScenariosRegisterView {

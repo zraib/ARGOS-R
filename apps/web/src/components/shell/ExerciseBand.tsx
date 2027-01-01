@@ -11,12 +11,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { returnToReal, station } from "@/lib/api";
 import type { ExerciseSeat } from "@/lib/exercise-seat";
 import { realWaiting, type RealWaiting } from "@/lib/exercises";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
+import { scenarioHref } from "@/lib/nav";
 import { playNotificationTone } from "@/lib/sound";
 import { useArgos, useModules } from "@/lib/store";
 
@@ -69,6 +71,16 @@ export function ExerciseBand({ seat }: { seat: ExerciseSeat }) {
       >
         <span className="rounded bg-black px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">{x.word}</span>
         <bdi className="min-w-0 truncate font-semibold">{seat.name}</bdi>
+        {/* Le scénario joué : sa fiche est au registre de l'exercice (ADR 0108). */}
+        {seat.scenario && (
+          <ScreenLink
+            href={scenarioHref(seat.scenario.id)}
+            title={seat.scenario.name}
+            className="shrink-0 rounded px-1 font-medium underline underline-offset-2 hover:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black max-md:hidden"
+          >
+            {tpl(x.band.scenario, { id: seat.scenario.id })}
+          </ScreenLink>
+        )}
         <span className="shrink-0 text-black/75 max-xl:hidden">{x.band.rule}</span>
         <div className="ms-auto flex shrink-0 items-center gap-2">
           <span role="status" className="contents">

@@ -2,6 +2,7 @@
 
 - **Statut** : accepté, 31 décembre 2026
 - **Complète** : [ADR 0043](0043-un-poste-par-responsable.md), [ADR 0053](0053-le-message-flash-s-accuse.md), [ADR 0055](0055-le-circuit-d-un-communique.md)
+- **Complété par** : [ADR 0108](0108-un-exercice-joue-un-scenario.md) — un exercice peut s'ouvrir sur un scénario du registre, dont il emporte la fiche
 
 ## Contexte
 

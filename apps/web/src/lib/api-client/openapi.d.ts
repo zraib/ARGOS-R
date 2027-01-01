@@ -5270,7 +5270,7 @@ export interface paths {
         put?: never;
         /**
          * Ouvrir un exercice
-         * @description Un seul à la fois. Tous les comptes en sont prévenus.
+         * @description Un seul à la fois. Tous les comptes en sont prévenus. Avec `scenarioId`, l'exercice joue un scénario du registre : il en emporte la fiche, et la fiche du scénario garde la trace de l'exercice (ADR 0108).
          */
         post: operations["ExercisesController_open"];
         delete?: never;
@@ -5348,6 +5348,136 @@ export interface paths {
         post?: never;
         /** Effacer un exercice fermé, avec tout ce qui s'y est passé */
         delete: operations["ExercisesController_erase"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens */
+        get: operations["ScenariosController_register"];
+        put?: never;
+        /** Inscrire un scénario (brouillon) — la province et la région se déduisent du point */
+        post: operations["ScenariosController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer
+         * @description Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).
+         */
+        get: operations["ScenariosController_trial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un scénario (inscription en double) — Super Administrateur seulement */
+        delete: operations["ScenariosController_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat
+         * @description Des chiffres tenus sous une autre hypothèse seraient un mensonge de fiche : le scénario redevient à calculer.
+         */
+        patch: operations["ScenariosController_edit"];
+        trace?: never;
+    };
+    "/api/scenarios/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enregistrer le résultat d'un calcul — le scénario devient « calculé »
+         * @description Le front d'un feu et la lame d'une crue se calculent au poste, sur le relief : il apporte ses chiffres, avec le modèle qui les produit.
+         */
+        post: operations["ScenariosController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}/lesson": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat */
+        post: operations["ScenariosController_lesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Relier ce que la leçon a fait écrire : un plan, un exercice */
+        post: operations["ScenariosController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste */
+        post: operations["ScenariosController_setStatus"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5774,136 +5904,6 @@ export interface paths {
          * @description Une description (offre, réponse) ou un candidat réseau, poussé à la seule session visée. La voix, elle, ne passe pas par le serveur.
          */
         post: operations["VoiceController_signal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/scenarios": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens */
-        get: operations["ScenariosController_register"];
-        put?: never;
-        /** Inscrire un scénario (brouillon) — la province et la région se déduisent du point */
-        post: operations["ScenariosController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/scenarios/trial": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Épreuve des moyens d'un bilan posé, hors de toute fiche : ce qu'une région aurait à fournir, où sont ses moyens, et quelles régions peuvent la renforcer
-         * @description Lecture seule : rien n'est gardé. Les moyens sont comptés dans l'état où ils se déclarent à l'instant de la lecture ; le bilan est donc ce qui s'AJOUTERAIT à ce qu'ils portent déjà. Le compte ne lit que les moyens qu'il voit (ADR 0041).
-         */
-        get: operations["ScenariosController_trial"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/scenarios/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer un scénario (inscription en double) — Super Administrateur seulement */
-        delete: operations["ScenariosController_remove"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat
-         * @description Des chiffres tenus sous une autre hypothèse seraient un mensonge de fiche : le scénario redevient à calculer.
-         */
-        patch: operations["ScenariosController_edit"];
-        trace?: never;
-    };
-    "/api/scenarios/{id}/result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enregistrer le résultat d'un calcul — le scénario devient « calculé »
-         * @description Le front d'un feu et la lame d'une crue se calculent au poste, sur le relief : il apporte ses chiffres, avec le modèle qui les produit.
-         */
-        post: operations["ScenariosController_record"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/scenarios/{id}/lesson": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat */
-        post: operations["ScenariosController_lesson"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/scenarios/{id}/link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Relier ce que la leçon a fait écrire : un plan, un exercice */
-        post: operations["ScenariosController_link"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/scenarios/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste */
-        post: operations["ScenariosController_setStatus"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8383,10 +8383,180 @@ export interface components {
              * @enum {string}
              */
             start: "means" | "sample";
+            /**
+             * @description Le scénario du registre que l'exercice joue (ADR 0108). Le compte doit lire le registre des scénarios.
+             * @example SIM-3
+             */
+            scenarioId?: string;
         };
         CloseExerciseDto: {
             /** @description Ce qu'on en retient */
             lesson?: string;
+        };
+        ScenarioPlaceDto: {
+            /** @description Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »). */
+            label?: string;
+            /** @description Province ; déduite du point si elle est absente. */
+            province?: string;
+            /** @description Région ; déduite de la province si elle est absente. */
+            region?: string;
+            /** @description Le point du scénario, [longitude, latitude]. */
+            ll: number[];
+        };
+        ScenarioParamsDto: {
+            /** @description Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9. */
+            magnitude?: number;
+            /** @description Séisme : profondeur du foyer (km). */
+            depthKm?: number;
+            /** @description Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin). */
+            night?: boolean;
+            /** @description Panache : fiche de la bibliothèque des substances. */
+            substanceId?: string;
+            /** @description Panache : nom de la substance, tel qu'il s'affiche. */
+            substanceName?: string;
+            /**
+             * @description Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis).
+             * @enum {string}
+             */
+            spill?: "small" | "large";
+            /** @description Panache, feu : vitesse du vent (km/h). */
+            windKmh?: number;
+            /** @description Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord). */
+            windFromDeg?: number;
+            /**
+             * @description Feu : combustible dominant, un des lits normalisés.
+             * @enum {string}
+             */
+            fuel?: "grass" | "savanna" | "crops" | "scrub" | "matorral" | "maquis" | "understory" | "litter" | "litter_loose" | "forest";
+            /** @description Feu : température de l'air (°C). */
+            tempC?: number;
+            /** @description Feu : humidité relative (%). */
+            humidityPct?: number;
+            /** @description Feu : eau dans la végétation vivante (% de la masse sèche). */
+            livePct?: number;
+            /**
+             * @description Crue : d'où vient l'eau.
+             * @enum {string}
+             */
+            source?: "river" | "lake" | "dam";
+            /** @description Crue de rivière : débit de pointe (m³/s). */
+            flow?: number;
+            /** @description Crue de rivière, déversement : durée de l'apport (heures). */
+            durationH?: number;
+            /** @description Déversement, rupture de barrage : volume relâché (hm³, millions de m³). */
+            volumeHm3?: number;
+            /** @description Rupture de barrage : hauteur d'eau derrière l'ouvrage (m). */
+            damHeightM?: number;
+            /**
+             * @description Tsunami : la faille qui rompt ; `custom` pour un séisme libre.
+             * @enum {string}
+             */
+            fault?: "hsf" | "mpf" | "gbf" | "pbf" | "cwf" | "custom";
+            /**
+             * @description Tsunami, séisme libre : comment la faille a joué.
+             * @enum {string}
+             */
+            mechanism?: "reverse" | "normal" | "strike";
+            /** @description Tsunami, séisme libre : azimut de la faille (degrés, 0 = nord). */
+            strikeDeg?: number;
+            /** @description Tsunami, séisme libre : pendage du plan de faille (degrés). */
+            dipDeg?: number;
+            /** @description Tsunami, séisme libre : profondeur du haut de la faille sous le fond (km). */
+            topKm?: number;
+            /** @description Tsunami, séisme libre : longitude de l'épicentre. */
+            srcLng?: number;
+            /** @description Tsunami, séisme libre : latitude de l'épicentre. */
+            srcLat?: number;
+            /** @description Feu, crue, tsunami : durée jouée (heures). */
+            horizonH?: number;
+        };
+        ScenarioTollDto: {
+            /** @description Blessés, urgences absolues comprises. */
+            injured: number;
+            /** @description Urgences absolues (triage rouge), comprises dans les blessés. */
+            urgent: number;
+            /** @description Morts. */
+            dead: number;
+            /** @description Personnes à héberger. */
+            sheltered: number;
+            /** @description Unités à engager, telles que l'auteur les estime. */
+            units: number;
+        };
+        ScenarioContentDto: {
+            /** @description Nom du scénario (« Séisme d'Al Haouz rejoué »). */
+            name: string;
+            /**
+             * @description L'aléa joué.
+             * @enum {string}
+             */
+            hazard: "quake" | "plume" | "fire" | "flood" | "tsunami";
+            place: components["schemas"]["ScenarioPlaceDto"];
+            params: components["schemas"]["ScenarioParamsDto"];
+            toll: components["schemas"]["ScenarioTollDto"];
+            /** @description L'intention du scénario, sa source, l'exercice visé. */
+            note?: string;
+        };
+        ScenarioFigureDto: {
+            /** @description Clé du chiffre ; l'écran l'écrit dans sa langue. */
+            key: string;
+            value: number;
+            /**
+             * @description Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité.
+             * @enum {string}
+             */
+            unit: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems" | "hm3" | "m3s";
+        };
+        ScenarioReachDto: {
+            /** @enum {string} */
+            kind: "hospital" | "unit" | "shelter" | "city" | "province";
+            id: string;
+            name: string;
+            /** @description Minutes après le départ ; absent quand le modèle ne date pas son effet. */
+            minutes?: number | null;
+            /** @description La valeur atteinte alors (lame d'eau, intensité, distance). */
+            value?: number;
+            /** @enum {string} */
+            unit?: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems" | "hm3" | "m3s";
+        };
+        ScenarioZoneDto: {
+            /** @description « danger », « protection », « vigilance », « flooded », « burnt ». */
+            key: string;
+            /** @description Anneau fermé de points [longitude, latitude]. */
+            ring: unknown[][];
+            /** @description Surface du contour (km²). */
+            km2?: number;
+        };
+        ScenarioResultDto: {
+            /**
+             * @description Le modèle qui produit ces chiffres.
+             * @enum {string}
+             */
+            model: "atp45" | "erg" | "allen-2012" | "bakun-wentworth" | "rothermel" | "front" | "inertial" | "runoff" | "okada-swe";
+            figures: components["schemas"]["ScenarioFigureDto"][];
+            reached: components["schemas"]["ScenarioReachDto"][];
+            zones: components["schemas"]["ScenarioZoneDto"][];
+            /** @description Population exposée, quand le modèle sait la dire. */
+            exposed?: number | null;
+        };
+        ScenarioLessonDto: {
+            /** @description Ce que le scénario apprend, et ce qu'il faut en faire. */
+            text: string;
+        };
+        ScenarioLinkDto: {
+            /**
+             * @description Ce que la leçon a fait écrire.
+             * @enum {string}
+             */
+            kind: "plan" | "exercise";
+            id: string;
+            label: string;
+        };
+        ScenarioStatusDto: {
+            /**
+             * @description « archived » pour archiver ; l'état d'avant pour rouvrir. Les autres se prennent par le geste qui les produit.
+             * @enum {string}
+             */
+            status: "draft" | "computed" | "used" | "archived";
         };
         NewIcsFormDto: {
             /** @description Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »). */
@@ -8634,171 +8804,6 @@ export interface components {
                 sdpMid?: string | null;
                 sdpMLineIndex?: number | null;
             };
-        };
-        ScenarioPlaceDto: {
-            /** @description Ce qu'on en dit en clair (« Barrage Lalla Takerkoust »). */
-            label?: string;
-            /** @description Province ; déduite du point si elle est absente. */
-            province?: string;
-            /** @description Région ; déduite de la province si elle est absente. */
-            region?: string;
-            /** @description Le point du scénario, [longitude, latitude]. */
-            ll: number[];
-        };
-        ScenarioParamsDto: {
-            /** @description Magnitude. Séisme : de 5 à 7,9, ce que son équation sait dire. Tsunami (séisme libre) : de 6 à 9. */
-            magnitude?: number;
-            /** @description Séisme : profondeur du foyer (km). */
-            depthKm?: number;
-            /** @description Séisme : de nuit (les gens sont chez eux). Panache : de nuit (l'air est stable, le nuage porte plus loin). */
-            night?: boolean;
-            /** @description Panache : fiche de la bibliothèque des substances. */
-            substanceId?: string;
-            /** @description Panache : nom de la substance, tel qu'il s'affiche. */
-            substanceName?: string;
-            /**
-             * @description Panache : ampleur du déversement, au sens de l'ERG (petit : un fût, une bouteille ; grand : une citerne, plusieurs colis).
-             * @enum {string}
-             */
-            spill?: "small" | "large";
-            /** @description Panache, feu : vitesse du vent (km/h). */
-            windKmh?: number;
-            /** @description Panache, feu : direction d'OÙ vient le vent (degrés, 0 = nord). */
-            windFromDeg?: number;
-            /**
-             * @description Feu : combustible dominant, un des lits normalisés.
-             * @enum {string}
-             */
-            fuel?: "grass" | "savanna" | "crops" | "scrub" | "matorral" | "maquis" | "understory" | "litter" | "litter_loose" | "forest";
-            /** @description Feu : température de l'air (°C). */
-            tempC?: number;
-            /** @description Feu : humidité relative (%). */
-            humidityPct?: number;
-            /** @description Feu : eau dans la végétation vivante (% de la masse sèche). */
-            livePct?: number;
-            /**
-             * @description Crue : d'où vient l'eau.
-             * @enum {string}
-             */
-            source?: "river" | "lake" | "dam";
-            /** @description Crue de rivière : débit de pointe (m³/s). */
-            flow?: number;
-            /** @description Crue de rivière, déversement : durée de l'apport (heures). */
-            durationH?: number;
-            /** @description Déversement, rupture de barrage : volume relâché (hm³, millions de m³). */
-            volumeHm3?: number;
-            /** @description Rupture de barrage : hauteur d'eau derrière l'ouvrage (m). */
-            damHeightM?: number;
-            /**
-             * @description Tsunami : la faille qui rompt ; `custom` pour un séisme libre.
-             * @enum {string}
-             */
-            fault?: "hsf" | "mpf" | "gbf" | "pbf" | "cwf" | "custom";
-            /**
-             * @description Tsunami, séisme libre : comment la faille a joué.
-             * @enum {string}
-             */
-            mechanism?: "reverse" | "normal" | "strike";
-            /** @description Tsunami, séisme libre : azimut de la faille (degrés, 0 = nord). */
-            strikeDeg?: number;
-            /** @description Tsunami, séisme libre : pendage du plan de faille (degrés). */
-            dipDeg?: number;
-            /** @description Tsunami, séisme libre : profondeur du haut de la faille sous le fond (km). */
-            topKm?: number;
-            /** @description Tsunami, séisme libre : longitude de l'épicentre. */
-            srcLng?: number;
-            /** @description Tsunami, séisme libre : latitude de l'épicentre. */
-            srcLat?: number;
-            /** @description Feu, crue, tsunami : durée jouée (heures). */
-            horizonH?: number;
-        };
-        ScenarioTollDto: {
-            /** @description Blessés, urgences absolues comprises. */
-            injured: number;
-            /** @description Urgences absolues (triage rouge), comprises dans les blessés. */
-            urgent: number;
-            /** @description Morts. */
-            dead: number;
-            /** @description Personnes à héberger. */
-            sheltered: number;
-            /** @description Unités à engager, telles que l'auteur les estime. */
-            units: number;
-        };
-        ScenarioContentDto: {
-            /** @description Nom du scénario (« Séisme d'Al Haouz rejoué »). */
-            name: string;
-            /**
-             * @description L'aléa joué.
-             * @enum {string}
-             */
-            hazard: "quake" | "plume" | "fire" | "flood" | "tsunami";
-            place: components["schemas"]["ScenarioPlaceDto"];
-            params: components["schemas"]["ScenarioParamsDto"];
-            toll: components["schemas"]["ScenarioTollDto"];
-            /** @description L'intention du scénario, sa source, l'exercice visé. */
-            note?: string;
-        };
-        ScenarioFigureDto: {
-            /** @description Clé du chiffre ; l'écran l'écrit dans sa langue. */
-            key: string;
-            value: number;
-            /**
-             * @description Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité.
-             * @enum {string}
-             */
-            unit: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems" | "hm3" | "m3s";
-        };
-        ScenarioReachDto: {
-            /** @enum {string} */
-            kind: "hospital" | "unit" | "shelter" | "city" | "province";
-            id: string;
-            name: string;
-            /** @description Minutes après le départ ; absent quand le modèle ne date pas son effet. */
-            minutes?: number | null;
-            /** @description La valeur atteinte alors (lame d'eau, intensité, distance). */
-            value?: number;
-            /** @enum {string} */
-            unit?: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems" | "hm3" | "m3s";
-        };
-        ScenarioZoneDto: {
-            /** @description « danger », « protection », « vigilance », « flooded », « burnt ». */
-            key: string;
-            /** @description Anneau fermé de points [longitude, latitude]. */
-            ring: unknown[][];
-            /** @description Surface du contour (km²). */
-            km2?: number;
-        };
-        ScenarioResultDto: {
-            /**
-             * @description Le modèle qui produit ces chiffres.
-             * @enum {string}
-             */
-            model: "atp45" | "erg" | "allen-2012" | "bakun-wentworth" | "rothermel" | "front" | "inertial" | "runoff" | "okada-swe";
-            figures: components["schemas"]["ScenarioFigureDto"][];
-            reached: components["schemas"]["ScenarioReachDto"][];
-            zones: components["schemas"]["ScenarioZoneDto"][];
-            /** @description Population exposée, quand le modèle sait la dire. */
-            exposed?: number | null;
-        };
-        ScenarioLessonDto: {
-            /** @description Ce que le scénario apprend, et ce qu'il faut en faire. */
-            text: string;
-        };
-        ScenarioLinkDto: {
-            /**
-             * @description Ce que la leçon a fait écrire.
-             * @enum {string}
-             */
-            kind: "plan" | "exercise";
-            id: string;
-            label: string;
-        };
-        ScenarioStatusDto: {
-            /**
-             * @description « archived » pour archiver ; l'état d'avant pour rouvrir. Les autres se prennent par le geste qui les produit.
-             * @enum {string}
-             */
-            status: "draft" | "computed" | "used" | "archived";
         };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
@@ -10449,12 +10454,24 @@ export interface components {
             access_token: string;
             role: string;
         };
+        /**
+         * @description Le scénario qu'un exercice joue (ADR 0108) : sa référence au registre des
+         *     scénarios, et ce qu'il s'appelait le jour de l'ouverture. La fiche, elle,
+         *     reste au registre : l'exercice ne la consomme pas.
+         */
+        ExerciseScenario: {
+            id: string;
+            name: string;
+            hazard: string;
+        };
         ExerciseView: {
             id: string;
             name: string;
             goal: string;
             /** @enum {string} */
             start: "means" | "sample";
+            /** @description Le scénario joué, s'il y en a un (ADR 0108). */
+            scenario: components["schemas"]["ExerciseScenario"] | null;
             /** @enum {string} */
             status: "closed" | "open";
             openedAt: string;
@@ -25043,6 +25060,13 @@ export interface operations {
                     "application/json": components["schemas"]["ExerciseView"];
                 };
             };
+            /** @description Scénario inconnu, archivé, ou que ce compte ne lit pas. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Un autre exercice est ouvert, ou celui-ci n'en est plus là. */
             409: {
                 headers: {
@@ -25187,6 +25211,249 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ScenariosController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioContentDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+            /** @description Paramètre manquant pour cet aléa, ou bilan hors bornes. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScenariosController_trial: {
+        parameters: {
+            query: {
+                /** @description Nom exact de la région (« Marrakech-Safi »). */
+                region: string;
+                /** @description Blessés à hospitaliser, urgences absolues comprises. Défaut : 0. */
+                injured?: number;
+                /** @description Urgences absolues, comprises dans les blessés. Défaut : 0. */
+                urgent?: number;
+                /** @description Morts. Défaut : 0. */
+                dead?: number;
+                /** @description Personnes à héberger. Défaut : 0. */
+                sheltered?: number;
+                /** @description Unités à engager. Défaut : 0. */
+                units?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TrialReport */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialReport"];
+                };
+            };
+            /** @description Région inconnue, ou bilan hors bornes */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScenariosController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioContentDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioResultDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_lesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioLessonDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioLinkDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
+            };
+        };
+    };
+    ScenariosController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioStatusDto"];
+            };
+        };
+        responses: {
+            /** @description ScenariosRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenariosRegisterView"];
+                };
             };
         };
     };
@@ -26016,249 +26283,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    ScenariosController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-        };
-    };
-    ScenariosController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScenarioContentDto"];
-            };
-        };
-        responses: {
-            /** @description ScenariosRegisterView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-            /** @description Paramètre manquant pour cet aléa, ou bilan hors bornes. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ScenariosController_trial: {
-        parameters: {
-            query: {
-                /** @description Nom exact de la région (« Marrakech-Safi »). */
-                region: string;
-                /** @description Blessés à hospitaliser, urgences absolues comprises. Défaut : 0. */
-                injured?: number;
-                /** @description Urgences absolues, comprises dans les blessés. Défaut : 0. */
-                urgent?: number;
-                /** @description Morts. Défaut : 0. */
-                dead?: number;
-                /** @description Personnes à héberger. Défaut : 0. */
-                sheltered?: number;
-                /** @description Unités à engager. Défaut : 0. */
-                units?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TrialReport */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrialReport"];
-                };
-            };
-            /** @description Région inconnue, ou bilan hors bornes */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ScenariosController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-        };
-    };
-    ScenariosController_edit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScenarioContentDto"];
-            };
-        };
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-        };
-    };
-    ScenariosController_record: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScenarioResultDto"];
-            };
-        };
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-        };
-    };
-    ScenariosController_lesson: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScenarioLessonDto"];
-            };
-        };
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-        };
-    };
-    ScenariosController_link: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScenarioLinkDto"];
-            };
-        };
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
-            };
-        };
-    };
-    ScenariosController_setStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ScenarioStatusDto"];
-            };
-        };
-        responses: {
-            /** @description ScenariosRegisterView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScenariosRegisterView"];
-                };
             };
         };
     };
