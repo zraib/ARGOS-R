@@ -10,7 +10,7 @@
 // ============================================================================
 
 import { useState, type PointerEvent } from "react";
-import { timeTicks } from "@/lib/charts/scale";
+import { monthTicks, timeTicks } from "@/lib/charts/scale";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { ChartTip, TipRow } from "@/components/charts/ChartTip";
 import { useWidth } from "@/components/charts/useWidth";
@@ -26,6 +26,8 @@ export interface ScatterPoint {
   facts: readonly { label: string; value: string }[];
 }
 
+/** Au-delà de deux mois, l'axe se lit en mois. */
+const MONTHS_FROM = 62 * 86_400_000;
 const PAD = { top: 12, right: 12, bottom: 24, left: 30 };
 
 export function TimeScatter({ label, from, to, points, floor, top, format, selected, onOpen, height = 240 }: {
@@ -50,6 +52,11 @@ export function TimeScatter({ label, from, to, points, floor, top, format, selec
   const x = (t: number) => PAD.left + ((t - from) / Math.max(1, to - from)) * innerW;
   const y = (v: number) => PAD.top + innerH - ((Math.min(top, Math.max(floor, v)) - floor) / Math.max(1, top - floor)) * innerH;
   const ticks = Array.from({ length: top - floor + 1 }, (_, i) => floor + i);
+  const room = Math.max(2, Math.floor(innerW / 72));
+  const axis =
+    to - from > MONTHS_FROM
+      ? monthTicks(from, to, room).map((t) => ({ t, text: f.month(t) }))
+      : timeTicks(from, to, room).map(({ t, day }) => ({ t, text: day ? f.dayShort(t) : f.time(t) }));
   // Les plus gros d'abord : un petit point reste atteignable par-dessus.
   const marks = [...points].sort((a, b) => b.r - a.r).map((p) => ({ p, x: x(p.t), y: y(p.v) }));
   const cur = marks.find((m) => m.p.id === hover);
@@ -84,8 +91,8 @@ export function TimeScatter({ label, from, to, points, floor, top, format, selec
             <text x={PAD.left - 6} y={y(v) + 4} textAnchor="end" fontSize={11} className="fill-fg-3 tabular-nums">{format(v)}</text>
           </g>
         ))}
-        {timeTicks(from, to, Math.max(2, Math.floor(innerW / 72))).map(({ t, day }) => (
-          <text key={t} x={x(t)} y={height - 7} textAnchor={x(t) > W - 26 ? "end" : "middle"} fontSize={11} className="fill-fg-3 tabular-nums">{day ? f.dayShort(t) : f.time(t)}</text>
+        {axis.map(({ t, text }) => (
+          <text key={t} x={x(t)} y={height - 7} textAnchor={x(t) > W - 26 ? "end" : "middle"} fontSize={11} className="fill-fg-3 tabular-nums">{text}</text>
         ))}
         {marks.map((m) => {
           const on = m.p.id === hover || m.p.id === selected;

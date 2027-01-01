@@ -216,36 +216,7 @@ export interface ModulesDict {
     kind_morgue: string;
   };
   analytics: {
-    kpi_response: string;
-    kpi_evac_admit: string;
-    kpi_closed: string;
-    response_times: string;
-    incident_trend: string;
-    resource_util: string;
-    hospital_sat: string;
-    triage_outcomes: string;
     severity_dist: string;
-    minutes: string;
-    title: string; live: string; synth_title: string;
-    st_attention: string; st_nominal: string; synth_tension: string; synth_critical: string; synth_nominal: string;
-    hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string;
-    kpi_remaining: string; section_charts: string;
-    ch_today: string; ch_yesterday: string; ch_day_today: string;
-    ch_peak: string;
-    ch_ref: string; ch_high_found: string; ch_no_critical: string;
-    note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
-    /** Sous-ligne d'un délai : nombre de mesures ({n}) sur la fenêtre ({d} jours). */
-    kpi_response_sub: string; kpi_evac_sub: string; kpi_no_measure: string;
-    /** Sous-ligne des unités déployées : sur combien d'unités enregistrées. */
-    kpi_units_sub: string;
-    ch_steps: string; ch_triage_records: string; step_samples: string;
-    /** Étapes mesurées (clés rendues par `GET /analytics`). */
-    steps: { alert_accept: string; accept_depart: string; depart_onsite: string; triage_evac: string; evac_admit: string };
-    /** Issues d'une fiche de triage (clés rendues par `GET /analytics`). */
-    outcomes: { hospital: string; released: string; evacuating: string; on_site: string; deceased: string };
-    /** Ce que mesure chaque barre de « Utilisation des moyens ». */
-    means: { units: string; equipment: string; beds: string };
-    ch_measured: string;
     /** Aucun établissement n'a déclaré son occupation. */
     note_no_reports: string;
   };

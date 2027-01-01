@@ -90,6 +90,7 @@ dépendance runtime.
 | [0082](0082-une-unite-sur-zone-se-lit-a-son-operation.md) | Sur la carte et dans tout calcul de distance, une unité arrivée sur zone est à son opération, plus à sa garnison |
 | [0083](0083-la-vigilance-se-mesure.md) | Sept aléas comparés à des seuils sourcés, par province et sur sept jours ; la vigilance est confrontée aux plans, unités, lits et abris ; inconnu n'est pas vert |
 | [0084](0084-un-plan-declenche-fait-agir.md) | Un plan couvre des aléas et des régions et confie des actions datées à des fonctions ; déclenché, il prévient, se coche, et se lève avec l'opération ; le tableau ORSEC montre qui commande en schéma |
+| [0085](0085-treize-mois-pour-preparer-la-suite.md) | « Analytique » devient « Retour d'expérience » : treize mois d'opérations, délais en médiane, ce qui revient sans plan, quand, où l'on arrive tard, ce qui dure, ce qu'on en a retenu |
 
 ## Écrire un ADR
 

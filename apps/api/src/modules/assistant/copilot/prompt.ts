@@ -94,7 +94,7 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
   // des moyens, issues des fiches de triage. Environ 1 500 caractères.
   if (answer.analytics) {
     const a = answer.analytics;
-    type AnalytiqueBar = { label?: string; nom?: string; ville?: string; valeur: number; couleur: string };
+    type AnalytiqueBar = { label?: string; nom?: string; ville?: string; valeur: number };
     const cleanBar = (b: Bar, removeId = true): AnalytiqueBar => {
       let lbl = b.label.replace(/\s*…\s*$/g, "").replace(/\.{3,}\s*$/g, "").trim();
       if (removeId) lbl = lbl.replace(/^\[[^\]]+\]\s*/g, "");
@@ -104,10 +104,9 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
           nom: lbl.slice(0, idx).trim(),
           ville: lbl.slice(idx + 1).trim(),
           valeur: b.value,
-          couleur: b.couleur,
         };
       }
-      return { label: lbl, valeur: b.value, couleur: b.couleur };
+      return { label: lbl, valeur: b.value };
     };
     data.analytique = {
       kpis: {

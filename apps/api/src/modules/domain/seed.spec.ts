@@ -121,7 +121,7 @@ describe("V-4 — jeu de démonstration", () => {
   it("les opérations ont de quoi remplir un tableau de bord", () => {
     // Le jeu précédent n'avait ni description, ni bilan, ni intervenants : les
     // tableaux de bord de V-3 y étaient vides.
-    for (const inc of SEED_INCIDENTS) {
+    for (const inc of SEED_INCIDENTS.filter((i) => !i.archived)) {
       expect(inc.desc?.length ?? 0).toBeGreaterThan(40);
       expect(inc.casualties).toBeDefined();
       expect((inc.responders?.units.length ?? 0) + (inc.responders?.hospitals.length ?? 0)).toBeGreaterThan(0);

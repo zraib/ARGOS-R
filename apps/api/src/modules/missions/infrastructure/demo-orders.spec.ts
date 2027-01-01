@@ -82,14 +82,15 @@ describe("ordres de démonstration", () => {
     await repo.save({ ...touched, state: "cancelled", reason: "Relevée" });
     await start();
     expect(await repo.findById(u2.id)).toEqual({ ...touched, state: "cancelled", reason: "Relevée" });
-    expect(await repo.findAll({ kind: "order", toEntity: "U2" })).toHaveLength(1);
+    expect(await repo.findAll({ kind: "order", toEntity: "U2", incidentId: "INC-2616" })).toHaveLength(1);
 
     const without = SEED_INCIDENTS.map((i) => (i.id === "INC-2614" ? { ...i, responders: { units: [], hospitals: [] } } : i));
     const other = station(without, new InMemoryMissionRepository());
     const elsewhere: MissionSnapshot = { ...touched, id: "M-0001", incidentId: "INC-2612", state: "accepted", to: { role: "resp_unit", entity: "U4" }, payload: { kind: "order", unitId: "U4" } };
     await other.repo.save(elsewhere);
     await other.start();
-    const orders = await other.repo.findAll({ kind: "order" });
+    const past = new Set(SEED_INCIDENTS.filter((i) => i.archived).map((i) => i.id));
+    const orders = (await other.repo.findAll({ kind: "order" })).filter((m) => !past.has(m.incidentId ?? ""));
     expect(orders.some((m) => m.to.entity === "U1")).toBe(false);
     expect(orders.filter((m) => m.to.entity === "U4").map((m) => m.incidentId)).toEqual(["INC-2612"]);
   });

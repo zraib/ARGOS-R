@@ -21,20 +21,8 @@ export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 /** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */
 export type Shelter = Schemas["Shelter"];
 
-/** Analytique de la station (réponse de `GET /analytics`, contrat OpenAPI). */
+/** Le retour d'expérience (réponse de `GET /analytics`, contrat OpenAPI). */
 export type Analytics = Schemas["AnalyticsView"];
-
-/** Analytique vide : avant chargement, ou pour un compte qui ne la lit pas. */
-export const EMPTY_ANALYTICS: Analytics = {
-  kpis: { avgResponse: null, evacAdmit: null, closedRate: null, unitsDeployed: null },
-  samples: { avgResponse: 0, evacAdmit: 0, units: 0 },
-  windowDays: 30,
-  responseTimes: null,
-  incidentTrend: [],
-  resourceUtil: [],
-  hospitalSat: [],
-  triageOutcomes: null,
-};
 
 /** Catalogue complet des modules opérationnels (réponse de `GET /catalog`, contrat OpenAPI). */
 export type Catalog = Schemas["Catalog"];

@@ -14,16 +14,16 @@ import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { SeismicEvent } from "@/modules/domain/seismic.service";
 import type { RiskPrediction } from "@/modules/domain/risk.types";
-import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
-import type { AnalyticsBar } from "@/modules/analytics/domain/analytics";
+import type { StationIndicators } from "@/modules/analytics/application/analytics.service";
+import type { IndicatorBar } from "@/modules/analytics/domain/indicators";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { TransportMovement } from "@/modules/transport/application/transport.service";
 import { declaredMs } from "@/shared/stamp";
 import { zone } from "./clock";
 
 export type { AlertLevel, DashStats, EquipItem, Hospital, Incident, OrsecBoardView, RiskPrediction, SeismicEvent, Shelter, TransportMovement, Unit };
-export type Analytics = AnalyticsView;
-export type Bar = AnalyticsBar;
+export type Analytics = StationIndicators;
+export type Bar = IndicatorBar;
 export type IncidentType = string;
 
 /** Jour et heure courts, en français, à l'heure du poste (« 15 déc., 06:42 »). */

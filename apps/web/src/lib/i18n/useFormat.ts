@@ -8,6 +8,8 @@ import {
   formatDateTime,
   formatDayShort,
   formatDayTime,
+  formatMonth,
+  formatMonthLong,
   formatNumber,
   formatPercent,
   formatTime,
@@ -34,6 +36,10 @@ export interface Formats {
   weekday: (v: Instant) => string;
   /** « samedi 2 janvier » */
   weekdayLong: (v: Instant) => string;
+  /** « janv. » */
+  month: (v: Instant) => string;
+  /** « janvier 2027 » */
+  monthLong: (v: Instant) => string;
   /** L'heure aujourd'hui, le jour et l'heure sinon. */
   when: (v: Instant) => string;
 }
@@ -57,6 +63,8 @@ export function useFormat(): Formats {
       dayShort: (v) => formatDayShort(v, lang),
       weekday: (v) => formatWeekday(v, lang),
       weekdayLong: (v) => formatWeekdayLong(v, lang),
+      month: (v) => formatMonth(v, lang),
+      monthLong: (v) => formatMonthLong(v, lang),
       when: (v) => formatWhen(v, lang),
     }),
     [lang],

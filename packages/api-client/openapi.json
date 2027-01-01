@@ -11722,7 +11722,7 @@
     },
     "/api/analytics": {
       "get": {
-        "operationId": "AnalyticsController_view",
+        "operationId": "AnalyticsController_review",
         "parameters": [],
         "responses": {
           "200": {
@@ -11741,7 +11741,7 @@
             "bearer": []
           }
         ],
-        "summary": "Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage",
+        "summary": "Retour d'expérience sur treize mois : ce qui revient par région et par nature, les mois et les heures, le délai de chaque étape, la durée des opérations, et chaque opération que le compte voit, avec ce qu'on en a retenu",
         "tags": [
           "analytics"
         ]
@@ -22828,139 +22828,137 @@
           "at"
         ]
       },
-      "AnalyticsBar": {
-        "description": "Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur.",
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Clé stable de la barre, quand l'écran la traduit (étapes, moyens, issues du triage)."
-          },
-          "label": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number"
-          },
-          "couleur": {
-            "type": "string"
-          },
-          "samples": {
-            "type": "number",
-            "description": "Nombre de mesures derrière une moyenne."
-          }
-        },
-        "required": [
-          "label",
-          "value",
-          "couleur"
-        ]
-      },
       "AnalyticsView": {
         "type": "object",
         "properties": {
-          "kpis": {
-            "type": "object",
-            "properties": {
-              "avgResponse": {
-                "type": "number",
-                "nullable": true,
-                "description": "Délai moyen alerte → arrivée sur site d'une unité engagée (min), sur la fenêtre ; `null` sans mesure."
-              },
-              "evacAdmit": {
-                "type": "number",
-                "nullable": true,
-                "description": "Délai moyen départ en évacuation → admission à l'hôpital (min), sur la fenêtre ; `null` sans mesure."
-              },
-              "closedRate": {
-                "type": "number",
-                "nullable": true,
-                "description": "Part des incidents clos (%) ; `null` sans incident."
-              },
-              "unitsDeployed": {
-                "type": "number",
-                "nullable": true,
-                "description": "Part des unités déployées (%) ; `null` sans unité."
-              }
-            },
-            "required": [
-              "avgResponse",
-              "evacAdmit",
-              "closedRate",
-              "unitsDeployed"
-            ]
+          "since": {
+            "type": "string",
+            "description": "Premier jour compté (ISO 8601)."
           },
-          "samples": {
-            "type": "object",
-            "properties": {
-              "avgResponse": {
-                "type": "number"
-              },
-              "evacAdmit": {
-                "type": "number"
-              },
-              "units": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "avgResponse",
-              "evacAdmit",
-              "units"
-            ],
-            "description": "Ce qu'il y a derrière les indicateurs : nombre de mesures des deux délais, nombre d'unités enregistrées."
-          },
-          "windowDays": {
+          "operations": {
             "type": "number",
-            "description": "Fenêtre des délais, en jours."
+            "description": "Opérations déclarées sur la période, dans toute la station."
           },
-          "responseTimes": {
+          "recurring": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AnalyticsBar"
+              "$ref": "#/components/schemas/RecurringFact"
+            }
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthFact"
             },
+            "description": "Treize mois, du plus ancien au mois en cours ; un mois calme y est, vide."
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HourFact"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "accept_depart",
+                        "alert_accept",
+                        "depart_onsite",
+                        "evac_admit",
+                        "triage_evac"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "$ref": "#/components/schemas/Spread"
+                }
+              ]
+            },
+            "description": "Les étapes mesurées, dans l'ordre du parcours."
+          },
+          "arrival": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Spread"
+              }
+            ],
             "nullable": true,
-            "description": "Délai moyen de chaque étape mesurée sur la fenêtre (min) ; `null` sans aucune mesure."
+            "description": "De l'ordre donné à l'arrivée sur zone."
           },
-          "incidentTrend": {
+          "arrivalByRegion": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AnalyticsBar"
+              "allOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "region": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "region"
+                  ]
+                },
+                {
+                  "$ref": "#/components/schemas/Spread"
+                }
+              ]
             },
-            "description": "Incidents déclarés par jour sur 7 jours (dates réelles seulement)."
+            "description": "Le même délai, région par région, de la plus lente à la plus rapide."
           },
-          "resourceUtil": {
+          "lastedByType": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AnalyticsBar"
+              "allOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ]
+                },
+                {
+                  "$ref": "#/components/schemas/Spread"
+                }
+              ]
             },
-            "description": "Taux par famille de moyens — seulement celles qu'on mesure (unités, équipements, hôpitaux)."
+            "description": "Durée d'une opération close, par nature."
           },
-          "hospitalSat": {
+          "reviews": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AnalyticsBar"
+              "$ref": "#/components/schemas/OperationReview"
             },
-            "description": "Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres."
-          },
-          "triageOutcomes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnalyticsBar"
-            },
-            "nullable": true,
-            "description": "Où en sont les victimes triées (toutes les fiches) ; `null` sans fiche."
+            "description": "Les opérations que le lecteur voit, la plus récente d'abord."
           }
         },
         "required": [
-          "kpis",
-          "samples",
-          "windowDays",
-          "responseTimes",
-          "incidentTrend",
-          "resourceUtil",
-          "hospitalSat",
-          "triageOutcomes"
+          "since",
+          "operations",
+          "recurring",
+          "months",
+          "hours",
+          "steps",
+          "arrival",
+          "arrivalByRegion",
+          "lastedByType",
+          "reviews"
         ]
       },
       "AnnouncedView": {
@@ -28644,6 +28642,28 @@
           "nIncidents"
         ]
       },
+      "HourFact": {
+        "description": "Déclarations d'un jour de la semaine, dans une tranche de six heures.",
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "number",
+            "description": "0 = lundi."
+          },
+          "slot": {
+            "type": "number",
+            "description": "0 = de minuit à 6 h."
+          },
+          "operations": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "day",
+          "slot",
+          "operations"
+        ]
+      },
       "HouseholdView": {
         "description": "Une famille telle que l'écran la reçoit ; sans le nom ni la remarque pour qui ne les lit pas.",
         "type": "object",
@@ -31317,6 +31337,38 @@
           "updatedAt"
         ]
       },
+      "MonthFact": {
+        "description": "Un mois du calendrier, et les opérations déclarées par nature.",
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "description": "« 2026-11 »."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "operations": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "type",
+                "operations"
+              ]
+            }
+          }
+        },
+        "required": [
+          "month",
+          "types"
+        ]
+      },
       "MorgueSite": {
         "description": "Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain.",
         "type": "object",
@@ -32520,6 +32572,88 @@
         },
         "required": [
           "ok"
+        ]
+      },
+      "OperationReview": {
+        "description": "Une opération passée ou en cours, telle que le lecteur la voit.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "declaredAt": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "firstOnSite": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minutes de la déclaration à la première unité sur zone ; `null` : aucune arrivée notée."
+          },
+          "lasted": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minutes de la déclaration à la clôture ; `null` tant qu'elle court."
+          },
+          "casualties": {
+            "type": "object",
+            "properties": {
+              "dead": {
+                "type": "number"
+              },
+              "injured": {
+                "type": "number"
+              },
+              "missing": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "dead",
+              "injured",
+              "missing"
+            ],
+            "nullable": true
+          },
+          "lesson": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "byName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "byName"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "region",
+          "declaredAt",
+          "closed",
+          "firstOnSite",
+          "lasted",
+          "casualties",
+          "lesson"
         ]
       },
       "OrderNotice": {
@@ -35083,6 +35217,32 @@
           "fields",
           "before",
           "after"
+        ]
+      },
+      "RecurringFact": {
+        "description": "Ce qui s'est produit dans une région, d'une même nature.",
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Identifiant du type d'incident."
+          },
+          "operations": {
+            "type": "number"
+          },
+          "last": {
+            "type": "string",
+            "description": "La dernière déclaration (ISO 8601)."
+          }
+        },
+        "required": [
+          "region",
+          "type",
+          "operations",
+          "last"
         ]
       },
       "Reference": {
@@ -37913,6 +38073,29 @@
         },
         "required": [
           "lastName"
+        ]
+      },
+      "Spread": {
+        "description": "Un délai, tel qu'on le lit : ce que fait un cas sur deux, et ce que dépasse un cas sur dix.",
+        "type": "object",
+        "properties": {
+          "samples": {
+            "type": "number",
+            "description": "Nombre de mesures."
+          },
+          "median": {
+            "type": "number",
+            "description": "Un cas sur deux prend moins (min)."
+          },
+          "slow": {
+            "type": "number",
+            "description": "Neuf cas sur dix prennent moins (min) ; en dessous de dix mesures, le plus long."
+          }
+        },
+        "required": [
+          "samples",
+          "median",
+          "slow"
         ]
       },
       "StandingItem": {

@@ -92,7 +92,7 @@ export class ModuleCopilotData implements CopilotDataSource {
     const [movements, quakes, analytics] = await Promise.all([
       holds("dispatch:view") ? this.movements(viewer, scope, means) : Promise.resolve([]),
       holds("seismic:view") ? this.quakes() : Promise.resolve([]),
-      holds("analytics:view") ? this.m.analytics.view(means.sees).catch(() => null) : Promise.resolve(null),
+      holds("analytics:view") ? this.m.analytics.indicators(means.sees).catch(() => null) : Promise.resolve(null),
     ]);
 
     return { incidents, units, hospitals, shelters, movements, equipment, quakes, dashStats, alertLevel, orsecBoard, riskPredictions, analytics };

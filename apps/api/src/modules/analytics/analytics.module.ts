@@ -1,5 +1,5 @@
 // ============================================================================
-// IRIS — module de l'analytique (voir domain/analytics.ts)
+// IRIS — module de l'analytique (voir domain/review.ts)
 //
 // Il lit trois registres sans en écrire aucun : le domaine, les missions et
 // le triage. C'est lui qui dépend d'eux, jamais l'inverse.

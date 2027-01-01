@@ -473,7 +473,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Les mouvements de transport des incidents que le compte voit, avec leur position du moment (`dispatch:view`). */
     getTransportMovements: () => client.GET("/api/transport/movements"),
     getCatalog: () => client.GET("/api/catalog"),
-    /** Analytique de la station : délais sur 30 jours, tendance, utilisation, saturation, issues du triage. */
+    /** Retour d'expérience : treize mois d'opérations, délais, ce qui revient, ce qu'on en a retenu. */
     getAnalytics: () => client.GET("/api/analytics"),
     /** Les canaux où ce compte entre par sa fonction, ses canaux privés, ses conversations, et les invitations qui l'attendent. */
     getComms: () => client.GET("/api/comms"),

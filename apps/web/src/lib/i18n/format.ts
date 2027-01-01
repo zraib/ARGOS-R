@@ -101,6 +101,16 @@ export function formatWeekdayLong(v: Instant, lang?: Lang): string {
   return instant(v)?.toLocaleDateString(localeOf(lang), { weekday: "long", day: "numeric", month: "long" }) ?? "—";
 }
 
+/** « janv. » : un mois sous une colonne. */
+export function formatMonth(v: Instant, lang?: Lang): string {
+  return instant(v)?.toLocaleDateString(localeOf(lang), { month: "short" }) ?? "—";
+}
+
+/** « janvier 2027 » : le même mois, dans une phrase. */
+export function formatMonthLong(v: Instant, lang?: Lang): string {
+  return instant(v)?.toLocaleDateString(localeOf(lang), { month: "long", year: "numeric" }) ?? "—";
+}
+
 /** Le même jour que `now`, à l'heure du poste. */
 export function isToday(v: Instant, now: Instant = new Date()): boolean {
   const d = instant(v);

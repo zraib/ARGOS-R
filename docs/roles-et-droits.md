@@ -121,7 +121,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unités / Équipes | L A | L | L | L |
 | Centre de communication | L | L | L | L |
 | Rapports d'incidents | L A | L | L | L |
-| Analytique | L | L | L | L |
+| Retour d'expérience | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Gestion des utilisateurs | L A M | · | · | · |
 | Paramètres | L M | · | · | · |
@@ -176,7 +176,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unités / Équipes | L | L | L | L |
 | Centre de communication | L | L | L | L |
 | Rapports d'incidents | L A | L | L A | L |
-| Analytique | L | L | L | L |
+| Retour d'expérience | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Répartiteur | L A M | · | L A M | L A M |
 | Engagement de personnel, de véhicules et de matériel | L A M | · | L A M | L A M |
@@ -227,7 +227,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unités / Équipes | L | L | L | L |
 | Centre de communication | L | L | L | L |
 | Rapports d'incidents | L | L | L | L |
-| Analytique | L | L | L | L |
+| Retour d'expérience | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Répartiteur | L A M | L | L A M | L A M |
 | Engagement de personnel, de véhicules et de matériel | L | L | L | L |
@@ -277,7 +277,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unités / Équipes | L | L | L | L | L | L | L |
 | Centre de communication | L | L | L | L | L | L | L |
 | Rapports d'incidents | L | L | L A | L A | L | L | L |
-| Analytique | L | L | L | L | L | L | L |
+| Retour d'expérience | L | L | L | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
 | Répartiteur | · | L A M | L | L A M | L A M | · | · |
 | Engagement de personnel, de véhicules et de matériel | · | L | L | L A M | L A M | · | · |
@@ -326,7 +326,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Gestion Équipement | · | · | · | · | · | L | L A M |
 | Unités / Équipes | · | · | · | · | · | L | L |
 | Centre de communication | L | L | L | L | L | L | L |
-| Analytique | · | · | · | · | · | L | · |
+| Retour d'expérience | · | · | · | · | · | L | · |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
 | Déploiement d'un hôpital de campagne | L A | · | · | · | · | · | · |
 | Déploiement d'une morgue mobile | L A | · | · | · | · | · | · |

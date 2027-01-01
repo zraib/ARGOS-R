@@ -41,19 +41,28 @@ describe("Analytique — droits et délais mesurés via HTTP", () => {
   it("lecture : les rôles qui tiennent analytics:view ; les autres reçoivent 403", async () => {
     for (const role of ["admin", "strategic", "wali", "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "resp_unit"]) {
       const res = await base().get("/api/analytics").set(await auth(role)).expect(200);
-      expect(res.body).toMatchObject({ windowDays: 30, kpis: expect.any(Object), samples: expect.any(Object), incidentTrend: expect.any(Array) });
+      expect(res.body).toMatchObject({ operations: expect.any(Number), recurring: expect.any(Array), months: expect.any(Array), steps: expect.any(Array), reviews: expect.any(Array) });
     }
     for (const role of ["resp_hospital", "resp_shelter", "resp_morgue"]) {
       await base().get("/api/analytics").set(await auth(role)).expect(403);
     }
   });
 
-  it("le catalogue ne porte plus l'analytique", async () => {
-    const res = await base().get("/api/catalog").set(await auth("admin")).expect(200);
-    expect(res.body).not.toHaveProperty("analytics");
+  it("les comptes sont ceux de la station, les opérations nommées celles que le compte voit", async () => {
+    const admin = (await base().get("/api/analytics").set(await auth("admin")).expect(200)).body;
+    // Un wali sans région ne voit aucune opération ; un chef de PC tactique non déployé non plus.
+    for (const role of ["wali", "pct_chef"]) {
+      const res = (await base().get("/api/analytics").set(await auth(role)).expect(200)).body;
+      expect(res.operations).toBe(admin.operations);
+      expect(res.reviews).toEqual([]);
+      expect(JSON.stringify(res)).not.toContain(admin.reviews[0].title);
+    }
+    expect(admin.reviews.length).toBeGreaterThan(20);
+    // Les pertes militaires n'entrent dans aucun bilan de cette vue (ADR 0050).
+    expect(JSON.stringify(admin)).not.toMatch(/military/i);
   });
 
-  it("une unité engagée qui accepte, part et arrive donne l'alerte → sur site", async () => {
+  it("une unité engagée qui accepte, part et arrive entre dans les délais", async () => {
     const lire = async () => (await base().get("/api/analytics").set(await auth("admin")).expect(200)).body;
     const avant = await lire();
     const coia = await auth("coia", "a.berrami");
@@ -65,21 +74,18 @@ describe("Analytique — droits et délais mesurés via HTTP", () => {
       .send({ incidentId: "INC-2613", label: "1er GI — renfort sur zone", to: { role: "resp_unit", entity: "U2" }, payload: { kind: "order", unitId: "U2" } })
       .expect(201);
     const id = issued.body.id as string;
-    const accepted = await base().post(`/api/missions/${id}/accept`).set(u2).send({}).expect(201);
-    expect(Date.parse(accepted.body.acceptedAt)).not.toBeNaN();
+    await base().post(`/api/missions/${id}/accept`).set(u2).send({}).expect(201);
     await base().post(`/api/missions/${id}/milestone`).set(u2).send({ key: "en_route" }).expect(201);
     await base().post(`/api/missions/${id}/milestone`).set(u2).send({ key: "on_site" }).expect(201);
 
     const apres = await lire();
-    expect(apres.samples.avgResponse).toBe(avant.samples.avgResponse + 1);
-    expect(apres.kpis.avgResponse).toEqual(expect.any(Number));
-    expect(apres.responseTimes.map((b: { key: string }) => b.key)).toEqual(expect.arrayContaining(["alert_accept", "accept_depart", "depart_onsite"]));
+    expect(apres.arrival.samples).toBe(avant.arrival.samples + 1);
+    const casa = (x: typeof apres) => x.arrivalByRegion.find((r: { region: string }) => r.region === "Casablanca-Settat").samples;
+    expect(casa(apres)).toBe(casa(avant) + 1);
   });
 
-  it("les issues du triage se lisent sur les fiches de démonstration", async () => {
-    const res = await base().get("/api/analytics").set(await auth("strategic")).expect(200);
-    const total = (res.body.triageOutcomes as { value: number }[]).reduce((s, b) => s + b.value, 0);
-    const triage = await base().get("/api/triage").set(await auth("admin")).expect(200);
-    expect(total).toBe(triage.body.victims.length);
+  it("un civil ne mesure que ses moyens", async () => {
+    const samples = async (role: string) => (await base().get("/api/analytics").set(await auth(role)).expect(200)).body.arrival?.samples ?? 0;
+    expect(await samples("pco_operations")).toBeLessThan(await samples("admin"));
   });
 });

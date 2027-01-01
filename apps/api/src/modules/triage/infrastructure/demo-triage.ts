@@ -106,6 +106,11 @@ function stageOf(color: TriageColor, i: number, point: DemoPoint): TriageStage {
   return (["hospital", "released", "released", "site", "site"] as const)[i % 5];
 }
 
+/** Minutes au point avant le départ, puis sur la route : l'urgence absolue part la première, et aucun trajet ne ressemble au précédent. */
+const WAIT: Record<TriageColor, number> = { red: 16, yellow: 27, green: 41, black: 0 };
+const waitOf = (color: TriageColor, order: number): number => WAIT[color] + ((order * 13) % 12);
+const rideOf = (order: number): number => 32 + ((order * 17) % 41);
+
 /** Rang de départ : les victimes déjà parties ont été triées les premières. */
 const AGE_RANK: Record<TriageStage, number> = { hospital: 0, released: 1, evacuating: 2, site: 3, morgue: 4 };
 
@@ -157,13 +162,14 @@ export function demoTriageState(now: Date): TriageState {
     const upgraded = d.color === "red" && d.i % 4 === 3;
     const history: TriageEvent[] = [event("tagged", taggedAgo, d.point.medic, { color: upgraded ? "yellow" : d.color })];
     if (upgraded) history.push(event("retriaged", taggedAgo - 6, d.point.medic, { color: "red" }));
-    const reservedAgo = Math.max(9, taggedAgo - 18);
+    const wait = waitOf(d.color, d.order);
+    const reservedAgo = Math.max(9, taggedAgo - wait + 7);
     if (d.point.entry) {
       if (d.stage === "hospital") history.push(event("moved", Math.max(4, taggedAgo - 15), d.point.medic, { stage: "hospital", destination }));
     } else if (to) {
       history.push(event("bed_reserved", reservedAgo, REGULATEUR, { destination }));
-      history.push(event("moved", Math.max(8, taggedAgo - 25), REGULATEUR, { stage: "evacuating", destination }));
-      if (d.stage === "hospital") history.push(event("moved", Math.max(4, taggedAgo - 70), REGULATEUR, { stage: "hospital", destination }));
+      history.push(event("moved", Math.max(8, taggedAgo - wait), REGULATEUR, { stage: "evacuating", destination }));
+      if (d.stage === "hospital") history.push(event("moved", Math.max(4, taggedAgo - wait - rideOf(d.order)), REGULATEUR, { stage: "hospital", destination }));
     }
     if (d.stage === "released") history.push(event("moved", Math.max(4, taggedAgo - 40), d.point.medic, { stage: "released" }));
     const notes = NOTES[d.color];

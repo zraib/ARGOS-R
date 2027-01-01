@@ -189,6 +189,8 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // voient aussitôt, sans attendre le relevé périodique.
           missionsReload ??= throttledReload(() => void get().loadMissions());
           missionsReload();
+          // Une unité partie ou arrivée change les délais du retour d'expérience.
+          if (get().analytics) get().reloadAnalytics();
           return;
         }
         if (e.kind === "orsec") {
@@ -243,8 +245,8 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           return;
         }
         if (e.kind === "triage") {
-          // Un point de tri ou une fiche a changé : même règle. L'analytique
-          // (délais d'évacuation, issues du triage) se relit aussi.
+          // Un point de tri ou une fiche a changé : même règle. Les délais
+          // d'évacuation du retour d'expérience se relisent aussi.
           if (get().triageBoard) void get().loadTriage();
           if (get().analytics) get().reloadAnalytics();
           return;

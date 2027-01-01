@@ -114,16 +114,18 @@ export function computeStats(snap: DomainSnapshot, now: Date = new Date()): Dash
   const evolution = parJour(snap.incidents, 30, now).map((j) => ({ d: jjmm(j.day), opened: j.opened, closed: j.closed }));
   const undated = snap.incidents.filter((i) => !i.createdAt || Number.isNaN(Date.parse(i.createdAt))).length;
 
+  // Une opération archivée est de l'histoire : ni sa gravité ni son état ne pèsent sur le moment.
+  const current = snap.incidents.filter((i) => !i.archived);
   const severity = {
-    high: snap.incidents.filter((i) => i.sev === "high").length,
-    medium: snap.incidents.filter((i) => i.sev === "medium").length,
-    low: snap.incidents.filter((i) => i.sev === "low").length,
+    high: current.filter((i) => i.sev === "high").length,
+    medium: current.filter((i) => i.sev === "medium").length,
+    low: current.filter((i) => i.sev === "low").length,
   };
 
   const status = {
-    open: snap.incidents.filter((i) => i.st === "open").length,
-    prog: snap.incidents.filter((i) => i.st === "prog").length,
-    closed: snap.incidents.filter((i) => i.st === "closed").length,
+    open: current.filter((i) => i.st === "open").length,
+    prog: current.filter((i) => i.st === "prog").length,
+    closed: current.filter((i) => i.st === "closed").length,
   };
 
   // Saturation hospitalière : réseau militaire en tête (chaîne de
@@ -144,7 +146,7 @@ export function computeStats(snap: DomainSnapshot, now: Date = new Date()): Dash
   // Le bilan venait d'une CONSTANTE du tableau ORSEC de démonstration (42 décès,
   // 318 blessés…) : un poste réel affichait ces chiffres sans aucun incident.
   // Il est désormais la somme des bilans déclarés sur les incidents en cours.
-  const casualties = sumTolls(snap.incidents.filter((i) => !i.archived));
+  const casualties = sumTolls(current);
 
   return { evolution, undated, severity, status, casualties, hospitals, units };
 }
