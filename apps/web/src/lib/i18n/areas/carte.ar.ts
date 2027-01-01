@@ -87,7 +87,7 @@ export const CARTE_AR: CarteDict = {
   seed_range: "خط العرض بين −90 و90، وخط الطول بين −180 و180.",
   sim_progress: "تقدم المحاكاة",
   sim_computing: "جارٍ الحساب… {p}",
-  sim_reached_at: "بُلغت عند t + {t}",
+  sim_reached_at: "بُلغت عند ز + {t}",
   sim_clock_hm: "{h} س {m}",
   sec_results: "النتائج",
   sec_compute: "الحساب",

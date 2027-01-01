@@ -72,7 +72,9 @@ contient la course attendue de la tête : la maille va d'une trentaine de mètre
 (emprise de 24 km) à 250 m (190 km). L'opérateur ne règle pas cette emprise.
 
 La mer et les cellules sans altitude ne brûlent pas. La pente est bornée à
-45°.
+45°. Depuis l'ADR 0110, la mer est celle que la crue reconnaît (ADR 0103) :
+une nappe d'un seul tenant, à l'altitude zéro ou dessous, d'au moins 1 km².
+Une cuvette isolée que le relief donne à zéro n'arrête plus le feu.
 
 ### Ce qu'on lit
 

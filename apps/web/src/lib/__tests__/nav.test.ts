@@ -12,6 +12,7 @@ import {
   areaLabel,
   areaOf,
   areaVisible,
+  closureOf,
   detailOf,
   documentTitle,
   gateForPath,
@@ -210,6 +211,39 @@ describe("visibilité", () => {
     expect(itemVisible(epreuve, avec("resp_hospital", ["hospinet:view"]))).toBe(false);
     expect(itemVisible(air, avec("resp_unit", ["map:view"]))).toBe(false);
     expect(itemVisible(air, avec("pco_operations", ["map:view", "aviation:view"]))).toBe(true);
+  });
+
+  it("un modèle calculé dans le navigateur suit le registre des scénarios : sans lui, la section s'ouvre sur les exercices (ADR 0110)", () => {
+    const avec = (role: Role, permissions: NavContext["permissions"]): NavContext => ({ ...ctx(role), permissions });
+    const simulation = areaDef("simulation");
+    // Le responsable d'un hôpital ne lit pas le registre : il calculerait sans pouvoir ni relire ni garder.
+    const responsable = avec("resp_hospital", ["map:view", "hospinet:view", "exercises:view"]);
+    const planification = avec("far_planification", ["map:view", "scenarios:view", "exercises:view"]);
+    for (const key of ["simFire", "simFlood", "simQuake", "simTsunami"] as const) {
+      expect(itemVisible(navItem(key)!, responsable), key).toBe(false);
+      expect(itemVisible(navItem(key)!, planification), key).toBe(true);
+    }
+    expect(visibleGroups(simulation, responsable).flatMap((g) => g.items.map((it) => it.key))).toEqual(["exercises"]);
+    expect(itemVisible(simulation.home, responsable)).toBe(false);
+    expect(areaEntryHref(simulation, responsable)).toBe(HREF.exercises);
+    expect(areaEntryHref(simulation, planification)).toBe(HREF.simulators);
+    // Le registre ouvert à un rôle par l'administration lui ouvre les modèles avec lui.
+    expect(itemVisible(navItem("simQuake")!, avec("resp_hospital", ["map:view", "scenarios:view"]))).toBe(true);
+  });
+
+  it("closureOf dit pourquoi un écran est fermé, sans se tromper de raison", () => {
+    const avec = (role: Role, permissions: NavContext["permissions"]): NavContext => ({ ...ctx(role), permissions });
+    expect(closureOf(navItem("simFire")!, ctx("superadmin"))).toBeNull();
+    // La carte coupée pour tous : le simulateur le dit, et la carte elle-même est un module coupé.
+    expect(closureOf(navItem("simFire")!, ctx("superadmin", { map: false }))).toBe("map");
+    expect(closureOf(navItem("map")!, ctx("superadmin", { map: false }))).toBe("module");
+    expect(closureOf(navItem("simulation")!, ctx("superadmin", { simulation: false }))).toBe("module");
+    // La carte est là, c'est le rôle qui ne lit pas : ne pas accuser la carte.
+    expect(closureOf(navItem("simNrbc")!, avec("resp_hospital", ["map:view"]))).toBe("role");
+    expect(closureOf(navItem("simFire")!, avec("resp_hospital", ["map:view"]))).toBe("role");
+    // La matrice retire la carte au responsable d'un parc : c'est encore son rôle, pas un interrupteur.
+    expect(closureOf(navItem("simFire")!, ctx("resp_equipment"))).toBe("role");
+    expect(closureOf(navItem("admin")!, ctx("wali"))).toBe("role");
   });
 
   it("un module coupé disparaît du menu, avec les écrans qui en dépendent", () => {

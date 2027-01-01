@@ -73,6 +73,7 @@ export function useSectionFigures(): Record<SectionKey, SectionFigure[]> {
       ...chiffre(DOMAIN_READS.incidents, sh.m_active_incidents, active.length),
       ...chiffre(DOMAIN_READS.incidents, sh.m_critical, critical, true),
     ],
-    simulation: chiffre(DOMAIN_READS.incidents, sh.m_simulable, active.filter(isSimulable).length),
+    // Ce chiffre parle des modèles : un rôle qui n'en ouvre aucun, faute de lire le registre des scénarios (ADR 0110), ne le voit pas.
+    simulation: permissions !== null && !lisible("scenarios:view") ? [] : chiffre(DOMAIN_READS.incidents, sh.m_simulable, active.filter(isSimulable).length),
   };
 }
