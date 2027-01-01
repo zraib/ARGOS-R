@@ -65,10 +65,6 @@ export function renderAircraft(map: maplibregl.Map, registry: AircraftRegistry):
     );
     if (html !== entry.html) {
       entry.el.innerHTML = html;
-      // `mkEl` agrandit le contenu à la création ; réécrire le balisage
-      // remplace cet enfant, il faut donc réappliquer l'échelle.
-      const inner = entry.el.firstElementChild as HTMLElement | null;
-      if (inner) inner.style.transform = "scale(1.4)";
       entry.html = html;
     }
     entry.mk.setLngLat(est.ll);

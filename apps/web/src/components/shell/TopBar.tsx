@@ -14,7 +14,7 @@ import { LanguageMenu } from "@/components/shell/LanguageMenu";
 import { UserMenu } from "@/components/shell/UserMenu";
 import { FullscreenButton } from "@/components/shell/FullscreenButton";
 import { ScreenSearch } from "@/components/shell/ScreenSearch";
-import { HOME_HREF, SECTIONS, areaEntryHref, areaForPath, areaLabel, areaVisible, moduleEnabled } from "@/lib/nav";
+import { HOME_HREF, SECTIONS, areaEntryHref, areaForPath, areaLabel, areaVisible, gateForPath, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import type { Dict } from "@/lib/i18n/translations";
 
@@ -72,6 +72,7 @@ export function TopBar() {
   const ctx = useNavContext();
   const pathname = usePathname();
   const area = areaForPath(pathname);
+  const menuHidden = gateForPath(pathname)?.hidesMenu === true;
   const alertLevel = useArgos((s) => s.alertLevel);
   const openCommand = useArgos((s) => s.openCommand);
   const levelOpen = tpl(alerte.open, { level: alerte.levels[alertLevel] });
@@ -87,8 +88,8 @@ export function TopBar() {
 
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 sm:gap-2 sm:px-4 dark:bg-surface-2">
-      {/* Sous lg, les sections et les écrans vivent dans le tiroir. */}
-      <button onClick={toggleNav} aria-label={t.nav_open} aria-expanded={navOpen} aria-controls="iris-nav" className={`${iconButton} lg:hidden`}>
+      {/* Sous lg, les sections et les écrans vivent dans le tiroir ; sur la carte, à toute largeur. */}
+      <button onClick={toggleNav} aria-label={t.nav_open} title={t.nav_open} aria-expanded={navOpen} aria-controls="iris-nav" className={`${iconButton} ${menuHidden ? "" : "lg:hidden"}`}>
         <Icon path={UI_ICONS.menu} size={22} />
       </button>
 

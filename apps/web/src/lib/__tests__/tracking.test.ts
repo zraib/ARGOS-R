@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { trackMarkerHTML } from "@/lib/map/markers";
-import { MAP_GOLD, MAP_PAPER, MAP_STATE } from "@/lib/map/palette";
+import { trackPin } from "@/lib/map/markers";
+import { PIN_COLOR, pinHTML } from "@/lib/map/pins";
 import { ON_MAP_MS, STALE_MS, contactAge, isStale, motionOf, onMap, trackedName, type Located, type Tracker, type TrackerFix } from "@/lib/tracking/tracker";
 
 const base: Tracker = { id: "trk-1", imei: "356307042441013", source: "device", side: "military", label: "Amb 04", target: null, means: null, incidentId: null, archived: false, createdBy: "x", createdAt: "", last: null, lastSeenAt: null, trail: [] };
@@ -43,11 +43,11 @@ describe("traceurs — sur la carte (ADR 0067)", () => {
     expect(trackedName(base)).toBe("Amb 04");
     expect(trackedName({ ...base, target: { kind: "vehicle", id: "VEH-1" }, means: { label: "12345-A-6", detail: "Ambulance", holderKind: "unit", holderId: "U3", holderName: "3e BIP" } })).toBe("12345-A-6");
   });
-  it("dit le côté et l'âge par la couleur, le cap par la flèche, et n'injecte pas le nom", () => {
-    const html = (over: object) => trackMarkerHTML({ label: "<b>x", civil: false, old: false, headingDeg: 90, ...over }, false);
-    expect(html({})).toContain(`fill="${MAP_GOLD}"`);
-    expect(html({ civil: true })).toContain(`fill="${MAP_PAPER}"`);
-    expect(html({ civil: true, old: true })).toContain(`fill="${MAP_STATE.neutral}"`);
+  it("dit le côté par la couleur, l'âge par l'estompe, le cap par la flèche, et n'injecte pas le nom", () => {
+    const html = (over: object) => pinHTML(trackPin({ label: "<b>x", civil: false, old: false, headingDeg: 90, ...over }));
+    expect(html({})).toContain(`--pin:${PIN_COLOR.military}`);
+    expect(html({ civil: true })).toContain(`--pin:${PIN_COLOR.civil}`);
+    expect(html({ civil: true, old: true })).toContain("est-ancien");
     expect(html({})).toContain("rotate(90deg)");
     expect(html({})).toContain("&lt;b&gt;x");
   });

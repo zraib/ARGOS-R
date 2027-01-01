@@ -238,6 +238,12 @@ export const UI_ICONS = {
   flag: "M4 22V3 M4 4h13l-2.5 4 2.5 4H4",
   /** Un contour et ses sommets : les tracés de la conduite sur la carte. */
   outline: "M7.3 5.6l8.9 1.9 M18.6 9.4l-1.2 6.9 M14.8 18.6l-6.6-1.2 M5.3 15.2L5 7 M5 3.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z M18.8 6a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z M17 17a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z M6 15.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z",
+  /** S'approcher d'un lieu sur la carte. */
+  zoomIn: "M11 4a7 7 0 100 14 7 7 0 000-14z M21 21l-4.6-4.6 M11 8v6 M8 11h6",
+  /** Mesurer une distance sur la carte. */
+  ruler: "M15.5 2.5l6 6-13 13-6-6z M12 6l2.5 2.5 M9 9l2 2 M6 12l2.5 2.5",
+  /** Dessiner sur la carte : un crayon et son trait. */
+  pencil: "M14.5 4.5l5 5L9 20H4v-5z M12 7l5 5",
   /** Message Flash, à accuser. */
   flash: "M13 2L3 14h7l-1 8 10-12h-7l1-8z",
 } as const;

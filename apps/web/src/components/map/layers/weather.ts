@@ -391,7 +391,7 @@ export function setupWeatherLayers(rt: WeatherRuntime, map: maplibregl.Map): voi
         cv.height = h;
         return cv;
       };
-      const under = map.getLayer("lbl") ? "lbl" : map.getLayer("routes-line") ? "routes-line" : undefined;
+      const under = map.getLayer("lbl") ? "lbl" : map.getLayer("routes-casing") ? "routes-casing" : undefined;
       const tcv = mkCv();
       rt.wxuTempCv = tcv;
       rt.wxuTempCtx = null;

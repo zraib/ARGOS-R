@@ -91,6 +91,11 @@ export interface NavItem {
   /** L'écran occupe toute la surface utile (carte) : ni marge ni en-tête de page. */
   bleed?: boolean;
   /**
+   * Le menu de la section est caché à l'ouverture, à toute largeur : l'écran
+   * prend la place, et le bouton du menu le fait glisser par-dessus.
+   */
+  hidesMenu?: boolean;
+  /**
    * Écran joignable (adresse, garde, fil d'Ariane) mais absent du menu : on y
    * arrive depuis un autre écran (les traceurs GPS depuis Moyens et équipement).
    */
@@ -390,7 +395,7 @@ export const AREAS: NavArea[] = [
       { key: "incidents", items: [item("incidents")] },
       {
         key: "conduite",
-        items: [item("dashboard"), item("map", { bleed: true }), item("dispatch"), item("triage")],
+        items: [item("dashboard"), item("map", { bleed: true, hidesMenu: true }), item("dispatch"), item("triage")],
       },
       { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports"), item("relatives", { needs: "relatives:view" })] },
       { key: "liaison", items: [item("comms", { bleed: true }), item("releases", { needs: "releases:view" })] },

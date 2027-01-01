@@ -1,43 +1,54 @@
 // ============================================================================
-// components/map/layers/markers.ts — marqueurs DOM (unités, hôpitaux, hôpitaux
-// de campagne, incidents, convois) et trajets des convois en route.
+// components/map/layers/markers.ts — ce qui est posé sur la carte
 //
-// Les marqueurs sont reconstruits en bloc à chaque changement de données ou de
-// couche. Un convoi est posé à la position que le serveur lui donne (boîtier,
-// point de situation, ou estimation à l'heure) ; il bouge quand les mouvements
-// sont relus, toutes les 20 s tant que la couche est affichée, pas entre deux
-// lectures (ADR 0028, 0067).
+// Opérations, unités, santé, abris, morgues, postes et convois : chacun devient
+// un repère (`lib/map/markers.ts`) que le registre pose, met à jour ou retire
+// (`pinBoard.ts`). Un convoi est à la position que le serveur lui donne
+// (boîtier, point de situation, ou estimation à l'heure) ; il bouge quand les
+// mouvements sont relus, toutes les 20 s tant que la couche est affichée, pas
+// entre deux lectures (ADR 0028, 0067).
 // ============================================================================
 
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { onSiteOf } from "@/lib/engagements";
 import { hospKind } from "@/lib/hospitals";
+import { onSiteSlot } from "@/lib/map/declutter";
 import {
+  PIN_RANK,
+  convoyPin,
   fieldLL,
-  fieldMarkerHTML,
   fieldMarkerName,
-  hospMarkerHTML,
+  healthPin,
   hospMarkerName,
-  incMarkerHTML,
   incidentMarkerName,
-  postMarkerHTML,
+  incidentPin,
+  morgueMarkerName,
+  morguePin,
   postMarkerName,
-  unitMarkerHTML,
+  postPin,
+  sevDigit,
+  shelterMarkerName,
+  shelterPin,
   unitMarkerName,
-  vehMarkerHTML,
+  unitPin,
   vehMarkerName,
   type MarkerWording,
 } from "@/lib/map/markers";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
-import { MAP_GOLD } from "@/lib/map/palette";
+import { MAP_PAPER } from "@/lib/map/palette";
+import { PIN_COLOR } from "@/lib/map/pins";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
+import { sideOfMorgue } from "@/lib/sides";
 import { lngLatOnPlanet } from "@/components/map/parts/surface";
 import { onTheRoad } from "@/lib/transport";
 import type { MarkerKind } from "@/lib/types";
+import { PinBoard, type Pin } from "./pinBoard";
+
+export { OPERATIONAL_MARKER_CLASS, mkEl, nameMarker } from "./pinBoard";
 
 export class MarkersRuntime {
-  markers: maplibregl.Marker[] = [];
+  board = new PinBoard();
   /** Dernière position du pointeur sur la carte (px CSS) : où un poste a été lâché. */
   pointeur: { x: number; y: number } | null = null;
   /** La carte dont le pointeur est suivi (une carte recréée se re-branche). */
@@ -59,140 +70,126 @@ function suivrePointeur(rt: MarkersRuntime, map: maplibregl.Map): void {
   map.on("touchmove", noter);
 }
 
-/** Classe des repères opérationnels : masqués vus de l'espace (`globe.css`, `MARKERS_MIN_ZOOM`). */
-export const OPERATIONAL_MARKER_CLASS = "carte-repere";
-
-export function mkEl(html: string, kind: MarkerKind, id: string) {
-  const el = document.createElement("div");
-  el.className = OPERATIONAL_MARKER_CLASS;
-  el.innerHTML = html;
-  el.style.cursor = "pointer";
-  // Marqueurs agrandis (lisibilité console/terrain) sans casser l'ancrage :
-  // on met à l'échelle le contenu, pas l'élément positionné par MapLibre.
-  const inner = el.firstElementChild as HTMLElement | null;
-  if (inner) inner.style.transform = "scale(1.4)";
-  el.addEventListener("click", (e) => {
-    e.stopPropagation();
-    useArgos.getState().select(kind, id);
-  });
-  return el;
-}
-
-/**
- * Nomme un repère pour les lecteurs d'écran : une image, avec son nom. À
- * appeler APRÈS `addTo` — MapLibre y écrit son propre nom, le même pour tous
- * les repères.
- */
-export function nameMarker(mk: maplibregl.Marker, nom: string): void {
-  const el = mk.getElement();
-  el.setAttribute("role", "img");
-  el.setAttribute("aria-label", nom);
-}
-
 /** Les dictionnaires courants, pour nommer les repères dans la langue de l'écran. */
 export function markerWording(): MarkerWording {
   const st = useArgos.getState();
   return { t: st.dict, c: st.modulesDict.carte, sante: st.modulesDict.sante, moyens: st.modulesDict.moyens };
 }
 
-/** Décalage à l'écran, en pixels : huit places autour d'un repère, puis un cercle plus large. */
-export function around(rank: number): [number, number] {
-  const angle = (rank % 8) * (Math.PI / 4) - Math.PI / 2;
-  const radius = 58 + 40 * Math.floor(rank / 8);
-  return [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)];
+/** Un poste lâché écrit sa nouvelle place ; lâché dans l'espace, il revient à la sienne. */
+function dropPost(rt: MarkersRuntime, map: maplibregl.Map, id: string, from: [number, number], mk: maplibregl.Marker): void {
+  const ptr = rt.pointeur;
+  if (ptr && !lngLatOnPlanet(map, ptr.x, ptr.y)) {
+    mk.setLngLat(from);
+    return;
+  }
+  const { lng, lat } = mk.getLngLat();
+  void useArgos.getState().movePost(id, [lng, lat]).then((ecrit) => {
+    if (!ecrit) useArgos.getState().showToast(useArgos.getState().dict.toast_fail);
+  });
 }
 
-export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
-  if (!map) return;
+/** Tout ce qui est à montrer, d'après les couches allumées et ce qui est choisi. */
+function pinsToShow(rt: MarkersRuntime, map: maplibregl.Map): Pin[] {
   const state = useArgos.getState();
   const L = state.layers;
   const sm = state.selMarker;
   const w = markerWording();
   const isSel = (kind: MarkerKind, id: string) => !!sm && sm.kind === kind && sm.id === id;
+  const pins: Pin[] = [];
 
-  rt.markers.forEach((m) => m.remove());
-  rt.markers = [];
-
-  const add = (ll: [number, number], el: HTMLElement, nom: string, offset?: [number, number]) => {
-    const mk = new maplibregl.Marker({ element: el, offset }).setLngLat(ll).addTo(map);
-    nameMarker(mk, nom);
-    rt.markers.push(mk);
-  };
+  // Une opération close a quitté la carte ; on la retrouve par sa couche, ou en la choisissant.
+  for (const i of state.incidents) {
+    const sel = isSel("inc", i.id);
+    const closed = i.st === "closed";
+    if (!sel && !(closed ? L.closedOps : L.incidents)) continue;
+    pins.push({
+      kind: "inc",
+      id: i.id,
+      ll: i.ll,
+      spec: incidentPin(i, state.incidentTypes.find((x) => x.id === i.type)?.icon, sel),
+      name: incidentMarkerName(i, w),
+      rank: closed ? PIN_RANK.closed : PIN_RANK.incident + 10 * sevDigit(i.sev),
+    });
+  }
 
   if (L.units) {
-    // Une unité arrivée sur zone se lit là où elle est, rangée autour du repère de son opération.
-    const arrivees = new Map<string, number>();
-    state.units.forEach((u) => {
-      const zone = state.incidents.find((i) => i.id === onSiteOf(u.id, state.engagements));
-      const rang = zone ? (arrivees.get(zone.id) ?? 0) : 0;
-      if (zone) arrivees.set(zone.id, rang + 1);
-      add(zone?.ll ?? u.ll, mkEl(unitMarkerHTML(u, isSel("unit", u.id)), "unit", u.id), unitMarkerName(u, w), zone && around(rang));
-    });
+    // Une unité arrivée sur zone se lit là où elle est : rangée sous la pointe de son opération.
+    const zones = new Map(state.units.map((u) => [u.id, state.incidents.find((i) => i.id === onSiteOf(u.id, state.engagements))]));
+    const count = (id: string) => [...zones.values()].filter((z) => z?.id === id).length;
+    const ranks = new Map<string, number>();
+    for (const u of state.units) {
+      const zone = zones.get(u.id);
+      const at = zone ? (ranks.get(zone.id) ?? 0) : 0;
+      if (zone) ranks.set(zone.id, at + 1);
+      pins.push({
+        kind: "unit",
+        id: u.id,
+        ll: zone?.ll ?? u.ll,
+        spec: unitPin(u, isSel("unit", u.id)),
+        name: unitMarkerName(u, w),
+        rank: zone ? PIN_RANK.onSite : PIN_RANK.unit,
+        ...(zone ? { offset: onSiteSlot(at, count(zone.id)) } : {}),
+      });
+    }
   }
-  // Santé : deux couches distinctes (militaire / civil) — le réseau civil
-  // compte plus de cent établissements et se masque d'un seul interrupteur.
-  // Le civil est posé d'abord pour que les hôpitaux militaires, réseau de
-  // commandement, restent au-dessus dans les villes où les deux coexistent.
-  const hosps = useArgos.getState().hospitals;
-  const addHosp = (h: (typeof hosps)[number]) => add(h.ll, mkEl(hospMarkerHTML(h, isSel("hosp", h.id), w), "hosp", h.id), hospMarkerName(h, w));
-  if (L.hospitalsCiv) hosps.filter((h) => hospKind(h) !== "mil").forEach(addHosp);
-  if (L.hospitals) hosps.filter((h) => hospKind(h) === "mil").forEach(addHosp);
-  if (L.field) state.fieldHosps.forEach((f) => add(fieldLL(f), mkEl(fieldMarkerHTML(f, isSel("field", f.nom), w), "field", f.nom), fieldMarkerName(f, w)));
-  if (L.incidents) state.incidents.forEach((i) => add(i.ll, mkEl(incMarkerHTML(i, isSel("inc", i.id)), "inc", i.id), incidentMarkerName(i, w)));
 
-  // Postes d'opération (lot #12). En mode édition, le marqueur se saisit et se
-  // déplace ; lâché, il écrit sa nouvelle position. Hors mode, il se lit.
+  // Santé : deux couches distinctes (militaire, civil) — le réseau civil compte
+  // plus de cent établissements et se masque d'un seul interrupteur.
+  for (const h of state.hospitals) {
+    const kind = hospKind(h);
+    if (!(kind === "mil" ? L.hospitals : L.hospitalsCiv)) continue;
+    const rank = kind === "mil" ? PIN_RANK.hospMil : kind === "civ_univ" ? PIN_RANK.hospUniv : kind === "civ" ? PIN_RANK.hosp : PIN_RANK.hospReg;
+    pins.push({ kind: "hosp", id: h.id, ll: h.ll, spec: healthPin(kind, h.nom, isSel("hosp", h.id)), name: hospMarkerName(h, w), rank });
+  }
+  if (L.field)
+    for (const f of state.fieldHosps) pins.push({ kind: "field", id: f.nom, ll: fieldLL(f), spec: healthPin(f.kind, f.nom, isSel("field", f.nom)), name: fieldMarkerName(f, w), rank: PIN_RANK.field });
+
+  if (L.shelters)
+    for (const s of state.shelters) if (s.ll) pins.push({ kind: "shelter", id: s.id, ll: s.ll, spec: shelterPin(s, isSel("shelter", s.id)), name: shelterMarkerName(s, w), rank: PIN_RANK.shelter });
+  if (L.morgues)
+    for (const m of state.morgues) {
+      // Une morgue mobile repliée n'est nulle part : elle ne se montre pas.
+      if (!m.ll || (m.kind === "mobile" && !m.deployment)) continue;
+      const side = sideOfMorgue(m, state.hospitals);
+      pins.push({ kind: "morgue", id: m.id, ll: m.ll, spec: morguePin(m, side, isSel("morgue", m.id)), name: morgueMarkerName(m, side, w), rank: PIN_RANK.morgue });
+    }
+
+  // Postes d'opération (lot #12). En mode édition, le repère se saisit et se déplace.
   if (L.posts) {
     const edit = state.mapEdit;
+    if (edit) suivrePointeur(rt, map);
     const ctx = { shelters: state.shelters, units: state.units, responsables: state.responsables };
-    state.posts.forEach((p) => {
+    for (const p of state.posts) {
       const code = postCode(p.kind, state.dict);
       const caption = postCaption(p, ctx);
-      const el = mkEl(postMarkerHTML(code, POST_FILL[p.kind], isSel("post", p.id), caption), "post", p.id);
-      el.style.cursor = edit ? "grab" : "pointer";
-      const mk = new maplibregl.Marker({ element: el, draggable: edit }).setLngLat(p.ll).addTo(map);
-      nameMarker(mk, postMarkerName(code, caption, w));
-      if (edit) {
-        suivrePointeur(rt, map);
-        mk.on("dragend", () => {
-          // Lâché dans l'espace : le poste revient à sa place, rien n'est écrit.
-          const ptr = rt.pointeur;
-          if (ptr && !lngLatOnPlanet(map, ptr.x, ptr.y)) {
-            mk.setLngLat(p.ll);
-            return;
-          }
-          const { lng, lat } = mk.getLngLat();
-          void useArgos.getState().movePost(p.id, [lng, lat]).then((ecrit) => {
-            if (!ecrit) useArgos.getState().showToast(useArgos.getState().dict.toast_fail);
-          });
-        });
-      }
-      rt.markers.push(mk);
-    });
+      pins.push({
+        kind: "post",
+        id: p.id,
+        ll: p.ll,
+        spec: postPin(code, POST_FILL[p.kind], caption, isSel("post", p.id)),
+        name: postMarkerName(code, caption, w),
+        rank: PIN_RANK.post,
+        ...(edit ? { onDrop: (mk) => dropPost(rt, map, p.id, p.ll, mk) } : {}),
+      });
+    }
   }
 
-  if (L.vehicles) {
-    // Les convois en route que le compte voit, à leur position du moment.
-    onTheRoad(useArgos.getState().movements).forEach((v) => {
-      const el = mkEl(vehMarkerHTML(v, isSel("veh", v.id)), "veh", v.id);
-      const mk = new maplibregl.Marker({ element: el }).setLngLat(v.position.ll).addTo(map);
-      nameMarker(mk, vehMarkerName(v, w));
-      rt.markers.push(mk);
-    });
-  }
+  // Les convois en route que le compte voit, à leur position du moment.
+  if (L.vehicles) for (const v of onTheRoad(state.movements)) pins.push({ kind: "veh", id: v.id, ll: v.position.ll, spec: convoyPin(v, isSel("veh", v.id)), name: vehMarkerName(v, w), rank: PIN_RANK.convoy });
+  return pins;
+}
 
-  // Les aéronefs ne passent PAS par cette reconstruction : ils bougent en
-  // continu, alors que `syncMarkers` détruit et recrée l'intégralité des
-  // marqueurs (unités, centaines d'hôpitaux, incidents). Les rebâtir à chaque
-  // rafraîchissement de position ferait clignoter toute la carte. Ils ont leur
-  // propre registre, déplacé par `setLngLat`. Voir l'effet « suivi aérien ».
+export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
+  if (!map) return;
+  rt.board.sync(map, "moyens", pinsToShow(rt, map));
 
   // Les trajets suivent la liste COURANTE : les mouvements arrivent après le
   // montage de la carte, et une liste vide n'en trace aucun.
   const routes = map.getSource("routes") as maplibregl.GeoJSONSource | undefined;
   routes?.setData(routesData());
-  if (map.getLayer("routes-line")) {
-    map.setLayoutProperty("routes-line", "visibility", L.vehicles ? "visible" : "none");
+  for (const id of ["routes-casing", "routes-line"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", useArgos.getState().layers.vehicles ? "visible" : "none");
   }
 }
 
@@ -214,15 +211,10 @@ function routesData(): GeoJSON.FeatureCollection<GeoJSON.LineString> {
 
 /** Ligne des trajets de convois (appelée par setupStyle ; idempotente). */
 export function setupRoutesLayer(map: maplibregl.Map): void {
-    if (!map.getSource("routes")) {
-      map.addSource("routes", { type: "geojson", data: routesData() });
-      map.addLayer({
-        id: "routes-line",
-        type: "line",
-        source: "routes",
-        // Les convois se retirent vu de l'espace : leurs itinéraires aussi.
-        minzoom: MARKERS_MIN_ZOOM,
-        paint: { "line-color": MAP_GOLD, "line-width": 4.5, "line-dasharray": [2, 2], "line-opacity": 0.95 },
-      });
-    }
+  if (map.getSource("routes")) return;
+  map.addSource("routes", { type: "geojson", data: routesData() });
+  // Les convois se retirent vu de l'espace : leurs itinéraires aussi.
+  const line = { type: "line", source: "routes", minzoom: MARKERS_MIN_ZOOM, layout: { "line-cap": "round", "line-join": "round" } } as const;
+  map.addLayer({ ...line, id: "routes-casing", paint: { "line-color": MAP_PAPER, "line-width": 5, "line-opacity": 0.75 } });
+  map.addLayer({ ...line, id: "routes-line", paint: { "line-color": PIN_COLOR.convoy, "line-width": 2.5, "line-opacity": 0.85 } });
 }

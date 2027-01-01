@@ -148,9 +148,11 @@ export function useSelection(): SelInfo | null {
     const i = incidents.find((x) => x.id === id);
     if (!i) return null;
     const sb = sevBadge(i.sev, t);
+    const engaged = unitsNamedOn(i).length;
     return {
       titre: i.titre, sub: i.region, badgeType: sb.type, badgeLabel: sb.label,
-      lines: [{ k: t.col_id, v: i.id, href: incidentHref(i.id) }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: formatIncidentTime(i) }],
+      lines: [{ k: t.col_id, v: i.id }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: formatIncidentTime(i) }, ...(engaged > 0 ? [{ k: t.det_responders, v: f.n(engaged) }] : [])],
+      action: to(incidentHref(i.id)),
     };
   }
 

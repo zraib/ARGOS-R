@@ -140,6 +140,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni
   // défilement. L'accueil en est un : c'est le globe.
   const home = pathname === HOME_HREF;
+  // Sur la carte, le menu est un tiroir à toute largeur et le bandeau de contexte s'efface.
+  const menuHidden = screen?.hidesMenu === true;
   const bleed = home || (screen?.bleed === true && !moduleDisabled);
 
   // Quitter l'accueil, par quelque lien que ce soit, vaut atterrissage : au
@@ -268,11 +270,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     const large = window.matchMedia("(min-width: 1024px)");
     const refermer = () => {
-      if (large.matches) closeNav();
+      if (large.matches && !menuHidden) closeNav();
     };
     large.addEventListener("change", refermer);
     return () => large.removeEventListener("change", refermer);
-  }, [closeNav]);
+  }, [closeNav, menuHidden]);
 
   const dir = lang === "ar" ? "rtl" : "ltr";
 
@@ -364,11 +366,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
           <div
             onClick={closeNav}
             aria-hidden
-            className="fixed inset-0 z-[46] bg-black/60 backdrop-blur-[1px] lg:hidden"
+            className={`fixed inset-0 z-[46] bg-black/60 backdrop-blur-[1px] ${menuHidden ? "" : "lg:hidden"}`}
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col" inert={navOpen}>
-          <ContextBar />
+          {menuHidden && screen ? <h1 className="sr-only">{nameOf(screen.key)}</h1> : <ContextBar />}
           <CallBar />
           {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
               375 px amputerait le contenu de 13 %. La marge basse laisse le

@@ -2,22 +2,22 @@
 // components/map/layers/tracings.ts — les périmètres, barrages et itinéraires
 // de la conduite, et le dessin en cours (ADR 0057)
 //
-// Un périmètre est une zone teintée, un itinéraire un trait épais cerné
-// d'encre, un barrage un repère en travers. La couleur dit la consigne
+// Un périmètre est une zone teintée, un itinéraire un trait épais cerné de
+// blanc, un barrage le panneau de la route. La couleur dit la consigne
 // (`TRACING_COLOR`) ; le trait plein dit « en place », le tireté « prévu ».
 // Un tracé levé quitte la carte. Les noms sont des repères HTML : le style de
-// la carte n'a pas de serveur de glyphes (voir `morgues.ts`).
+// la carte n'a pas de serveur de glyphes ; `pinBoard.ts` les range.
 // Idempotent : `setupStyle` rejoue tout après un changement de fond.
 // ============================================================================
 
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
-import { esc } from "@/lib/map/canvas/quakes";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
-import { MAP_INK, MAP_LABEL_STYLE, MAP_PAPER, MAP_SELECT_RING, MAP_STATE, TRACING_COLOR } from "@/lib/map/palette";
+import { PIN_RANK, tracingColor, tracingPin } from "@/lib/map/markers";
+import { MAP_INK, MAP_PAPER } from "@/lib/map/palette";
 import { haversineKm } from "@/lib/map/routing";
 import { framePadding, screenIsRtl, type LngLat } from "@/lib/map/vue";
-import { OPERATIONAL_MARKER_CLASS } from "@/components/map/layers/markers";
+import type { PinBoard } from "@/components/map/layers/pinBoard";
 import { TRACING_LIMITS, anchorOf, boundsOf, draftShape, lineOf, movePoint, offset, ringOf, type TracingDraft, type TracingView } from "@/lib/tracings";
 
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -27,9 +27,8 @@ export const NAMES_MIN_ZOOM = 9;
 /** Couleur du dessin en cours : hors de toute consigne, il n'en a pas encore. */
 const DRAFT_COLOR = "#E879F9";
 
-/** Les repères HTML posés sur la carte, à retirer avant d'en poser d'autres. */
+/** Les points du dessin en cours, à retirer avant d'en poser d'autres. */
 export class TracingsRuntime {
-  markers: maplibregl.Marker[] = [];
   draft: maplibregl.Marker[] = [];
   /** Un point du dessin est en train d'être glissé : on ne rebâtit pas les repères sous le doigt. */
   dragging = false;
@@ -49,14 +48,14 @@ export function setupTracingLayers(map: maplibregl.Map): void {
     filter: ["==", "$type", "Polygon"],
     paint: { "fill-color": ["get", "color"], "fill-opacity": ["case", sel, 0.26, planned, 0.07, 0.16] },
   });
-  // Le cerne d'encre détache le trait de l'imagerie comme d'un fond clair.
+  // Le cerne blanc détache le trait de l'imagerie comme du plan, et l'accorde aux repères.
   map.addLayer({
     id: "tracings-casing",
     type: "line",
     source: "tracings",
     minzoom: MARKERS_MIN_ZOOM,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": MAP_INK, "line-opacity": 0.65, "line-width": ["+", ["get", "width"], ["case", sel, 5, 2.5]] },
+    paint: { "line-color": MAP_PAPER, "line-opacity": 0.85, "line-width": ["+", ["get", "width"], ["case", sel, 5, 2.5]] },
   });
   map.addLayer({
     id: "tracings-line",
@@ -103,57 +102,35 @@ export function tracingAt(map: maplibregl.Map, point: maplibregl.PointLike): str
   return typeof id === "string" ? id : null;
 }
 
-/** Un barrage : une barre pleine quand personne ne passe, ouverte au milieu quand les secours passent ; évidé tant qu'il n'est que prévu. */
-function roadblockHtml(color: string, open: boolean, planned: boolean, selected: boolean): string {
-  const ink = planned ? color : MAP_PAPER;
-  const bar = open ? "M6 11h4.4v4H6zM15.6 11H20v4h-4.4z" : "M6 11h14v4H6z";
-  return `<div style="width:26px;height:26px;border-radius:8px;${selected ? MAP_SELECT_RING : ""}"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style="display:block">
-    <rect x="1.5" y="1.5" width="23" height="23" rx="7" fill="${planned ? MAP_INK : color}" stroke="${planned ? color : MAP_INK}" stroke-width="2" ${planned ? 'stroke-dasharray="4 2.6"' : ""}/>
-    <path d="${bar}" fill="${ink}"/></svg></div>`;
-}
-
-function marker(map: maplibregl.Map, at: LngLat, html: string, name: string, className: string, onClick: () => void, anchor: maplibregl.PositionAnchor = "center"): maplibregl.Marker {
-  const el = document.createElement("div");
-  el.className = className;
-  el.innerHTML = html;
-  el.style.cursor = "pointer";
-  el.addEventListener("click", (e) => {
-    e.stopPropagation();
-    onClick();
-  });
-  const mk = new maplibregl.Marker({ element: el, anchor }).setLngLat(at).addTo(map);
-  // Après `addTo` : MapLibre écrit son propre nom sur chaque repère.
-  el.setAttribute("role", "img");
-  el.setAttribute("aria-label", name);
-  el.title = name;
-  return mk;
-}
-
 /** Les tracés prévus ou en place, et leurs noms. `name` : ce qu'un repère dit au lecteur d'écran et au survol. */
-export function applyTracings(rt: TracingsRuntime, map: maplibregl.Map | null, tracings: readonly TracingView[], on: boolean, selected: string | null, name: (t: TracingView) => string): void {
+export function applyTracings(board: PinBoard, map: maplibregl.Map | null, tracings: readonly TracingView[], on: boolean, selected: string | null, name: (t: TracingView) => string): void {
   const src = map?.getSource("tracings") as maplibregl.GeoJSONSource | undefined;
   if (!map || !src) return;
-  rt.markers.forEach((m) => m.remove());
-  rt.markers = [];
   // Un tracé levé n'est plus sur la carte ; choisi dans la liste, il s'y revoit en gris, le temps de le lire.
   const shown = on ? tracings.filter((t) => t.state !== "lifted" || t.id === selected) : [];
-  const colorOf = (t: TracingView) => (t.state === "lifted" ? MAP_STATE.neutral : TRACING_COLOR[t.rule]);
   src.setData({
     type: "FeatureCollection",
     features: shown.flatMap((t): GeoJSON.Feature[] => {
-      const properties = { id: t.id, color: colorOf(t), state: t.state === "active" ? "active" : "planned", sel: t.id === selected ? 1 : 0, width: t.kind === "route" ? 4.5 : 2.5, area: t.areaKm2 ?? 0 };
+      const properties = { id: t.id, color: tracingColor(t), state: t.state === "active" ? "active" : "planned", sel: t.id === selected ? 1 : 0, width: t.kind === "route" ? 4.5 : 2.5, area: t.areaKm2 ?? 0 };
       if (t.kind === "perimeter") return [{ type: "Feature", properties, geometry: { type: "Polygon", coordinates: [ringOf(t)] } }];
       if (t.kind === "route") return [{ type: "Feature", properties, geometry: { type: "LineString", coordinates: lineOf(t) } }];
       return [];
     }),
   });
-  for (const t of shown) {
-    const open = () => useArgos.getState().select("trace", t.id);
-    const at = anchorOf(t);
-    if (t.kind === "roadblock") rt.markers.push(marker(map, at, roadblockHtml(colorOf(t), t.rule === "rescue", t.state !== "active", t.id === selected), name(t), OPERATIONAL_MARKER_CLASS, open));
-    const label = `<div dir="auto" style="${MAP_LABEL_STYLE}font-size:11.5px;padding:1px 6px;max-width:210px;overflow:hidden;text-overflow:ellipsis;border-inline-start:3px solid ${colorOf(t)};margin-${t.kind === "roadblock" ? "top:17px" : "bottom:3px"}">${esc(t.name)}</div>`;
-    rt.markers.push(marker(map, at, label, name(t), `${OPERATIONAL_MARKER_CLASS} carte-nom`, open, t.kind === "roadblock" ? "top" : "bottom"));
-  }
+  // Les barrages et les noms se rangent avec les autres repères : aucun ne recouvre une opération.
+  board.sync(
+    map,
+    "traces",
+    shown.map((t) => ({
+      kind: "trace",
+      id: t.id,
+      ll: anchorOf(t),
+      spec: tracingPin(t, t.id === selected),
+      name: name(t),
+      rank: t.kind === "roadblock" ? PIN_RANK.roadblock : PIN_RANK.zone,
+      ...(t.kind === "roadblock" ? {} : { minZoom: NAMES_MIN_ZOOM }),
+    })),
+  );
 }
 
 /** Le dessin en cours : sa forme, et ses points qu'on glisse. */

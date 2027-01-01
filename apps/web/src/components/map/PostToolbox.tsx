@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, POST_FILL, pickGroups, type PickItem } from "@/lib/posts";
 import { isOnlineAs } from "@/lib/responsibles";
-import { SwitchRow } from "@/components/map/parts/Switch";
 import { PanelBody } from "@/components/map/parts/Panel";
 import { Encart } from "@/components/map/parts/simui";
 import { Icon } from "@/components/ui/Icon";
@@ -35,7 +34,6 @@ export function PostToolbox() {
   const m = useModules();
   const f = useFormat();
   const mapEdit = useArgos((s) => s.mapEdit);
-  const setMapEdit = useArgos((s) => s.setMapEdit);
   const armedPost = useArgos((s) => s.armedPost);
   const armPost = useArgos((s) => s.armPost);
   const accounts = useArgos((s) => s.deployable);
@@ -60,10 +58,7 @@ export function PostToolbox() {
 
   return (
     <PanelBody>
-      <div className="flex flex-col gap-1">
-        <SwitchRow label={<span className="font-semibold">{t.map_edit_mode}</span>} on={mapEdit} onToggle={() => setMapEdit(!mapEdit)} />
-        <p className="text-[12px] leading-snug text-fg-2">{t.map_edit_hint}</p>
-      </div>
+      <p className="text-[12.5px] leading-snug text-fg-2">{t.map_edit_hint}</p>
 
       {mapEdit && armedPost && (
         <Encart role="status">
@@ -73,7 +68,7 @@ export function PostToolbox() {
 
       {mapEdit && (
         <>
-          <input className={MAP_FIELD} type="search" placeholder={t.post_search} aria-label={t.post_search} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className={`${MAP_FIELD} shrink-0`} type="search" placeholder={t.post_search} aria-label={t.post_search} value={query} onChange={(e) => setQuery(e.target.value)} />
           <div className="flex flex-col">
             {groups.map((g) => {
               const items = g.items.filter(matches);

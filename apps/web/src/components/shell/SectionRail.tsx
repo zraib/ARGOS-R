@@ -16,6 +16,7 @@ import {
   areaLabel,
   areaEntryHref,
   areaVisible,
+  gateForPath,
   groupLabel,
   itemVisible,
   keyForPath,
@@ -77,12 +78,14 @@ export function SectionRail() {
     }
   }, [navOpen]);
 
+  // La carte prend la place : le menu y est un tiroir à toute largeur, fermé à l'ouverture.
+  const floating = gateForPath(pathname)?.hidesMenu === true;
   const areaKey = areaForPath(pathname);
   const area = areaKey ? areaDef(areaKey) : null;
   const currentKey = keyForPath(pathname);
   // Libellés visibles : le repli ne vaut que sur grand écran ; un tiroir
   // mobile ouvert les montre toujours.
-  const expanded = sbOpen || navOpen;
+  const expanded = sbOpen || navOpen || floating;
   const groups = area ? visibleGroups(area, ctx) : [];
 
   const renderItem = (it: NavItem) => {
@@ -121,11 +124,11 @@ export function SectionRail() {
       id="iris-nav"
       data-section={areaKey ?? undefined}
       aria-label={area ? `${sh.rail_label} — ${areaLabel(area.key, t)}` : sh.top_sections}
-      className={`nav-drawer flex shrink-0 flex-col overflow-hidden border-e border-line bg-surface dark:bg-surface-2 ${navOpen ? "est-ouvert" : ""} ${area ? "" : "lg:hidden"}`}
+      className={`nav-drawer flex shrink-0 flex-col overflow-hidden border-e border-line bg-surface dark:bg-surface-2 ${navOpen ? "est-ouvert" : ""} ${floating ? "flottant" : ""} ${area ? "" : "lg:hidden"}`}
       style={{ ["--sb-w" as string]: sbOpen ? "248px" : "60px" }}
     >
       {/* Tiroir mobile : l'insigne, la fermeture, puis le choix de la section. */}
-      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-3 lg:hidden">
+      <div className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-3 ${floating ? "" : "lg:hidden"}`}>
         <Image src="/iris-logo.png" alt="" width={34} height={34} className="h-[34px] w-[34px]" style={{ objectFit: "contain" }} />
         <span className="flex-1 text-[15px] font-bold tracking-[0.2em] text-fg">{t.app}</span>
         <button
@@ -176,7 +179,7 @@ export function SectionRail() {
         {area && (
           <>
             {/* En-tête de section (grand écran) : le nom et le repli du menu. */}
-            <div className={`hidden shrink-0 items-center gap-2 px-3 pb-1 pt-3 lg:flex ${expanded ? "" : "flex-col px-0"}`}>
+            <div className={`hidden shrink-0 items-center gap-2 px-3 pb-1 pt-3 ${floating ? "" : "lg:flex"} ${expanded ? "" : "flex-col px-0"}`}>
               {expanded && (
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sec/10 text-sec">

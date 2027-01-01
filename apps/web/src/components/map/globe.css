@@ -20,16 +20,10 @@
   pointer-events: none;
 }
 
-/* Les noms des tracés de la conduite ne se lisent que de près
-   (`NAMES_MIN_ZOOM`, `layers/tracings.ts`). */
-.carte-sans-noms .maplibregl-marker.carte-nom {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 /* Un tracé est en cours de dessin : un clic pose un point, même sur un repère. */
-.carte-dessin .maplibregl-marker:not(.carte-sommet) {
-  pointer-events: none;
+.carte-dessin .maplibregl-marker:not(.carte-sommet),
+.carte-dessin .maplibregl-marker.carte-repere * {
+  pointer-events: none !important;
 }
 
 /* Accueil, fenêtre des sections ouverte : les commandes natives de la carte
@@ -45,4 +39,28 @@
   .carte-ctrl-voilable {
     transition: none;
   }
+}
+
+/* --- carte opérationnelle -------------------------------------------------- */
+
+/* Le panneau de gauche prend la largeur du champ de recherche : le bas de la
+   carte (outils, ligne de temps météo) se recentre dans ce qui reste. */
+@media (min-width: 1024px) {
+  .carte-panneau-ouvert .carte-bas {
+    padding-inline-start: 404px;
+  }
+}
+/* La boussole n'apparaît que si la carte a tourné ; son aiguille suit le cap. */
+.carte-page:not(.carte-tournee) .carte-boussole {
+  display: none;
+}
+.carte-boussole svg {
+  transform: rotate(var(--cap, 0deg));
+}
+/* Les pastilles défilent sans barre : elles débordent sur un petit écran. */
+.carte-pastilles {
+  scrollbar-width: none;
+}
+.carte-pastilles::-webkit-scrollbar {
+  display: none;
 }

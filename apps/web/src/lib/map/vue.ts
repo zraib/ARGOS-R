@@ -30,6 +30,40 @@ export function currentMapCenter(): LngLat {
   return lireCentre ? lireCentre() : MAP_CENTER;
 }
 
+/** Les commandes de la carte montée, pour des boutons qui vivent hors d'elle. */
+export interface MapControls {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  /** Nord en haut, vue à plat. */
+  north: () => void;
+  /** Retour au cadrage du pays. */
+  recenter: () => void;
+}
+
+let commandes: MapControls | null = null;
+
+export function publishMapControls(c: MapControls): () => void {
+  commandes = c;
+  return () => {
+    if (commandes === c) commandes = null;
+  };
+}
+
+export const mapControls = (): MapControls | null => commandes;
+
+/**
+ * L'échelle de la vue : la plus grande longueur ronde (1, 2 ou 5 × 10ⁿ mètres)
+ * qui tient dans `maxPx`, et sa largeur à l'écran. Tuiles de 512 px : à
+ * l'équateur, le zoom 0 met 78 271 m dans un pixel.
+ */
+export function scaleBar(zoom: number, lat: number, maxPx = 90): { m: number; px: number } {
+  const mPerPx = (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  const max = mPerPx * maxPx;
+  const ten = 10 ** Math.floor(Math.log10(max));
+  const m = ten * ([5, 2, 1].find((k) => k * ten <= max) ?? 1);
+  return { m, px: Math.round(m / mPerPx) };
+}
+
 /**
  * Lit une coordonnée saisie, en degrés décimaux (point ou virgule) : `null`
  * quand le champ est vide, `NaN` quand la saisie est illisible ou sort des

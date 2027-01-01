@@ -226,8 +226,22 @@ la plateforme pendant un exercice (communiqué copié, PDF) porte la mention « 
 `SideMark` écrit le côté d'un moyen à côté de son état, partout où il est nommé ;
 `SidePicker` le fait choisir. Le mot est toujours écrit. La forme le redouble (cadre
 plein et bouclier, cadre pointillé et bâtiment) ; aucune couleur d'état n'est
-employée, car un côté n'est pas un état. Sur la carte, une unité militaire est un
-carré doré, une unité civile un rond clair.
+employée, car un côté n'est pas un état. Sur la carte, un moyen militaire est un
+carré arrondi, un moyen civil un rond.
+
+### Les repères de la carte
+
+Un seul dessin ([ADR 0087](adr/0087-la-carte-se-lit-comme-un-plan.md)) : pastille de
+couleur, signe blanc, liseré blanc, nom dessous. Goutte pour une opération, carré arrondi
+pour le militaire, rond pour le civil, étiquette pour un poste, disque blanc à flèche pour
+un moyen suivi. La couleur dit la famille (`PIN_COLOR`), jamais un état à elle seule : la
+gravité, un abri plein, un retard sont écrits sur la pastille de coin.
+
+- Sur la carte, un repère passe par `PinBoard`, qui lui donne sa place selon son rang
+  (`PIN_RANK`) : nom et signe, signe seul, ou point.
+- Hors de la carte (légende, recherche, liste, fiche), `PinIcon` rend le même dessin.
+- Un nouveau signe s'ajoute dans `GLYPH`, en boîte 24 × 24, plein de préférence : il se
+  lit à 16 px.
 
 ### Tableaux de bord et graphiques
 
@@ -401,7 +415,8 @@ export default function MonEcranPage() {
   `max-w-[1400px] mx-auto` ; un tableau de bord ou une table prend toute la
   largeur.
 - **Plein cadre** : un écran déclaré `bleed` dans `lib/nav.ts` (la carte)
-  reçoit toute la surface, sans marge ni défilement de page.
+  reçoit toute la surface, sans marge ni défilement de page. Déclaré `hidesMenu`,
+  il s'ouvre menu fermé : le bouton ☰ l'ouvre par-dessus.
 - **États** : chaque liste a son état vide (`EmptyState`), son état de
   chargement (texte ou squelette discret, pas de contenu factice) et son état
   d'erreur dit en clair.

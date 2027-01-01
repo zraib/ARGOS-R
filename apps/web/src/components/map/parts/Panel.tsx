@@ -27,6 +27,7 @@ import { MAP_SURFACE } from "@/lib/map/overlay";
 export function MapPanel({
   title,
   icon,
+  lead,
   badge,
   onClose,
   closeLabel,
@@ -37,6 +38,8 @@ export function MapPanel({
 }: {
   title: string;
   icon?: string;
+  /** À la place de l'icône : le repère de ce que la fiche montre. */
+  lead?: ReactNode;
   /** Pastille à droite du titre (« Simulation »). */
   badge?: ReactNode;
   onClose: () => void;
@@ -67,6 +70,7 @@ export function MapPanel({
       className={`carte-panneau pointer-events-auto flex min-h-0 flex-col overflow-hidden text-fg focus:outline-none ${MAP_SURFACE} ${className}`}
     >
       <header className="flex min-h-[48px] shrink-0 items-center gap-2 border-b border-line ps-3 pe-1.5 lg:min-h-[44px]">
+        {lead}
         {icon && <Icon path={icon} size={16} className="shrink-0 text-sec" />}
         {/* Le titre d'une fiche vient des données : `dir="auto"` lui garde son sens de
             lecture, et l'alignement suit celui de l'interface. */}

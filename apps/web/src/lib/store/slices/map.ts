@@ -13,12 +13,20 @@ import type {
   MarkerKind,
   WeatherGridSeries,
 } from "@/lib/types";
+import type { RouteResult } from "@/lib/map/routing";
 import type { PostPick } from "@/lib/posts";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead } from "@/lib/permissions";
 import {
   LayerState,
   } from "@/lib/store/shared";
+
+/** Outil de mesure : allumé, les points posés, et le chemin qui les relie une fois calculé. */
+export interface MeasureState {
+  on: boolean;
+  pts: [number, number][];
+  route: RouteResult | null;
+}
 
 export interface MapSlice {
   /** incident à centrer sur la carte (même pattern que quakeFocus) ; consommé puis remis à null */
@@ -40,7 +48,13 @@ export interface MapSlice {
   layers: LayerState;
   map3d: boolean;
   mapSat: boolean;
+  /** L'utilisateur a choisi son fond : on ne le change plus à sa place. */
+  mapSatChosen: boolean;
   selMarker: MapSelection | null;
+  /** Un lieu choisi qui n'est pas un repère : commune cherchée, coordonnées, clic droit. */
+  mapPoint: { ll: [number, number]; label?: string } | null;
+  /** Outil de mesure. */
+  measure: MeasureState;
   // --- mode édition de la carte (lot #12, Super Administrateur) ---
   /** Les postes se posent, se déplacent et se retirent ; hors mode, la carte se lit seulement. */
   mapEdit: boolean;
@@ -60,9 +74,15 @@ export interface MapSlice {
   /** Charge la grille météo (conditions actuelles) depuis l'API. */
   loadWxGrid: () => Promise<void>;
   toggleLayer: (k: keyof LayerState) => void;
+  /** Allume ou éteint plusieurs couches d'un geste (les pastilles de la carte). */
+  setLayers: (keys: readonly (keyof LayerState)[], on: boolean) => void;
   setMap3d: (v: boolean) => void;
   setMapSat: (v: boolean) => void;
+  /** Le fond d'ouverture d'un écran, tant que l'utilisateur n'a pas choisi le sien. */
+  openOnBase: (sat: boolean) => void;
   select: (kind: MarkerKind, id: string) => void;
+  setMapPoint: (p: { ll: [number, number]; label?: string } | null) => void;
+  setMeasure: (next: (m: MeasureState) => MeasureState) => void;
   clearSelection: () => void;
   setSelUnit: (id: string | null) => void;
   setSelHosp: (id: string | null) => void;
@@ -79,7 +99,7 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
   selHosp: null,
   // Le réseau civil (106 établissements) est masqué par défaut : il se
   // rallume d'un clic quand l'opérateur cherche une capacité d'accueil.
-  layers: { units: true, posts: true, hospitals: true, hospitalsCiv: false, incidents: true, vehicles: true, field: true, aircraft: true, missions: true, morgues: true, shelters: true, tracings: true, trackers: true },
+  layers: { units: true, posts: true, hospitals: true, hospitalsCiv: false, incidents: true, closedOps: false, vehicles: true, field: true, aircraft: true, missions: true, morgues: true, shelters: true, tracings: true, trackers: true },
   mapEdit: false,
   armedPost: null,
   pendingPost: null,
@@ -90,7 +110,10 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
   setPendingPost: (p) => set({ pendingPost: p }),
   map3d: false,
   mapSat: true,
+  mapSatChosen: false,
   selMarker: null,
+  mapPoint: null,
+  measure: { on: false, pts: [], route: null },
   // « Voir sur la carte » : centre sur un incident (pattern identique à focusQuake)
   focusIncident: (inc) => set((s) => {
     if (!inc) return { incidentFocus: null };
@@ -129,10 +152,14 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
     }
   },
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
+  setLayers: (keys, on) => set((s) => ({ layers: { ...s.layers, ...Object.fromEntries(keys.map((k) => [k, on])) } })),
   setMap3d: (v) => set({ map3d: v }),
-  setMapSat: (v) => set({ mapSat: v }),
-  select: (kind, id) => set({ selMarker: { kind, id } }),
-  clearSelection: () => set({ selMarker: null }),
+  setMapSat: (v) => set({ mapSat: v, mapSatChosen: true }),
+  openOnBase: (sat) => set((s) => (s.mapSatChosen ? {} : { mapSat: sat })),
+  select: (kind, id) => set({ selMarker: { kind, id }, mapPoint: null }),
+  setMapPoint: (p) => set(p ? { mapPoint: p, selMarker: null } : { mapPoint: null }),
+  setMeasure: (next) => set((s) => ({ measure: next(s.measure) })),
+  clearSelection: () => set({ selMarker: null, mapPoint: null }),
   setSelUnit: (id) => set({ selUnit: id }),
   setSelHosp: (id) => set({ selHosp: id }),
 });
