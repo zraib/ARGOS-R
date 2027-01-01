@@ -8643,8 +8643,14 @@ export interface components {
              * @enum {string}
              */
             source?: "river" | "lake" | "dam";
-            /** @description Crue : débit (m³/s) ou volume relâché (milliers de m³). */
+            /** @description Crue de rivière : débit de pointe (m³/s). */
             flow?: number;
+            /** @description Crue de rivière, déversement : durée de l'apport (heures). */
+            durationH?: number;
+            /** @description Déversement, rupture de barrage : volume relâché (hm³, millions de m³). */
+            volumeHm3?: number;
+            /** @description Rupture de barrage : hauteur d'eau derrière l'ouvrage (m). */
+            damHeightM?: number;
             /**
              * @description Tsunami : la faille qui rompt ; `custom` pour un séisme libre.
              * @enum {string}
@@ -8699,10 +8705,10 @@ export interface components {
             key: string;
             value: number;
             /**
-             * @description Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; vide : sans unité.
+             * @description Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité.
              * @enum {string}
              */
-            unit: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems";
+            unit: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems" | "hm3" | "m3s";
         };
         ScenarioReachDto: {
             /** @enum {string} */
@@ -8714,7 +8720,7 @@ export interface components {
             /** @description La valeur atteinte alors (lame d'eau, intensité, distance). */
             value?: number;
             /** @enum {string} */
-            unit?: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems";
+            unit?: "" | "km" | "km2" | "m" | "min" | "h" | "deg" | "kmh" | "people" | "provinces" | "ems" | "hm3" | "m3s";
         };
         ScenarioZoneDto: {
             /** @description « danger », « protection », « vigilance », « flooded », « burnt ». */
@@ -8729,7 +8735,7 @@ export interface components {
              * @description Le modèle qui produit ces chiffres.
              * @enum {string}
              */
-            model: "atp45" | "erg" | "bakun-wentworth" | "rothermel" | "front" | "runoff" | "okada-swe";
+            model: "atp45" | "erg" | "bakun-wentworth" | "rothermel" | "front" | "inertial" | "runoff" | "okada-swe";
             figures: components["schemas"]["ScenarioFigureDto"][];
             reached: components["schemas"]["ScenarioReachDto"][];
             zones: components["schemas"]["ScenarioZoneDto"][];
@@ -13495,7 +13501,7 @@ export interface components {
             status?: "archived" | "computed" | "draft" | "used";
             fields?: components["schemas"]["ScenarioField"][];
             /** @enum {string} */
-            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "rothermel" | "runoff";
+            model?: "atp45" | "bakun-wentworth" | "erg" | "front" | "inertial" | "okada-swe" | "rothermel" | "runoff";
             link?: components["schemas"]["ScenarioLink"];
         };
         /** @enum {string} */
@@ -13511,7 +13517,7 @@ export interface components {
             key: string;
             value: number;
             /** @enum {string} */
-            unit: "" | "deg" | "ems" | "h" | "km" | "km2" | "kmh" | "m" | "min" | "people" | "provinces";
+            unit: "" | "deg" | "ems" | "h" | "hm3" | "km" | "km2" | "kmh" | "m" | "m3s" | "min" | "people" | "provinces";
         };
         /** @description La leçon écrite à la fin. */
         ScenarioLesson: {
@@ -13553,8 +13559,14 @@ export interface components {
             livePct?: number;
             /** @enum {string} */
             source?: "dam" | "lake" | "river";
-            /** @description Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
+            /** @description Crue de rivière : débit de pointe (m³/s). */
             flow?: number;
+            /** @description Crue de rivière, déversement : le temps que dure l'apport (heures). */
+            durationH?: number;
+            /** @description Déversement, rupture de barrage : le volume relâché (hm³, millions de m³). */
+            volumeHm3?: number;
+            /** @description Rupture de barrage : la hauteur d'eau derrière l'ouvrage (m). */
+            damHeightM?: number;
             /**
              * @description La faille qui rompt ; `custom` : un séisme libre, décrit par ce qui suit.
              * @enum {string}
@@ -13595,7 +13607,7 @@ export interface components {
             /** @description La valeur atteinte alors, avec son unité (lame d'eau, intensité, distance). */
             value?: number;
             /** @enum {string} */
-            unit?: "" | "deg" | "ems" | "h" | "km" | "km2" | "kmh" | "m" | "min" | "people" | "provinces";
+            unit?: "" | "deg" | "ems" | "h" | "hm3" | "km" | "km2" | "kmh" | "m" | "m3s" | "min" | "people" | "provinces";
         };
         /** @description Le résultat enregistré d'un calcul. */
         ScenarioResult: {
@@ -13604,7 +13616,7 @@ export interface components {
             by: string;
             byName: string;
             /** @enum {string} */
-            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "okada-swe" | "rothermel" | "runoff";
+            model: "atp45" | "bakun-wentworth" | "erg" | "front" | "inertial" | "okada-swe" | "rothermel" | "runoff";
             figures: components["schemas"]["ScenarioFigure"][];
             reached: components["schemas"]["ScenarioReach"][];
             zones: components["schemas"]["ScenarioZone"][];

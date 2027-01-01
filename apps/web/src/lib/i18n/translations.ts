@@ -6,7 +6,6 @@
 // la police Amiri. Les clés reprennent le prototype pour rester 1:1 avec l'export.
 // ============================================================================
 
-
 export interface Dict {
   app: string;
   role: string;
@@ -487,24 +486,13 @@ export interface Dict {
   ch_online: string; ch_offline: string; ch_start: string; ch_search: string;
   ch_online_now: string; ch_directory: string; ch_nobody: string; ch_more: string; ch_open_center: string;
   ch_typing: string; ch_sent: string; ch_delivered: string; ch_read: string; cm_deployed_on: string;
-  // Crues : prévisions Flood Hub (par l'API) et simulateur d'inondation (ADR 0010)
-  flood_panel: string; flood_feed: string; flood_feed_down: string; flood_feed_degraded: string; flood_feed_refresh: string; flood_provider_om: string; flood_provider_google: string; flood_peak: string;
-  flood_attribution_om: string; flood_attribution_google: string;
-  flood_show_gauges: string; flood_no_gauges: string; flood_loading: string;
+  // Stations de crue (légende) et ce que les simulateurs de la carte partagent : le point de départ, la lecture, les lieux atteints
+  flood_feed: string;
   flood_sev_extreme: string; flood_sev_severe: string; flood_sev_above: string; flood_sev_none: string; flood_sev_unknown: string;
-  flood_trend_rise: string; flood_trend_fall: string; flood_trend_flat: string;
-  flood_issued: string; flood_forecast: string; flood_forecast_none: string; flood_warning: string; flood_danger: string; flood_extreme: string;
-  flood_maps: string; flood_maps_none: string; flood_use_gauge: string; flood_gauge_close: string;
-  flood_sim_hint: string; flood_src: string; flood_src_river: string; flood_src_lake: string; flood_src_dam: string;
-  sim_seed: string; sim_pick: string; sim_picking: string; sim_seed_none: string;
-  flood_peak_q: string; flood_duration: string; flood_volume: string; flood_dam_volume: string; flood_dam_height: string; sim_horizon: string;
-  flood_derived_volume: string; flood_derived_q: string; flood_derived_dam: string; sim_extent: string; sim_extent_25: string; sim_extent_50: string;
-  sim_run: string; sim_running: string;
-  flood_area: string; flood_depth: string; sim_cells: string; sim_partial: string;
-  sim_clock: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string;
+  sim_pick: string; sim_picking: string; sim_seed_none: string;
+  sim_running: string; sim_clock: string;
   sim_impacts: string; sim_none_hit: string; sim_hospitals: string; sim_units: string; sim_shelters: string; sim_cities: string;
-  sim_err_seed: string; sim_err_dem: string; sim_err_elevation: string;
-  sim_play: string; sim_pause: string; sim_replay: string; flood_legend: string; flood_shallow: string; flood_deep: string;
+  sim_play: string; sim_pause: string; sim_replay: string;
   // Profil : notifications sonores
   pr_sounds: string; pr_sounds_hint: string; pr_sound_messages: string; pr_sound_messages_hint: string;
   pr_sound_alerts: string; pr_sound_alerts_hint: string; pr_sound_test: string; pr_sound_on: string; pr_sound_off: string;

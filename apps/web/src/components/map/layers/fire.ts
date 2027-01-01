@@ -19,6 +19,7 @@ import {
   fitSpreadExtent,
   focusSpreadStart,
   playSpread,
+  pointOffset,
   type SpreadLayerIds,
   type SpreadPlayback,
 } from "@/components/map/layers/spread";
@@ -46,12 +47,12 @@ export function applyFireSeed(map: maplibregl.Map | null, seed: [number, number]
   // Le point d'une fiche qu'on ouvre : la carte y vient, de près.
   if (useArgos.getState().fireLook) {
     useArgos.setState({ fireLook: false });
-    map.easeTo({ center: seed, zoom: Math.max(map.getZoom(), 11), duration: 900 });
+    map.easeTo({ center: seed, zoom: Math.max(map.getZoom(), 11), duration: 900, offset: pointOffset(map) });
     return;
   }
   // Un point posé hors du champ (des coordonnées tapées) : la carte s'y recentre — sauf si elle est déjà en
   // route : ce second appel, au même point, couperait le mouvement qui l'y amène de près.
-  if (!map.isMoving() && !map.getBounds().contains(seed)) map.easeTo({ center: seed, duration: 600 });
+  if (!map.isMoving() && !map.getBounds().contains(seed)) map.easeTo({ center: seed, duration: 600, offset: pointOffset(map) });
 }
 
 export class FireRuntime extends SpreadRuntime {}

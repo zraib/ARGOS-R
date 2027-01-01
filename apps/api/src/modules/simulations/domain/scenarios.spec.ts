@@ -255,6 +255,66 @@ describe("Le registre se lit dans l'ordre du travail", () => {
   });
 });
 
+describe("Une crue porte ce que sa source exige, et rien d'autre", () => {
+  const dam = { label: "Barrage Lalla Takerkoust", province: "Al Haouz", region: "Marrakech-Safi", ll: [-8.13, 31.36] as [number, number] };
+  const flood = (params: ScenarioInput["params"]): ScenarioInput => quake({ name: "Crue de l'oued N'Fis", hazard: "flood", place: dam, params });
+  const all = { flow: 1500, durationH: 6, volumeHm3: 53, damHeightM: 60, horizonH: 12 } as const;
+
+  it("une crue de rivière : sa pointe et sa durée", () => {
+    const state = createScenario(emptyScenariosState(), flood({ ...all, source: "river" }), actor, at);
+    expect(one(state).params).toEqual({ source: "river", flow: 1500, durationH: 6, horizonH: 12 });
+    expect(() => createScenario(emptyScenariosState(), flood({ source: "river", flow: 1500, horizonH: 12 }), actor, at)).toThrow(/durationH.*source de crue/);
+  });
+
+  it("un déversement : un volume et le temps qu'il met à partir", () => {
+    const state = createScenario(emptyScenariosState(), flood({ ...all, source: "lake" }), actor, at);
+    expect(one(state).params).toEqual({ source: "lake", volumeHm3: 53, durationH: 6, horizonH: 12 });
+    expect(() => createScenario(emptyScenariosState(), flood({ source: "lake", durationH: 6, horizonH: 12 }), actor, at)).toThrow(/volumeHm3.*source de crue/);
+  });
+
+  it("une rupture de barrage : le volume retenu et la hauteur d'eau, dont la brèche tire son débit", () => {
+    const state = createScenario(emptyScenariosState(), flood({ ...all, source: "dam" }), actor, at);
+    expect(one(state).params).toEqual({ source: "dam", volumeHm3: 53, damHeightM: 60, horizonH: 12 });
+    // Une fiche d'avant, qui ne portait qu'un débit, ne se réécrit pas telle quelle.
+    expect(() => createScenario(emptyScenariosState(), flood({ source: "dam", flow: 900, horizonH: 12 }), actor, at)).toThrow(/volumeHm3.*source de crue/);
+  });
+
+  it("refuse une source inconnue, un volume ou une hauteur hors bornes, une durée jouée absente", () => {
+    const empty = emptyScenariosState();
+    expect(() => createScenario(empty, flood({ ...all, source: "pluie" as never }), actor, at)).toThrow(/Source de la crue inconnue/);
+    expect(() => createScenario(empty, flood({ ...all, source: "dam", volumeHm3: 9000 }), actor, at)).toThrow(/volumeHm3.*hors bornes/);
+    expect(() => createScenario(empty, flood({ ...all, source: "dam", damHeightM: 2 }), actor, at)).toThrow(/damHeightM.*hors bornes/);
+    expect(() => createScenario(empty, flood({ source: "river", flow: 1500, durationH: 6 }), actor, at)).toThrow(/horizonH/);
+  });
+
+  it("son résultat nomme son modèle, et porte des volumes et un débit", () => {
+    let state = createScenario(emptyScenariosState(), flood({ ...all, source: "dam" }), actor, at);
+    expect(() => recordResult(state, "SIM-001", result, actor, at)).toThrow(/modèle/);
+    state = recordResult(
+      state,
+      "SIM-001",
+      {
+        model: "inertial",
+        figures: [
+          { key: "flooded_km2", value: 95.1, unit: "km2" },
+          { key: "unsafe_km2", value: 68.1, unit: "km2" },
+          { key: "max_depth", value: 19.7, unit: "m" },
+          { key: "peak_flow", value: 18_482, unit: "m3s" },
+          { key: "volume_in", value: 53, unit: "hm3" },
+        ],
+        reached: [{ kind: "city", id: "c:Tameslouht", name: "Tameslouht", minutes: 118, value: 1.4, unit: "m" }],
+        zones: [],
+      },
+      actor,
+      at,
+    );
+    expect(one(state).status).toBe("computed");
+    expect(one(state).result?.figures.map((f) => f.unit)).toEqual(["km2", "km2", "m", "m3s", "hm3"]);
+    // Le modèle d'avant reste accepté : les fiches qu'il a calculées se relisent.
+    expect(() => recordResult(state, "SIM-001", { model: "runoff", figures: [], reached: [], zones: [] }, actor, at)).not.toThrow();
+  });
+});
+
 describe("L'état enregistré se relit", () => {
   it("garde les fiches lisibles, écarte les autres, et ne réattribue jamais un numéro", () => {
     const state = restoreScenariosState({
@@ -267,6 +327,33 @@ describe("L'état enregistré se relit", () => {
     });
     expect(state.scenarios.map((s) => s.id)).toEqual(["SIM-002"]);
     expect(state.seq).toBe(2);
+  });
+
+  it("une crue d'avant, qui ne portait qu'une source et un débit, se relit dans les termes d'aujourd'hui", () => {
+    const old = (id: string, params: Record<string, unknown>) => ({ id, name: "Crue", hazard: "flood", place, params, toll: EMPTY_TOLL, status: "draft", createdAt: at, updatedAt: at, history: [] });
+    const state = restoreScenariosState({
+      seq: 5,
+      scenarios: [
+        // Un lâcher de 900 m³/s tenu douze heures : 38,88 millions de m³ déversés en douze heures.
+        old("SIM-002", { source: "dam", flow: 900, horizonH: 12 }),
+        old("SIM-003", { source: "lake", flow: 50, horizonH: 6 }),
+        // Une rivière en crue : cette pointe, sur la durée jouée.
+        old("SIM-004", { source: "river", flow: 650, horizonH: 10 }),
+        // Une fiche d'aujourd'hui ne bouge pas.
+        old("SIM-005", { source: "dam", volumeHm3: 53, damHeightM: 60, horizonH: 12 }),
+        old("SIM-006", { source: "pluie", flow: 650, horizonH: 10 }),
+      ],
+    });
+    expect(state.scenarios.map((s) => [s.id, s.params])).toEqual([
+      ["SIM-002", { source: "lake", volumeHm3: 38.88, durationH: 12, horizonH: 12 }],
+      ["SIM-003", { source: "lake", volumeHm3: 1.08, durationH: 6, horizonH: 6 }],
+      ["SIM-004", { source: "river", flow: 650, durationH: 10, horizonH: 10 }],
+      ["SIM-005", { source: "dam", volumeHm3: 53, damHeightM: 60, horizonH: 12 }],
+    ]);
+    // Relue, la fiche se réécrit et se calcule comme une autre.
+    const body = { model: "inertial", figures: [{ key: "flooded_km2", value: 12, unit: "km2" }], reached: [], zones: [] } as const;
+    expect(() => recordResult(state, "SIM-002", body, actor, at)).not.toThrow();
+    expect(() => editScenario(state, "SIM-002", { name: "Crue de projet", hazard: "flood", place, params: state.scenarios[0].params, toll: EMPTY_TOLL }, actor, at)).not.toThrow();
   });
 
   it("un instantané vide rend un registre vide", () => {

@@ -23661,7 +23661,26 @@
           "flow": {
             "type": "number",
             "minimum": 1,
-            "description": "Crue : débit (m³/s) ou volume relâché (milliers de m³)."
+            "maximum": 20000,
+            "description": "Crue de rivière : débit de pointe (m³/s)."
+          },
+          "durationH": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 72,
+            "description": "Crue de rivière, déversement : durée de l'apport (heures)."
+          },
+          "volumeHm3": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5000,
+            "description": "Déversement, rupture de barrage : volume relâché (hm³, millions de m³)."
+          },
+          "damHeightM": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 250,
+            "description": "Rupture de barrage : hauteur d'eau derrière l'ouvrage (m)."
           },
           "fault": {
             "type": "string",
@@ -23830,9 +23849,11 @@
               "kmh",
               "people",
               "provinces",
-              "ems"
+              "ems",
+              "hm3",
+              "m3s"
             ],
-            "description": "Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; vide : sans unité."
+            "description": "Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité."
           }
         },
         "required": [
@@ -23885,7 +23906,9 @@
               "kmh",
               "people",
               "provinces",
-              "ems"
+              "ems",
+              "hm3",
+              "m3s"
             ]
           }
         },
@@ -23931,6 +23954,7 @@
               "bakun-wentworth",
               "rothermel",
               "front",
+              "inertial",
               "runoff",
               "okada-swe"
             ],
@@ -39501,6 +39525,7 @@
               "bakun-wentworth",
               "erg",
               "front",
+              "inertial",
               "okada-swe",
               "rothermel",
               "runoff"
@@ -39558,10 +39583,12 @@
               "deg",
               "ems",
               "h",
+              "hm3",
               "km",
               "km2",
               "kmh",
               "m",
+              "m3s",
               "min",
               "people",
               "provinces"
@@ -39695,7 +39722,19 @@
           },
           "flow": {
             "type": "number",
-            "description": "Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac)."
+            "description": "Crue de rivière : débit de pointe (m³/s)."
+          },
+          "durationH": {
+            "type": "number",
+            "description": "Crue de rivière, déversement : le temps que dure l'apport (heures)."
+          },
+          "volumeHm3": {
+            "type": "number",
+            "description": "Déversement, rupture de barrage : le volume relâché (hm³, millions de m³)."
+          },
+          "damHeightM": {
+            "type": "number",
+            "description": "Rupture de barrage : la hauteur d'eau derrière l'ouvrage (m)."
           },
           "fault": {
             "type": "string",
@@ -39801,10 +39840,12 @@
               "deg",
               "ems",
               "h",
+              "hm3",
               "km",
               "km2",
               "kmh",
               "m",
+              "m3s",
               "min",
               "people",
               "provinces"
@@ -39839,6 +39880,7 @@
               "bakun-wentworth",
               "erg",
               "front",
+              "inertial",
               "okada-swe",
               "rothermel",
               "runoff"

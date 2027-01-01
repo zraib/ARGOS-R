@@ -34,6 +34,7 @@ import {
   coverOf,
   draftFor,
   filterScenarios,
+  floodParamsFor,
   gapsOf,
   hasToll,
   lastEvent,
@@ -183,6 +184,24 @@ describe("registre des scénarios — le formulaire", () => {
     expect(draftFor("plume").params).toMatchObject({ release: "continuous" });
     expect(draftFor("flood").params).toMatchObject({ source: "river" });
     expect(draftChecks(f).params).toBe(true);
+  });
+
+  it("une crue demande ce qui décrit l'eau de sa source, et changer de source garde ce qui se garde", () => {
+    const c = draftFor("flood");
+    expect(c.params).toEqual({ source: "river", flow: 1500, durationH: 6, horizonH: 12 });
+    expect(fieldsOf("flood", c.params).map((f) => f.key)).toEqual(["flow", "durationH", "horizonH"]);
+    expect(fieldsOf("flood", { source: "lake" }).map((f) => f.key)).toEqual(["volumeHm3", "durationH", "horizonH"]);
+    expect(fieldsOf("flood", { source: "dam" }).map((f) => f.key)).toEqual(["volumeHm3", "damHeightM", "horizonH"]);
+    expect(draftChecks(c).params).toBe(true);
+    // Vers un déversement : la durée et l'horizon restent, le débit part, le volume prend sa valeur de départ.
+    const lac = floodParamsFor("lake", { ...c.params, durationH: 9, horizonH: 24 });
+    expect(lac).toEqual({ source: "lake", volumeHm3: 50, durationH: 9, horizonH: 24 });
+    // Vers une rupture de barrage : le volume reste, la hauteur d'eau prend sa valeur de départ.
+    expect(floodParamsFor("dam", { ...lac, volumeHm3: 53 })).toEqual({ source: "dam", volumeHm3: 53, damHeightM: 40, horizonH: 24 });
+    expect(draftChecks({ ...c, params: lac }).params).toBe(true);
+    // Hors bornes, ou sans ce que la source demande : le formulaire n'envoie pas.
+    expect(draftChecks({ ...c, params: { ...lac, volumeHm3: 0 } }).params).toBe(false);
+    expect(draftChecks({ ...c, params: { source: "dam", volumeHm3: 53, horizonH: 6 } }).params).toBe(false);
   });
 
   it("un tsunami part d'une faille connue ; un séisme libre demande sa source entière", () => {

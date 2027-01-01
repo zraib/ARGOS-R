@@ -15478,6 +15478,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "bakun-wentworth",
           "erg",
           "front",
+          "inertial",
           "okada-swe",
           "rothermel",
           "runoff"
@@ -15535,10 +15536,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "deg",
           "ems",
           "h",
+          "hm3",
           "km",
           "km2",
           "kmh",
           "m",
+          "m3s",
           "min",
           "people",
           "provinces"
@@ -15672,7 +15675,19 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "flow": {
         "type": "number",
-        "description": "Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac)."
+        "description": "Crue de rivière : débit de pointe (m³/s)."
+      },
+      "durationH": {
+        "type": "number",
+        "description": "Crue de rivière, déversement : le temps que dure l'apport (heures)."
+      },
+      "volumeHm3": {
+        "type": "number",
+        "description": "Déversement, rupture de barrage : le volume relâché (hm³, millions de m³)."
+      },
+      "damHeightM": {
+        "type": "number",
+        "description": "Rupture de barrage : la hauteur d'eau derrière l'ouvrage (m)."
       },
       "fault": {
         "type": "string",
@@ -15778,10 +15793,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "deg",
           "ems",
           "h",
+          "hm3",
           "km",
           "km2",
           "kmh",
           "m",
+          "m3s",
           "min",
           "people",
           "provinces"
@@ -15816,6 +15833,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "bakun-wentworth",
           "erg",
           "front",
+          "inertial",
           "okada-swe",
           "rothermel",
           "runoff"

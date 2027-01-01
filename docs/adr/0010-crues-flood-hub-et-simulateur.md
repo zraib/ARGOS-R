@@ -1,6 +1,8 @@
 # ADR 0010 — Crues : prévisions GloFAS/Flood Hub par le courtier, simulateur d'inondation local animé
 
-- **Statut :** accepté
+- **Statut :** accepté ; le réglage de l'emprise, la lecture du calcul et la
+  vue des stations dans le simulateur sont remplacés par l'ADR 0103 ; le
+  courtier des prévisions et l'équation de l'onde tiennent
 - **Date :** 2026-09-14
 - **Portée :** `apps/api/src/modules/domain/flood.service.ts`,
   `flood.openmeteo.ts` et routes `floods/*` ; `apps/web` : `lib/flood/`,
