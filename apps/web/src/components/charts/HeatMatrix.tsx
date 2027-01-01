@@ -23,6 +23,8 @@ export interface HeatCell {
   signal?: Signal;
   /** La case complète, en toutes lettres (« Al Haouz, réanimation : 0 lit libre »). */
   title?: string;
+  /** La case ouvre ce qu'elle compte ; `title` dit quoi. */
+  onOpen?: () => void;
 }
 
 export interface HeatRow {
@@ -60,18 +62,30 @@ export function HeatMatrix({
   rowAction?: (label: string) => string;
   footer?: HeatRow;
 }) {
-  const cell = (c: HeatCell | null, key: string) => (
-    <td key={key} className="p-px">
-      <span
-        title={c?.title}
-        className={`flex min-h-[30px] flex-col items-center justify-center rounded px-1.5 text-xs tabular-nums ${c?.sub ? "py-1 leading-tight" : ""} ${c ? "text-fg" : "text-fg-3"} ${c?.signal ? SIGNAL_TINT[c.signal] : ""}`}
-        style={c && !c.signal && c.level ? { backgroundColor: `rgb(var(--sec) / ${(0.06 + 0.36 * Math.min(1, c.level)).toFixed(3)})` } : undefined}
-      >
+  const cell = (c: HeatCell | null, key: string) => {
+    const props = {
+      title: c?.title,
+      className: `flex min-h-[30px] w-full flex-col items-center justify-center rounded px-1.5 text-xs tabular-nums ${c?.sub ? "py-1 leading-tight" : ""} ${c ? "text-fg" : "text-fg-3"} ${c?.signal ? SIGNAL_TINT[c.signal] : ""}`,
+      style: c && !c.signal && c.level ? { backgroundColor: `rgb(var(--sec) / ${(0.06 + 0.36 * Math.min(1, c.level)).toFixed(3)})` } : undefined,
+    };
+    const inside = (
+      <>
         {c?.text ?? "·"}
         {c?.sub && <span className="whitespace-nowrap text-[11px] text-fg-2">{c.sub}</span>}
-      </span>
-    </td>
-  );
+      </>
+    );
+    return (
+      <td key={key} className="p-px">
+        {c?.onOpen ? (
+          <button type="button" aria-label={c.title} onClick={c.onOpen} {...props} className={`${props.className} font-semibold ring-inset hover:ring-1 hover:ring-line-strong focus-visible:outline focus-visible:outline-2 max-lg:min-h-[44px]`}>
+            {inside}
+          </button>
+        ) : (
+          <span {...props}>{inside}</span>
+        )}
+      </td>
+    );
+  };
   // Dans la cible du nom : au doigt, elle garde 44 px sans éloigner le complément de son nom.
   const sous = (r: HeatRow) => r.sub && <span className="block truncate text-[11px] text-fg-3">{r.sub}</span>;
   return (

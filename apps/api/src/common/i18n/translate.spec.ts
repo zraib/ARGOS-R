@@ -26,6 +26,7 @@ const WRITTEN = new Set([
   "{0} change d'incident : {1}.",
   "Affectation {0} terminée.",
   "Retirée de la fiche de {0}.",
+  "Famille : {0}.",
   "Bad Request",
   "inconnu",
   "archivé",

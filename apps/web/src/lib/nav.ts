@@ -196,6 +196,16 @@ export function forecastHref(region: string): string {
   return `${HREF.prediction}?region=${encodeURIComponent(region)}`;
 }
 
+/** La fiche d'un plan, ouverte dans le registre ; avec une opération, le déclenchement la propose d'office. */
+export function planHref(id: string, incidentId?: string): string {
+  return `${HREF.plans}?plan=${encodeURIComponent(id)}${incidentId ? `&operation=${encodeURIComponent(incidentId)}` : ""}`;
+}
+
+/** Ce que le registre a contre un aléa dans une région ; qui rédige les plans y commence celui qui manque. */
+export function planGapHref(hazard: string, region: string): string {
+  return `${HREF.plans}?aleas=${encodeURIComponent(hazard)}&region=${encodeURIComponent(region)}`;
+}
+
 /** Un séisme suivi, ouvert dans Sismologie. */
 export function quakeHref(id: string): string {
   return `${HREF.seismic}?seisme=${encodeURIComponent(id)}`;

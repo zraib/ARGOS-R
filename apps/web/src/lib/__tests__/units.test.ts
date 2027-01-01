@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOrsecBoard } from "@/lib/orsec";
+import { margins } from "@/lib/orsec";
 import { unitCounts } from "@/lib/units";
 import type { Unit } from "@/lib/types";
 
@@ -12,8 +12,8 @@ describe("compte des unités par statut", () => {
   });
 
   it("donne les mêmes chiffres que le tableau ORSEC", () => {
-    const board = buildOrsecBoard({ alertLevel: 1, dashStats: null, incidents: [], units, hospitals: [], shelters: [] });
-    const { ready, deployed } = unitCounts(units);
-    expect(board.units).toEqual({ available: ready, engaged: deployed });
+    const { ready, standby, deployed } = unitCounts(units);
+    // Une unité en alerte a reçu un ordre : elle n'est plus disponible.
+    expect(margins({ units, hospitals: [], shelters: [] }).find((m) => m.key === "units")).toMatchObject({ left: ready, used: standby + deployed, total: units.length });
   });
 });

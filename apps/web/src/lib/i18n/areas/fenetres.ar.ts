@@ -117,7 +117,6 @@ export const FENETRES_AR: FenetresDict = {
     target: "الوسيلة المجهزة، مختارة من سجلها",
     any_incident: "حادث",
     form: "استمارة",
-    plan_type: "نوع المخطط",
     zone: "المنطقة المشمولة",
     version: "نسخة",
     type_id: "معرف غير مستعمل",

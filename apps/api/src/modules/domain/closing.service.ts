@@ -38,6 +38,7 @@ export const STANDING_KINDS = [
   "work_to_check",
   "convoy",
   "triage_point",
+  "plan",
   "planned_tracing",
   "tracing",
   "tracker",

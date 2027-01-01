@@ -49,7 +49,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "bons" | "exercice" | "deces" | "roles">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "veille" | "anticipation" | "bons" | "exercice" | "deces" | "roles">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -118,6 +118,8 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       const said = (h: (typeof n.hazards)[number]) => tpl(v.notice.hazard, { hazard: v.hazard[h.hazard as HazardKind], day: formatWeekday(dayDate(h.date), lang), province: h.province });
       return { title: n.region, what: [tpl(v.notice.what, { level: v.level[n.level as Level].toLocaleLowerCase(localeOf(lang)) }), ...n.hazards.map(said)].join(" · ") };
     }
+    case "plan":
+      return { title: n.name, what: tpl(m.anticipation.plans.notice[n.step], { name: n.byName, n: n.tasks }), detail: n.incidentId };
     case "means":
       return { title: n.name, what: [m.moyens.notice.kinds[n.means], tpl(m.moyens.notice[n.step], { name: n.byName })].join(" · "), detail: n.incidentId };
     case "exercise":

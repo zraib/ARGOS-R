@@ -1701,7 +1701,7 @@ L'un propose, l'autre valide. Avant l'un et l'autre, la fenêtre montre ce que l
 tient encore, en trois parts : ce qui **empêche de clore** (un blessé qui attend, un blessé en
 route), ce qui **prend fin avec la clôture** (unités relevées, personnes et véhicules rendus,
 demandes retirées, convois et tracés prévus annulés, points de tri fermés, bons de travail
-inachevés annulés, traceurs détachés) et ce qui **reste après elle** (abris, hôpitaux de campagne, morgues
+inachevés annulés, plans levés, traceurs détachés) et ce qui **reste après elle** (abris, hôpitaux de campagne, morgues
 mobiles, convois en route, matériel à rendre, tracés en place, travaux rendus à contrôler).
 
 | Après la clôture | Qui |
@@ -1787,7 +1787,23 @@ Une flèche dorée est un moyen militaire, une flèche claire un moyen civil, un
 position de plus de 15 minutes. Les civils ne voient que les moyens civils. Un partage arrêté
 quitte la carte aussitôt.
 
-## 25. Limite connue
+## 25. Se servir d'un plan
+
+Un plan couvre des aléas et des régions, et confie des actions à des fonctions, chacune sous un
+délai ([ADR 0084](adr/0084-un-plan-declenche-fait-agir.md)).
+
+| Geste | Qui | Ce qui suit |
+| --- | --- | --- |
+| Rédiger, soumettre | planification et opérations du PC FAR, Secrétariat Général, cellule technique du PC opérationnel | le plan attend d'être mis en vigueur |
+| Mettre en vigueur | COIA, État-major, Place d'Armes, chefs du PC FAR et du PC tactique, Wali, Secrétariat Général ; un compte de région, pour sa région seulement | la version est figée ; il lui faut un territoire et une action |
+| Déclencher, pour une opération ou à titre préventif | COIA, État-major, Ministère de l'Intérieur, Wali | chaque fonction qui a une action reçoit un avis ; l'opération et la main courante l'inscrivent |
+| Cocher une action | la fonction à qui elle revient, ou ceux qui tiennent la main courante | la main courante inscrit qui l'a faite et quand |
+| Lever | ceux qui déclenchent ; la clôture de l'opération le fait d'elle-même | ceux dont une action restait à faire sont prévenus |
+
+La fiche d'une opération montre ses plans déclenchés, ceux qui sont prêts pour son aléa dans sa
+région, ou qu'il n'y en a aucun.
+
+## 26. Limite connue
 
 Le dépôt en mémoire ne connaît pas les transactions : la
 cascade de suppression d'incident (annulation des boucles puis purge) n'est pas

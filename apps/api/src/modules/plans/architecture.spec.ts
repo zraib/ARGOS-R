@@ -57,10 +57,10 @@ describe("Architecture du module plans — règle de dépendance", () => {
     expect(inLayer("http").length).toBeGreaterThan(0);
   });
 
-  it("le DOMAINE n'importe rien d'autre que lui-même", () => {
+  it("le DOMAINE n'importe que lui-même et le vocabulaire partagé (rôles, régions)", () => {
     for (const file of inLayer("domain")) {
       for (const spec of importsOf(file)) {
-        expect({ file, spec }).toMatchObject({ spec: expect.stringMatching(/^@\/modules\/plans\/domain\//) });
+        expect({ file, spec }).toMatchObject({ spec: expect.stringMatching(/^@\/(modules\/plans\/domain|shared)\//) });
       }
     }
   });

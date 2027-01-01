@@ -221,7 +221,6 @@ export const POSTE_EN: PosteDict = {
     gauge: "Stock held",
     gauge_sub: "Items above threshold: {ok} out of {n}",
     status: { ok: "Stock held", low: "Items to restock", empty: "No item" },
-    f_unit: "Unit",
     f_items: "Items",
     f_low: "Below threshold",
     f_oos: "Out of service",

@@ -165,23 +165,7 @@ export interface ModulesDict {
     by_grade: string;
     empty: string;
   };
-  orsec: {
-    plan_level: string;
-    big_screen: string;
-    casualties: string;
-    resources: string;
-    hospitals: string;
-    shelters: string;
-    org: string;
-    roster: string;
-    engaged: string;
-    available: string;
-    load: string;
-    org_empty: string;
-    decisions_empty: string;
-    duty_empty: string;
-    personnel_hint: string;
-  };
+  orsec: { casualties: string };
   plans: {
     col_plan: string;
     col_type: string;

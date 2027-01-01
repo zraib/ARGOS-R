@@ -221,7 +221,6 @@ export const POSTE_AR: PosteDict = {
     gauge: "المخزون",
     gauge_sub: "أصناف فوق العتبة: {ok} من {n}",
     status: { ok: "المخزون كاف", low: "أصناف يجب تموينها", empty: "لا أصناف" },
-    f_unit: "الوحدة",
     f_items: "الأصناف",
     f_low: "تحت العتبة",
     f_oos: "خارج الخدمة",

@@ -94,8 +94,6 @@ export const CAPACITE_AR: CapaciteDict = {
     open_member: "فتح بطاقة {nom}",
     open_vehicle: "فتح بطاقة المركبة {plate}",
     vehicle_title: "المركبة {plate}",
-    f_unit_member: "وحدة التعيين",
-    f_unit_vehicle: "حظيرة التعيين",
     f_kind_choose: "اختر فئة…",
     hint_unique: "فريد على مستوى المحطة.",
     hint_transfer_member: "اختيار كيان آخر ينقل الفرد: سيغادر هذه القائمة.",

@@ -72,7 +72,7 @@ export interface RealtimeSlice {
 /** Les changements qui déplacent une victime, un lit, une unité, une place. */
 const CARE_EVENTS: ReadonlySet<string> = new Set(["domain", "triage", "missions", "fieldHospitals"]);
 /** Ceux qui changent ce qu'une opération tient, en plus des précédents. */
-const HELD_EVENTS: ReadonlySet<string> = new Set(["dispatch", "transport", "tracings", "engagements"]);
+const HELD_EVENTS: ReadonlySet<string> = new Set(["dispatch", "transport", "tracings", "engagements", "plans"]);
 
 export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice> = (set, get) => ({
   rtOnline: [],

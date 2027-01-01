@@ -7,6 +7,7 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { UsersService } from "@/modules/iam/users.service";
 
 describe("Plans — droits et gestes via HTTP", () => {
   let app: INestApplication;
@@ -20,7 +21,18 @@ describe("Plans — droits et gestes via HTTP", () => {
     }
     return { Authorization: `Bearer ${tokens.get(key)}` };
   };
-  const contenu = { name: "Plan Inondation — Oued Tensift", type: "Risque", zone: "Marrakech-Safi", version: "v1.0" };
+  const contenu = {
+    name: "Plan Inondation — Oued Tensift",
+    hazards: ["flood"],
+    national: false,
+    regions: ["Marrakech-Safi"],
+    version: "v1.0",
+    actions: [
+      { text: "Prévenir les communes riveraines", owner: "pco_operations", delay: 0 },
+      { text: "Fermer les gués", owner: "pct_securite", delay: 30 },
+    ],
+  };
+  const lu = (body: { plans: { id: string }[] }, id: string) => body.plans.find((p) => p.id === id);
   // Les plans sont ceux du dispositif militaire : la planification du PC FAR et la
   // Cellule technique les rédigent, le COIA et le chef du PC FAR les mettent en vigueur.
   const inscrire = async (status?: string) =>
@@ -36,6 +48,8 @@ describe("Plans — droits et gestes via HTTP", () => {
     app.setGlobalPrefix("api");
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
     await app.init();
+    const users = app.get(UsersService);
+    users.create("superadmin", "test", { matricule: "w.essai-sud", nom: "Sud", roles: ["wali"], assignments: { region: "Dakhla-Oued Ed-Dahab" } });
   });
 
   afterAll(async () => {
@@ -79,6 +93,10 @@ describe("Plans — droits et gestes via HTTP", () => {
     await base().post("/api/plans").set(await auth("far_planification")).send({ ...contenu, by: "Gén. X" }).expect(400);
     await base().post("/api/plans").set(await auth("far_planification")).send({ ...contenu, status: "expired" }).expect(400);
     await base().post("/api/plans").set(await auth("far_planification")).send({ ...contenu, version: "  " }).expect(400);
+    // L'ancienne forme (type et zone en texte libre) ne passe plus : un aléa et une région se choisissent.
+    await base().post("/api/plans").set(await auth("far_planification")).send({ name: "Ancien", type: "Risque", zone: "Marrakech", version: "v1" }).expect(400);
+    await base().post("/api/plans").set(await auth("far_planification")).send({ ...contenu, regions: [] }).expect(400);
+    await base().post("/api/plans").set(await auth("far_planification")).send({ ...contenu, actions: [{ text: "Agir", owner: "resp_unit", delay: 0 }] }).expect(400);
   });
 
   it("contenu : ceux qui rédigent ; état : plans:update ; un plan en vigueur est figé", async () => {
@@ -128,6 +146,54 @@ describe("Plans — droits et gestes via HTTP", () => {
     await base().post(`/api/plans/${id}/activation`).set(await auth("wali")).send({ active: false }).expect(200);
     expect((await base().get("/api/orsec").set(await auth("pct_chef"))).body.journal[0]).toMatchObject({ kind: "plan_stand_down" });
     await base().post(`/api/plans/${id}/activation`).set(await auth("wali")).send({ active: "oui" }).expect(400);
+  });
+
+  it("déclenché pour une opération : chacun coche ce qui lui revient, la main courante l'inscrit, le fil de l'opération aussi", async () => {
+    const incident = (await base().post("/api/incidents").set(await auth("superadmin")).send({ titre: "Essai — crue du Tensift", type: "flood", region: "Marrakech-Safi", sev: "high", st: "open", x: 40, y: 40, ll: [-8.0, 31.65] }).expect(201)).body as { id: string };
+    const ailleurs = (await base().post("/api/incidents").set(await auth("superadmin")).send({ titre: "Essai — crue du Sebou", type: "flood", region: "Fès-Meknès", sev: "high", st: "open", x: 40, y: 40, ll: [-5.0, 34.03] }).expect(201)).body as { id: string };
+    const id = await inscrire("active");
+    await base().post(`/api/plans/${id}/activation`).set(await auth("coia")).send({ active: true, incidentId: "INC-0" }).expect(400);
+    await base().post(`/api/plans/${id}/activation`).set(await auth("coia")).send({ active: true, incidentId: ailleurs.id }).expect(409);
+    const on = await base().post(`/api/plans/${id}/activation`).set(await auth("coia")).send({ active: true, incidentId: incident.id }).expect(200);
+    expect(lu(on.body, id)).toMatchObject({ triggered: { incidentId: incident.id, incidentTitle: "Essai — crue du Tensift" } });
+
+    await base().post(`/api/plans/${id}/actions/A-1`).set(await auth("strategic")).send({ done: true }).expect(200);
+    await base().post(`/api/plans/${id}/actions/A-1`).set(await auth("strategic")).send({ done: true }).expect(409);
+    // Le secrétariat du PCT n'a pas cette action, et ne tient pas la main courante.
+    await base().post(`/api/plans/${id}/actions/A-2`).set(await auth("far_logistique")).send({ done: true }).expect(403);
+    await base().post(`/api/plans/${id}/actions/A-9`).set(await auth("strategic")).send({ done: true }).expect(404);
+    await base().post(`/api/plans/${id}/actions/A-2`).set(await auth("resp_unit")).send({ done: true }).expect(403);
+    const journal = (await base().get("/api/orsec").set(await auth("coia"))).body.journal as { kind: string; text: string }[];
+    expect(journal[0]).toMatchObject({ kind: "plan_action", text: `${id} · ${contenu.name} : Prévenir les communes riveraines` });
+    const fil = JSON.stringify((await base().get(`/api/feed`).set(await auth("coia"))).body);
+    expect(fil).toContain(`${id} · ${contenu.name} : plan déclenché`);
+
+    // La clôture annonce que le plan prend fin avec elle, puis le lève.
+    const tient = (await base().get(`/api/incidents/${incident.id}/standing`).set(await auth("coia")).expect(200)).body;
+    expect(tient).toContainEqual({ kind: "plan", fate: "ends", id, label: contenu.name });
+    await base().post(`/api/incidents/${incident.id}/closure/proposal`).set(await auth("interieur")).send({ note: "Décrue" }).expect(200);
+    await base().post(`/api/incidents/${incident.id}/closure`).set(await auth("coia")).send({}).expect(200);
+    const after = lu((await base().get("/api/plans").set(await auth("coia"))).body, id) as unknown as { triggered: unknown; history: { kind: string }[] };
+    expect([after.triggered, after.history.at(-1)!.kind]).toEqual([null, "stood_down"]);
+
+    // Supprimer un incident lève aussi le plan déclenché pour lui.
+    const nord = (await base().post("/api/plans").set(await auth("superadmin")).send({ ...contenu, name: "Plan Sebou", regions: ["Fès-Meknès"], status: "active" }).expect(201)).body.plans.find((p: { name: string }) => p.name === "Plan Sebou").id as string;
+    await base().post(`/api/plans/${nord}/activation`).set(await auth("coia")).send({ active: true, incidentId: ailleurs.id }).expect(200);
+    await base().delete(`/api/incidents/${ailleurs.id}`).set(await auth("superadmin")).expect(200);
+    expect(lu((await base().get("/api/plans").set(await auth("coia"))).body, nord)).toMatchObject({ triggered: null });
+  });
+
+  it("un Wali décide dans sa région : le plan d'une autre, ou de tout le pays, lui est refusé", async () => {
+    const wali = await auth("wali", "w.essai-sud");
+    const id = await inscrire("active");
+    await base().post(`/api/plans/${id}/activation`).set(wali).send({ active: true }).expect(403);
+    await base().post(`/api/plans/${id}/status`).set(wali).send({ status: "expired" }).expect(403);
+    const registre = (await base().get("/api/plans").set(wali).expect(200)).body;
+    expect(lu(registre, id)).toMatchObject({ within: false });
+    await base().post("/api/plans").set(await auth("superadmin")).send({ ...contenu, name: "Plan du Sud", regions: ["Dakhla-Oued Ed-Dahab"], status: "active" }).expect(201);
+    const sien = ((await base().get("/api/plans").set(wali)).body.plans as { id: string; name: string }[]).find((p) => p.name === "Plan du Sud")!.id;
+    await base().post(`/api/plans/${sien}/activation`).set(wali).send({ active: true }).expect(200);
+    await base().post(`/api/plans/${sien}/activation`).set(wali).send({ active: false }).expect(200);
   });
 
   it("retirer un plan : le Super Administrateur seul", async () => {

@@ -6,7 +6,7 @@
 import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { restorePlansState, type PlansState } from "@/modules/plans/domain/plans";
-import { demoPlansState, withoutDemo } from "@/modules/plans/infrastructure/demo-plans";
+import { demoPlansState, refreshDemo, withoutDemo } from "@/modules/plans/infrastructure/demo-plans";
 import type { PlansStore } from "@/modules/plans/ports/plans.ports";
 
 const NAME = "plans";
@@ -18,7 +18,7 @@ export class SnapshotPlansStore implements PlansStore {
     const raw = loadDevState<unknown>(NAME, null);
     const demo = demoDataEnabled();
     if (raw === null) return demo ? demoPlansState(this.now()) : restorePlansState(null);
-    const state = restorePlansState(raw);
+    const state = restorePlansState(demo ? refreshDemo(raw, this.now()) : raw);
     if (demo) return state;
     const { state: kept, removed } = withoutDemo(state);
     if (removed > 0) {

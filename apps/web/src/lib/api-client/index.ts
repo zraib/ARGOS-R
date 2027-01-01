@@ -604,9 +604,12 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Fait changer un plan d'état, selon les passages permis (`plans:update`). */
     setPlanStatus: (id: string, status: PlanStatusBody["status"]) =>
       client.POST("/api/plans/{id}/status", { params: { path: { id } }, body: { status } }),
-    /** Déclenche ou lève un plan en vigueur ; la main courante ORSEC l'inscrit (`plans:update`). */
-    setPlanActivation: (id: string, active: boolean) =>
-      client.POST("/api/plans/{id}/activation", { params: { path: { id } }, body: { active } }),
+    /** Déclenche (pour une opération, ou à titre préventif) ou lève un plan en vigueur ; la main courante ORSEC l'inscrit (`orsec:update`). */
+    setPlanActivation: (id: string, active: boolean, incidentId?: string) =>
+      client.POST("/api/plans/{id}/activation", { params: { path: { id } }, body: { active, ...(incidentId ? { incidentId } : {}) } }),
+    /** Coche une action d'un plan déclenché, ou la décoche : la fonction qui s'en charge, ou qui tient la main courante. */
+    setPlanActionDone: (id: string, actionId: string, done: boolean) =>
+      client.POST("/api/plans/{id}/actions/{actionId}", { params: { path: { id, actionId } }, body: { done } }),
     /** Retire un plan (inscription en double) — Super Administrateur (`plans:delete`). */
     deletePlan: (id: string) => client.DELETE("/api/plans/{id}", { params: { path: { id } } }),
 

@@ -94,8 +94,6 @@ export const CAPACITE_EN: CapaciteDict = {
     open_member: "Open {nom}'s record",
     open_vehicle: "Open vehicle {plate}'s record",
     vehicle_title: "Vehicle {plate}",
-    f_unit_member: "Assigned unit",
-    f_unit_vehicle: "Assigned fleet",
     f_kind_choose: "Choose a category…",
     hint_unique: "Unique across the station.",
     hint_transfer_member: "Choosing another entity transfers the person: they will leave this roster.",

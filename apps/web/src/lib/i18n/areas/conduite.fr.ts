@@ -199,7 +199,6 @@ export const CONDUITE_FR = {
     f_vehicles_none: "Aucun véhicule nommé dans le parc des unités.",
     f_origin: "Départ",
     f_destination: "Destination",
-    f_place: "Lieu",
     f_place_ph: "Nom du lieu",
     f_lat: "Latitude",
     f_lon: "Longitude",

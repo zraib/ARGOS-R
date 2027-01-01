@@ -4594,7 +4594,7 @@ export interface paths {
         /** Registre des plans : les déclenchés d'abord, puis par état et par nom */
         get: operations["PlansController_register"];
         put?: never;
-        /** Inscrire un plan (brouillon par défaut) */
+        /** Inscrire un plan (brouillon par défaut) — une action au moins pour l'inscrire en vigueur */
         post: operations["PlansController_create"];
         delete?: never;
         options?: never;
@@ -4630,8 +4630,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché
-         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général). Le déclencher : `orsec:update`.
+         * Faire changer un plan d'état — 409 si le passage n'est pas permis, si le plan est déclenché, ou s'il n'a ni action ni territoire
+         * @description Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général), dans sa région pour un compte de région. Le déclencher : `orsec:update`.
          */
         post: operations["PlansController_setStatus"];
         delete?: never;
@@ -4649,8 +4649,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état */
+        /**
+         * Déclencher un plan en vigueur, pour une opération ou à titre préventif, ou le lever — 409 si déjà dans cet état
+         * @description Ceux à qui le plan confie une action sont prévenus ; la main courante ORSEC et le fil de l'opération l'inscrivent. Un compte de région déclenche les plans de sa région.
+         */
         post: operations["PlansController_setActivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}/actions/{actionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cocher une action d'un plan déclenché, ou la décocher — 403 si elle revient à une autre fonction
+         * @description La fonction qui s'en charge, ou un compte qui tient la main courante (`orsec:create`), dans sa région et sur une opération qu'il voit.
+         */
+        post: operations["PlansController_setDone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7358,6 +7381,11 @@ export interface components {
             role: string;
             /** @description Qui la tient. */
             name: string;
+            /**
+             * @description L'échelon de la chaîne de commandement ; absent pour une fonction hors chaîne, ignoré dans la permanence.
+             * @enum {string}
+             */
+            echelon?: "coia" | "far" | "pct" | "interieur" | "wali" | "pco";
         };
         PostsDto: {
             /** @description La liste complète, dans l'ordre d'affichage. */
@@ -7506,17 +7534,38 @@ export interface components {
             /** @description Ce qu'on en retient */
             lesson?: string;
         };
+        PlanActionDto: {
+            /** @description Référence d'une action déjà au plan (« A-3 ») ; absente pour une nouvelle. */
+            id?: string;
+            /** @description Ce qu'il faut faire. */
+            text: string;
+            /**
+             * @description La fonction qui s'en charge.
+             * @enum {string}
+             */
+            owner: "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication";
+            /** @description Minutes après le déclenchement ; 0 : tout de suite. */
+            delay: number;
+        };
         NewPlanDto: {
             /** @description Nom du plan. */
             name: string;
-            /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…). */
-            type: string;
-            /** @description Territoire couvert (région, province, « National »). */
-            zone: string;
+            /** @description Aléas couverts ; vide : un plan de soutien (évacuation, transport). */
+            hazards: ("quake" | "flood" | "rain" | "wind" | "cold" | "heat" | "fire" | "nrbc" | "epidemic")[];
+            /** @description true : le plan vaut pour tout le pays. */
+            national: boolean;
+            /** @description Régions couvertes, une au moins si le plan n'est pas national. */
+            regions: ("Tanger-Tétouan-Al Hoceïma" | "L'Oriental" | "Fès-Meknès" | "Rabat-Salé-Kénitra" | "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Marrakech-Safi" | "Drâa-Tafilalet" | "Souss-Massa" | "Guelmim-Oued Noun" | "Laâyoune-Sakia El Hamra" | "Dakhla-Oued Ed-Dahab")[];
+            /** @description Lieu visé, plus précis qu'une région (« Bassin de l'Ourika »). */
+            place?: string;
             /** @description Version du document (« v4.2 »). */
             version: string;
             /** @description Note libre : objet, référence du document, service pilote. */
             note?: string;
+            /** @description Jour où le plan doit avoir été revu (AAAA-MM-JJ). */
+            reviewBy?: string;
+            /** @description Ce que le plan fait faire ; une action au moins pour entrer en vigueur. */
+            actions: components["schemas"]["PlanActionDto"][];
             /**
              * @description État de départ : brouillon (par défaut), en révision ou en vigueur.
              * @enum {string}
@@ -7526,14 +7575,22 @@ export interface components {
         PlanContentDto: {
             /** @description Nom du plan. */
             name: string;
-            /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…). */
-            type: string;
-            /** @description Territoire couvert (région, province, « National »). */
-            zone: string;
+            /** @description Aléas couverts ; vide : un plan de soutien (évacuation, transport). */
+            hazards: ("quake" | "flood" | "rain" | "wind" | "cold" | "heat" | "fire" | "nrbc" | "epidemic")[];
+            /** @description true : le plan vaut pour tout le pays. */
+            national: boolean;
+            /** @description Régions couvertes, une au moins si le plan n'est pas national. */
+            regions: ("Tanger-Tétouan-Al Hoceïma" | "L'Oriental" | "Fès-Meknès" | "Rabat-Salé-Kénitra" | "Béni Mellal-Khénifra" | "Casablanca-Settat" | "Marrakech-Safi" | "Drâa-Tafilalet" | "Souss-Massa" | "Guelmim-Oued Noun" | "Laâyoune-Sakia El Hamra" | "Dakhla-Oued Ed-Dahab")[];
+            /** @description Lieu visé, plus précis qu'une région (« Bassin de l'Ourika »). */
+            place?: string;
             /** @description Version du document (« v4.2 »). */
             version: string;
             /** @description Note libre : objet, référence du document, service pilote. */
             note?: string;
+            /** @description Jour où le plan doit avoir été revu (AAAA-MM-JJ). */
+            reviewBy?: string;
+            /** @description Ce que le plan fait faire ; une action au moins pour entrer en vigueur. */
+            actions: components["schemas"]["PlanActionDto"][];
         };
         PlanStatusDto: {
             /**
@@ -7545,6 +7602,12 @@ export interface components {
         PlanActivationDto: {
             /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
             active: boolean;
+            /** @description L'opération visée, au déclenchement ; absente : à titre préventif. */
+            incidentId?: string;
+        };
+        PlanActionDoneDto: {
+            /** @description true : l'action est faite ; false : elle avait été cochée par erreur. */
+            done: boolean;
         };
         NewHouseholdDto: {
             /** @description Nom du chef de famille */
@@ -11283,7 +11346,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["WatchNotice"] | components["schemas"]["PlanNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -11409,12 +11472,10 @@ export interface components {
             text: string;
         };
         /**
-         * @description Nature d'une entrée de la main courante : une décision, le déclenchement ou
-         *     la levée du plan ORSEC, ou le déclenchement ou la levée d'un plan du
-         *     registre des plans (ADR 0020).
+         * @description Nature d'une entrée de la main courante : une décision, le déclenchement ou la levée du plan ORSEC, ou ce que fait un plan du registre.
          * @enum {string}
          */
-        OrsecEntryKind: "activation" | "decision" | "plan_activation" | "plan_stand_down" | "stand_down";
+        OrsecEntryKind: "activation" | "decision" | "plan_action" | "plan_action_undone" | "plan_activation" | "plan_stand_down" | "stand_down";
         /** @description Une fonction tenue par une personne (organigramme ou permanence). */
         OrsecPost: {
             id: string;
@@ -11422,6 +11483,11 @@ export interface components {
             role: string;
             /** @description Qui la tient (« Gén. R. Alaoui »), en texte libre. */
             name: string;
+            /**
+             * @description Où la placer dans la chaîne de commandement ; absent pour une fonction hors chaîne, et dans la permanence.
+             * @enum {string}
+             */
+            echelon?: "coia" | "far" | "interieur" | "pco" | "pct" | "wali";
         };
         /** @description Profil du compte courant (identité + photo, pour la page profil). */
         OwnProfile: {
@@ -11576,6 +11642,29 @@ export interface components {
         };
         /** @enum {string} */
         PersonStatusName: "available" | "deployed" | "rest" | "unavailable";
+        /** @description Une action telle que l'écran la reçoit : faite ou non, pour quand, et si le compte peut la cocher. */
+        PlanActionView: {
+            /** @description Faite, depuis le déclenchement en cours ; null sinon. */
+            done: {
+                at: string;
+                by: string;
+                byName: string;
+            } | null;
+            /** @description L'heure à tenir ; null tant que le plan n'est pas déclenché. */
+            dueAt: string | null;
+            /** @description Le compte tient la fonction qui s'en charge, ou la main courante. */
+            mayDo: boolean;
+            /** @description « A-<n> », propre au plan. */
+            id: string;
+            text: string;
+            /**
+             * @description La fonction qui s'en charge.
+             * @enum {string}
+             */
+            owner: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            /** @description Minutes après le déclenchement ; 0 : tout de suite. */
+            delay: number;
+        };
         /** @description Un geste sur le plan. */
         PlanEvent: {
             kind: components["schemas"]["PlanEventKind"];
@@ -11592,6 +11681,11 @@ export interface components {
             fields?: components["schemas"]["PlanField"][];
             /** @description Version après le geste (création, modification de la version). */
             version?: string;
+            /** @description L'opération visée (déclenchement). */
+            incidentId?: string;
+            /** @description Actions faites, sur le total (levée). */
+            done?: number;
+            total?: number;
         };
         /**
          * @description Nature d'un geste de l'historique.
@@ -11602,7 +11696,28 @@ export interface components {
          * @description Champs du contenu d'un plan.
          * @enum {string}
          */
-        PlanField: "name" | "note" | "type" | "version" | "zone";
+        PlanField: "actions" | "hazards" | "name" | "note" | "reviewBy" | "scope" | "version";
+        /** @description Un plan d'urgence vous fait agir, ou se lève : combien d'actions vous reviennent (ADR 0084). */
+        PlanNotice: {
+            /** @enum {string} */
+            kind: "plan";
+            /** @enum {string} */
+            step: "stood_down" | "triggered";
+            planId: string;
+            name: string;
+            /** @description Les actions de la fonction au déclenchement ; celles qui restaient à la levée. */
+            tasks: number;
+            incidentId?: string;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
         /** @description Un plan en vigueur qui couvre l'aléa d'une région. */
         PlanRef: {
             id: string;
@@ -11614,19 +11729,25 @@ export interface components {
          * @enum {string}
          */
         PlanStatus: "active" | "draft" | "expired" | "review";
-        /** @description Le plan est déclenché : depuis quand, par qui. */
-        PlanTrigger: {
-            /** @description Horodatage serveur (ISO 8601). */
+        /** @description Le déclenchement tel que l'écran le reçoit. */
+        PlanTriggerView: {
             since: string;
             by: string;
             byName: string;
+            /** @description L'opération visée, quand le compte la voit. */
+            incidentId?: string;
+            incidentTitle?: string;
+            /** @description Le plan vise une opération que le compte ne voit pas. */
+            incidentElsewhere?: boolean;
         };
         /** @description Un plan tel que l'écran le reçoit (sans le marqueur de démonstration). */
         PlanView: {
+            actions: components["schemas"]["PlanActionView"][];
+            triggered: components["schemas"]["PlanTriggerView"] | null;
+            /** @description Le plan se décide au niveau du compte : dans sa région, ou partout pour un compte national. */
+            within: boolean;
             /** @description « PL-<n> », attribué par le serveur. */
             id: string;
-            /** @description Territoire couvert (région, province, « National »). */
-            zone: string;
             /** @description Gestes, du plus ancien au plus récent. */
             history: components["schemas"]["PlanEvent"][];
             /** @description Note libre : objet, référence du document, service pilote ; peut être vide. */
@@ -11634,13 +11755,19 @@ export interface components {
             status: components["schemas"]["PlanStatus"];
             /** @description Dernier geste (ISO 8601). */
             updatedAt: string;
-            /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre. */
-            type: string;
             name: string;
+            /** @description Le lieu visé, s'il est plus précis qu'une région (« Bassin de l'Ourika ») ; peut être vide. */
+            place: string;
+            /** @description Les aléas que le plan couvre ; vide : un plan de soutien (évacuation, transport). */
+            hazards: ("cold" | "epidemic" | "fire" | "flood" | "heat" | "nrbc" | "quake" | "rain" | "wind")[];
+            /** @description Il vaut pour tout le pays. */
+            national: boolean;
+            /** @description Les régions couvertes ; vide quand il est national, ou quand le territoire reste à préciser. */
+            regions: string[];
             /** @description Version du document (« v4.2 »). */
             version: string;
-            /** @description Le plan est-il déclenché ; null sinon. */
-            triggered: components["schemas"]["PlanTrigger"] | null;
+            /** @description Le jour où il doit avoir été revu (AAAA-MM-JJ) ; null : pas d'échéance. */
+            reviewBy: string | null;
         };
         /** @description Ce que l'écran reçoit. */
         PlansRegisterView: {
@@ -11779,6 +11906,8 @@ export interface components {
             incidentId: string;
             by: string;
             byName: string;
+            /** @description Ce qui est en cours. */
+            actions?: string;
             /**
              * @description Où en est l'opération, en un mot : maîtrisée, tendue, débordée.
              * @enum {string}
@@ -11788,8 +11917,6 @@ export interface components {
             /** @enum {string} */
             audience: "civil" | "coia";
             situation: string;
-            /** @description Ce qui est en cours. */
-            actions?: string;
             /** @description Au COIA, ce qui manque ; aux autorités civiles, ce qu'on attend d'elles. */
             asks?: string;
             /** @description Heure du prochain point (ISO 8601). */
@@ -12865,7 +12992,7 @@ export interface components {
         /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
         StandingItem: {
             /** @enum {string} */
-            kind: "body" | "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
+            kind: "body" | "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "plan" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
             /** @enum {string} */
             fate: "blocks" | "ends" | "stays";
             /** @description L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête. */
@@ -22604,6 +22731,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PlansRegisterView"];
                 };
+            };
+        };
+    };
+    PlansController_setDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                actionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanActionDoneDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+            /** @description Cette action revient à une autre fonction, ou à une autre région. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

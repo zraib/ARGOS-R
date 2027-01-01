@@ -6,7 +6,7 @@
 import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { restoreOrsecState, type OrsecState } from "@/modules/orsec/domain/orsec";
-import { demoOrsecState, withoutDemo } from "@/modules/orsec/infrastructure/demo-orsec";
+import { demoOrsecState, refreshDemo, withoutDemo } from "@/modules/orsec/infrastructure/demo-orsec";
 import type { OrsecStore } from "@/modules/orsec/ports/orsec.ports";
 
 const NAME = "orsec";
@@ -19,7 +19,7 @@ export class SnapshotOrsecStore implements OrsecStore {
     const demo = demoDataEnabled();
     if (raw === null) return demo ? demoOrsecState(this.now()) : restoreOrsecState(null);
     const state = restoreOrsecState(raw);
-    if (demo) return state;
+    if (demo) return refreshDemo(state, this.now());
     const { state: kept, removed } = withoutDemo(state);
     if (removed > 0) {
       noteDemoRemoval([`${removed} élément${removed > 1 ? "s" : ""} du tableau ORSEC`]);

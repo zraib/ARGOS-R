@@ -22,6 +22,14 @@ export interface OrsecActor {
   name: string;
 }
 
+/**
+ * L'échelon où se tient une fonction de l'organigramme (ADR 0084) : la chaîne
+ * militaire, COIA, PC FAR, PC tactique, et la chaîne civile qui collabore,
+ * Ministère de l'Intérieur, Wali, PC opérationnel.
+ */
+export const ORSEC_ECHELONS = ["coia", "far", "pct", "interieur", "wali", "pco"] as const;
+export type OrsecEchelon = (typeof ORSEC_ECHELONS)[number];
+
 /** Une fonction tenue par une personne (organigramme ou permanence). */
 export interface OrsecPost {
   id: string;
@@ -29,15 +37,16 @@ export interface OrsecPost {
   role: string;
   /** Qui la tient (« Gén. R. Alaoui »), en texte libre. */
   name: string;
+  /** Où la placer dans la chaîne de commandement ; absent pour une fonction hors chaîne, et dans la permanence. */
+  echelon?: OrsecEchelon;
 }
 
-/**
- * Nature d'une entrée de la main courante : une décision, le déclenchement ou
- * la levée du plan ORSEC, ou le déclenchement ou la levée d'un plan du
- * registre des plans (ADR 0020).
- */
-export type OrsecEntryKind = "decision" | "activation" | "stand_down" | "plan_activation" | "plan_stand_down";
-export const ORSEC_ENTRY_KINDS: readonly OrsecEntryKind[] = ["decision", "activation", "stand_down", "plan_activation", "plan_stand_down"];
+/** Ce qu'un plan du registre inscrit de lui-même : son déclenchement, une action faite ou décochée, sa levée (ADR 0020, 0084). */
+export type OrsecPlanEntryKind = "plan_activation" | "plan_stand_down" | "plan_action" | "plan_action_undone";
+
+/** Nature d'une entrée de la main courante : une décision, le déclenchement ou la levée du plan ORSEC, ou ce que fait un plan du registre. */
+export type OrsecEntryKind = "decision" | "activation" | "stand_down" | OrsecPlanEntryKind;
+export const ORSEC_ENTRY_KINDS: readonly OrsecEntryKind[] = ["decision", "activation", "stand_down", "plan_activation", "plan_stand_down", "plan_action", "plan_action_undone"];
 
 /** Une entrée de la main courante. */
 export interface OrsecEntry {
@@ -97,6 +106,8 @@ export class OrsecValidationError extends Error {}
 /** Le geste n'a pas de sens dans l'état présent (déclencher un plan déjà déclenché). */
 export class OrsecStateError extends Error {}
 
+const isEchelon = (v: unknown): v is OrsecEchelon => (ORSEC_ECHELONS as readonly unknown[]).includes(v);
+
 /** Espaces de tête et de queue retirés, blancs internes ramenés à un seul. */
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -106,7 +117,7 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
  * reçoit un.
  */
 export function normalisePosts(
-  input: readonly { id?: string; role: string; name: string }[],
+  input: readonly { id?: string; role: string; name: string; echelon?: string }[],
   known: readonly OrsecPost[],
   nextId: () => string,
 ): OrsecPost[] {
@@ -120,9 +131,10 @@ export function normalisePosts(
     if (role.length > ORSEC_LIMITS.roleChars || name.length > ORSEC_LIMITS.nameChars) {
       throw new OrsecValidationError(`Ligne ${i + 1} : ${ORSEC_LIMITS.roleChars} caractères au plus par champ.`);
     }
+    if (p.echelon !== undefined && !isEchelon(p.echelon)) throw new OrsecValidationError(`Ligne ${i + 1} : échelon inconnu.`);
     const keep = p.id && ids.has(p.id) && !seen.has(p.id) ? p.id : nextId();
     seen.add(keep);
-    return { id: keep, role, name };
+    return { id: keep, role, name, ...(p.echelon ? { echelon: p.echelon } : {}) };
   });
 }
 
@@ -154,13 +166,13 @@ export function setActivation(state: OrsecState, active: boolean, actor: OrsecAc
 }
 
 /**
- * Inscrit le déclenchement ou la levée d'un plan du registre. Le texte est la
- * référence et le nom du plan, tels que le registre les tient.
+ * Inscrit ce que fait un plan du registre. Le texte est la référence et le nom
+ * du plan, suivis de l'action quand c'en est une.
  */
-export function planEntry(state: OrsecState, active: boolean, label: string, actor: OrsecActor, at: string, id: string): OrsecState {
+export function planEntry(state: OrsecState, kind: OrsecPlanEntryKind, label: string, actor: OrsecActor, at: string, id: string): OrsecState {
   const text = clean(label).slice(0, ORSEC_LIMITS.decisionChars);
   if (!text) throw new OrsecValidationError("Le plan doit être nommé.");
-  const entry: OrsecEntry = { id, kind: active ? "plan_activation" : "plan_stand_down", at, author: actor.username, authorName: actor.name, text };
+  const entry: OrsecEntry = { id, kind, at, author: actor.username, authorName: actor.name, text };
   return { ...state, journal: appendEntry(state.journal, entry) };
 }
 
@@ -174,7 +186,7 @@ export function restoreOrsecState(raw: unknown): OrsecState {
     Array.isArray(v)
       ? v
           .filter((p): p is OrsecPost => !!p && typeof p === "object" && typeof (p as OrsecPost).id === "string")
-          .map((p) => ({ id: p.id, role: str(p.role), name: str(p.name) }))
+          .map((p) => ({ id: p.id, role: str(p.role), name: str(p.name), ...(isEchelon(p.echelon) ? { echelon: p.echelon } : {}) }))
           .filter((p) => p.role && p.name)
       : [];
   const kinds = ORSEC_ENTRY_KINDS;

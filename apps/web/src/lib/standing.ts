@@ -11,7 +11,7 @@ import type { components } from "@/lib/api-client/openapi";
 import { triageHref } from "@/lib/care-chain";
 import { SHELTER_PARAM, UNIT_PARAM } from "@/lib/entites";
 import { hospitalHref } from "@/lib/hospitals";
-import { HREF, morgueHref, needHref, orderHref, trackerHref, type NavKey } from "@/lib/nav";
+import { HREF, morgueHref, needHref, orderHref, planHref, trackerHref, type NavKey } from "@/lib/nav";
 
 export type StandingItem = components["schemas"]["StandingItem"];
 export type StandingFate = StandingItem["fate"];
@@ -87,6 +87,8 @@ export function standingHref(e: StandingItem, incidentId: string): { href: strin
       return { href: orderHref(e.id), nav: "workorders" };
     case "tracker":
       return { href: trackerHref(e.id), nav: "trackers" };
+    case "plan":
+      return { href: planHref(e.id), nav: "plans" };
     case "convoy":
       return { href: HREF.dispatch, nav: "dispatch" };
     case "shelter":

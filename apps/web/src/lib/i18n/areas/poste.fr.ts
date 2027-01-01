@@ -227,7 +227,6 @@ export const POSTE_FR = {
     gauge: "Stock tenu",
     gauge_sub: "Articles au-dessus du seuil : {ok} sur {n}",
     status: { ok: "Stock tenu", low: "Articles à réassortir", empty: "Aucun article" },
-    f_unit: "Unité",
     f_items: "Articles",
     f_low: "Sous le seuil",
     f_oos: "Hors service",
