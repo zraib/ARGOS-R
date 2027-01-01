@@ -21,6 +21,7 @@ import { createOrsecSlice, type OrsecSlice } from "@/lib/store/slices/orsec";
 import { createPointsSlice, type PointsSlice } from "@/lib/store/slices/points";
 import { createReleasesSlice, type ReleasesSlice } from "@/lib/store/slices/releases";
 import { createOperationsSlice, type OperationsSlice } from "@/lib/store/slices/operations";
+import { createLogbookSlice, type LogbookSlice } from "@/lib/store/slices/logbook";
 import { createSketchesSlice, type SketchesSlice } from "@/lib/store/slices/sketches";
 import { createTracingsSlice, type TracingsSlice } from "@/lib/store/slices/tracings";
 import { createTrackingSlice, type TrackingSlice } from "@/lib/store/slices/tracking";
@@ -52,7 +53,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, SketchesSlice, OperationsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, ScenariosSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, AnticipationSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, ReleasesSlice, TracingsSlice, SketchesSlice, LogbookSlice, OperationsSlice, TrackingSlice, ExercisesSlice, DamageSlice, PlansSlice, ScenariosSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -77,6 +78,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createReleasesSlice(...a),
   ...createTracingsSlice(...a),
   ...createSketchesSlice(...a),
+  ...createLogbookSlice(...a),
   ...createOperationsSlice(...a),
   ...createTrackingSlice(...a),
   ...createExercisesSlice(...a),

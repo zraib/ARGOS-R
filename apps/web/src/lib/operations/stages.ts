@@ -24,6 +24,8 @@ export interface OperationFacts {
   /** Les points écrits par le PC qui la conduit. */
   points: readonly { incidentId: string; at: string; nextAt?: string }[];
   now: number;
+  /** Lu par un compte civil : les moyens militaires n'y sont que s'ils lui sont partagés. */
+  civil?: boolean;
 }
 
 type Op = Pick<Incident, "id" | "st" | "sev" | "archived" | "command" | "closure" | "responders" | "subIncidents">;
@@ -38,25 +40,32 @@ export function unitsAt(i: Op, engagements: readonly Engagement[]): { total: num
   };
 }
 
+/**
+ * Un PC FAR conduit, et ce compte civil ne voit aucune de ses unités : il ne
+ * faut pas en conclure que l'opération n'a personne.
+ */
+export const unitsUnseen = (i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): boolean => !!facts.civil && farActive(i) && unitsOn(i, facts.engagements).length === 0;
+
 /** L'état de chaque étape. Une étape sautée reste « à faire » : le schéma montre le manque, il ne le cache pas. */
-export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements">): Record<Stage, StageMark> {
+export function stagesOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): Record<Stage, StageMark> {
   const closed = i.st === "closed";
   const proposed = !!i.closure?.proposed;
   const far = i.command?.far;
   const units = unitsAt(i, facts.engagements);
+  const unseen = unitsUnseen(i, facts);
   const mark = (done: boolean, now: boolean): StageMark => (done ? "done" : now && !closed ? "now" : "todo");
   return {
     alert: "done",
     command: mark(!!far && (!!far.ended || tacticalPosts(i).length > 0), farActive(i) || awaitingFar(i)),
     // Une unité que la fiche nomme sans ordre est déjà au travail : rien ne dit qu'elle est en route.
-    engage: mark(units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0), units.total > 0),
-    conduct: mark(closed || proposed, units.total > 0),
+    engage: mark(unseen || (units.total > 0 && (units.onSite > 0 || closed || units.unanswered === 0)), units.total > 0),
+    conduct: mark(closed || proposed, unseen || units.total > 0),
     close: mark(closed, proposed),
   };
 }
 
 /** L'étape où en est l'opération : la plus avancée qui est en cours, sinon la première qui manque. */
-export function stageOf(i: Op, facts: Pick<OperationFacts, "engagements">): Stage {
+export function stageOf(i: Op, facts: Pick<OperationFacts, "engagements" | "civil">): Stage {
   const marks = stagesOf(i, facts);
   if (i.st === "closed") return "close";
   return [...STAGES].reverse().find((s) => marks[s] === "now") ?? STAGES.find((s) => marks[s] === "todo") ?? "conduct";
@@ -88,7 +97,7 @@ export function nextStep(i: Op, facts: OperationFacts, me: CommandAccount): Next
   // Critique et sans PC FAR : au COIA d'en juger ; cela ne presse plus si des unités y sont déjà.
   if (!led && !i.command?.far && i.sev === "high") return step("activate", "activate", units.total === 0);
   if (led && tacticalPosts(i).length === 0) return step("tactical", "tactical");
-  if (units.total === 0) return step("units");
+  if (units.total === 0 && !unitsUnseen(i, facts)) return step("units");
   if (units.unanswered > 0) return step("answer");
   if (led) {
     const last = facts.points.filter((p) => p.incidentId === i.id).sort((a, b) => b.at.localeCompare(a.at))[0];

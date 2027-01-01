@@ -107,8 +107,6 @@ export const OPERATIONS_AR: OperationsDict = {
     shelters: "المآوي",
     shelter_line: "{occ} مقيم من أصل {cap}",
     beds_reserved: "المحجوزة: {n}",
-    timeline_all: "عرض السجل كاملًا ({n})",
-    timeline_less: "طيّ السجل",
   },
   situation: {
     beds_field: "منها {n} ميدانية",

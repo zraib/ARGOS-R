@@ -191,6 +191,62 @@ export const TERRAIN: Catalogue = {
     "Sketch not found: {0}",
     "الرسم غير موجود: {0}",
   ],
+  "Donnez l'heure de l'événement.": [
+    "Give the time of the event.",
+    "حدد وقت الحدث.",
+  ],
+  "Une main courante dit ce qui a eu lieu : cette heure est à venir.": [
+    "A log records what has happened: this time is in the future.",
+    "يسجل السجل ما حدث: هذا الوقت لم يحن بعد.",
+  ],
+  "Dites ce qui s'est passé, ou ce qui a été fait.": [
+    "Say what happened, or what was done.",
+    "اذكر ما حدث أو ما تم القيام به.",
+  ],
+  "Dites qui lit cette ligne : votre côté, ou tous.": [
+    "Say who reads this line: your side, or everyone.",
+    "حدد من يقرأ هذا السطر: جانبك أو الجميع.",
+  ],
+  "Ligne introuvable : {0}": [
+    "Line not found: {0}",
+    "السطر غير موجود: {0}",
+  ],
+  "Le registre des mains courantes est plein : prévenez l'administration.": [
+    "The log register is full: tell the administration.",
+    "سجل المتابعة ممتلئ: أبلغ الإدارة.",
+  ],
+  "Cette ligne est rayée : inscrivez-en une autre.": [
+    "This line is struck out: write another one.",
+    "هذا السطر مشطوب: سجل سطرا آخر.",
+  ],
+  "Cette ligne a déjà été corrigée vingt fois : rayez-la et inscrivez-en une autre.": [
+    "This line has already been corrected twenty times: strike it out and write another one.",
+    "صُحح هذا السطر عشرين مرة: اشطبه وسجل سطرا آخر.",
+  ],
+  "Cette ligne est déjà rayée.": [
+    "This line is already struck out.",
+    "هذا السطر مشطوب بالفعل.",
+  ],
+  "Dites pourquoi cette ligne est rayée.": [
+    "Say why this line is struck out.",
+    "اذكر سبب شطب هذا السطر.",
+  ],
+  "{0} n'est plus en cours : sa main courante est close.": [
+    "{0} is no longer under way: its log is closed.",
+    "{0} لم تعد جارية: سجلها مغلق.",
+  ],
+  "La main courante est tenue par le PC qui conduit l'opération.": [
+    "The log is kept by the command post running the operation.",
+    "يمسك السجلَّ مركز القيادة الذي يسير العملية.",
+  ],
+  "Cette ligne est tenue par l'autre côté.": [
+    "This line is kept by the other side.",
+    "هذا السطر يمسكه الجانب الآخر.",
+  ],
+  "Les autorités civiles liront cette ligne, et elle nomme « {0} ». Écrivez-la autrement, ou gardez-la pour votre côté.": [
+    "The civil authorities will read this line, and it names \"{0}\". Word it differently, or keep it for your side.",
+    "ستقرأ السلطات المدنية هذا السطر، وهو يذكر «{0}». صغه بطريقة أخرى، أو احتفظ به لجانبك.",
+  ],
   "Tracé introuvable : {0}": [
     "Drawing not found: {0}",
     "الرسم غير موجود: {0}",

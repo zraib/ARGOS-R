@@ -134,8 +134,10 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Recherche d'un proche | L | · | · | · |
 | Communiqués de presse | L | L M | L | L |
 | Exercices | L A M | L A M | L A M | L |
+| Scénarios | L A M | L A M | L A M | L |
 | Périmètres, barrages et itinéraires | L | L | L | L |
 | Croquis sur la carte | L | L A M | L A M | L A M |
+| Main courante des opérations | L | L A M | L | L |
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
@@ -187,8 +189,10 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Noms des blessés et des morts | L | · | L | · |
 | Communiqués de presse | L M | L M | L M | · |
 | Exercices | L | L | L | L |
+| Scénarios | L A M | L A M | L A M | L |
 | Périmètres, barrages et itinéraires | L A M | L A M | L A M | L |
 | Croquis sur la carte | L A M | L A M | L A M | L A M |
+| Main courante des opérations | L A M | L A M | L A M | L A M |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
@@ -238,8 +242,10 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Recherche d'un proche | L | · | L A M | · |
 | Communiqués de presse | L | · | · | · |
 | Exercices | L | L | L | L |
+| Scénarios | L A M | L | L | L |
 | Périmètres, barrages et itinéraires | L A M | L A M | L A M | L |
 | Croquis sur la carte | L A M | L A M | L A M | L A M |
+| Main courante des opérations | L A M | L A M | L A M | L A M |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |
@@ -290,8 +296,10 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Noms des blessés et des morts | L | L | L | L | · | · | · |
 | Communiqués de presse | L | L M | L | L | · | · | L A |
 | Exercices | L | L | L | L | L | L | L |
+| Scénarios | L | L | L A M | L | L | L A M | L |
 | Périmètres, barrages et itinéraires | L | L | L | L A M | L | L | L |
 | Croquis sur la carte | L A M | L A M | L A M | L A M | L A M | L A M | L A M |
+| Main courante des opérations | L | L | L A M | L A M | L A M | L | L |
 | Triage de masse | · | · | · | L A M | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |

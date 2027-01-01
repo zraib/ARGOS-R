@@ -11,6 +11,7 @@ export const PILOTAGE_EN: PilotageDict = {
     open: "Ongoing",
     critical: "Critical",
     engaged: "Units engaged",
+    engaged_seen: "Units you can see",
     on_site: "On site",
     rail: "Operations by stage",
   },
@@ -48,6 +49,7 @@ export const PILOTAGE_EN: PilotageDict = {
     show: "Show on the map",
     show_named: "Show on the map: {name}",
     units: "Units: {n}, {site} on site",
+    units_unseen: "Units led by the FAR CP",
   },
   follow: {
     label: "Followed operation",
@@ -55,7 +57,8 @@ export const PILOTAGE_EN: PilotageDict = {
     closed: "Closed operations",
     nothing: "Nothing here for “{name}”.",
     clear: "Back to all operations",
-    follow: "Follow this operation",
-    followed: "Followed operation",
+    follow: "Follow",
+    followed: "Followed",
+    hint: "The section's screens then show only this operation",
   },
 };

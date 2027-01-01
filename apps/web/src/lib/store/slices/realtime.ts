@@ -222,6 +222,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().tracingsBoard) void get().loadTracings();
           return;
         }
+        if (e.kind === "logbook") {
+          // Une ligne inscrite, corrigée ou rayée : la main courante ouverte se relit.
+          set((x) => ({ logTurn: x.logTurn + 1 }));
+          return;
+        }
         if (e.kind === "sketches") {
           // Un croquis a été dessiné, repris ou effacé : même règle.
           if (get().sketchesBoard) void get().loadSketches();

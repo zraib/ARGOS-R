@@ -11,6 +11,7 @@ export const PILOTAGE_AR: PilotageDict = {
     open: "جارية",
     critical: "حرجة",
     engaged: "الوحدات المعبأة",
+    engaged_seen: "الوحدات الظاهرة لك",
     on_site: "في الميدان",
     rail: "العمليات حسب المرحلة",
   },
@@ -48,6 +49,7 @@ export const PILOTAGE_AR: PilotageDict = {
     show: "عرض على الخريطة",
     show_named: "عرض على الخريطة: {name}",
     units: "الوحدات: {n}، منها {site} في الميدان",
+    units_unseen: "وحدات يقودها مركز قيادة القوات المسلحة الملكية",
   },
   follow: {
     label: "العملية المتابَعة",
@@ -55,7 +57,8 @@ export const PILOTAGE_AR: PilotageDict = {
     closed: "عمليات مغلقة",
     nothing: "لا شيء هنا بخصوص «{name}».",
     clear: "العودة إلى كل العمليات",
-    follow: "متابعة هذه العملية",
-    followed: "العملية المتابَعة",
+    follow: "متابعة",
+    followed: "مُتابَعة",
+    hint: "لا تعرض شاشات القسم بعدها إلا هذه العملية",
   },
 };

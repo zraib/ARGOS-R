@@ -116,8 +116,6 @@ export const OPERATIONS_FR = {
     shelters: "Abris",
     shelter_line: "{occ} hébergés sur {cap}",
     beds_reserved: "réservés : {n}",
-    timeline_all: "Voir tout le fil ({n})",
-    timeline_less: "Réduire le fil",
   },
   // --- situation nationale ---
   situation: {

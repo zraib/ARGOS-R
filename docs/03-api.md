@@ -499,6 +499,15 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/sketches/{id}` | `sketches:update` | Effacer un croquis |
 | `PATCH` | `/api/sketches/{id}` | `sketches:update` | Reprendre un croquis : sa forme, son nom, sa couleur, qui le lit |
 
+## logbook
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/incidents/{incidentId}/logbook` | `logbook:view` | La main courante d'une opération, de la ligne la plus récente à la plus ancienne |
+| `POST` | `/api/incidents/{incidentId}/logbook` | `logbook:create` | Inscrire un événement ou une action, à l'heure où cela a eu lieu |
+| `PATCH` | `/api/incidents/{incidentId}/logbook/{id}` | `logbook:update` | Corriger une ligne, ou changer qui la lit |
+| `POST` | `/api/incidents/{incidentId}/logbook/{id}/strike` | `logbook:update` | Rayer une ligne, avec son motif |
+
 ## exercises
 
 | Méthode | Route | Accès | Rôle |
@@ -583,6 +592,19 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/engagements` | `assignments:create` | Engager des personnes, des véhicules ou du matériel sur un incident ouvert — tout le lot, ou rien |
 | `POST` | `/api/engagements/release` | `assignments:update` | Libérer des engagements : les personnes et véhicules reviennent (disponible, repos ou maintenance), le matériel rentre au parc |
 
+## scenarios
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/scenarios` | `scenarios:view` | Registre des scénarios : le travail en cours d'abord, l'archive à la fin ; chacun avec son épreuve des moyens |
+| `POST` | `/api/scenarios` | `scenarios:create` | Inscrire un scénario (brouillon) — la province et la région se déduisent du point |
+| `DELETE` | `/api/scenarios/{id}` | `scenarios:delete` | Retirer un scénario (inscription en double) — Super Administrateur seulement |
+| `PATCH` | `/api/scenarios/{id}` | `scenarios:create` | Modifier l'hypothèse — changer l'aléa, le lieu ou les paramètres RETIRE le résultat |
+| `POST` | `/api/scenarios/{id}/lesson` | `scenarios:create` | Écrire la leçon — le scénario devient « exploité » ; 409 s'il n'a pas de résultat |
+| `POST` | `/api/scenarios/{id}/link` | `scenarios:create` | Relier ce que la leçon a fait écrire : un plan, un exercice |
+| `POST` | `/api/scenarios/{id}/result` | `scenarios:create` | Enregistrer le résultat d'un calcul — le scénario devient « calculé » |
+| `POST` | `/api/scenarios/{id}/status` | `scenarios:update` | Archiver un scénario, ou le rouvrir là où il en était — 409 si l'état se prend par un autre geste |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -596,7 +618,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-287 chemins · 375 opérations · 37 groupes.
+296 chemins · 387 opérations · 39 groupes.
 
 ## Modifier le contrat
 

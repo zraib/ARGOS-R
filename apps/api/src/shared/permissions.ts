@@ -65,6 +65,7 @@ export const LEGACY_FEATURES = [
   "scenarios",  // Registre des scénarios : ce que la station a joué, et ce qu'elle en retient (ADR 0100)
   "tracings",   // Périmètres, barrages et itinéraires tracés sur la carte
   "sketches",   // Croquis dessinés sur la carte
+  "logbook",    // Main courante d'une opération
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -129,6 +130,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   scenarios: "Scénarios",
   tracings: "Périmètres, barrages et itinéraires",
   sketches: "Croquis sur la carte",
+  logbook: "Main courante des opérations",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -439,6 +441,9 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // Un croquis n'engage personne : qui lit la carte y dessine, et choisit qui le
   // lit (ADR 0088). L'Administration ne conduit pas, elle lit.
   sketches: { admin: V, ...a(AMV, MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "" },
+  // La main courante est tenue par les PC qui conduisent, chaque côté la sienne
+  // (ADR 0090) ; ceux qui suivent l'opération la lisent.
+  logbook: { ...a(V, ["admin"], MILITAIRES, CIVILS), ...a(AMV, ["coia"], FAR, PCT, ["pco_secretariat", "pco_operations", "pco_logistique"]) },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne. Tant qu'aucun PC FAR ne conduit l'opération, avant
   // lui ou après lui, le PC opérationnel le tient (ADR 0063).
@@ -841,6 +846,26 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2027-01-01-resp_morgue-sketches", role: "resp_morgue", feature: "sketches" },
   { id: "2027-01-01-resp_mobile_morgue-sketches", role: "resp_mobile_morgue", feature: "sketches" },
   { id: "2027-01-01-resp_unit-sketches", role: "resp_unit", feature: "sketches" },
+  // Main courante : les PC la tiennent, ceux qui suivent l'opération la lisent (ADR 0090).
+  { id: "2027-01-01-admin-logbook", role: "admin", feature: "logbook" },
+  { id: "2027-01-01-coia-logbook", role: "coia", feature: "logbook" },
+  { id: "2027-01-01-strategic-logbook", role: "strategic", feature: "logbook" },
+  { id: "2027-01-01-place_arme-logbook", role: "place_arme", feature: "logbook" },
+  { id: "2027-01-01-far_chef-logbook", role: "far_chef", feature: "logbook" },
+  { id: "2027-01-01-far_planification-logbook", role: "far_planification", feature: "logbook" },
+  { id: "2027-01-01-far_operations-logbook", role: "far_operations", feature: "logbook" },
+  { id: "2027-01-01-far_logistique-logbook", role: "far_logistique", feature: "logbook" },
+  { id: "2027-01-01-pct_chef-logbook", role: "pct_chef", feature: "logbook" },
+  { id: "2027-01-01-pct_securite-logbook", role: "pct_securite", feature: "logbook" },
+  { id: "2027-01-01-pct_operations-logbook", role: "pct_operations", feature: "logbook" },
+  { id: "2027-01-01-pct_logistique-logbook", role: "pct_logistique", feature: "logbook" },
+  { id: "2027-01-01-interieur-logbook", role: "interieur", feature: "logbook" },
+  { id: "2027-01-01-wali-logbook", role: "wali", feature: "logbook" },
+  { id: "2027-01-01-pco_secretariat-logbook", role: "pco_secretariat", feature: "logbook" },
+  { id: "2027-01-01-pco_operations-logbook", role: "pco_operations", feature: "logbook" },
+  { id: "2027-01-01-pco_logistique-logbook", role: "pco_logistique", feature: "logbook" },
+  { id: "2027-01-01-pco_technique-logbook", role: "pco_technique", feature: "logbook" },
+  { id: "2027-01-01-pco_communication-logbook", role: "pco_communication", feature: "logbook" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

@@ -75,7 +75,7 @@ export interface MapSlice {
   loadWxGrid: () => Promise<void>;
   toggleLayer: (k: keyof LayerState) => void;
   /** La carte d'accueil d'Opérations ne montre que les opérations ; en la quittant, chacun retrouve ses couches. */
-  overviewOnly: (on: boolean) => void;
+  overviewOnly: (keys: readonly (keyof LayerState)[] | null) => void;
   layersKept: LayerState | null;
   /** Allume ou éteint plusieurs couches d'un geste (les pastilles de la carte). */
   setLayers: (keys: readonly (keyof LayerState)[], on: boolean) => void;
@@ -155,11 +155,11 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
     }
   },
   layersKept: null,
-  overviewOnly: (on) =>
+  overviewOnly: (keys) =>
     set((s) => {
-      if (!on) return s.layersKept ? { layers: s.layersKept, layersKept: null } : {};
-      const none = Object.fromEntries(Object.keys(s.layers).map((k) => [k, false])) as unknown as LayerState;
-      return { layers: { ...none, incidents: true }, layersKept: s.layersKept ?? s.layers };
+      if (!keys) return s.layersKept ? { layers: s.layersKept, layersKept: null } : {};
+      const only = Object.fromEntries(Object.keys(s.layers).map((k) => [k, keys.includes(k as keyof LayerState)])) as unknown as LayerState;
+      return { layers: only, layersKept: s.layersKept ?? s.layers };
     }),
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
   setLayers: (keys, on) => set((s) => ({ layers: { ...s.layers, ...Object.fromEntries(keys.map((k) => [k, on])) } })),

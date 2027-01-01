@@ -37,6 +37,7 @@ export function OperationRow({ state, now, on, onShow }: { state: OperationState
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const { incident: i, units } = state;
+  const unitsSaid = state.unseen ? p.list.units_unseen : tpl(p.list.units, { n: f.n(units.total), site: f.n(units.onSite) });
   const ref = useRef<HTMLLIElement>(null);
   // Choisie sur la carte : sa ligne vient sous les yeux, sans bouger la page.
   useEffect(() => {
@@ -85,10 +86,10 @@ export function OperationRow({ state, now, on, onShow }: { state: OperationState
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 ps-12 max-sm:ps-0">
         <StageLine marks={state.marks} stage={state.stage} />
-        <span title={tpl(p.list.units, { n: f.n(units.total), site: f.n(units.onSite) })} className={`flex items-center gap-1 text-xs tabular-nums ${units.total === 0 ? "text-fg-3" : "text-fg-2"}`}>
+        <span title={unitsSaid} className={`flex items-center gap-1 text-xs tabular-nums ${units.total === 0 ? "text-fg-3" : "text-fg-2"}`}>
           <Icon path={NAV_ICONS.units} size={13} className="text-fg-3" />
-          <span aria-hidden>{units.onSite > 0 ? `${f.n(units.onSite)} / ${f.n(units.total)}` : f.n(units.total)}</span>
-          <span className="sr-only">{tpl(p.list.units, { n: f.n(units.total), site: f.n(units.onSite) })}</span>
+          <span aria-hidden>{state.unseen ? "—" : units.onSite > 0 ? `${f.n(units.onSite)} / ${f.n(units.total)}` : f.n(units.total)}</span>
+          <span className="sr-only">{unitsSaid}</span>
         </span>
         {figures.length > 0 && (
           <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-2">

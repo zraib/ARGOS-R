@@ -11,6 +11,7 @@ export const PILOTAGE_FR = {
     open: "En cours",
     critical: "Critiques",
     engaged: "Unités engagées",
+    engaged_seen: "Unités que vous voyez",
     on_site: "Sur zone",
     rail: "Opérations par étape",
   },
@@ -50,6 +51,7 @@ export const PILOTAGE_FR = {
     show: "Voir sur la carte",
     show_named: "Voir sur la carte : {name}",
     units: "Unités : {n}, dont {site} sur zone",
+    units_unseen: "Unités menées par le PC FAR",
   },
   /** L'opération suivie : les écrans de la section ne montrent qu'elle. */
   follow: {
@@ -58,8 +60,9 @@ export const PILOTAGE_FR = {
     closed: "Opérations closes",
     nothing: "Rien ici pour « {name} ».",
     clear: "Revenir à toutes les opérations",
-    follow: "Suivre cette opération",
-    followed: "Opération suivie",
+    follow: "Suivre",
+    followed: "Suivie",
+    hint: "Les écrans de la section ne montrent plus que cette opération",
   },
 };
 

@@ -13160,6 +13160,211 @@
         ]
       }
     },
+    "/api/incidents/{incidentId}/logbook": {
+      "get": {
+        "operationId": "LogbookController_read",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LogbookView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogbookView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "La main courante d'une opération, de la ligne la plus récente à la plus ancienne",
+        "tags": [
+          "logbook"
+        ]
+      },
+      "post": {
+        "operationId": "LogbookController_record",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "LogEntryView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntryView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Opération close, heure à venir, ligne vide, ou texte partagé qui nomme un moyen militaire que les civils ne voient pas."
+          },
+          "403": {
+            "description": "Ce compte ne tient pas la main courante de ce côté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un événement ou une action, à l'heure où cela a eu lieu",
+        "tags": [
+          "logbook"
+        ]
+      }
+    },
+    "/api/incidents/{incidentId}/logbook/{id}": {
+      "patch": {
+        "description": "La ligne se donne en entier. Ce qu'elle disait avant reste lisible de son côté.",
+        "operationId": "LogbookController_amend",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LogEntryView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntryView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Opération close, heure à venir, ligne vide, ou texte partagé qui nomme un moyen militaire que les civils ne voient pas."
+          },
+          "403": {
+            "description": "Ce compte ne tient pas la main courante de ce côté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Corriger une ligne, ou changer qui la lit",
+        "tags": [
+          "logbook"
+        ]
+      }
+    },
+    "/api/incidents/{incidentId}/logbook/{id}/strike": {
+      "post": {
+        "description": "Elle reste dans la main courante, barrée.",
+        "operationId": "LogbookController_strike",
+        "parameters": [
+          {
+            "name": "incidentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StrikeLogEntryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LogEntryView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogEntryView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce compte ne tient pas la main courante de ce côté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rayer une ligne, avec son motif",
+        "tags": [
+          "logbook"
+        ]
+      }
+    },
     "/api/exercises": {
       "get": {
         "operationId": "ExercisesController_board",
@@ -16249,6 +16454,7 @@
               "scenarios",
               "tracings",
               "sketches",
+              "logbook",
               "triage",
               "ics",
               "damage",
@@ -21292,6 +21498,56 @@
             "description": "Qui le lit : `me` son auteur, `side` son côté, `all` tous ceux qui voient la carte"
           }
         }
+      },
+      "LogEntryDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "L'heure des faits (ISO 8601), pas celle de la saisie",
+            "example": "2027-01-01T09:30:00.000Z"
+          },
+          "event": {
+            "type": "string",
+            "maxLength": 800,
+            "description": "Ce qui s'est passé"
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 800,
+            "description": "Ce qui a été fait, ou décidé"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "D'où on le tient",
+            "example": "Radio, équipe de Tizi N'Test"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "side",
+              "all"
+            ],
+            "description": "side : mon côté · all : l'autre côté le lit aussi. Par défaut, mon côté."
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      "StrikeLogEntryDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Pourquoi cette ligne est rayée"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "NewExerciseDto": {
         "type": "object",
@@ -30833,6 +31089,180 @@
           "used"
         ]
       },
+      "LogEntryView": {
+        "description": "Une ligne telle que l'écran la reçoit.",
+        "type": "object",
+        "properties": {
+          "mayAmend": {
+            "type": "boolean",
+            "description": "Ce compte peut la corriger et la rayer."
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "L'heure de l'événement ou de l'action (ISO 8601), pas celle de la saisie."
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "side": {
+            "$ref": "#/components/schemas/LogSide"
+          },
+          "source": {
+            "type": "string",
+            "description": "D'où on le tient : « Radio, équipe de Tizi N'Test »."
+          },
+          "byRole": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "all",
+              "side"
+            ]
+          },
+          "n": {
+            "type": "number",
+            "description": "Son numéro dans la main courante de son opération."
+          },
+          "recordedAt": {
+            "type": "string",
+            "description": "Heure de la saisie (ISO 8601)."
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogRevision"
+            },
+            "description": "De la plus ancienne à la plus récente."
+          },
+          "struck": {
+            "$ref": "#/components/schemas/LogStrike"
+          },
+          "event": {
+            "type": "string",
+            "description": "Ce qui s'est passé."
+          },
+          "action": {
+            "type": "string",
+            "description": "Ce qui a été fait, ou décidé."
+          }
+        },
+        "required": [
+          "mayAmend",
+          "id",
+          "at",
+          "incidentId",
+          "by",
+          "byName",
+          "side",
+          "byRole",
+          "audience",
+          "n",
+          "recordedAt"
+        ]
+      },
+      "LogRevision": {
+        "description": "Ce que la ligne disait avant une correction, et qui l'a corrigée.",
+        "type": "object",
+        "properties": {
+          "revisedAt": {
+            "type": "string",
+            "description": "Heure de la correction (ISO 8601)."
+          },
+          "revisedBy": {
+            "type": "string"
+          },
+          "revisedByName": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "L'heure de l'événement ou de l'action (ISO 8601), pas celle de la saisie."
+          },
+          "event": {
+            "type": "string",
+            "description": "Ce qui s'est passé."
+          },
+          "action": {
+            "type": "string",
+            "description": "Ce qui a été fait, ou décidé."
+          },
+          "source": {
+            "type": "string",
+            "description": "D'où on le tient : « Radio, équipe de Tizi N'Test »."
+          }
+        },
+        "required": [
+          "revisedAt",
+          "revisedBy",
+          "revisedByName",
+          "at"
+        ]
+      },
+      "LogSide": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      },
+      "LogStrike": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "byName",
+          "reason"
+        ]
+      },
+      "LogbookView": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogEntryView"
+            },
+            "description": "De la plus récente à la plus ancienne, à l'heure des faits."
+          },
+          "writes": {
+            "type": "boolean",
+            "description": "Ce compte y inscrit une ligne."
+          }
+        },
+        "required": [
+          "incidentId",
+          "entries",
+          "writes"
+        ]
+      },
       "LoginSession": {
         "description": "Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie.",
         "type": "object",
@@ -34198,6 +34628,11 @@
           "incidents:delete",
           "incidents:update",
           "incidents:view",
+          "logbook:archive",
+          "logbook:create",
+          "logbook:delete",
+          "logbook:update",
+          "logbook:view",
           "map:archive",
           "map:create",
           "map:delete",

@@ -8,6 +8,7 @@
 
 import type { components } from "@/lib/api-client/openapi";
 import { distKmExact } from "@/lib/geo";
+import type { LogEntryView } from "@/lib/logbook";
 import type { Incident, Mission, Unit } from "@/lib/types";
 import type { Role } from "@/lib/roles";
 import { sideOfRole, sideOfUnit } from "@/lib/sides";
@@ -45,6 +46,9 @@ export type CommandWindow =
   | { kind: "seat"; incidentId: string; roles: readonly Role[]; postId?: string }
   | { kind: "relieve"; incidentId: string; matricule: string; name: string; role?: Role }
   | { kind: "employ"; incidentId: string; unitId: string }
+  /** Inscrire à la main courante, ou reprendre une ligne. */
+  | { kind: "log"; incidentId: string; entry?: LogEntryView }
+  | { kind: "strike"; incidentId: string; entry: LogEntryView }
   | { kind: "signal" }
   | { kind: "decide"; signalId: string }
   | { kind: "alert" };

@@ -143,7 +143,7 @@ export const TRACES_AR: TracesDict = {
   },
 
   incident: {
-    title: "النطاقات والحواجز والمسارات",
+    title: "الرسوم",
     empty: "لا شيء مرسوم على هذه العملية.",
     draw: "الرسم على الخريطة",
   },
