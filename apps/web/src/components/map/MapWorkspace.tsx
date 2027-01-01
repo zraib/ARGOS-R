@@ -9,7 +9,7 @@ import { MAP_BTN_ON, MAP_SURFACE, MAP_WELL } from "@/lib/map/overlay";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
-import { UI_ICONS, TYPE_ICONS } from "@/lib/icons";
+import { UI_ICONS } from "@/lib/icons";
 import { mayRead } from "@/lib/permissions";
 import { isPlumeCandidate } from "@/lib/derive";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
@@ -22,7 +22,6 @@ import { WindRose } from "@/components/map/WindRose";
 import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel, PanelBody, PanelFooter, SimBadge } from "@/components/map/parts/Panel";
 import { ChromeButton, ChromeNote, Segments, ToolRail, type RailTool } from "@/components/map/parts/chrome";
-import { FloodPanel } from "@/components/map/parts/FloodPanel";
 import { LayersPanel } from "@/components/map/parts/LayersPanel";
 import { LegendPanel } from "@/components/map/parts/LegendPanel";
 import { NrbcPanel } from "@/components/map/parts/NrbcPanel";
@@ -32,7 +31,7 @@ import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SideMark } from "@/components/console/SideMark";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
-export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "flood" | "trace";
+export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "trace";
 
 /** Une entrée du rail : un outil, ou — sous `lg` — la fiche de l'élément sélectionné. */
 type RailKey = MapPanelKey | "selection";
@@ -82,9 +81,7 @@ export function MapWorkspace({
   const wxLayers = useArgos((s) => s.wxLayers);
   const wxGrid = useArgos((s) => s.wxGrid);
   const chatWindows = useArgos((s) => s.chatOpen.length);
-  const floodArming = useArgos((s) => s.floodArming);
   const armedPost = useArgos((s) => s.armedPost);
-  const setFloodArming = useArgos((s) => s.setFloodArming);
   const armPost = useArgos((s) => s.armPost);
   const loadTracings = useArgos((s) => s.loadTracings);
   const loadSketches = useArgos((s) => s.loadSketches);
@@ -134,7 +131,7 @@ export function MapWorkspace({
   // La carte attend un clic (point de départ d'un simulateur, pose d'un
   // poste) : sous lg, la feuille se replie pour la laisser voir — c'est depuis
   // elle qu'on vient d'armer le geste — et revient une fois le point posé.
-  const armement = floodArming || armedPost !== null;
+  const armement = armedPost !== null;
   const plieeParArmement = useRef(false);
   useEffect(() => {
     if (armement) {
@@ -274,20 +271,16 @@ export function MapWorkspace({
     layers: { icon: UI_ICONS.layers, label: t.layers },
     air: { icon: UI_ICONS.plane, label: t.acft_panel },
     legend: { icon: UI_ICONS.legend, label: t.legend },
-    // Crues : prévisions Flood Hub et simulateur d'inondation (ADR 0010).
-    flood: { icon: TYPE_ICONS.flood, label: t.flood_panel },
-    // Feux de forêt : simulateur de propagation du front (ADR 0011).
     nrbc: { icon: UI_ICONS.nrbc, label: t.nrbc_panel },
     // Périmètres, barrages et itinéraires de la conduite (ADR 0057).
     trace: { icon: UI_ICONS.pencil, label: croquis.tool },
   };
   // Un outil dont le serveur refuserait la lecture n'est pas proposé : le
-  // suivi aérien (`aviation:view`), le panache (`nrbc:view`). Les simulateurs
-  // de crue et de feu, calculés sur le poste, restent à qui voit la carte.
+  // suivi aérien (`aviation:view`), le panache (`nrbc:view`).
   const cles: MapPanelKey[] = ["layers"];
   if (mayRead(permissions, "sketches:view") || mayRead(permissions, "tracings:view")) cles.push("trace");
   if (mayRead(permissions, "aviation:view")) cles.push("air");
-  cles.push("legend", "flood");
+  cles.push("legend");
   // Le bouton NRBC existe dès qu'un incident chimique est en cours (ou qu'un
   // panache est déjà affiché) : la capacité se découvre depuis la carte, sans
   // passer par la fiche incident.
@@ -298,14 +291,13 @@ export function MapWorkspace({
 
   // Un écran de simulation dit ce qui, sur cette carte, est calculé.
   const noteSim =
-    initialPanel === "flood" ? c.sim_note_flood : initialPanel === "nrbc" ? c.sim_note_nrbc : initialPanel === "air" ? c.sim_note_air : null;
+    initialPanel === "nrbc" ? c.sim_note_nrbc : initialPanel === "air" ? c.sim_note_air : null;
 
   // La ligne de temps météo occupe le bas de la carte, côté départ : le
   // panneau d'outil s'arrête au-dessus d'elle plutôt que de la recouvrir.
   const frise = (wxLayers.temp || wxLayers.wind || wxLayers.precip) && wxGrid !== null && wxGrid.times.length > 1;
 
   const desarmer = () => {
-    if (floodArming) setFloodArming(false);
     if (armedPost) armPost(null);
   };
 
@@ -386,8 +378,6 @@ export function MapWorkspace({
                 <AircraftPanel />
               ) : openPanel === "legend" ? (
                 <LegendPanel />
-              ) : openPanel === "flood" ? (
-                <FloodPanel defaultView={initialPanel === "flood" ? "sim" : "feed"} />
               ) : openPanel === "trace" ? (
                 <DrawPanel incidentId={traceIncident ?? undefined} onDone={() => setTraceIncident(null)} />
               ) : (

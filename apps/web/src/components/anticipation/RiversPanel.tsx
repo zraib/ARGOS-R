@@ -6,9 +6,11 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { BandChart } from "@/components/charts/BandChart";
 import { SIGNAL_TEXT } from "@/components/console/signal";
 import { DashPanel, SPAN } from "@/components/dashboards/DashPanel";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { levelSignal, useVigilance } from "@/components/anticipation/parts";
 import { bands, byThreat, peakOf, type River } from "@/lib/anticipation/forecast";
 import type { Level, RegionForecastView } from "@/lib/anticipation/vigilance";
+import { HREF } from "@/lib/nav";
 
 /** Un petit graphique par oued suivi, chacun à l'échelle de ses propres seuils. */
 export function RiversPanel({ view, read }: { view: RegionForecastView; /** Les débits ont été lus au moins une fois. */ read: boolean }) {
@@ -56,6 +58,10 @@ export function RiversPanel({ view, read }: { view: RegionForecastView; /** Les 
                   height={170}
                 />
                 <span className="text-[11px] tabular-nums text-fg-3">{r.steps ? tpl(d.steps, { y: num(r.steps.yellow), o: num(r.steps.orange), r: r.steps.red === null ? "—" : value(r, r.steps.red) }) : d.no_steps}</span>
+                {/* De la prévision à l'hypothèse : le simulateur de crue part de cette station, et propose son pic prévu comme débit. */}
+                <ScreenLink href={`${HREF.simFlood}?station=${encodeURIComponent(r.id)}`} className="btn-discret cible-tactile self-start px-0 text-xs text-accent hover:text-accent">
+                  {d.simulate}
+                </ScreenLink>
               </li>
             );
           })}

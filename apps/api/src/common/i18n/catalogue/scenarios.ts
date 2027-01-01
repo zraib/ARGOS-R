@@ -143,6 +143,10 @@ export const SCENARIOS: Catalogue = {
     "Tsunami: a magnitude of {0} to {1} is expected.",
     "تسونامي: تُنتظر قوة من {0} إلى {1}.",
   ],
+  "Paramètre « {0} » manquant pour cette source de crue.": [
+    "Parameter “{0}” missing for this flood source.",
+    "المعطى «{0}» ناقص بالنسبة لمصدر الفيضان هذا.",
+  ],
   "Paramètre « {0} » manquant pour un séisme libre.": [
     "Parameter “{0}” missing for a free earthquake.",
     "المعطى «{0}» ناقص بالنسبة لزلزال حر.",

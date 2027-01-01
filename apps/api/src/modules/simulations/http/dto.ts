@@ -162,10 +162,25 @@ export class ScenarioParamsDto {
   @IsIn(FLOOD_SOURCES)
   source?: FloodSource;
 
-  @ApiPropertyOptional({ minimum: 1, description: "Crue : débit (m³/s) ou volume relâché (milliers de m³)." })
+  @ApiPropertyOptional({ minimum: 1, maximum: 20_000, description: "Crue de rivière : débit de pointe (m³/s)." })
   @IsOptional()
   @IsNumber()
   flow?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 72, description: "Crue de rivière, déversement : durée de l'apport (heures)." })
+  @IsOptional()
+  @IsNumber()
+  durationH?: number;
+
+  @ApiPropertyOptional({ minimum: 0.1, maximum: 5_000, description: "Déversement, rupture de barrage : volume relâché (hm³, millions de m³)." })
+  @IsOptional()
+  @IsNumber()
+  volumeHm3?: number;
+
+  @ApiPropertyOptional({ minimum: 5, maximum: 250, description: "Rupture de barrage : hauteur d'eau derrière l'ouvrage (m)." })
+  @IsOptional()
+  @IsNumber()
+  damHeightM?: number;
 
   @ApiPropertyOptional({ enum: TSUNAMI_FAULTS, description: "Tsunami : la faille qui rompt ; `custom` pour un séisme libre." })
   @IsOptional()
@@ -250,7 +265,7 @@ export class ScenarioFigureDto {
   @IsNumber()
   value!: number;
 
-  @ApiProperty({ enum: FIGURE_UNITS, description: "Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; vide : sans unité." })
+  @ApiProperty({ enum: FIGURE_UNITS, description: "Unité ; l'écran l'écrit dans sa langue. `ems` : intensité EMS-98 ; `hm3` : millions de m³ ; `m3s` : m³/s ; vide : sans unité." })
   @IsIn(FIGURE_UNITS)
   unit!: FigureUnit;
 }

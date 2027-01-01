@@ -71,6 +71,17 @@ export function frameValue(f: SpreadFrame, px: number, py: number): number {
   return f.data[y * f.w + x];
 }
 
+/**
+ * Largeur du canevas posé sur la carte pour une grille. MapLibre lit avec des
+ * mipmaps toute texture carrée dont le côté est une puissance de deux, et
+ * n'en fabrique pas pour un canevas : rééchantillonnée « au plus proche »,
+ * l'image sort alors noire et opaque sur toute l'emprise du relief. Une
+ * colonne vide de plus l'en sort ; les coins de l'image s'écartent d'autant.
+ */
+export function canvasWidth(width: number, height: number): number {
+  return width === height && width > 0 && (width & (width - 1)) === 0 ? width + 1 : width;
+}
+
 export function frameBox(f: SpreadFrame | null): PixelBox | null {
   return f && f.w > 0 ? { x0: f.x0, y0: f.y0, x1: f.x0 + f.w, y1: f.y0 + f.h } : null;
 }

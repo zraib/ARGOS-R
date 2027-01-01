@@ -306,6 +306,7 @@ export const VEILLE_EN: VeilleDict = {
       unread: "River flows have not been read yet.",
       steps: "Yellow {y}, orange {o}, red {r}",
       no_steps: "Thresholds not read yet: no level given",
+      simulate: "Simulate this flood",
       note: "Each river is compared with its own past flow: the same flow is a flood for one and an ordinary day for another.",
     },
     ahead: {

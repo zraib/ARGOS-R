@@ -1,9 +1,11 @@
-"use client";
+import { Suspense } from "react";
+import { FloodWorkspace } from "./_parts/FloodWorkspace";
 
-import { MapWorkspace } from "@/components/map/MapWorkspace";
-
-// Le simulateur se joue sur la carte opérationnelle : même espace de travail,
-// ouvert d'entrée sur son panneau.
+/** Simulateur de crue (`?scenario=` : jouer l'hypothèse d'une fiche du registre ; `?station=` : partir d'une station suivie). `useSearchParams` demande une frontière de chargement. */
 export default function SimulationCruesPage() {
-  return <MapWorkspace initialPanel="flood" />;
+  return (
+    <Suspense fallback={null}>
+      <FloodWorkspace />
+    </Suspense>
+  );
 }

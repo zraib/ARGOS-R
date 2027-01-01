@@ -327,6 +327,7 @@ export const VEILLE_FR = {
       unread: "Les débits n'ont pas encore été lus.",
       steps: "Jaune {y}, orange {o}, rouge {r}",
       no_steps: "Seuils pas encore lus : le niveau n'est pas qualifié",
+      simulate: "Simuler cette crue",
       note: "Chaque oued est comparé à ses propres débits passés : le même débit est une crue pour l'un, un jour ordinaire pour l'autre.",
     },
     ahead: {

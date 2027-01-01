@@ -122,7 +122,7 @@ export function KeepResult({
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-primaire min-h-11 flex-1 text-[13px] lg:min-h-9" disabled={saving || saved} onClick={() => void save(scenario)}>
             <Icon path={saving ? UI_ICONS.loading : UI_ICONS.check} size={14} className={saving ? "animate-spin motion-reduce:animate-none" : ""} />
-            {saved ? tpl(x.saved, { id: scenario.id }) : tpl(x.save_in, { id: scenario.id })}
+            {saved ? tpl(x.saved_short, { id: scenario.id }) : tpl(x.save_in, { id: scenario.id })}
           </button>
           {saved && (
             <ScreenLink href={`${HREF.scenarios}?scenario=${scenario.id}`} className="btn-secondaire min-h-11 px-3 text-[13px] lg:min-h-9">

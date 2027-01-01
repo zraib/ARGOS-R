@@ -11,7 +11,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { localeOf, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Tone } from "@/components/ui/Pill";
-import { FREE_QUAKE_FIELDS, PARAMS_OF } from "@/lib/scenarios";
+import { ALL_FIELDS } from "@/lib/scenarios";
 import type {
   ParamField,
   Scenario,
@@ -69,7 +69,7 @@ export function useScenarioWords(): ScenarioWords {
     const minutes = (mn: number | null) => (mn === null ? d.reach_undated : mn < 60 ? tpl(d.unit.min, { v: f.n(mn) }) : tpl(d.unit.h, { v: f.n(Math.round((mn / 60) * 10) / 10) }));
 
     /** Le champ d'un paramètre : son unité et ses bornes, telles que la fenêtre les demande. */
-    const fieldOf = (key: string): ParamField | undefined => [...Object.values(PARAMS_OF).flat(), ...FREE_QUAKE_FIELDS].find((p) => p.key === key);
+    const fieldOf = (key: string): ParamField | undefined => ALL_FIELDS.find((p) => p.key === key);
     const paramValue: ScenarioWords["paramValue"] = (key, params, field = fieldOf(String(key))) => {
       const raw = (params as Record<string, unknown>)[key];
       if (raw === undefined || raw === null) return "—";
@@ -134,6 +134,6 @@ const PARAM_ORDER: Record<ScenarioHazard, readonly string[]> = {
   quake: ["magnitude", "depthKm", "night"],
   plume: ["substanceName", "quantityKg", "release", "windKmh", "windFromDeg"],
   fire: ["fuel", "windKmh", "windFromDeg", "tempC", "humidityPct", "livePct", "horizonH"],
-  flood: ["source", "flow", "horizonH"],
+  flood: ["source", "flow", "volumeHm3", "damHeightM", "durationH", "horizonH"],
   tsunami: ["fault", "magnitude", "mechanism", "srcLat", "srcLng", "strikeDeg", "dipDeg", "topKm", "horizonH"],
 };

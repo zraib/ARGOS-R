@@ -26,7 +26,7 @@ describe("Scénarios — droits et gestes via HTTP", () => {
     name: "Crue de l'oued Tensift",
     hazard: "flood",
     place: { label: "Pont de Chichaoua", ll: [-8.76, 31.54] },
-    params: { source: "river", flow: 650, horizonH: 10 },
+    params: { source: "river", flow: 650, durationH: 8, horizonH: 10 },
     toll: { injured: 80, urgent: 10, dead: 5, sheltered: 1_200, units: 4 },
   };
   const dernier = (body: { scenarios: { id: string }[] }) => [...body.scenarios].map((s) => s.id).sort().at(-1) as string;
@@ -100,8 +100,11 @@ describe("Scénarios — droits et gestes via HTTP", () => {
     const id = await inscrire();
     const head = await auth("far_planification");
     const result = {
-      model: "runoff",
-      figures: [{ key: "flooded_km2", value: 12.5, unit: "km2" }],
+      model: "inertial",
+      figures: [
+        { key: "flooded_km2", value: 12.5, unit: "km2" },
+        { key: "peak_flow", value: 650, unit: "m3s" },
+      ],
       reached: [{ kind: "city", id: "chichaoua", name: "Chichaoua", minutes: 120, value: 1.2, unit: "m" }],
       zones: [{ key: "flooded", ring: [[-8.76, 31.54], [-8.75, 31.54], [-8.75, 31.55]], km2: 12.5 }],
       exposed: 18_000,
@@ -109,7 +112,7 @@ describe("Scénarios — droits et gestes via HTTP", () => {
     // Une unité hors de la liste : le contrat la refuse avant le domaine.
     await base().post(`/api/scenarios/${id}/result`).set(head).send({ ...result, figures: [{ key: "flooded_km2", value: 12.5, unit: "km²" }] }).expect(400);
     const computed = await base().post(`/api/scenarios/${id}/result`).set(head).send(result).expect(200);
-    expect(lu(computed.body, id)).toMatchObject({ status: "computed", result: { model: "runoff" } });
+    expect(lu(computed.body, id)).toMatchObject({ status: "computed", result: { model: "inertial" } });
     const used = await base().post(`/api/scenarios/${id}/lesson`).set(head).send({ text: "Les gués ferment trop tard : une heure de marge à prendre." }).expect(200);
     expect(lu(used.body, id)).toMatchObject({ status: "used" });
   });

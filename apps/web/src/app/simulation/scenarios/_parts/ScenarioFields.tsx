@@ -33,6 +33,9 @@ import {
   TSUNAMI_FAULTS,
   draftFor,
   fieldsOf,
+  floodParamsFor,
+  floodSourceOf,
+  type FloodSource,
   type Scenario,
   type ScenarioDraft,
   type ScenarioHazard,
@@ -60,6 +63,8 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
     const free = fault === "custom" ? { mechanism: "reverse", ...Object.fromEntries(FREE_QUAKE_FIELDS.map((p) => [p.key, p.preset])) } : {};
     set({ params: { ...kept, ...free, fault } as ScenarioParams });
   };
+  /** Chaque source de crue se décrit par ses propres grandeurs : en changer garde ce qui vaut encore, et pose le reste aux valeurs conseillées. */
+  const setSource = (source: string) => set({ params: floodParamsFor(source as FloodSource, value.params) });
   const ll = value.place.ll;
 
   return (
@@ -105,6 +110,9 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
           {value.params.fault === "custom" && (
             <SelectField label={d.param.mechanism} value={String(value.params.mechanism ?? "reverse")} options={FAULT_MECHANISMS.map((k) => ({ value: k, label: d.mechanism[k] }))} onChange={(v) => setParam("mechanism", v)} />
           )}
+          {choices.includes("source") && (
+            <SelectField label={d.param.source} value={floodSourceOf(value.params)} options={FLOOD_SOURCES.map((k) => ({ value: k, label: d.flood_source[k] }))} onChange={setSource} hint={d.flood_source_what[floodSourceOf(value.params)]} />
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {fields.map((p) => {
               const v = Number((value.params as Record<string, number | undefined>)[String(p.key)] ?? p.preset);
@@ -128,9 +136,6 @@ export function ScenarioFields({ value, onChange, lockHazard = false }: { value:
           </div>
           {choices.includes("release") && (
             <SelectField label={d.param.release} value={String(value.params.release ?? "continuous")} options={RELEASE_KINDS.map((k) => ({ value: k, label: d.release_kind[k] }))} onChange={(v) => setParam("release", v)} />
-          )}
-          {choices.includes("source") && (
-            <SelectField label={d.param.source} value={String(value.params.source ?? "river")} options={FLOOD_SOURCES.map((k) => ({ value: k, label: d.flood_source[k] }))} onChange={(v) => setParam("source", v)} />
           )}
           {choices.includes("fuel") && (
             <SelectField

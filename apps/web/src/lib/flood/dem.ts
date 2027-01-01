@@ -37,20 +37,18 @@ async function tuile(z: number, x: number, y: number): Promise<Float32Array | nu
 }
 
 /**
- * La grille de `(2·radius + 1)²` tuiles centrée sur un point, au zoom voulu.
- * Rend `null` si AUCUNE tuile n'est disponible (source absente ou injoignable).
+ * La grille d'un rectangle de tuiles contiguës. Rend `null` si AUCUNE tuile
+ * n'est disponible (source absente ou injoignable).
  */
-export async function loadDemGrid(center: [number, number], z: number, radius: number): Promise<DemGrid | null> {
-  const { x, y } = lngLatToTileFrac(center[0], center[1], z);
-  const x0 = Math.floor(x) - radius;
-  const y0 = Math.floor(y) - radius;
-  const cote = 2 * radius + 1;
-  const width = cote * TILE;
-  const grid: DemGrid = { z, x0, y0, tx: cote, ty: cote, width, height: width, elev: new Float32Array(width * width).fill(NaN) };
+export async function loadDemRect(rect: { z: number; x0: number; y0: number; tx: number; ty: number }): Promise<DemGrid | null> {
+  const { z, x0, y0, tx: cols, ty: rows } = rect;
+  const width = cols * TILE;
+  const height = rows * TILE;
+  const grid: DemGrid = { z, x0, y0, tx: cols, ty: rows, width, height, elev: new Float32Array(width * height).fill(NaN) };
   const taches: Promise<void>[] = [];
   let trouvees = 0;
-  for (let ty = 0; ty < cote; ty++) {
-    for (let tx = 0; tx < cote; tx++) {
+  for (let ty = 0; ty < rows; ty++) {
+    for (let tx = 0; tx < cols; tx++) {
       taches.push(
         tuile(z, x0 + tx, y0 + ty).then((data) => {
           if (!data) return;
@@ -64,4 +62,11 @@ export async function loadDemGrid(center: [number, number], z: number, radius: n
   }
   await Promise.all(taches);
   return trouvees > 0 ? grid : null;
+}
+
+/** La grille de `(2·radius + 1)²` tuiles centrée sur un point, au zoom voulu. */
+export function loadDemGrid(center: [number, number], z: number, radius: number): Promise<DemGrid | null> {
+  const { x, y } = lngLatToTileFrac(center[0], center[1], z);
+  const cote = 2 * radius + 1;
+  return loadDemRect({ z, x0: Math.floor(x) - radius, y0: Math.floor(y) - radius, tx: cote, ty: cote });
 }

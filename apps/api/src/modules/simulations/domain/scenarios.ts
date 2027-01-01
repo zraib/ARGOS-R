@@ -32,7 +32,7 @@ export type ScenarioStatus = (typeof SCENARIO_STATUSES)[number];
  * Le modèle qui produit les chiffres d'un résultat. Écrit dans la fiche : un
  * chiffre sans son modèle ne se vérifie pas.
  */
-export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "rothermel", "front", "runoff", "okada-swe"] as const;
+export const SCENARIO_MODELS = ["atp45", "erg", "bakun-wentworth", "rothermel", "front", "inertial", "runoff", "okada-swe"] as const;
 export type ScenarioModel = (typeof SCENARIO_MODELS)[number];
 
 /** Les modèles qu'un aléa accepte ; le premier est celui par défaut. */
@@ -41,7 +41,8 @@ export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]
   plume: ["atp45", "erg"],
   // Vitesse de Rothermel (1972) sur le relief, par le temps minimal de parcours (ADR 0102). `front` : le modèle d'avant, gardé pour lire les fiches qu'il a calculées.
   fire: ["rothermel", "front"],
-  flood: ["runoff"],
+  // Onde inertielle locale (Bates, Horritt et Fewtrell 2010) sur le relief, danger par hauteur et vitesse (ADR 0103). `runoff` : le modèle d'avant, gardé pour lire les fiches qu'il a calculées.
+  flood: ["inertial", "runoff"],
   // Déformation du fond (Okada 1985), puis ondes longues sur la bathymétrie (ADR 0101).
   tsunami: ["okada-swe"],
 };
@@ -128,8 +129,14 @@ export interface ScenarioParams {
   livePct?: number;
   // --- crue ---
   source?: FloodSource;
-  /** Débit en m³/s (rivière, barrage) ou volume relâché en milliers de m³ (lac). */
+  /** Crue de rivière : débit de pointe (m³/s). */
   flow?: number;
+  /** Crue de rivière, déversement : le temps que dure l'apport (heures). */
+  durationH?: number;
+  /** Déversement, rupture de barrage : le volume relâché (hm³, millions de m³). */
+  volumeHm3?: number;
+  /** Rupture de barrage : la hauteur d'eau derrière l'ouvrage (m). */
+  damHeightM?: number;
   // --- tsunami ---
   /** La faille qui rompt ; `custom` : un séisme libre, décrit par ce qui suit. */
   fault?: TsunamiFault;
@@ -150,9 +157,10 @@ export interface ScenarioParams {
 /**
  * Les unités qu'un chiffre peut porter. Une liste fermée : l'écran les écrit
  * dans sa langue, et un poste ne peut pas y glisser un texte libre.
- * `ems` : une intensité sur l'échelle EMS-98 ; `""` : un nombre sans unité.
+ * `ems` : une intensité sur l'échelle EMS-98 ; `hm3` : des millions de m³ ;
+ * `m3s` : un débit en m³/s ; `""` : un nombre sans unité.
  */
-export const FIGURE_UNITS = ["", "km", "km2", "m", "min", "h", "deg", "kmh", "people", "provinces", "ems"] as const;
+export const FIGURE_UNITS = ["", "km", "km2", "m", "min", "h", "deg", "kmh", "people", "provinces", "ems", "hm3", "m3s"] as const;
 export type FigureUnit = (typeof FIGURE_UNITS)[number];
 
 /** Un chiffre du résultat : sa clé (l'écran l'écrit dans sa langue), sa valeur, son unité. */
@@ -339,7 +347,7 @@ export const requiredParams = (hazard: ScenarioHazard): readonly (keyof Scenario
     case "fire":
       return ["fuel", "windKmh", "windFromDeg", "horizonH"];
     case "flood":
-      return ["source", "flow", "horizonH"];
+      return ["source", "horizonH"];
     case "tsunami":
       return ["fault", "horizonH"];
   }
@@ -351,6 +359,19 @@ const FREE_QUAKE: readonly (keyof ScenarioParams)[] = ["magnitude", "mechanism",
 export const TSUNAMI_BOUNDS = { magnitude: [6, 9], horizonH: [1, 8] } as const;
 /** Un feu se joue sur une journée au plus : au-delà, il a quitté le relief chargé. */
 export const FIRE_HORIZON_H = [1, 24] as const;
+/** Ce qui décrit l'eau d'une crue, selon sa source ; le reste ne va pas avec elle. */
+const FLOOD_KEYS: readonly (keyof ScenarioParams)[] = ["flow", "durationH", "volumeHm3", "damHeightM"];
+/**
+ * Ce que chaque source exige. Une crue de rivière : sa pointe et sa durée. Un
+ * déversement (lac, évacuateur, lâcher) : un volume et le temps qu'il met à
+ * partir. Une rupture de barrage : le volume retenu et la hauteur d'eau, dont
+ * la brèche tire son débit.
+ */
+export const FLOOD_NEEDS: Readonly<Record<FloodSource, readonly (keyof ScenarioParams)[]>> = {
+  river: ["flow", "durationH"],
+  lake: ["volumeHm3", "durationH"],
+  dam: ["volumeHm3", "damHeightM"],
+};
 
 /** Bornes d'un paramètre : hors de là, ce n'est plus un scénario, c'est une erreur de saisie. */
 const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> = {
@@ -363,6 +384,9 @@ const BOUNDS: Partial<Record<keyof ScenarioParams, readonly [number, number]>> =
   humidityPct: [0, 100],
   livePct: [30, 300],
   flow: [1, 20_000],
+  durationH: [1, 72],
+  volumeHm3: [0.1, 5_000],
+  damHeightM: [5, 250],
   horizonH: [1, SCENARIO_LIMITS.horizonH],
   strikeDeg: [0, 359],
   dipDeg: [5, 90],
@@ -418,6 +442,7 @@ export function cleanParams(hazard: ScenarioHazard, raw: ScenarioParams): Scenar
     if (out[key] === undefined) throw new ScenarioValidationError(`Paramètre « ${key} » manquant pour cet aléa.`);
   }
   if (hazard === "tsunami") return tsunamiParams(out);
+  if (hazard === "flood") return floodParams(out);
   if (hazard === "fire" && ((out.horizonH ?? 0) < FIRE_HORIZON_H[0] || (out.horizonH ?? 0) > FIRE_HORIZON_H[1])) {
     throw new ScenarioValidationError(`Feu : une durée de ${FIRE_HORIZON_H[0]} à ${FIRE_HORIZON_H[1]} heures est attendue.`);
   }
@@ -444,6 +469,39 @@ function tsunamiParams(out: ScenarioParams): ScenarioParams {
   return out;
 }
 
+/**
+ * Une crue écrite avant l'ADR 0103 ne portait qu'une source et un débit, tenu
+ * toute la durée jouée. Elle se relit dans les termes d'aujourd'hui, sans
+ * changer ce qu'elle disait. Un lâcher de barrage ou un lac qui se vide à tant
+ * de m³/s pendant tant d'heures, c'est un déversement de ce volume sur cette
+ * durée ; une rivière en crue, c'est une crue de cette pointe sur cette durée.
+ */
+export function legacyFlood(raw: ScenarioParams): ScenarioParams {
+  if (raw.durationH !== undefined || raw.volumeHm3 !== undefined || raw.damHeightM !== undefined) return raw;
+  if (!isNum(raw.flow) || !isNum(raw.horizonH)) return raw;
+  const within = (key: "durationH" | "volumeHm3", v: number) => Math.min(BOUNDS[key]![1], Math.max(BOUNDS[key]![0], v));
+  const durationH = within("durationH", raw.horizonH);
+  if (raw.source === "river") return { ...raw, durationH };
+  // Une source que le registre ne connaît pas reste telle quelle : elle sera refusée.
+  if (raw.source !== "dam" && raw.source !== "lake") return raw;
+  return { source: "lake", volumeHm3: within("volumeHm3", (raw.flow * durationH * 3600) / 1e6), durationH, horizonH: raw.horizonH };
+}
+
+/**
+ * Une crue porte ce que sa source exige, et rien d'autre : un débit de rivière
+ * resté sur la fiche d'une rupture de barrage, on croirait qu'il a servi.
+ */
+function floodParams(out: ScenarioParams): ScenarioParams {
+  const needs = FLOOD_NEEDS[out.source ?? "river"];
+  for (const key of FLOOD_KEYS) {
+    if (!needs.includes(key)) delete out[key];
+  }
+  for (const key of needs) {
+    if (out[key] === undefined) throw new ScenarioValidationError(`Paramètre « ${key} » manquant pour cette source de crue.`);
+  }
+  return out;
+}
+
 /** Ce que l'aléa accepte en plus de ce qu'il exige. */
 function optionalParams(hazard: ScenarioHazard): readonly (keyof ScenarioParams)[] {
   switch (hazard) {
@@ -454,7 +512,7 @@ function optionalParams(hazard: ScenarioHazard): readonly (keyof ScenarioParams)
     case "fire":
       return ["tempC", "humidityPct", "livePct"];
     case "flood":
-      return [];
+      return FLOOD_KEYS;
     case "tsunami":
       return FREE_QUAKE;
   }
@@ -729,7 +787,7 @@ function restoreScenario(raw: unknown): Scenario | null {
       name: clean(s.name, SCENARIO_LIMITS.nameChars) || s.id,
       hazard,
       place: wholePlace(s.place),
-      params: cleanParams(hazard, (s.params ?? {}) as ScenarioParams),
+      params: cleanParams(hazard, hazard === "flood" ? legacyFlood((s.params ?? {}) as ScenarioParams) : ((s.params ?? {}) as ScenarioParams)),
       toll: wholeToll(s.toll),
       note: clean(s.note, SCENARIO_LIMITS.noteChars),
       status,

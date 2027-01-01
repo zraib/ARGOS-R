@@ -13,7 +13,7 @@
 import maplibregl from "maplibre-gl";
 import { gridCorners, pixelLngLat } from "@/lib/flood/grid";
 import { framePadding, screenIsRtl } from "@/lib/map/vue";
-import { frameAt, frameBox, headProgress, paintSpread, unionBox, type PixelBox, type SpreadPalette, type SpreadRun } from "@/lib/sim/spread";
+import { canvasWidth, frameAt, frameBox, headProgress, paintSpread, unionBox, type PixelBox, type SpreadPalette, type SpreadRun } from "@/lib/sim/spread";
 
 /** Durée de lecture de tout l'horizon (s) : six heures simulées défilent en une demi-minute. */
 export const SPREAD_PLAY_SECONDS = 30;
@@ -54,9 +54,10 @@ export class SpreadRuntime {
 /** Peint dans le canevas l'état à l'avancement donné (rien à refaire si c'est déjà l'image affichée). */
 export function paintSpreadCanvas(rt: SpreadRuntime, run: SpreadRun, progress: number, palette: SpreadPalette, interpolate: boolean): void {
   const { width, height } = run.grid;
-  if (!rt.canvas || rt.canvas.width !== width || rt.canvas.height !== height) {
+  const large = canvasWidth(width, height);
+  if (!rt.canvas || rt.canvas.width !== large || rt.canvas.height !== height) {
     rt.canvas = document.createElement("canvas");
-    rt.canvas.width = width;
+    rt.canvas.width = large;
     rt.canvas.height = height;
     rt.img = null;
     rt.painted = null;
@@ -78,6 +79,15 @@ export function paintSpreadCanvas(rt: SpreadRuntime, run: SpreadRun, progress: n
   }
   rt.box = cible;
   rt.painted = { run, progress, head: run.head };
+}
+
+/** Les coins du canevas : ceux du relief, le bord est repoussé de ce que le canevas a de plus large que lui. */
+function coinsDuCanevas(run: SpreadRun): ReturnType<typeof gridCorners> {
+  const coins = gridCorners(run.grid);
+  const large = canvasWidth(run.grid.width, run.grid.height);
+  if (large === run.grid.width) return coins;
+  const est = coins[0][0] + ((coins[1][0] - coins[0][0]) * large) / run.grid.width;
+  return [coins[0], [est, coins[1][1]], [est, coins[2][1]], coins[3]];
 }
 
 function retirerSource(rt: SpreadRuntime, map: maplibregl.Map, ids: SpreadLayerIds): void {
@@ -115,7 +125,7 @@ export function applySpreadSim(
   // Un autre relief (autre taille de canevas) : la source repart de zéro.
   if (rt.sourceCanvas && rt.sourceCanvas !== rt.canvas) retirerSource(rt, map, ids);
   const existante = map.getSource(ids.source) as maplibregl.CanvasSource | undefined;
-  const coins = gridCorners(run.grid);
+  const coins = coinsDuCanevas(run);
   if (existante) {
     existante.setCoordinates(coins);
     if (playing) existante.play();
@@ -190,10 +200,20 @@ export function playSpread(
   return () => cancelAnimationFrame(rt.raf);
 }
 
+/**
+ * Où amener un point pour qu'il se voie : sur un écran étroit le panneau
+ * couvre la moitié basse, le point vient donc au milieu de ce qui reste de
+ * carte au-dessus de lui ; sur un écran large, au centre.
+ */
+export function pointOffset(map: maplibregl.Map): [number, number] {
+  const c = map.getContainer();
+  return c.clientWidth >= 1024 ? [0, 0] : [0, -Math.round(c.clientHeight * 0.18)];
+}
+
 /** Au départ d'une course : si la carte est loin, elle vient se poser sur le point de départ — sinon on ne voit rien. */
 export function focusSpreadStart(map: maplibregl.Map | null, seed: [number, number] | null): void {
   if (!map || !seed || map.getZoom() >= 10.5) return;
-  map.easeTo({ center: seed, zoom: 11, duration: 900 });
+  map.easeTo({ center: seed, zoom: 11, duration: 900, offset: pointOffset(map) });
 }
 
 /** À la fin : si l'emprise est sortie du champ, la carte l'encadre — le panneau, au départ de la lecture, ne la cache pas. */
@@ -204,8 +224,12 @@ export function fitSpreadExtent(map: maplibregl.Map | null, run: SpreadRun | nul
   const a = pixelLngLat(run.grid, box.x0, box.y0);
   const b = pixelLngLat(run.grid, box.x1 - 1, box.y1 - 1);
   const bounds = new maplibregl.LngLatBounds([Math.min(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.max(a[1], b[1])]);
-  const vue = map.getBounds();
+  const c = map.getContainer();
+  const large = c.clientWidth >= 1100;
+  // Sur un écran étroit le panneau tient la moitié basse : le champ est la bande de carte restée libre, et l'emprise s'y cadre.
+  const etroit = c.clientWidth < 1024;
+  const marges = { top: etroit ? 160 : 96, bottom: etroit ? Math.round(c.clientHeight * 0.58) : 120, start: large ? 620 : 24, end: etroit ? 24 : 48 };
+  const vue = etroit ? new maplibregl.LngLatBounds(map.unproject([0, c.clientHeight - marges.bottom]), map.unproject([c.clientWidth, marges.top])) : map.getBounds();
   if (vue.contains(bounds.getNorthEast()) && vue.contains(bounds.getSouthWest())) return;
-  const large = map.getContainer().clientWidth >= 1100;
-  map.fitBounds(bounds, { padding: framePadding({ top: 96, bottom: 120, start: large ? 620 : 24, end: 48 }, screenIsRtl()), maxZoom: 13, duration: 1200 });
+  map.fitBounds(bounds, { padding: framePadding(marges, screenIsRtl()), maxZoom: 13, duration: 1200 });
 }

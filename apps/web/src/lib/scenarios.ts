@@ -87,14 +87,14 @@ export const MODELS_OF: Readonly<Record<ScenarioHazard, readonly ScenarioModel[]
   quake: ["bakun-wentworth"],
   plume: ["atp45", "erg"],
   fire: ["rothermel", "front"],
-  flood: ["runoff"],
+  flood: ["inertial", "runoff"],
   tsunami: ["okada-swe"],
 };
 
 /** Un paramètre du modèle tel que la fenêtre le demande : sa clé, son unité, ses bornes, son pas. */
 export interface ParamField {
   key: keyof ScenarioParams;
-  unit: "" | "km" | "kmh" | "deg" | "kg" | "c" | "pct" | "h" | "m3s";
+  unit: "" | "km" | "kmh" | "deg" | "kg" | "c" | "pct" | "h" | "m3s" | "hm3" | "m";
   min: number;
   max: number;
   step: number;
@@ -122,10 +122,8 @@ export const PARAMS_OF: Readonly<Record<ScenarioHazard, readonly ParamField[]>> 
     // Au-delà d'une journée, un feu libre sur un combustible uniforme ne dit plus rien.
     { key: "horizonH", unit: "h", min: 1, max: 24, step: 1, preset: 6 },
   ],
-  flood: [
-    { key: "flow", unit: "m3s", min: 1, max: 20_000, step: 10, preset: 500 },
-    { key: "horizonH", unit: "h", min: 1, max: SCENARIO_LIMITS.horizonH, step: 1, preset: 12 },
-  ],
+  // Ce que toute crue demande ; ce qui décrit son eau dépend de sa source (`FLOOD_FIELDS`).
+  flood: [{ key: "horizonH", unit: "h", min: 1, max: SCENARIO_LIMITS.horizonH, step: 1, preset: 12 }],
   // Un tsunami se joue sur quelques heures : au-delà, l'onde a quitté la grille.
   tsunami: [{ key: "horizonH", unit: "h", min: 1, max: 8, step: 1, preset: 4 }],
 };
@@ -144,10 +142,56 @@ export const FREE_QUAKE_FIELDS: readonly ParamField[] = [
   { key: "srcLng", unit: "deg", min: -180, max: 180, step: 0.01, preset: -9.9 },
 ];
 
-/** Les nombres que la fenêtre demande pour ce scénario : ceux de l'aléa, et ceux d'un séisme libre quand c'en est un. */
-export function fieldsOf(hazard: ScenarioHazard, params: ScenarioParams): readonly ParamField[] {
-  return hazard === "tsunami" && params.fault === "custom" ? [...FREE_QUAKE_FIELDS, ...PARAMS_OF.tsunami] : PARAMS_OF[hazard];
+export const FLOOD_SOURCES = ["river", "lake", "dam"] as const;
+export type FloodSource = (typeof FLOOD_SOURCES)[number];
+
+const FLOOD_FLOW: ParamField = { key: "flow", unit: "m3s", min: 1, max: 20_000, step: 10, preset: 1_500 };
+const FLOOD_DURATION: ParamField = { key: "durationH", unit: "h", min: 1, max: 72, step: 1, preset: 6 };
+const FLOOD_VOLUME: ParamField = { key: "volumeHm3", unit: "hm3", min: 0.1, max: 5_000, step: 0.1, preset: 50 };
+const FLOOD_HEIGHT: ParamField = { key: "damHeightM", unit: "m", min: 5, max: 250, step: 1, preset: 40 };
+
+/**
+ * Ce qui décrit l'eau d'une crue, selon sa source (mêmes règles que le
+ * serveur). Une crue de rivière : sa pointe et sa durée. Un déversement (lac,
+ * évacuateur, lâcher) : un volume et le temps qu'il met à partir. Une rupture
+ * de barrage : le volume retenu et la hauteur d'eau, dont la brèche tire son
+ * débit.
+ */
+export const FLOOD_FIELDS: Readonly<Record<FloodSource, readonly ParamField[]>> = {
+  river: [FLOOD_FLOW, FLOOD_DURATION],
+  lake: [FLOOD_VOLUME, FLOOD_DURATION],
+  dam: [FLOOD_VOLUME, FLOOD_HEIGHT],
+};
+
+/** La source d'une crue telle que la fiche la dit ; une rivière à défaut. */
+export function floodSourceOf(params: ScenarioParams): FloodSource {
+  return (FLOOD_SOURCES as readonly string[]).includes(String(params.source)) ? (params.source as FloodSource) : "river";
 }
+
+/** Les nombres que la fenêtre demande pour ce scénario : ceux de l'aléa, ceux d'un séisme libre quand c'en est un, ceux de la source d'une crue. */
+export function fieldsOf(hazard: ScenarioHazard, params: ScenarioParams): readonly ParamField[] {
+  if (hazard === "tsunami" && params.fault === "custom") return [...FREE_QUAKE_FIELDS, ...PARAMS_OF.tsunami];
+  if (hazard === "flood") return [...FLOOD_FIELDS[floodSourceOf(params)], ...PARAMS_OF.flood];
+  return PARAMS_OF[hazard];
+}
+
+/** Tous les champs qu'une fiche peut porter, tous aléas confondus : pour écrire un nombre avec son unité. */
+export const ALL_FIELDS: readonly ParamField[] = [...Object.values(PARAMS_OF).flat(), ...FREE_QUAKE_FIELDS, FLOOD_FLOW, FLOOD_DURATION, FLOOD_VOLUME, FLOOD_HEIGHT];
+
+/**
+ * L'hypothèse d'une crue pour cette source : ce que la source demande, repris
+ * de `params` quand il le porte, posé à la valeur conseillée sinon ; ce qui ne
+ * va pas avec elle est écarté. Sert à changer de source dans la fenêtre.
+ */
+export function floodParamsFor(source: FloodSource, params: ScenarioParams): ScenarioParams {
+  const out: Record<string, unknown> = { source };
+  for (const f of [...FLOOD_FIELDS[source], ...PARAMS_OF.flood]) {
+    const v = (params as Record<string, unknown>)[f.key];
+    out[f.key] = typeof v === "number" && Number.isFinite(v) ? v : f.preset;
+  }
+  return out as ScenarioParams;
+}
+
 
 /** Les choix (et non les nombres) que chaque aléa demande. */
 export const CHOICES_OF: Readonly<Record<ScenarioHazard, readonly ("release" | "source" | "fuel" | "night" | "fault")[]>> = {
@@ -159,7 +203,6 @@ export const CHOICES_OF: Readonly<Record<ScenarioHazard, readonly ("release" | "
 };
 
 export const RELEASE_KINDS = ["instant", "continuous"] as const;
-export const FLOOD_SOURCES = ["river", "lake", "dam"] as const;
 /** Les failles d'un tsunami, dans l'ordre de l'écran ; `custom` : un séisme libre (`lib/tsunami/source.ts`). */
 export const TSUNAMI_FAULTS = ["hsf", "mpf", "gbf", "pbf", "cwf", "custom"] as const;
 export type TsunamiFault = (typeof TSUNAMI_FAULTS)[number];
@@ -299,7 +342,7 @@ export function draftFor(hazard: ScenarioHazard): ScenarioDraft {
   const params: ScenarioParams = {};
   for (const f of PARAMS_OF[hazard]) (params as Record<string, number>)[f.key] = f.preset;
   if (hazard === "plume") params.release = "continuous";
-  if (hazard === "flood") params.source = "river";
+  if (hazard === "flood") Object.assign(params, floodParamsFor("river", params));
   if (hazard === "fire") params.fuel = "matorral";
   if (hazard === "tsunami") params.fault = "hsf";
   return {
